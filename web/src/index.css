@@ -23,14 +23,27 @@
   .mono-img { filter: grayscale(100%) contrast(110%); transition: filter .1s linear, transform .5s ease; }
   .group:hover .mono-img, .mono-img:hover { filter: grayscale(0%) contrast(100%); }
 
-  /* Logo: dotless i with a square signal-orange tittle. */
-  .wm-i { position: relative; display: inline-block; }
-  .wm-i::after {
-    content: ""; position: absolute; left: 50%; top: .05em; width: .19em; height: .19em;
-    background: var(--dot, #FF3300); transform: translateX(-38%) rotate(8deg);
-  }
-  .wm-i.second::after { top: -.04em; }
 }
+
+/* Market ticker */
+@keyframes ticker { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.ticker { animation: ticker 40s linear infinite; }
+.ticker-wrap:hover .ticker { animation-play-state: paused; }
+
+/* Checkbox ticks draw themselves once on load. */
+@keyframes draw { from { stroke-dashoffset: 40; } to { stroke-dashoffset: 0; } }
+.tick path { stroke-dasharray: 40; animation: draw .45s ease-out both; }
+
+/* Stock feed rows slide in. */
+@keyframes feed-in { from { transform: translateY(-100%); opacity: 0; } to { transform: none; opacity: 1; } }
+.feed-in { animation: feed-in .35s ease-out both; }
+@keyframes bump { 0% { transform: translateY(0); } 30% { transform: translateY(-6%); color: #FF3300; } 100% { transform: none; } }
+.bump { animation: bump .5s ease-out; }
+
+/* Waybill perforation and receipt tear. */
+.perforated { background-image: radial-gradient(circle at 0 10px, #E6E6E6 6px, transparent 6.5px); background-size: 14px 20px; background-repeat: repeat-y; }
+.torn { clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), 95% 100%, 90% calc(100% - 10px), 85% 100%, 80% calc(100% - 10px), 75% 100%, 70% calc(100% - 10px), 65% 100%, 60% calc(100% - 10px), 55% 100%, 50% calc(100% - 10px), 45% 100%, 40% calc(100% - 10px), 35% 100%, 30% calc(100% - 10px), 25% 100%, 20% calc(100% - 10px), 15% 100%, 10% calc(100% - 10px), 5% 100%, 0 calc(100% - 10px)); }
+.leaders { background-image: radial-gradient(circle, currentColor 1px, transparent 1.2px); background-size: 6px 4px; background-repeat: repeat-x; background-position: 0 70%; }
 
 .noise {
   position: fixed; inset: 0; pointer-events: none; z-index: 9999; opacity: .08; mix-blend-mode: overlay;

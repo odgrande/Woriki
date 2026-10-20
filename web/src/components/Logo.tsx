@@ -1,39 +1,52 @@
-// Woriki marks. The brush face is a stand-in for the founder's original
-// lettering; swap <Word> for the traced SVG when it arrives and every
-// placement below updates with it.
+import { W_GLYPH_VIEWBOX, WORDMARK_DOTS, WORDMARK_PATH, WORDMARK_VIEWBOX } from './wordmark';
 
-function Word({ className = '' }: { className?: string }) {
+// Woriki marks, drawn from the traced founder logo. Letters take the current
+// text colour; the dots are always signal orange unless `dot` says otherwise.
+
+export function Wordmark({ className = '', dot = '#FF3300', title }: { className?: string; dot?: string; title?: string }) {
   return (
-    <span className={`font-brush leading-none whitespace-nowrap inline-block ${className}`} aria-hidden>
-      wor<span className="wm-i">ı</span>k<span className="wm-i second">ı</span>
-    </span>
+    <svg viewBox={WORDMARK_VIEWBOX} className={className} role={title ? 'img' : undefined}
+      aria-hidden={title ? undefined : true} aria-label={title}>
+      <path fill="currentColor" fillRule="evenodd" d={WORDMARK_PATH} />
+      <g fill={dot}>
+        {WORDMARK_DOTS.map((d) => <circle key={d.cx} cx={d.cx} cy={d.cy} r={d.r} />)}
+      </g>
+    </svg>
   );
 }
 
-/** Study A: brush word over a boxed tagline. Used on the public website. */
-export function LogoA({ size = 'md', tagline = true }: { size?: 'sm' | 'md' | 'lg'; tagline?: boolean }) {
-  const word = { sm: 'text-[50px]', md: 'text-[56px]', lg: 'text-[104px]' }[size];
+/** The "w" on its own, for app icons and tight spaces. */
+export function Glyph({ className = '' }: { className?: string }) {
   return (
-    <span className="inline-grid justify-items-center gap-2" role="img" aria-label="Woriki, Merchant Operating System">
-      <Word className={`${word} -rotate-6`} />
+    <svg viewBox={W_GLYPH_VIEWBOX} className={className} aria-hidden>
+      <path fill="currentColor" fillRule="evenodd" d={WORDMARK_PATH} />
+    </svg>
+  );
+}
+
+/** Study A: the founder lockup. Word over a two-line tagline. Public website. */
+export function LogoA({ className = 'w-40', tagline = true }: { className?: string; tagline?: boolean }) {
+  return (
+    <span className={`inline-flex flex-col items-center ${className}`} role="img" aria-label="Woriki, Merchant Operating System">
+      <Wordmark className="w-full h-auto" />
       {tagline && (
-        <span className="font-tech font-bold uppercase tracking-[.16em] border-2 border-current px-2 py-0.5 text-[9px] lg:text-[10px]">
-          Merchant Operating System
+        <span className="font-sans font-extrabold uppercase text-center leading-[1.05] tracking-tight text-[0.62em] mt-[0.4em] ml-[8%]">
+          Merchant Operating<br />System
         </span>
       )}
     </span>
   );
 }
 
-/** Study C: crate label. Used in the merchant dashboard. */
+/** Study C: crate label. Merchant dashboard. */
 export function LogoC({ merchant }: { merchant?: string }) {
   return (
     <span className="inline-grid grid-cols-[auto_1fr] border-2 border-current" role="img" aria-label="Woriki">
-      <span className="bg-signal text-white grid place-items-center px-3 border-r-2 border-current">
-        <span className="font-brush text-[38px] leading-none -rotate-[8deg]">w</span>
+      <span className="bg-signal text-white grid place-items-center px-2.5 border-r-2 border-current">
+        <Glyph className="w-8 h-auto" />
       </span>
-      <span className="px-3 py-1.5 grid gap-0.5 min-w-0">
-        <Word className="text-[28px] -rotate-3 justify-self-start" />
+      <span className="px-3 py-1.5 grid gap-1 min-w-0">
+        <Wordmark className="h-7 w-auto justify-self-start" />
         <span className="font-tech text-[9px] uppercase tracking-[.12em] truncate">
           {merchant ? merchant : 'Merchant Operating System'}
         </span>
