@@ -1,4 +1,4 @@
-import { W_GLYPH_VIEWBOX, WORDMARK_DOTS, WORDMARK_PATH, WORDMARK_VIEWBOX } from './wordmark';
+import { W_GLYPH_PATH, W_GLYPH_VIEWBOX, WORDMARK_DOTS, WORDMARK_PATH, WORDMARK_VIEWBOX } from './wordmark';
 
 // Woriki marks, drawn from the traced founder logo. Letters take the current
 // text colour; the dots are always signal orange unless `dot` says otherwise.
@@ -19,7 +19,7 @@ export function Wordmark({ className = '', dot = '#FF3300', title }: { className
 export function Glyph({ className = '' }: { className?: string }) {
   return (
     <svg viewBox={W_GLYPH_VIEWBOX} className={className} aria-hidden>
-      <path fill="currentColor" fillRule="evenodd" d={WORDMARK_PATH} />
+      <path fill="currentColor" fillRule="evenodd" d={W_GLYPH_PATH} />
     </svg>
   );
 }
