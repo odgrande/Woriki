@@ -94,3 +94,26 @@ test('checkout body charges the exact subtotal in NGN and returns to the trackin
   assert.equal(b.expires_in_minutes, 14);
   assert.deepEqual(b.payment_method_types, ['NGN_CARD', 'NGN_BANK_TRANSFER']);
 });
+
+test('connect: account body asks for NGN cards, transfers and payouts under the right personas', async () => {
+  const { connectAccountBody } = await import('./bachs.ts');
+  const b = connectAccountBody({ email: 'ada@example.com', storeName: 'Ada Beads', merchantId: 'm1' });
+  assert.equal(b.country, 'NG');
+  assert.deepEqual(Object.keys(b.configuration.merchant.capabilities), ['ngn_card_collection', 'bank_transfer']);
+  assert.deepEqual(Object.keys(b.configuration.recipient.capabilities), ['payouts', 'transfers']);
+});
+
+test('connect: capability events are read, other events ignored', async () => {
+  const { capabilityFromEvent } = await import('./bachs.ts');
+  assert.deepEqual(capabilityFromEvent({ type: 'capability.updated', account: 'acct_1', data: { account: 'acct_1', capability: 'payouts', status: 'active' } }),
+    { account: 'acct_1', capability: 'payouts', status: 'active' });
+  assert.equal(capabilityFromEvent({ type: 'collection.succeeded', data: {} }), null);
+});
+
+test('platform fee: basis points, floored, zero by default, capped at 20%', async () => {
+  const { platformFeeKobo } = await import('./bachs.ts');
+  assert.equal(platformFeeKobo(1000000n, 0), 0n);
+  assert.equal(platformFeeKobo(1000000n, 150), 15000n);
+  assert.equal(platformFeeKobo(999n, 150), 14n);
+  assert.equal(platformFeeKobo(1000000n, 99999), 200000n);
+});

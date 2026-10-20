@@ -8,3 +8,9 @@ verify_jwt = true
 
 [functions.send-notifications]
 verify_jwt = true
+
+[functions.catalog-feed]
+verify_jwt = false  # Meta Commerce Manager fetches it without a login
+
+[functions.connect-payouts]
+verify_jwt = true

@@ -1,5 +1,23 @@
 [
   {
+    "id": "woriki-market",
+    "date": "2026-10-21",
+    "title": "Woriki Market: find stores by place and goods",
+    "summary": "A new page lists the stores that choose to be found, by market, city and what they sell. Top wholesalers and retailers are ranked by real paid orders and deliveries in the last 90 days. Featured spots are adverts and always labelled."
+  },
+  {
+    "id": "pro-tools",
+    "date": "2026-10-21",
+    "title": "Pro: own web address, Instagram shop, stock alerts",
+    "summary": "Pro stores can use their own domain, tag products on Instagram and Facebook from a catalogue that follows their stock, get an email when an item runs low and a sales summary at 7pm, and list up to 20 shops and pickup points."
+  },
+  {
+    "id": "branches-and-payouts",
+    "date": "2026-10-21",
+    "title": "Shop locations and getting paid",
+    "summary": "Stores can show their shop and pickup points with opening hours and a map link. Get paid on the dashboard sets up the store's own payment account, so buyers pay the store directly."
+  },
+  {
     "id": "faq-with-examples",
     "date": "2026-10-20",
     "title": "How Woriki works, with real examples",

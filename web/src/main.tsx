@@ -4,6 +4,7 @@ import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import './index.css';
 import Landing from './pages/Landing';
 import CookieNotice from './components/CookieNotice';
+import { isWorikiHost } from './lib/domain';
 
 // Pages load on demand, so a buyer opening a store link never downloads the dashboard.
 const Dashboard = lazy(() => import('./pages/Dashboard'));
@@ -29,6 +30,12 @@ const Updates = lazy(() => import('./pages/Updates'));
 const Wholesale = lazy(() => import('./pages/Wholesale'));
 const Pricing = lazy(() => import('./pages/Pricing'));
 const Design = lazy(() => import('./pages/app/Design'));
+const Market = lazy(() => import('./pages/Market'));
+const DomainStore = lazy(() => import('./pages/DomainStore'));
+const Grow = lazy(() => import('./pages/app/Grow'));
+const Payouts = lazy(() => import('./pages/app/Payouts'));
+
+const ownHost = isWorikiHost(window.location.hostname);
 
 const Loading = () => <div className="min-h-screen grid place-items-center font-tech text-xs uppercase">Loading…</div>;
 
@@ -38,7 +45,8 @@ createRoot(document.getElementById('root')!).render(
       <div className="noise" aria-hidden />
       <Suspense fallback={<Loading />}>
       <Routes>
-        <Route path="/" element={<Landing />} />
+        <Route path="/" element={ownHost ? <Landing /> : <DomainStore />} />
+        <Route path="/market" element={<Market />} />
         <Route path="/app/demo" element={<Dashboard />} />
         <Route path="/app" element={<AppLayout />}>
           <Route index element={<Today />} />
@@ -52,6 +60,8 @@ createRoot(document.getElementById('root')!).render(
           <Route path="whatsapp" element={<WhatsAppOrder />} />
           <Route path="settings" element={<Settings />} />
           <Route path="design" element={<Design />} />
+          <Route path="grow" element={<Grow />} />
+          <Route path="payouts" element={<Payouts />} />
         </Route>
         <Route path="/login" element={<Login />} />
         <Route path="/me" element={<Me />} />

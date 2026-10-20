@@ -103,8 +103,75 @@ export default function Settings() {
         {msg && <p role="status" className="font-tech text-xs">{msg}</p>}
         {owner && <button disabled={!!busy} className="justify-self-start bg-signal text-white px-8 py-3.5 font-bold uppercase hover:bg-ink hover:text-concrete disabled:opacity-60">{busy ?? 'Save settings'}</button>}
       </form>
+      <Locations merchantId={current.id} owner={owner} pro={current.plan === 'pro'} />
       <Team merchantId={current.id} owner={owner} />
     </>
+  );
+}
+
+type Location = { id: string; name: string; area: string; address: string | null; phone: string | null; hours: string | null; pickup: boolean };
+const blankLocation = { name: '', area: '', address: '', phone: '', hours: '', pickup: true };
+
+function Locations({ merchantId, owner, pro }: { merchantId: string; owner: boolean; pro: boolean }) {
+  const [list, setList] = useState<Location[]>([]);
+  const [form, setForm] = useState(blankLocation);
+  const [msg, setMsg] = useState<string | null>(null);
+  const load = useCallback(async () => {
+    const { data } = await supabase!.from('merchant_locations').select('id, name, area, address, phone, hours, pickup')
+      .eq('merchant_id', merchantId).order('sort_order').order('created_at');
+    setList((data as Location[]) ?? []);
+  }, [merchantId]);
+  useEffect(() => { load(); }, [load]);
+
+  async function add(e: FormEvent) {
+    e.preventDefault();
+    const phone = form.phone.replace(/[\s()-]/g, '');
+    const { error } = await supabase!.from('merchant_locations').insert({
+      merchant_id: merchantId, name: form.name.trim(), area: form.area.trim(), address: form.address.trim() || null,
+      phone: phone || null, hours: form.hours.trim() || null, pickup: form.pickup, sort_order: list.length,
+    });
+    if (error) {
+      setMsg(error.message.includes('location_limit') ? (pro ? 'You have reached 20 branches.' : 'The free plan has one shop location. More branches come with Pro.')
+        : error.message.includes('phone') ? 'Enter the phone with 10 to 15 digits.' : 'Add a name and an area.');
+      return;
+    }
+    setForm(blankLocation); setMsg('Added. It shows on your store page.'); load();
+  }
+  async function remove(id: string) { await supabase!.from('merchant_locations').delete().eq('id', id); load(); }
+
+  const field = 'border-beam bg-paper px-3 py-2.5 font-tech text-sm w-full';
+  const full = !pro && list.length >= 1;
+  return (
+    <section className="p-5 lg:p-8 max-w-2xl grid gap-4 border-beam-t">
+      <div>
+        <h2 className="text-xl font-extrabold uppercase tracking-tight">Shops & pickup points</h2>
+        <p className="text-sm opacity-70">Where buyers can find you or collect orders. Shown on your store with a map link. Free: one location. Pro: up to 20 branches.</p>
+      </div>
+      {list.length > 0 && (
+        <ul className="border-beam divide-y-2 divide-ink/10 bg-paper">
+          {list.map((l) => (
+            <li key={l.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+              <span className="min-w-0"><span className="font-semibold">{l.name}</span> <span className="text-sm opacity-70">· {l.area}{l.hours ? ` · ${l.hours}` : ''}</span>
+                {l.pickup && <span className="font-tech text-[10px] uppercase ml-2 text-signal">Pickup</span>}</span>
+              {owner && <button onClick={() => remove(l.id)} className="label text-[10px] underline">Remove</button>}
+            </li>
+          ))}
+        </ul>
+      )}
+      {owner && !full && (
+        <form onSubmit={add} className="grid sm:grid-cols-2 gap-3">
+          <input required value={form.name} maxLength={60} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Name (Balogun shop)" aria-label="Location name" className={field} />
+          <input required value={form.area} maxLength={60} onChange={(e) => setForm({ ...form, area: e.target.value })} placeholder="Area (Balogun, Lagos Island)" aria-label="Area" className={field} />
+          <input value={form.address} maxLength={200} onChange={(e) => setForm({ ...form, address: e.target.value })} placeholder="Address or landmark (optional)" aria-label="Address" className={`${field} sm:col-span-2`} />
+          <input value={form.hours} maxLength={80} onChange={(e) => setForm({ ...form, hours: e.target.value })} placeholder="Hours (Mon–Sat 8am–6pm)" aria-label="Opening hours" className={field} />
+          <input value={form.phone} inputMode="tel" onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="Phone (optional)" aria-label="Phone" className={field} />
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.pickup} onChange={(e) => setForm({ ...form, pickup: e.target.checked })} className="w-5 h-5 accent-[#FF3300]" /> Buyers can collect orders here</label>
+          <button className="justify-self-start bg-ink text-concrete px-5 py-3 label hover:bg-signal hover:text-white">Add location</button>
+        </form>
+      )}
+      {owner && full && <p className="text-sm opacity-70">More branches come with Pro. See Market & Pro.</p>}
+      {msg && <p role="status" className="font-tech text-xs">{msg}</p>}
+    </section>
   );
 }
 

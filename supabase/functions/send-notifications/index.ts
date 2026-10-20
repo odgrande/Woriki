@@ -17,7 +17,7 @@ const KEY = Deno.env.get('RESEND_API_KEY') ?? '';
 const FROM = Deno.env.get('NOTIFY_FROM') ?? 'Woriki <onboarding@resend.dev>';
 const DEMO_TO = Deno.env.get('NOTIFY_DEMO_TO') ?? '';
 const ADMIN = Deno.env.get('NOTIFY_ADMIN') ?? DEMO_TO;
-const SITE = (Deno.env.get('SITE_URL') ?? 'https://woriki.pages.dev').replace(/\/+$/, '');
+const SITE = (Deno.env.get('SITE_URL') ?? 'https://woriki.pages.dev').trim().replace(/\/+$/, '');
 
 type Claimed = { id: number; kind: string; recipients: string[]; data: EmailData };
 
@@ -29,7 +29,7 @@ Deno.serve(async () => {
 
   let sent = 0, skipped = 0, failed = 0;
   for (const n of (data ?? []) as Claimed[]) {
-    const real = n.kind === 'early_access' ? (ADMIN ? [ADMIN] : []) : (n.recipients ?? []).filter(Boolean);
+    const real = n.kind === 'early_access' || n.kind === 'domain_request' ? (ADMIN ? [ADMIN] : []) : (n.recipients ?? []).filter(Boolean);
     const email = render(n.kind, n.data, SITE, DEMO_TO ? real : undefined);
     if (!email || (!DEMO_TO && real.length === 0)) {
       await admin.rpc('finish_notification', { p_id: n.id, p_status: 'skipped', p_error: email ? 'no recipient' : 'nothing to send' });

@@ -4,7 +4,7 @@
 // processed once; confirm_payment is idempotent on the payment reference as
 // a second line of defence. Returning non-2xx makes Bachs retry.
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { paymentFromEvent, verifyBachsSignature } from '../_shared/bachs.ts';
+import { capabilityFromEvent, paymentFromEvent, verifyBachsSignature } from '../_shared/bachs.ts';
 
 const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
   auth: { persistSession: false },
@@ -28,6 +28,15 @@ Deno.serve(async (req) => {
 
   const { data: seen } = await admin.from('payment_events').select('id').eq('id', event.id).maybeSingle();
   if (seen) return new Response('Already processed', { status: 200 });
+
+  // A store's own Bachs account changed what it can do (payouts setup).
+  const capability = capabilityFromEvent(event);
+  if (capability) {
+    const { error } = await admin.rpc('set_payment_capability', {
+      p_account: capability.account, p_capability: capability.capability, p_status: capability.status,
+    });
+    if (error) { console.error('set_payment_capability failed', event.id, error); return new Response('Retry later', { status: 500 }); }
+  }
 
   const payment = paymentFromEvent(event);
   if (payment) {

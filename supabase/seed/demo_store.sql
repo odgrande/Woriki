@@ -28,3 +28,9 @@ begin
     (m, beads, 'DEMO-BEAD-CRL', 'Coral',     '#E8584A', '/img/stall-turquoise.webp', 1250000, 850000, 24),
     (m, tray,  'DEMO-CHRM-GLD', 'Gold',      '#D4AF37', '/img/jewellery-tray.webp',  980000, 700000, 40);
 end $$;
+
+-- On Woriki Market as an example, never ranked as a real seller.
+update public.merchants
+   set listed = true, is_example = true, kind = 'both', category = 'Jewellery', market = coalesce(market, 'Balogun'),
+       city = 'Lagos', tagline = 'Try Woriki here: real stock, test payments only'
+ where slug = 'woriki-demo';

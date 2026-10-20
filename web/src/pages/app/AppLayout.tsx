@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Navigate, NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
-  Boxes, ClipboardList, ExternalLink, LayoutGrid, LogOut, MessageCircle, Moon, Package, Palette, Settings, Sun, Users, Wifi, WifiOff,
+  Banknote, Boxes, ClipboardList, ExternalLink, LayoutGrid, LogOut, MessageCircle, Moon, Package, Palette, Rocket, Settings, Sun, Users, Wifi, WifiOff,
 } from 'lucide-react';
 import { LogoC } from '../../components/Logo';
 import { signOut, useSession } from '../../lib/auth';
@@ -17,6 +17,8 @@ const nav = [
   { to: '/app/wholesalers', label: 'Wholesalers', icon: Users },
   { to: '/app/whatsapp', label: 'WhatsApp order', icon: MessageCircle },
   { to: '/app/design', label: 'Store design', icon: Palette },
+  { to: '/app/grow', label: 'Market & Pro', icon: Rocket },
+  { to: '/app/payouts', label: 'Get paid', icon: Banknote },
   { to: '/app/settings', label: 'Settings', icon: Settings },
 ];
 

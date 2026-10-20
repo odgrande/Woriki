@@ -8,13 +8,15 @@
 // 2. Opens a Bachs hosted checkout for exactly that subtotal.
 // 3. Returns the Bachs checkout URL. If Bachs fails, the hold is released.
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { BACHS_LIVE_API, BACHS_SANDBOX_API, checkoutSessionBody } from '../_shared/bachs.ts';
-import { corsHeaders, json, SITE_URL } from '../_shared/http.ts';
+import { BACHS_LIVE_API, BACHS_SANDBOX_API, checkoutSessionBody, koboToDecimal, platformFeeKobo } from '../_shared/bachs.ts';
+import { corsHeaders, foreignOrigin, json, SITE_URL, trustOrigin } from '../_shared/http.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY')!;
 const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const BACHS_API_KEY = Deno.env.get('BACHS_API_KEY') ?? '';
+// Woriki's cut in basis points (150 = 1.5%). Unset = 0: no cut during early access.
+const PLATFORM_FEE_BPS = Number(Deno.env.get('PLATFORM_FEE_BPS') ?? '0');
 
 const admin = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
 
@@ -30,6 +32,12 @@ const BUYER_ERRORS: Record<string, [number, string]> = {
 };
 
 Deno.serve(async (req) => {
+  // A Pro store on its own domain checks out from that domain.
+  const host = foreignOrigin(req);
+  if (host) {
+    const { data: slug } = await admin.rpc('store_for_domain', { p_host: host });
+    if (typeof slug === 'string') trustOrigin(req);
+  }
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders(req) });
   if (req.method !== 'POST') return json(req, 405, { error: 'Use POST.' });
   if (!BACHS_API_KEY) return json(req, 503, { error: 'Payments are not set up yet.' });
@@ -71,6 +79,13 @@ Deno.serve(async (req) => {
     expiresInMinutes: typeof minutes === 'number' ? minutes : 15,
   });
 
+  // A store that has finished payouts setup is paid directly into its own
+  // Bachs account (a direct charge); Woriki's fee, if any, comes out of it.
+  // Otherwise the payment reaches Woriki's account, as before.
+  const { data: account } = await admin.rpc('checkout_account', { p_merchant_slug: merchant });
+  const fee = platformFeeKobo(BigInt(order.subtotal_kobo), PLATFORM_FEE_BPS);
+  const payload = typeof account === 'string' && fee > 0n ? { ...body, platform_fee: koboToDecimal(fee) } : body;
+
   const base = BACHS_API_KEY.startsWith('sk_live_') ? BACHS_LIVE_API : BACHS_SANDBOX_API;
   let session: { checkout_id?: string; checkout_url?: string } | null = null;
   try {
@@ -80,8 +95,9 @@ Deno.serve(async (req) => {
         Authorization: `Bearer ${BACHS_API_KEY}`,
         'Content-Type': 'application/json',
         'Idempotency-Key': `checkout-${order.order_reference}`,
+        ...(typeof account === 'string' ? { 'X-Account-Id': account } : {}),
       },
-      body: JSON.stringify(body),
+      body: JSON.stringify(payload),
     });
     if (res.ok) session = await res.json();
     else console.error('bachs checkout failed', res.status, await res.text());

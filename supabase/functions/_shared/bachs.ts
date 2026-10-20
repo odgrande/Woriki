@@ -159,3 +159,41 @@ export function checkoutSessionBody(input: {
     expires_in_minutes: Math.min(1440, Math.max(1, Math.floor(input.expiresInMinutes))),
   };
 }
+
+// ---------------------------------------------------------------------------
+// Connect: each store gets its own Bachs account, so buyers pay the store
+// directly (a direct charge) and Woriki's fee, if any, comes out of that.
+// Docs: https://docs.bachs.io/connect/guides/create-an-account
+// ---------------------------------------------------------------------------
+
+/** Body for POST /v1/accounts: a Nigerian store that accepts cards and transfers and withdraws to its bank. */
+export function connectAccountBody(input: { email: string; storeName: string; merchantId: string }) {
+  return {
+    contact_email: input.email,
+    display_name: input.storeName.slice(0, 80),
+    country: 'NG',
+    entity_type: 'individual',
+    metadata: { woriki_merchant_id: input.merchantId },
+    configuration: {
+      merchant: { capabilities: { ngn_card_collection: { requested: true }, bank_transfer: { requested: true } } },
+      recipient: { capabilities: { payouts: { requested: true }, transfers: { requested: true } } },
+    },
+  };
+}
+
+export type CapabilityChange = { account: string; capability: string; status: string };
+
+/** capability.updated -> what changed on which store account; null for anything else. */
+export function capabilityFromEvent(event: { type?: unknown; account?: unknown; data?: Record<string, unknown> }): CapabilityChange | null {
+  if (event.type !== 'capability.updated') return null;
+  const d = event.data ?? {};
+  const account = typeof d.account === 'string' ? d.account : typeof event.account === 'string' ? event.account : null;
+  if (!account || typeof d.capability !== 'string' || typeof d.status !== 'string') return null;
+  return { account, capability: d.capability, status: d.status };
+}
+
+/** Woriki's cut of a sale, in kobo, from basis points (100 = 1%). 0 during early access. */
+export function platformFeeKobo(subtotalKobo: bigint, bps: number): bigint {
+  if (!Number.isInteger(bps) || bps <= 0) return 0n;
+  return (subtotalKobo * BigInt(Math.min(bps, 2000))) / 10000n;
+}

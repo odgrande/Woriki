@@ -8,6 +8,8 @@ export type EmailData = {
   customer?: { name: string; business: string | null; phone: string } | null;
   order?: { reference: string; tracking_token: string; subtotal_kobo: number; channel: string; items: Item[] } | null;
   business?: string; phone?: string; sells?: string | null; market?: string | null;
+  product?: string; label?: string; sku?: string; left?: number; at?: number;
+  day?: string; orders?: number; sales_kobo?: number; to_send?: number; low?: number; waiting?: number; domain?: string;
 };
 export type Email = { subject: string; html: string; text: string };
 
@@ -105,8 +107,31 @@ export function render(kind: string, d: EmailData, site: string, demoFor?: strin
       break;
     case 'early_access':
       subject = `Early access: ${d.business}`;
-      html = layout({ kicker: 'Woriki · early access', title: esc(d.business ?? 'New sign-up'), demoFor, lines: [
+      html = layout({ kicker: 'Woriki · early access', title: d.business ?? 'New sign-up', demoFor, lines: [
         `Phone: <b>${esc(d.phone)}</b>`, `Sells: ${esc(d.sells || '—')}`, `Market: ${esc(d.market || '—')}`,
+      ] });
+      break;
+    case 'low_stock':
+      subject = `Running low: ${d.product ?? 'a product'}${d.label ? ` · ${d.label}` : ''} (${d.left ?? 0} left)`;
+      html = layout({ kicker: `${store} · stock alert`, title: `${d.left ?? 0} left`, demoFor, lines: [
+        `<b>${esc(d.product)}</b>${d.label ? ` · ${esc(d.label)}` : ''} (${esc(d.sku)}) is down to <b>${esc(d.left)}</b> across your website, WhatsApp and stall.`,
+        `You asked to hear when anything reaches ${esc(d.at)} or fewer. Restock it before it shows as sold out.`,
+      ], cta: { label: 'Open stock', url: `${site}/app/stock` } });
+      break;
+    case 'daily_summary':
+      subject = `Today at ${store}: ${d.orders ?? 0} paid order${d.orders === 1 ? '' : 's'} · ${naira(d.sales_kobo ?? 0)}`;
+      html = layout({ kicker: `${store} · ${d.day ?? 'today'}`, title: `${naira(d.sales_kobo ?? 0)} today`, demoFor, lines: [
+        `Paid orders today: <b>${esc(d.orders ?? 0)}</b>`,
+        `Waiting to be packed or sent: <b>${esc(d.to_send ?? 0)}</b>`,
+        `Running low: <b>${esc(d.low ?? 0)}</b> item${d.low === 1 ? '' : 's'}`,
+        `Wholesalers waiting for approval: <b>${esc(d.waiting ?? 0)}</b>`,
+      ], cta: { label: 'Open my dashboard', url: `${site}/app` } });
+      break;
+    case 'domain_request':
+      subject = `Connect domain ${d.domain} for ${store}`;
+      html = layout({ kicker: 'Woriki · custom domain', title: d.domain ?? '', demoFor, lines: [
+        `<b>${esc(store)}</b> (/s/${esc(d.store?.slug)}) wants to use <b>${esc(d.domain)}</b>.`,
+        'Add it in Cloudflare Pages under the woriki project, Custom domains. When it shows Active, set domain_status to active for this store.',
       ] });
       break;
     default:

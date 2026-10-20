@@ -37,3 +37,12 @@ test('unknown kinds and steps without an email produce nothing', () => {
   assert.equal(render('nope', {}, site), null);
   assert.equal(render('order_update', { status: 'pending_payment', order }, site), null);
 });
+
+test('Pro alerts and domain requests', () => {
+  const low = render('low_stock', { store: { name: 'Ada', slug: 'ada' }, product: 'Twisted hoops', label: 'Gold', sku: 'HOOP-GOLD', left: 2, at: 3 }, site)!;
+  assert.match(low.subject, /Running low: Twisted hoops · Gold \(2 left\)/);
+  const day = render('daily_summary', { store: { name: 'Ada', slug: 'ada' }, day: '2026-10-20', orders: 3, sales_kobo: 2700000, to_send: 1, low: 2, waiting: 0 }, site)!;
+  assert.match(day.subject, /3 paid orders · ₦27,000/);
+  const dom = render('domain_request', { store: { name: 'Ada', slug: 'ada' }, domain: 'shop.ada.ng' }, site)!;
+  assert.match(dom.html, /shop\.ada\.ng/);
+});

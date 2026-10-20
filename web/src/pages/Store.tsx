@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type CSSProperties, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { BadgeCheck, LayoutGrid, List, ShoppingBag, X } from 'lucide-react';
+import { BadgeCheck, LayoutGrid, List, MapPin, ShoppingBag, X } from 'lucide-react';
 import { SocialLinks, type Socials } from '../components/Socials';
 import { Wordmark } from '../components/Logo';
 import StoreCard, { Stepper, unitPrice, type CardProduct, type CardVariant } from '../components/StoreCard';
@@ -32,10 +32,14 @@ export const imageUrl = (path: string | null) => {
 export type StoreHead = {
   name: string; slug: string; logo_path: string | null; market: string | null; whatsapp_phone: string | null;
   hold_minutes: number; socials: Socials | null; storefront: unknown; banner_path: string | null;
+  plan?: string; kind?: string; city?: string | null; tagline?: string | null; locations?: Branch[];
 };
+export type Branch = { name: string; area: string; address: string | null; phone: string | null; hours: string | null; pickup: boolean };
 
-export default function Store() {
-  const { slug = '', productId } = useParams();
+export default function Store({ slug: fixedSlug }: { slug?: string } = {}) {
+  const params = useParams();
+  const slug = fixedSlug ?? params.slug ?? '';
+  const productId = params.productId;
   const [head, setHead] = useState<StoreHead | null>(null);
   const [rows, setRows] = useState<Row[] | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
@@ -146,14 +150,17 @@ export default function Store() {
             focused={p.id === productId} link={`${window.location.origin}/s/${slug}/p/${p.id}`} onQty={setQty} />
         ))}
       </main>
+      {head?.locations && head.locations.length > 0 && <Branches list={head.locations} />}
       {head && <SocialLinks socials={head.socials} whatsapp={head.whatsapp_phone} storeName={head.name} />}
 
       <footer className="px-4 lg:px-6 py-8 flex flex-wrap items-center justify-between gap-4">
         <span className="font-tech text-[10px] uppercase opacity-60 flex flex-wrap gap-4">Prices in naira · stock updates live
           <Link to="/terms" className="underline">Terms</Link><Link to="/privacy" className="underline">Privacy</Link></span>
-        <Link to="/" className="flex items-center gap-2 font-tech text-[10px] uppercase opacity-70 hover:opacity-100">
-          Store by <Wordmark className="h-6 w-auto" />
-        </Link>
+        {head?.plan !== 'pro' && (
+          <a href="https://woriki.pages.dev" className="flex items-center gap-2 font-tech text-[10px] uppercase opacity-70 hover:opacity-100">
+            Store by <Wordmark className="h-6 w-auto" />
+          </a>
+        )}
       </footer>
 
       {open && <CartPanel slug={slug} lines={priced} total={total} onClose={() => setOpen(false)} setQty={setQty} onPaid={() => setCart({})} />}
@@ -236,6 +243,28 @@ function CartPanel({ slug, lines, total, onClose, setQty, onPaid }: {
         )}
       </div>
     </div>
+  );
+}
+
+function Branches({ list }: { list: Branch[] }) {
+  return (
+    <section className="px-4 lg:px-6 py-8 border-beam-b grid gap-4" aria-labelledby="branches">
+      <h2 id="branches" className="text-2xl font-extrabold uppercase tracking-tight flex items-center gap-2"><MapPin className="w-5 h-5 text-[var(--accent)]" /> {list.length > 1 ? 'Our shops' : 'Find our shop'}</h2>
+      <ul className="grid sm:grid-cols-2 lg:grid-cols-3 border-l-2 border-t-2 border-black">
+        {list.map((b) => (
+          <li key={b.name + b.area} className="border-r-2 border-b-2 border-black bg-white p-4 grid gap-1 content-start">
+            <p className="font-bold uppercase">{b.name}</p>
+            <p className="text-sm">{b.area}{b.address ? ` · ${b.address}` : ''}</p>
+            {b.hours && <p className="font-tech text-[10px] uppercase opacity-70">{b.hours}</p>}
+            <div className="flex flex-wrap gap-3 mt-1 font-tech text-[10px] uppercase">
+              {b.pickup && <span className="border-2 border-[var(--accent)] text-[var(--accent)] px-1.5">Pickup here</span>}
+              {b.phone && <a href={`tel:${b.phone}`} className="underline">Call {b.phone}</a>}
+              <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([b.address, b.area].filter(Boolean).join(', '))}`} target="_blank" rel="noreferrer" className="underline">Map</a>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

@@ -621,3 +621,68 @@ test('notifications: events queue once, recipients resolve at send time, failure
   for (const k of ['wholesale_request', 'wholesale_approved', 'staff_invite', 'early_access']) assert.ok(kinds.some((x) => x.kind === k), k);
   assert.equal(kinds.find((x) => x.kind === 'staff_invite').to_email, 'helper@example.com');
 });
+
+test('market, branches and Pro tools: listing, honest ranking, location limit, domain gate, alerts', async () => {
+  const { rows: [owner] } = await admin.query(`insert into auth.users (email) values ('market-owner@example.com') returning id`);
+  const m = await user(owner.id, (c) => c.query(`select * from public.create_merchant('Balogun Beads', 'balogun-beads', null, 'Balogun')`)).then((r) => r.rows[0]);
+  const { variants: [v] } = await makeProduct(m.id, { variants: [{ sku: 'BEAD-RED', stock: 10 }] });
+
+  // Not on /market until the owner lists it.
+  let dir = await anon((c) => c.query('select * from public.market_directory()')).then((r) => r.rows);
+  assert.ok(!dir.some((d) => d.slug === 'balogun-beads'));
+  await user(owner.id, (c) => c.query(`update merchants set listed = true, kind = 'wholesale', category = 'Jewellery', city = 'Lagos', tagline = 'Beads by the kilo' where id = $1`, [m.id]));
+  dir = await anon((c) => c.query('select * from public.market_directory()')).then((r) => r.rows);
+  const me = dir.find((d) => d.slug === 'balogun-beads');
+  assert.equal(me.kind, 'wholesale');
+  assert.equal(me.paid_orders_90d, 0);
+  assert.equal(me.featured, false);
+
+  // The owner cannot make themselves Pro or Featured.
+  await assert.rejects(user(owner.id, (c) => c.query(`update merchants set plan = 'pro' where id = $1`, [m.id])), /permission denied/);
+  await assert.rejects(user(owner.id, (c) => c.query(`update merchants set featured_until = now() + interval '1 day' where id = $1`, [m.id])), /permission denied/);
+
+  // Free: one location. Custom domain is Pro only.
+  await user(owner.id, (c) => c.query(`insert into merchant_locations (merchant_id, name, area) values ($1, 'Main shop', 'Balogun')`, [m.id]));
+  await assert.rejects(user(owner.id, (c) => c.query(`insert into merchant_locations (merchant_id, name, area) values ($1, 'Lekki', 'Lekki')`, [m.id])), /location_limit/);
+  await assert.rejects(user(owner.id, (c) => c.query(`update merchants set custom_domain = 'shop.balogunbeads.com' where id = $1`, [m.id])), /pro_only/);
+
+  await admin.query(`update merchants set plan = 'pro' where id = $1`, [m.id]);
+  await user(owner.id, (c) => c.query(`insert into merchant_locations (merchant_id, name, area) values ($1, 'Lekki pickup', 'Lekki')`, [m.id]));
+  await user(owner.id, (c) => c.query(`update merchants set custom_domain = 'Shop.BalogunBeads.com' where id = $1`, [m.id]));
+  let row = await admin.query('select custom_domain, domain_status from merchants where id = $1', [m.id]).then((r) => r.rows[0]);
+  assert.deepEqual(row, { custom_domain: 'shop.balogunbeads.com', domain_status: 'pending' });
+  // Pending domains open nothing; once Woriki connects it, it opens the store.
+  assert.equal(await anon((c) => c.query(`select public.store_for_domain('shop.balogunbeads.com') s`)).then((r) => r.rows[0].s), null);
+  await admin.query(`update merchants set domain_status = 'active' where id = $1`, [m.id]);
+  assert.equal(await anon((c) => c.query(`select public.store_for_domain('balogunbeads.com') s`)).then((r) => r.rows[0].s), null);
+  assert.equal(await anon((c) => c.query(`select public.store_for_domain('SHOP.balogunbeads.com') s`)).then((r) => r.rows[0].s), 'balogun-beads');
+  assert.ok(await admin.query(`select 1 from notifications where kind = 'domain_request' and merchant_id = $1`, [m.id]).then((r) => r.rowCount === 1));
+
+  const shop = await anon((c) => c.query(`select * from public.storefront_merchant('balogun-beads')`)).then((r) => r.rows[0]);
+  assert.equal(shop.locations.length, 2);
+  assert.equal(shop.locations[0].name, 'Main shop');
+
+  // Low stock: one email when it crosses the line, not on every sale after.
+  await anon((c) => checkout(c, 'balogun-beads', 'Ada', nextPhone(), [{ variant_id: v.id, quantity: 7 }]));
+  await anon((c) => checkout(c, 'balogun-beads', 'Ada', nextPhone(), [{ variant_id: v.id, quantity: 1 }]));
+  const low = await admin.query(`select data from notifications where kind = 'low_stock' and merchant_id = $1`, [m.id]).then((r) => r.rows);
+  assert.equal(low.length, 1);
+  assert.equal(low[0].data.left, 3);
+
+  assert.ok(await service((c) => c.query('select public.enqueue_daily_summaries() n')).then((r) => r.rows[0].n >= 1));
+  const claimed = await service((c) => c.query('select * from public.claim_notifications(100)')).then((r) => r.rows);
+  assert.deepEqual(claimed.find((x) => x.kind === 'daily_summary' && x.data.store?.slug === 'balogun-beads').recipients, ['market-owner@example.com']);
+});
+
+test('payouts: the store gets paid into its own Bachs account only once it is ready', async () => {
+  const m = await makeMerchant('payout-shop');
+  assert.equal(await service((c) => c.query(`select public.checkout_account('payout-shop') a`)).then((r) => r.rows[0].a), null);
+  await assert.rejects(anon((c) => c.query(`select public.set_payment_account($1, 'acct_x')`, [m.id])), /permission denied/);
+  await service((c) => c.query(`select public.set_payment_account($1, 'acct_test1')`, [m.id]));
+  await service((c) => c.query(`select public.set_payment_capability('acct_test1', 'ngn_card_collection', 'active')`));
+  assert.equal(await service((c) => c.query(`select public.checkout_account('payout-shop') a`)).then((r) => r.rows[0].a), null);
+  await service((c) => c.query(`select public.set_payment_capability('acct_test1', 'payouts', 'active')`));
+  assert.equal(await service((c) => c.query(`select public.checkout_account('payout-shop') a`)).then((r) => r.rows[0].a), 'acct_test1');
+  await service((c) => c.query(`select public.set_payment_capability('acct_test1', 'payouts', 'restricted')`));
+  assert.equal(await service((c) => c.query(`select public.checkout_account('payout-shop') a`)).then((r) => r.rows[0].a), null);
+});
