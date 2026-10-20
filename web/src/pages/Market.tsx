@@ -125,8 +125,8 @@ export default function Market() {
 
 function Cards({ stores }: { stores: DirectoryStore[] }) {
   return (
-    <ul className="grid sm:grid-cols-2 lg:grid-cols-3 border-l-2 border-t-2 border-ink">
-      {stores.map((s) => <li key={s.slug} className="border-r-2 border-b-2 border-ink bg-concrete"><Card s={s} /></li>)}
+    <ul className="grid sm:grid-cols-2 lg:grid-cols-3 pl-0.5 pt-0.5">
+      {stores.map((s) => <li key={s.slug} className="border-2 border-ink -ml-0.5 -mt-0.5 bg-concrete"><Card s={s} /></li>)}
     </ul>
   );
 }

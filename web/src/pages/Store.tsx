@@ -250,9 +250,9 @@ function Branches({ list }: { list: Branch[] }) {
   return (
     <section className="px-4 lg:px-6 py-8 border-beam-b grid gap-4" aria-labelledby="branches">
       <h2 id="branches" className="text-2xl font-extrabold uppercase tracking-tight flex items-center gap-2"><MapPin className="w-5 h-5 text-[var(--accent)]" /> {list.length > 1 ? 'Our shops' : 'Find our shop'}</h2>
-      <ul className="grid sm:grid-cols-2 lg:grid-cols-3 border-l-2 border-t-2 border-black">
+      <ul className="grid sm:grid-cols-2 lg:grid-cols-3 pl-0.5 pt-0.5">
         {list.map((b) => (
-          <li key={b.name + b.area} className="border-r-2 border-b-2 border-black bg-white p-4 grid gap-1 content-start">
+          <li key={b.name + b.area} className="border-2 border-black -ml-0.5 -mt-0.5 bg-white p-4 grid gap-1 content-start">
             <p className="font-bold uppercase">{b.name}</p>
             <p className="text-sm">{b.area}{b.address ? ` · ${b.address}` : ''}</p>
             {b.hours && <p className="font-tech text-[10px] uppercase opacity-70">{b.hours}</p>}
