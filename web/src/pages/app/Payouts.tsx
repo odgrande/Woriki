@@ -57,17 +57,17 @@ export default function Payouts() {
   return (
     <>
       <PageHead title="Get paid" sub="Buyers pay into your own account, and you withdraw to your bank. Woriki takes no cut during early access." />
-      <div className="p-5 lg:p-8 max-w-3xl grid gap-6">
-        <div className={`border-beam p-5 grid gap-1 ${status?.ready ? 'bg-ink text-concrete' : 'bg-paper'}`}>
-          <p className="label text-signal">{status?.ready ? 'Ready' : 'Not set up yet'}</p>
-          <p className="text-xl font-extrabold uppercase tracking-tight flex items-center gap-2"><Banknote className="w-5 h-5" />
+      <div className="px-5 lg:px-8 pt-2 pb-8 max-w-3xl grid gap-6">
+        <div className={`border border-ink/20 p-5 grid gap-1 ${status?.ready ? 'bg-ink text-concrete' : 'bg-paper'}`}>
+          <p className="text-sm font-medium text-signal">{status?.ready ? 'Ready' : 'Not set up yet'}</p>
+          <p className="text-xl font-bold tracking-tight flex items-center gap-2"><Banknote className="w-5 h-5" />
             {status?.ready ? 'New orders are paid straight to you' : 'Payments currently reach Woriki first'}</p>
           <p className="text-sm opacity-80">{status?.ready
             ? 'Each payment lands in your own balance. The payment provider takes its normal processing fee from each payment.'
             : 'Until this is done, buyers still pay safely and Woriki pays the money out to you. Setting it up takes about 10 minutes.'}</p>
         </div>
 
-        <ol className="border-beam bg-paper divide-y-2 divide-ink/10">
+        <ol className="border border-ink/20 bg-paper divide-y-2 divide-ink/10">
           {steps.map((s) => (
             <li key={s.label} className="flex items-center gap-3 px-4 py-3">
               {s.done ? <Check className="w-5 h-5 text-signal shrink-0" /> : <Circle className="w-5 h-5 opacity-40 shrink-0" />}
@@ -77,7 +77,7 @@ export default function Payouts() {
         </ol>
 
         <div className="grid gap-2 text-sm">
-          <p className="font-bold uppercase">What you need</p>
+          <p className="font-bold">What you need</p>
           <ul className="list-disc pl-5 grid gap-1">
             <li>Your name and ID details, the way a bank asks for them</li>
             <li>The bank account you want to withdraw to</li>
@@ -85,12 +85,12 @@ export default function Payouts() {
           <p className="opacity-70">You type these on the payment provider's own secure page, not on Woriki. Woriki never sees your ID or bank login.</p>
         </div>
 
-        {msg && <p role="alert" className="font-tech text-xs">{msg}</p>}
+        {msg && <p role="alert" className="text-xs">{msg}</p>}
         {owner ? (
           <div className="flex flex-wrap gap-3">
-            {!status?.ready && <button onClick={() => call('start')} disabled={busy} className="bg-signal text-white px-8 py-3.5 font-bold uppercase hover:bg-ink hover:text-concrete disabled:opacity-60">
+            {!status?.ready && <button onClick={() => call('start')} disabled={busy} className="bg-signal text-white px-8 py-3 font-bold hover:bg-ink hover:text-concrete disabled:opacity-60">
               {busy ? 'Opening…' : status?.connected ? 'Continue setup' : 'Set up payouts'}</button>}
-            {status?.connected && <button onClick={() => call('refresh')} disabled={busy} className="border-beam px-6 py-3.5 label hover:bg-ink hover:text-concrete">Check status</button>}
+            {status?.connected && <button onClick={() => call('refresh')} disabled={busy} className="border border-ink/20 px-6 py-3 text-sm font-medium hover:bg-ink hover:text-concrete">Check status</button>}
           </div>
         ) : <p className="text-sm opacity-70">Only the store owner can set up payouts.</p>}
       </div>

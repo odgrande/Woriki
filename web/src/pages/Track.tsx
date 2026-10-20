@@ -48,7 +48,7 @@ export default function Track() {
     return () => { stop = true; window.clearInterval(id); };
   }, [token]);
 
-  if (t === undefined) return <Shell><p className="font-tech text-xs uppercase">Finding your order…</p></Shell>;
+  if (t === undefined) return <Shell><p className="text-xs">Finding your order…</p></Shell>;
   if (t === null) return <Shell><p>We could not find that order. Check the link from your message.</p></Shell>;
 
   const at = steps.findIndex((s) => s.key === t.status);
@@ -57,13 +57,13 @@ export default function Track() {
 
   return (
     <Shell>
-      <p className="label text-signal mb-2">{t.merchant} · {t.reference}</p>
-      <h1 className="text-4xl sm:text-5xl font-extrabold uppercase tracking-tightest leading-[0.9] mb-6">
+      <p className="text-sm font-medium text-signal mb-2">{t.merchant} · {t.reference}</p>
+      <h1 className="text-3xl sm:text-5xl font-bold tracking-tight leading-[0.9] mb-6">
         {t.customer_first_name}, {headline[t.status]?.toLowerCase() ?? t.status}
       </h1>
 
       {t.payment_url && (
-        <a href={t.payment_url} className="block bg-signal text-white text-center py-4 font-bold uppercase mb-6 hover:bg-black">
+        <a href={t.payment_url} className="block bg-signal text-white text-center py-4 font-bold mb-6 hover:bg-black">
           Pay {naira(t.subtotal_kobo)} now
         </a>
       )}
@@ -72,43 +72,43 @@ export default function Track() {
         {steps.map((s, i) => (
           <li key={s.key} className="grid gap-1">
             <span className={`h-3 ${done(i) ? 'bg-signal' : 'bg-black/15'}`} />
-            <span className={`font-tech text-[9px] sm:text-[10px] uppercase ${i === at ? 'font-bold' : 'opacity-60'}`}>{s.label}</span>
+            <span className={` text-xs sm:text-[10px] ${i === at ? 'font-bold' : 'opacity-60'}`}>{s.label}</span>
           </li>
         ))}
       </ol>
 
       {waybill && (
-        <div className="border-beam bg-white p-4 mb-6 font-tech text-xs uppercase flex justify-between gap-3 flex-wrap">
+        <div className="border border-ink/20 bg-white p-4 mb-6 text-xs flex justify-between gap-3 flex-wrap">
           <span>Waybill <b>{waybill.waybill_number}</b></span>
           {waybill.courier && <span>{waybill.courier}</span>}
         </div>
       )}
 
-      <section className="border-beam bg-white mb-6">
-        <h2 className="label px-4 py-3 border-beam-b">Items</h2>
+      <section className="border border-ink/20 bg-white mb-6">
+        <h2 className="text-sm font-medium px-4 py-3 border-b border-ink/10">Items</h2>
         <ul className="divide-y divide-black/10">
           {t.items.map((i) => (
             <li key={i.name + i.label} className="px-4 py-3 flex justify-between gap-3 text-sm">
               <span>{i.quantity} × {i.name} <span className="opacity-60">· {i.label}</span></span>
-              <span className="font-tech [font-variant-numeric:tabular-nums]">{naira(i.quantity * i.unit_price_kobo)}</span>
+              <span className="[font-variant-numeric:tabular-nums]">{naira(i.quantity * i.unit_price_kobo)}</span>
             </li>
           ))}
         </ul>
-        <div className="px-4 py-3 border-beam-t flex justify-between font-bold uppercase">
+        <div className="px-4 py-3 border-t border-ink/10 flex justify-between font-bold">
           <span>Total</span><span className="[font-variant-numeric:tabular-nums]">{naira(t.subtotal_kobo)}</span>
         </div>
       </section>
 
       <section>
-        <h2 className="label mb-3">History</h2>
-        <ul className="font-tech text-xs uppercase space-y-2">
+        <h2 className="text-sm font-medium mb-3">History</h2>
+        <ul className="text-xs space-y-2">
           {[...t.events].reverse().map((e, i) => (
             <li key={i} className="flex gap-4"><span className="opacity-60 w-24 sm:w-28 shrink-0">{when(e.at)}</span><span className="min-w-0 [overflow-wrap:anywhere]">{headline[e.status] ?? e.status}{e.note ? ` · ${e.note}` : ''}</span></li>
           ))}
         </ul>
       </section>
 
-      <Link to={`/s/${t.merchant_slug}`} className="inline-block mt-8 label underline">Back to {t.merchant}</Link>
+      <Link to={`/s/${t.merchant_slug}`} className="inline-block mt-8 text-sm font-medium underline">Back to {t.merchant}</Link>
     </Shell>
   );
 }
@@ -116,7 +116,7 @@ export default function Track() {
 function Shell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen">
-      <header className="border-beam-b px-4 lg:px-6 h-16 flex items-center"><Link to="/" aria-label="Woriki"><Wordmark className="h-8 w-auto" /></Link></header>
+      <header className="border-b border-ink/10 px-4 lg:px-6 h-16 flex items-center"><Link to="/" aria-label="Woriki"><Wordmark className="h-8 w-auto" /></Link></header>
       <main className="max-w-2xl mx-auto px-4 py-10">{children}</main>
     </div>
   );

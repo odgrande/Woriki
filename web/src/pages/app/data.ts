@@ -43,9 +43,11 @@ function useLoad<T>(merchantId: string | undefined, load: (id: string) => Promis
 const must = <T,>(r: { data: T | null; error: unknown }) => { if (r.error) throw r.error; return r.data as T; };
 
 export const useProducts = (merchantId?: string) => useLoad(merchantId, async (id) =>
-  must(await supabase!.from('products')
+  (must(await supabase!.from('products')
     .select('id, name, description, wholesale_moq, is_active, created_at, featured, sort_order, product_variants(id, sku, label, swatch_hex, image_path, retail_price_kobo, wholesale_price_kobo, stock_on_hand, stock_reserved, is_active)')
-    .eq('merchant_id', id).order('featured', { ascending: false }).order('sort_order').order('created_at', { ascending: false })) as unknown as ProductRowDb[], 20_000);
+    .eq('merchant_id', id).is('archived_at', null).order('featured', { ascending: false }).order('sort_order').order('created_at', { ascending: false })) as unknown as ProductRowDb[])
+    // A removed colour or size is inactive: kept for order history, gone from the dashboard.
+    .map((p) => ({ ...p, product_variants: p.product_variants.filter((v) => v.is_active) })), 20_000);
 
 const ORDER_COLUMNS = 'id, reference, tracking_token, channel, status, subtotal_kobo, created_at, hold_expires_at, customers(name, phone, wholesale_status), order_items(quantity, unit_price_kobo, price_tier, product_variants(label, sku, products(name))), order_events(status, courier, waybill_number, created_at)';
 /** The dashboard keeps the latest orders in memory; older ones are found by reference. */

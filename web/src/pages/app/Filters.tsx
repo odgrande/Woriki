@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Search, X } from 'lucide-react';
+import { MoreHorizontal, Search, X } from 'lucide-react';
 
 /**
  * Filters kept in the address bar (?q=hoops&stock=low), so they survive a
@@ -42,15 +42,15 @@ export function FilterBar({ q, onQ, placeholder, shown, total, active, onClear, 
   }, [text]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <div className="border-beam-b p-3 lg:px-5 flex flex-wrap items-center gap-2 bg-concrete">
-      <label className="flex items-center border-beam bg-paper flex-1 min-w-[200px]">
+    <div className="px-5 lg:px-8 pb-4 flex flex-wrap items-center gap-2">
+      <label className="flex items-center border border-ink/20 bg-paper flex-1 min-w-[200px] focus-within:border-ink">
         <Search className="w-4 h-4 mx-3 shrink-0 opacity-60" aria-hidden />
         <input type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder={placeholder} aria-label="Search"
-          className="py-2.5 pr-3 font-tech text-sm w-full min-w-0 bg-paper" />
+          className="py-2.5 pr-3 text-sm w-full min-w-0 bg-paper outline-none" />
       </label>
       {children}
-      <span className="font-tech text-[10px] uppercase opacity-70 whitespace-nowrap" role="status">{shown === total ? `${total}` : `${shown} of ${total}`}</span>
-      {active && <button type="button" onClick={() => { setText(''); onClear(); }} className="label text-[10px] flex items-center gap-1 underline"><X className="w-3 h-3" /> Clear</button>}
+      <span className="text-xs opacity-60 whitespace-nowrap tabular-nums" role="status">{shown === total ? `${total}` : `${shown} of ${total}`}</span>
+      {active && <button type="button" onClick={() => { setText(''); onClear(); }} className="text-xs font-semibold flex items-center gap-1 hover:text-signal"><X className="w-3 h-3" /> Clear</button>}
     </div>
   );
 }
@@ -60,7 +60,7 @@ export function Pick<T extends string>({ label, value, onChange, options }: {
 }) {
   return (
     <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value as T)}
-      className={`border-beam px-3 py-2.5 font-tech text-xs uppercase max-w-[48%] sm:max-w-none ${value ? 'bg-ink text-concrete' : 'bg-paper'}`}>
+      className={`border px-3 py-2.5 text-sm max-w-[48%] sm:max-w-none outline-none ${value ? 'bg-ink text-concrete border-ink' : 'bg-paper border-ink/20'}`}>
       {options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
     </select>
   );
@@ -71,11 +71,40 @@ export function usePage<T>(items: T[], resetKey: string, size = 30) {
   const [n, setN] = useState(size);
   useEffect(() => { setN(size); }, [resetKey, size]);
   const more = items.length > n
-    ? <div className="p-5 flex justify-center"><button type="button" onClick={() => setN(n + size * 2)} className="border-beam px-6 py-3 label hover:bg-ink hover:text-concrete">Show more ({items.length - n} left)</button></div>
+    ? <div className="p-5 flex justify-center"><button type="button" onClick={() => setN(n + size * 2)} className="btn">Show more ({items.length - n} left)</button></div>
     : null;
   return [items.slice(0, n), more] as const;
 }
 
 export const NoMatch = ({ onClear }: { onClear: () => void }) => (
-  <p className="p-5 font-tech text-xs uppercase opacity-70">Nothing matches. <button onClick={onClear} className="underline">Clear filters</button></p>
+  <p className="px-5 lg:px-8 py-6 text-sm opacity-70">Nothing matches. <button onClick={onClear} className="underline">Clear filters</button></p>
 );
+
+/** A small "⋯" menu. Closes on outside click, Escape, or after choosing. */
+export function Menu({ label, icon, wide = false, children }: { label: string; icon?: React.ReactNode; wide?: boolean; children: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const off = (e: MouseEvent | KeyboardEvent) => {
+      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('mousedown', off); document.addEventListener('keydown', off);
+    return () => { document.removeEventListener('mousedown', off); document.removeEventListener('keydown', off); };
+  }, [open]);
+  return (
+    <div ref={ref} className="relative">
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-haspopup="menu" aria-label={label} className={icon ? 'btn' : 'icon-btn'}>
+        {icon ?? <MoreHorizontal className="w-4 h-4" />}
+      </button>
+      {open && (
+        <div role="menu" onClick={() => setOpen(false)}
+          className={`absolute right-0 top-full mt-1 z-30 bg-paper border border-ink/15 shadow-lg py-1 ${wide ? 'w-64' : 'w-56'} text-sm
+            [&>*]:flex [&>*]:w-full [&>*]:items-center [&>*]:gap-3 [&>*]:px-3 [&>*]:py-2.5 [&>*]:text-left [&>*:hover]:bg-concrete [&>*:disabled]:opacity-40`}>
+          {children}
+        </div>
+      )}
+    </div>
+  );
+}
+

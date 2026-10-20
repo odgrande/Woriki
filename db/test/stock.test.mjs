@@ -686,3 +686,22 @@ test('payouts: the store gets paid into its own Bachs account only once it is re
   await service((c) => c.query(`select public.set_payment_capability('acct_test1', 'payouts', 'restricted')`));
   assert.equal(await service((c) => c.query(`select public.checkout_account('payout-shop') a`)).then((r) => r.rows[0].a), null);
 });
+
+test('deleting a product archives it and hides it from the store; removed colours leave the store too', async () => {
+  const { rows: [owner] } = await admin.query(`insert into auth.users (email) values ('archive-owner@example.com') returning id`);
+  const m = await user(owner.id, (c) => c.query(`select * from public.create_merchant('Archive Shop', 'archive-shop')`)).then((r) => r.rows[0]);
+  const { product: p, variants: [a, b] } = await makeProduct(m.id, { variants: [{ sku: 'ARC-A', stock: 5 }, { sku: 'ARC-B', stock: 5 }] });
+  await user(owner.id, (c) => c.query('update product_variants set is_active = false where id = $1', [b.id]));
+  let cat = await anon((c) => c.query(`select sku from public.storefront_catalog('archive-shop')`)).then((r) => r.rows.map((x) => x.sku));
+  assert.deepEqual(cat, ['ARC-A']);
+  await user(owner.id, (c) => c.query('update products set archived_at = now() where id = $1', [p.id]));
+  const row = await admin.query('select is_active, archived_at from products where id = $1', [p.id]).then((r) => r.rows[0]);
+  assert.equal(row.is_active, false);
+  assert.ok(row.archived_at);
+  cat = await anon((c) => c.query(`select sku from public.storefront_catalog('archive-shop')`)).then((r) => r.rows);
+  assert.equal(cat.length, 0);
+  // Showing it again does not bring an archived product back.
+  await user(owner.id, (c) => c.query('update products set is_active = true where id = $1', [p.id]));
+  assert.equal(await admin.query('select is_active from products where id = $1', [p.id]).then((r) => r.rows[0].is_active), false);
+  void a;
+});

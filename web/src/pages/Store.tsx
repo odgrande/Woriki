@@ -79,7 +79,6 @@ export default function Store({ slug: fixedSlug }: { slug?: string } = {}) {
   const sortParam = sp.get('sort');
   const buyerSort = (['featured', 'newest', 'price_asc', 'price_desc', 'name'] as const).find((x) => x === sortParam) as SortOrder | undefined;
   const setFilter = (k: string, v: string) => { const n = new URLSearchParams(sp); if (v) n.set(k, v); else n.delete(k); setSp(n, { replace: true }); };
-  const filtering = !!(sf.q || sf.colour || sf.instock);
   const layout = buyerLayout ?? design.layout;
 
   const products = useMemo<Product[]>(() => {
@@ -128,63 +127,59 @@ export default function Store({ slug: fixedSlug }: { slug?: string } = {}) {
   return (
     <div className="min-h-screen" style={{ '--accent': design.accent } as CSSProperties}>
       {design.announcement && (
-        <p className="bg-[var(--accent)] text-white text-center font-tech text-[11px] uppercase tracking-wider px-4 py-2">{design.announcement}</p>
+        <p className="bg-[var(--accent)] text-white text-center text-[11px] px-4 py-2">{design.announcement}</p>
       )}
-      <header className="sticky top-0 z-40 bg-concrete border-beam-b flex items-stretch justify-between h-16">
+      <header className="sticky top-0 z-40 bg-concrete border-b border-ink/10 flex items-stretch justify-between h-16">
         <div className="flex items-center gap-3 px-4 lg:px-6 min-w-0">
-          {head?.logo_path && <img src={imageUrl(head.logo_path)!} alt="" className="w-10 h-10 object-cover border-2 border-black shrink-0" />}
+          {head?.logo_path && <img src={imageUrl(head.logo_path)!} alt="" className="w-10 h-10 object-cover border border-black/15 shrink-0" />}
           <div className="min-w-0">
-            <h1 className="font-extrabold uppercase tracking-tight text-lg lg:text-xl truncate leading-none">{head?.name ?? slug.replace(/-/g, ' ')}</h1>
-            {head?.market && <p className="font-tech text-[10px] uppercase opacity-60 truncate">{head.market}</p>}
+            <h1 className="font-bold tracking-tight text-lg lg:text-xl truncate leading-none">{head?.name ?? slug.replace(/-/g, ' ')}</h1>
+            {head?.market && <p className="text-xs opacity-60 truncate">{head.market}</p>}
           </div>
           {wholesaler
-            ? <span className="hidden sm:inline-flex items-center gap-1 font-tech text-[10px] uppercase border-2 px-2 py-0.5 border-[var(--accent)] text-[var(--accent)] shrink-0"><BadgeCheck className="w-3 h-3" /> Wholesale prices</span>
-            : <Link to={`/s/${slug}/wholesale`} className="hidden sm:inline font-tech text-[10px] uppercase border-2 border-black px-2 py-0.5 hover:bg-black hover:text-white shrink-0">Reseller? Get wholesale prices</Link>}
+            ? <span className="inline-flex items-center gap-1 text-xs text-[var(--accent)] font-semibold shrink-0"><BadgeCheck className="w-3.5 h-3.5" /><span className="hidden sm:inline">Wholesale prices</span></span>
+            : <Link to={`/s/${slug}/wholesale`} className="text-xs opacity-70 hover:opacity-100 underline underline-offset-2 shrink-0"><span className="sm:hidden">Wholesale?</span><span className="hidden sm:inline">Reseller? Get wholesale prices</span></Link>}
         </div>
-        <button onClick={() => setOpen(true)} className="flex items-center gap-3 px-5 border-l-2 border-black bg-black text-white hover:bg-[var(--accent)] label" aria-label={`Open cart, ${count} pieces`}>
+        <button onClick={() => setOpen(true)} className="flex items-center gap-3 px-5 border-l border-black/15 bg-black text-white hover:bg-[var(--accent)] text-sm font-medium" aria-label={`Open cart, ${count} pieces`}>
           <ShoppingBag className="w-4 h-4" /> Cart <span className="bg-[var(--accent)] px-1.5 [font-variant-numeric:tabular-nums]">{count}</span>
         </button>
       </header>
 
-      {banner && <img src={banner} alt="" className="w-full h-40 sm:h-56 lg:h-72 object-cover border-beam-b" />}
+      {banner && <img src={banner} alt="" className="w-full h-40 sm:h-56 lg:h-72 object-cover border-b border-ink/10" />}
 
-      <div className="flex items-center justify-between gap-3 px-4 lg:px-6 py-2.5 border-beam-b">
-        {!wholesaler
-          ? <Link to={`/s/${slug}/wholesale`} className="sm:hidden font-tech text-[10px] uppercase">Reseller? <span className="underline">Wholesale prices</span></Link>
-          : <span className="sm:hidden font-tech text-[10px] uppercase text-[var(--accent)]">Wholesale prices</span>}
-        <span className="hidden sm:inline font-tech text-[10px] uppercase opacity-60">{filtering ? `${shown.length} of ${products.length}` : products.length} product{products.length === 1 ? '' : 's'}</span>
-        <div className="flex border-2 border-black" role="group" aria-label="View">
-          <button onClick={() => chooseLayout('grid')} aria-pressed={layout === 'grid'} aria-label="Show as grid" className={`p-2 ${layout === 'grid' ? 'bg-black text-white' : 'hover:bg-white'}`}><LayoutGrid className="w-4 h-4" /></button>
-          <button onClick={() => chooseLayout('list')} aria-pressed={layout === 'list'} aria-label="Show as list" className={`p-2 border-l-2 border-black ${layout === 'list' ? 'bg-black text-white' : 'hover:bg-white'}`}><List className="w-4 h-4" /></button>
-        </div>
-      </div>
-
-      {products.length >= 6 && (
-        <ShopBar f={sf} sort={buyerSort ?? design.sort} colours={colours} onChange={setFilter}
-          shown={shown.length} total={products.length} />
-      )}
+      {(() => {
+        const view = (
+          <div className="flex border border-black/15 bg-white shrink-0" role="group" aria-label="View">
+            <button onClick={() => chooseLayout('grid')} aria-pressed={layout === 'grid'} aria-label="Show as grid" className={`p-2.5 ${layout === 'grid' ? 'bg-black text-white' : ''}`}><LayoutGrid className="w-4 h-4" /></button>
+            <button onClick={() => chooseLayout('list')} aria-pressed={layout === 'list'} aria-label="Show as list" className={`p-2.5 ${layout === 'list' ? 'bg-black text-white' : ''}`}><List className="w-4 h-4" /></button>
+          </div>
+        );
+        return products.length >= 6
+          ? <ShopBar f={sf} sort={buyerSort ?? design.sort} colours={colours} onChange={setFilter} shown={shown.length} total={products.length} view={view} />
+          : <div className="flex justify-end px-4 lg:px-6 py-3">{view}</div>;
+      })()}
       {shown.length === 0 && (
-        <p className="px-4 lg:px-6 py-10 font-tech text-xs uppercase">Nothing matches. <button onClick={() => setSp(new URLSearchParams(), { replace: true })} className="underline">Show everything</button></p>
+        <p className="px-4 lg:px-6 py-10 text-xs">Nothing matches. <button onClick={() => setSp(new URLSearchParams(), { replace: true })} className="underline">Show everything</button></p>
       )}
-      <main className={`grid ${gridClass} border-l-2 border-black`}>
+      <main className={`grid ${gridClass} border-l border-black/15`}>
         {visible.map((p) => (
           <StoreCard key={p.id} product={p} design={design} layout={layout} inCart={cart} qtyInCart={productQty(p.id)}
             focused={p.id === productId} preferColour={sf.colour} link={`${window.location.origin}/s/${slug}/p/${p.id}`} onQty={setQty} />
         ))}
       </main>
       {visible.length < shown.length && (
-        <div className="p-6 flex justify-center border-beam-b">
-          <button onClick={() => setLimit(limit + 80)} className="border-2 border-black px-6 py-3 label hover:bg-black hover:text-white">Show more ({shown.length - visible.length} more)</button>
+        <div className="p-6 flex justify-center border-b border-ink/10">
+          <button onClick={() => setLimit(limit + 80)} className="border border-black/15 px-6 py-3 text-sm font-medium hover:bg-black hover:text-white">Show more ({shown.length - visible.length} more)</button>
         </div>
       )}
       {head?.locations && head.locations.length > 0 && <Branches list={head.locations} />}
       {head && <SocialLinks socials={head.socials} whatsapp={head.whatsapp_phone} storeName={head.name} />}
 
       <footer className="px-4 lg:px-6 py-8 flex flex-wrap items-center justify-between gap-4">
-        <span className="font-tech text-[10px] uppercase opacity-60 flex flex-wrap gap-4">Prices in naira · stock updates live
+        <span className="text-xs opacity-60 flex flex-wrap gap-4">Prices in naira · stock updates live
           <Link to="/terms" className="underline">Terms</Link><Link to="/privacy" className="underline">Privacy</Link></span>
         {head?.plan !== 'pro' && (
-          <a href="https://woriki.pages.dev" className="flex items-center gap-2 font-tech text-[10px] uppercase opacity-70 hover:opacity-100">
+          <a href="https://woriki.pages.dev" className="flex items-center gap-2 text-xs opacity-70 hover:opacity-100">
             Store by <Wordmark className="h-6 w-auto" />
           </a>
         )}
@@ -228,22 +223,22 @@ function CartPanel({ slug, lines, total, onClose, setQty, onPaid }: {
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-black/50" role="dialog" aria-modal="true" aria-label="Your cart" onClick={onClose}>
-      <div className="w-full max-w-md bg-concrete h-full overflow-y-auto border-l-2 border-black flex flex-col" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center justify-between p-5 border-beam-b">
-          <h2 className="text-2xl font-extrabold uppercase tracking-tight">Your cart</h2>
-          <button onClick={onClose} className="p-2 border-beam hover:bg-black hover:text-white" aria-label="Close cart"><X className="w-5 h-5" /></button>
+      <div className="w-full max-w-md bg-concrete h-full overflow-y-auto border-l border-black/15 flex flex-col" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between p-5 border-b border-ink/10">
+          <h2 className="text-2xl font-bold tracking-tight">Your cart</h2>
+          <button onClick={onClose} className="p-2 border border-ink/20 hover:bg-black hover:text-white" aria-label="Close cart"><X className="w-5 h-5" /></button>
         </div>
         {lines.length === 0 ? (
-          <p className="p-5 font-tech text-xs uppercase opacity-60">Nothing here yet. Tap Add on any item.</p>
+          <p className="p-5 text-xs opacity-60">Nothing here yet. Tap Add on any item.</p>
         ) : (
           <>
             <ul className="divide-y-2 divide-black/10">
               {lines.map((l) => (
                 <li key={l.v.variant_id} className="p-5 flex gap-4 items-center">
-                  <span className="w-10 h-10 border-2 border-black shrink-0" style={{ background: l.v.swatch_hex ?? '#E6E6E6' }} aria-hidden />
+                  <span className="w-10 h-10 border border-black/15 shrink-0" style={{ background: l.v.swatch_hex ?? '#E6E6E6' }} aria-hidden />
                   <div className="flex-1 min-w-0">
                     <p className="font-semibold truncate">{l.product.name}</p>
-                    <p className="font-tech text-[10px] uppercase opacity-60">
+                    <p className="text-xs opacity-60">
                       {l.v.label} · {naira(l.unit)} {l.wholesale ? '· wholesale' : ''}
                     </p>
                   </div>
@@ -251,20 +246,20 @@ function CartPanel({ slug, lines, total, onClose, setQty, onPaid }: {
                 </li>
               ))}
             </ul>
-            <form onSubmit={pay} className="mt-auto p-5 border-beam-t grid gap-3 bg-white">
+            <form onSubmit={pay} className="mt-auto p-5 border-t border-ink/10 grid gap-3 bg-white">
               <div className="flex justify-between items-end">
-                <span className="label">Total</span>
-                <span className="text-3xl font-extrabold tracking-tightest [font-variant-numeric:tabular-nums]">{naira(total)}</span>
+                <span className="text-sm font-medium">Total</span>
+                <span className="text-3xl font-bold tracking-tight [font-variant-numeric:tabular-nums]">{naira(total)}</span>
               </div>
-              <input id="buyer-name" name="name" required maxLength={80} autoComplete="name" placeholder="Your name" className="border-beam px-4 py-3 font-tech text-sm" />
-              <input id="buyer-phone" name="phone" required inputMode="tel" autoComplete="tel" placeholder="Phone (0803 123 4567)" className="border-beam px-4 py-3 font-tech text-sm" />
-              <button disabled={state.kind === 'sending'} className="bg-[var(--accent)] text-white py-4 font-bold uppercase hover:bg-black disabled:opacity-60">
+              <input id="buyer-name" name="name" required maxLength={80} autoComplete="name" placeholder="Your name" className="border border-ink/20 px-4 py-3 text-sm" />
+              <input id="buyer-phone" name="phone" required inputMode="tel" autoComplete="tel" placeholder="Phone (0803 123 4567)" className="border border-ink/20 px-4 py-3 text-sm" />
+              <button disabled={state.kind === 'sending'} className="bg-[var(--accent)] text-white py-4 font-bold hover:bg-black disabled:opacity-60">
                 {state.kind === 'sending' ? 'Holding your stock…' : `Pay ${naira(total)}`}
               </button>
-              <p className="font-tech text-[10px] uppercase opacity-60">
+              <p className="text-xs opacity-60">
                 Your pieces are held for 15 minutes while you pay by card or bank transfer. The final price is confirmed on the next page.
               </p>
-              {state.kind === 'error' && <p role="alert" className="font-tech text-xs text-signal">{state.message}</p>}
+              {state.kind === 'error' && <p role="alert" className="text-xs text-signal">{state.message}</p>}
             </form>
           </>
         )}
@@ -273,9 +268,9 @@ function CartPanel({ slug, lines, total, onClose, setQty, onPaid }: {
   );
 }
 
-function ShopBar({ f, sort, colours, onChange, shown, total }: {
+function ShopBar({ f, sort, colours, onChange, shown, total, view }: {
   f: ShopFilters; sort: SortOrder; colours: { label: string; hex: string | null }[];
-  onChange: (key: string, value: string) => void; shown: number; total: number;
+  onChange: (key: string, value: string) => void; shown: number; total: number; view?: React.ReactNode;
 }) {
   const [text, setText] = useState(f.q);
   useEffect(() => { setText(f.q); }, [f.q]);
@@ -285,50 +280,53 @@ function ShopBar({ f, sort, colours, onChange, shown, total }: {
     return () => window.clearTimeout(t);
   }, [text]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <div className="border-beam-b bg-concrete">
-      <div className="flex flex-wrap gap-2 px-4 lg:px-6 py-3">
-        <label className="flex items-center border-2 border-black bg-white flex-1 min-w-[180px]">
+    <div className="bg-concrete">
+      <div className="flex flex-wrap gap-2 px-4 lg:px-6 pt-4 pb-3">
+        <label className="flex items-center border border-black/15 bg-white w-full sm:w-auto sm:flex-1 focus-within:border-black">
           <Search className="w-4 h-4 mx-3 shrink-0 opacity-60" aria-hidden />
           <input type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder={`Search ${total} products`} aria-label="Search this store"
-            className="py-2.5 pr-3 font-tech text-sm w-full min-w-0 bg-white" />
+            className="py-2.5 pr-3 text-sm w-full min-w-0 bg-white outline-none" />
         </label>
-        <select aria-label="Sort" value={sort} onChange={(e) => onChange('sort', e.target.value)} className="border-2 border-black bg-white px-3 py-2.5 font-tech text-xs uppercase">
+        <div className="flex gap-2 w-full sm:w-auto">
+        <select aria-label="Sort" value={sort} onChange={(e) => onChange('sort', e.target.value)} className="border border-black/15 bg-white px-3 py-2.5 text-sm flex-1 sm:flex-none min-w-0">
           <option value="featured">Featured first</option><option value="newest">Newest</option>
           <option value="price_asc">Price: low first</option><option value="price_desc">Price: high first</option><option value="name">Name A–Z</option>
         </select>
         <button type="button" onClick={() => onChange('instock', f.instock ? '' : '1')} aria-pressed={!!f.instock}
-          className={`border-2 border-black px-3 py-2.5 font-tech text-xs uppercase ${f.instock ? 'bg-black text-white' : 'bg-white hover:bg-black hover:text-white'}`}>In stock only</button>
+          className={`border px-3 py-2.5 text-sm ${f.instock ? 'bg-black text-white border-black' : 'bg-white border-black/15 hover:border-black'}`}>In stock</button>
+        {view}
+        </div>
       </div>
       {colours.length > 1 && (
-        <div className="flex gap-2 overflow-x-auto px-4 lg:px-6 pb-3" role="group" aria-label="Colour">
+        <div className="flex gap-2 overflow-x-auto no-scrollbar px-4 lg:px-6 pb-4" role="group" aria-label="Colour">
           {colours.map((c) => {
             const on = f.colour.toLowerCase() === c.label.toLowerCase();
             return (
               <button key={c.label} type="button" onClick={() => onChange('colour', on ? '' : c.label)} aria-pressed={on}
-                className={`shrink-0 flex items-center gap-2 border-2 px-2.5 py-1.5 font-tech text-[10px] uppercase ${on ? 'border-[var(--accent)] bg-[var(--accent)] text-white' : 'border-black bg-white hover:bg-black hover:text-white'}`}>
-                <span className="w-3.5 h-3.5 border border-black/40" style={{ background: c.hex ?? '#E6E6E6' }} aria-hidden /> {c.label}
+                className={`shrink-0 flex items-center gap-2 border rounded-full pl-1.5 pr-3 py-1 text-xs ${on ? 'border-black bg-black text-white' : 'border-black/15 bg-white hover:border-black'}`}>
+                <span className="w-4 h-4 rounded-full border border-black/20" style={{ background: c.hex ?? '#E6E6E6' }} aria-hidden /> {c.label}
               </button>
             );
           })}
         </div>
       )}
-      {shown !== total && <p className="sm:hidden px-4 lg:px-6 pb-3 font-tech text-[10px] uppercase opacity-70" role="status">{shown} of {total} products</p>}
+      {shown !== total && <p className="px-4 lg:px-6 pb-3 text-xs opacity-70" role="status">{shown} of {total} products</p>}
     </div>
   );
 }
 
 function Branches({ list }: { list: Branch[] }) {
   return (
-    <section className="px-4 lg:px-6 py-8 border-beam-b grid gap-4" aria-labelledby="branches">
-      <h2 id="branches" className="text-2xl font-extrabold uppercase tracking-tight flex items-center gap-2"><MapPin className="w-5 h-5 text-[var(--accent)]" /> {list.length > 1 ? 'Our shops' : 'Find our shop'}</h2>
+    <section className="px-4 lg:px-6 py-8 border-b border-ink/10 grid gap-4" aria-labelledby="branches">
+      <h2 id="branches" className="text-2xl font-bold tracking-tight flex items-center gap-2"><MapPin className="w-5 h-5 text-[var(--accent)]" /> {list.length > 1 ? 'Our shops' : 'Find our shop'}</h2>
       <ul className="grid sm:grid-cols-2 lg:grid-cols-3 pl-0.5 pt-0.5">
         {list.map((b) => (
-          <li key={b.name + b.area} className="border-2 border-black -ml-0.5 -mt-0.5 bg-white p-4 grid gap-1 content-start">
-            <p className="font-bold uppercase">{b.name}</p>
+          <li key={b.name + b.area} className="border border-black/15 -ml-0.5 -mt-0.5 bg-white p-4 grid gap-1 content-start">
+            <p className="font-bold">{b.name}</p>
             <p className="text-sm">{b.area}{b.address ? ` · ${b.address}` : ''}</p>
-            {b.hours && <p className="font-tech text-[10px] uppercase opacity-70">{b.hours}</p>}
-            <div className="flex flex-wrap gap-3 mt-1 font-tech text-[10px] uppercase">
-              {b.pickup && <span className="border-2 border-[var(--accent)] text-[var(--accent)] px-1.5">Pickup here</span>}
+            {b.hours && <p className="text-xs opacity-70">{b.hours}</p>}
+            <div className="flex flex-wrap gap-3 mt-1 text-xs">
+              {b.pickup && <span className="border border-[var(--accent)] text-[var(--accent)] px-1.5">Pickup here</span>}
               {b.phone && <a href={`tel:${b.phone}`} className="underline">Call {b.phone}</a>}
               <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([b.address, b.area].filter(Boolean).join(', '))}`} target="_blank" rel="noreferrer" className="underline">Map</a>
             </div>
@@ -342,10 +340,10 @@ function Branches({ list }: { list: Branch[] }) {
 function Notice({ title, body }: { title: string; body: string }) {
   return (
     <div className="min-h-screen grid place-items-center p-6">
-      <div className="border-beam bg-white p-8 max-w-md">
-        <h1 className="text-2xl font-extrabold uppercase tracking-tight mb-3">{title}</h1>
+      <div className="border border-ink/20 bg-white p-8 max-w-md">
+        <h1 className="text-2xl font-bold tracking-tight mb-3">{title}</h1>
         <p className="opacity-80 mb-6">{body}</p>
-        <Link to="/" className="label underline">Woriki home</Link>
+        <Link to="/" className="text-sm font-medium underline">Woriki home</Link>
       </div>
     </div>
   );

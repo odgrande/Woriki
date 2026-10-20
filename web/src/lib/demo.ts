@@ -171,6 +171,7 @@ function from(name: string) {
     select: () => q,
     eq: (k: string, v: unknown) => { filters.push((r) => r[k] === undefined || r[k] === v); return q; },
     neq: (k: string, v: unknown) => { filters.push((r) => r[k] !== v); return q; },
+    is: (k: string, v: unknown) => { filters.push((r) => (r[k] ?? null) === v); return q; },
     ilike: (k: string, pattern: string) => { const re = new RegExp(`^${pattern.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/%/g, '.*')}$`, 'i'); filters.push((r) => re.test(String(r[k] ?? ''))); return q; },
     in: (k: string, vs: unknown[]) => { filters.push((r) => vs.includes(r[k])); return q; },
     order: (k: string, o?: { ascending?: boolean }) => { sorts.push([k, o?.ascending !== false]); return q; },

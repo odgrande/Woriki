@@ -17,14 +17,14 @@ export default function Start() {
 
   return (
     <div className="min-h-screen flex flex-col">
-      <header className="border-beam-b flex items-center justify-between gap-4 px-4 lg:px-8 py-3">
+      <header className="border-b border-ink/10 flex items-center justify-between gap-4 px-4 lg:px-8 py-3">
         <LogoC merchant={current?.name ?? 'New store'} />
-        <button onClick={() => signOut()} className="label text-[10px] underline">Sign out</button>
+        <button onClick={() => signOut()} className="text-sm font-medium text-xs underline">Sign out</button>
       </header>
-      <ol className="grid grid-cols-3 border-beam-b" aria-label="Setup steps">
+      <ol className="grid grid-cols-3 border-b border-ink/10" aria-label="Setup steps">
         {STEPS.map((s, i) => (
-          <li key={s} className={`px-4 py-3 label text-[10px] flex items-center gap-2 ${i < 2 ? 'border-r-2 border-ink' : ''} ${i === step ? 'bg-ink text-concrete' : i < step ? 'text-signal' : 'opacity-60'}`}>
-            <span className={`w-5 h-5 grid place-items-center border-2 ${i < step ? 'bg-signal border-signal text-white' : 'border-current'}`}>{i < step ? <Check className="w-3 h-3" /> : i + 1}</span>
+          <li key={s} className={`px-4 py-3 text-sm font-medium text-xs flex items-center gap-2 ${i < 2 ? 'border-r-2 border-ink' : ''} ${i === step ? 'bg-ink text-concrete' : i < step ? 'text-signal' : 'opacity-60'}`}>
+            <span className={`w-5 h-5 grid place-items-center border ${i < step ? 'bg-signal border-signal text-white' : 'border-current'}`}>{i < step ? <Check className="w-3 h-3" /> : i + 1}</span>
             <span className="truncate">{s}</span>
           </li>
         ))}
@@ -34,10 +34,10 @@ export default function Start() {
           {step === 0 && <StoreStep onDone={async (id) => { await reload(); choose(id); setStep(1); }} />}
           {step === 1 && current && (
             <>
-              <h1 className="text-4xl lg:text-5xl font-extrabold uppercase tracking-tightest leading-[0.9] mb-3">Add your first product.</h1>
+              <h1 className="text-3xl lg:text-5xl font-bold tracking-tight leading-[0.9] mb-3">Add your first product.</h1>
               <p className="opacity-70 mb-8 max-w-[60ch]">One product is enough to go live. Add a row for each colour or size; a photo for each row makes the colour pop for buyers.</p>
               <ProductForm merchant={current} initial={{ name: '', description: '', moq: '12', variants: [blankVariant('')] }} submitLabel="Save and continue" onSaved={() => setStep(2)} />
-              <button onClick={() => setStep(2)} className="mt-6 label text-[10px] underline">Skip for now</button>
+              <button onClick={() => setStep(2)} className="mt-6 text-sm font-medium text-xs underline">Skip for now</button>
             </>
           )}
           {step === 2 && current && <ShareStep slug={current.slug} name={current.name} onDone={() => navigate('/app', { replace: true })} />}
@@ -77,33 +77,33 @@ function StoreStep({ onDone }: { onDone: (merchantId: string) => void }) {
     onDone((data as { id: string }).id);
   }
 
-  const input = 'border-beam bg-paper px-4 py-3 font-tech text-sm w-full';
+  const input = 'field py-3';
   return (
     <form onSubmit={submit} className="grid gap-6 max-w-xl">
       <div>
-        <h1 className="text-4xl lg:text-5xl font-extrabold uppercase tracking-tightest leading-[0.9] mb-3">Name your store.</h1>
+        <h1 className="text-3xl lg:text-5xl font-bold tracking-tight leading-[0.9] mb-3">Name your store.</h1>
         <p className="opacity-70">This is what buyers see. You can change it later.</p>
       </div>
-      <label className="grid gap-1"><span className="label text-[10px]">Business name</span>
+      <label className="grid gap-1"><span className="text-sm font-medium text-xs">Business name</span>
         <input id="s-name" required minLength={2} maxLength={80} value={name} onChange={(e) => setName(e.target.value)} placeholder="Ada's Bead House" className={input} />
       </label>
-      <label className="grid gap-1"><span className="label text-[10px]">Your store link</span>
-        <div className="flex border-beam bg-paper">
-          <span className="px-3 py-3 font-tech text-xs opacity-60 border-r-2 border-ink whitespace-nowrap">woriki.pages.dev/s/</span>
+      <label className="grid gap-1"><span className="text-sm font-medium text-xs">Your store link</span>
+        <div className="flex border border-ink/20 bg-paper">
+          <span className="px-3 py-3 text-xs opacity-60 border-r-2 border-ink whitespace-nowrap">woriki.pages.dev/s/</span>
           <input id="s-slug" required value={slug} onChange={(e) => { setSlugEdited(true); setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '')); }}
-            placeholder="adas-bead-house" className="px-3 py-3 font-tech text-sm w-full min-w-0 bg-paper" />
+            placeholder="adas-bead-house" className="px-3 py-3 text-sm w-full min-w-0 bg-paper" />
         </div>
       </label>
       <div className="grid sm:grid-cols-2 gap-4">
-        <label className="grid gap-1"><span className="label text-[10px]">Market (optional)</span>
+        <label className="grid gap-1"><span className="text-sm font-medium text-xs">Market (optional)</span>
           <input id="s-market" maxLength={80} value={market} onChange={(e) => setMarket(e.target.value)} placeholder="Balogun" className={input} />
         </label>
-        <label className="grid gap-1"><span className="label text-[10px]">WhatsApp number (optional)</span>
+        <label className="grid gap-1"><span className="text-sm font-medium text-xs">WhatsApp number (optional)</span>
           <input id="s-wa" inputMode="tel" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="0803 123 4567" className={input} />
         </label>
       </div>
-      {error && <p role="alert" className="font-tech text-xs text-signal">{error}</p>}
-      <button disabled={busy} className="justify-self-start bg-signal text-white px-8 py-3.5 font-bold uppercase hover:bg-ink hover:text-concrete disabled:opacity-60">
+      {error && <p role="alert" className="text-xs text-signal">{error}</p>}
+      <button disabled={busy} className="justify-self-start bg-signal text-white px-8 py-3 font-bold hover:bg-ink hover:text-concrete disabled:opacity-60">
         {busy ? 'Creating…' : 'Create my store'}
       </button>
     </form>
@@ -116,17 +116,17 @@ function ShareStep({ slug, name, onDone }: { slug: string; name: string; onDone:
   const message = `Shop ${name} on Woriki: see what's in stock, pick your colours and pay by card or transfer. ${url}`;
   return (
     <div className="grid gap-6 max-w-xl">
-      <h1 className="text-4xl lg:text-5xl font-extrabold uppercase tracking-tightest leading-[0.9]">Your store is live.</h1>
+      <h1 className="text-3xl lg:text-5xl font-bold tracking-tight leading-[0.9]">Your store is live.</h1>
       <p className="opacity-70">Share this link in WhatsApp chats, your status and Instagram bio. Buyers do not need an app.</p>
-      <div className="border-beam bg-paper p-4 font-tech text-sm break-all">{url}</div>
+      <div className="border border-ink/20 bg-paper p-4 text-sm break-all">{url}</div>
       <div className="flex flex-wrap gap-2">
         <button onClick={async () => { try { await navigator.clipboard.writeText(url); setCopied(true); } catch { /* select manually */ } }}
-          className="border-beam px-5 py-3 label flex items-center gap-2 hover:bg-ink hover:text-concrete"><Copy className="w-4 h-4" /> {copied ? 'Copied' : 'Copy link'}</button>
+          className="border border-ink/20 px-5 py-3 text-sm font-medium flex items-center gap-2 hover:bg-ink hover:text-concrete"><Copy className="w-4 h-4" /> {copied ? 'Copied' : 'Copy link'}</button>
         <a href={`https://wa.me/?text=${encodeURIComponent(message)}`} target="_blank" rel="noreferrer"
-          className="bg-[#25D366] text-black px-5 py-3 label font-bold flex items-center gap-2 hover:bg-ink hover:text-concrete"><MessageCircle className="w-4 h-4" /> Share on WhatsApp</a>
-        <a href={url} target="_blank" rel="noreferrer" className="border-beam px-5 py-3 label hover:bg-ink hover:text-concrete">Open my store</a>
+          className="bg-[#25D366] text-black px-5 py-3 text-sm font-medium font-bold flex items-center gap-2 hover:bg-ink hover:text-concrete"><MessageCircle className="w-4 h-4" /> Share on WhatsApp</a>
+        <a href={url} target="_blank" rel="noreferrer" className="border border-ink/20 px-5 py-3 text-sm font-medium hover:bg-ink hover:text-concrete">Open my store</a>
       </div>
-      <button onClick={onDone} className="justify-self-start bg-signal text-white px-8 py-3.5 font-bold uppercase hover:bg-ink hover:text-concrete">Go to my dashboard</button>
+      <button onClick={onDone} className="justify-self-start bg-signal text-white px-8 py-3 font-bold hover:bg-ink hover:text-concrete">Go to my dashboard</button>
     </div>
   );
 }

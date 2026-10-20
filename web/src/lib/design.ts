@@ -23,7 +23,7 @@ export type StoreDesign = {
 export const ACCENTS = ['#FF3300', '#0E3470', '#1F7A4D', '#7A2E8E', '#B8860B', '#000000'];
 
 export const DEFAULT_DESIGN: StoreDesign = {
-  layout: 'grid', colsDesktop: 3, colsMobile: 1, imageShape: 'landscape', sort: 'featured',
+  layout: 'grid', colsDesktop: 4, colsMobile: 2, imageShape: 'square', sort: 'featured',
   showStock: true, showWholesaleHint: true, announcement: '', accent: '#FF3300',
 };
 

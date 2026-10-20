@@ -8,6 +8,12 @@
     --c-paper: 255 255 255; --c-ink: 0 0 0;
     color-scheme: light;
   }
+  /* A store preview inside the dark dashboard keeps the store's own light materials. */
+  [data-theme="light"] {
+    --c-concrete: 230 230 230; --c-slab: 242 242 242; --c-rebar: 26 26 26;
+    --c-paper: 255 255 255; --c-ink: 0 0 0;
+    color-scheme: light; color: rgb(var(--c-rebar));
+  }
   /* Dashboard dark mode: same structure, inverted materials. Signal stays. */
   [data-theme="dark"] {
     --c-concrete: 17 17 17; --c-slab: 28 28 28; --c-rebar: 232 232 232;
@@ -28,6 +34,17 @@
   .border-beam-r { border-right: 2px solid rgb(var(--c-ink)); }
   .border-beam-t { border-top: 2px solid rgb(var(--c-ink)); }
   .label { @apply font-tech text-xs uppercase tracking-widest; }
+
+  /* Dashboard kit: quiet by default, one strong action per screen. */
+  .btn        { @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold border border-ink/20 transition-colors hover:border-ink disabled:opacity-40 disabled:pointer-events-none; }
+  .btn-dark   { @apply bg-ink text-concrete border-ink hover:bg-signal hover:border-signal hover:text-white; }
+  .btn-accent { @apply bg-signal text-white border-signal hover:bg-ink hover:border-ink hover:text-concrete; }
+  .icon-btn   { @apply w-9 h-9 shrink-0 grid place-items-center border border-ink/20 transition-colors hover:border-ink disabled:opacity-30 disabled:pointer-events-none; }
+  .field      { @apply border border-ink/20 bg-paper px-3 py-2.5 text-sm w-full min-w-0 outline-none transition-colors focus:border-ink; }
+  .panel      { @apply border border-ink/10 bg-paper; }
+  .muted      { @apply text-xs opacity-60; }
+  .no-scrollbar { scrollbar-width: none; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
   .tag   { @apply font-tech text-xs uppercase border border-current px-2 py-1 inline-block; }
 
   /* Mono at rest, colour on hover: the template's photo treatment. */

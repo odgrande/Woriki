@@ -13,7 +13,7 @@ const About = lazy(() => import('./pages/About'));
 const AppLayout = lazy(() => import('./pages/app/AppLayout'));
 const Start = lazy(() => import('./pages/app/Start'));
 const Stock = lazy(() => import('./pages/app/Stock').then((m) => ({ default: m.Stock })));
-const Today = lazy(() => import('./pages/app/Stock').then((m) => ({ default: m.Today })));
+const Today = lazy(() => import('./pages/app/Today'));
 const Orders = lazy(() => import('./pages/app/Orders'));
 const Wholesalers = lazy(() => import('./pages/app/Orders').then((m) => ({ default: m.Wholesalers })));
 const Products = lazy(() => import('./pages/app/Products'));
