@@ -169,7 +169,7 @@ export default function Store({ slug: fixedSlug }: { slug?: string } = {}) {
       <main className={`grid ${gridClass} border-l-2 border-black`}>
         {visible.map((p) => (
           <StoreCard key={p.id} product={p} design={design} layout={layout} inCart={cart} qtyInCart={productQty(p.id)}
-            focused={p.id === productId} link={`${window.location.origin}/s/${slug}/p/${p.id}`} onQty={setQty} />
+            focused={p.id === productId} preferColour={sf.colour} link={`${window.location.origin}/s/${slug}/p/${p.id}`} onQty={setQty} />
         ))}
       </main>
       {visible.length < shown.length && (
@@ -312,7 +312,7 @@ function ShopBar({ f, sort, colours, onChange, shown, total }: {
           })}
         </div>
       )}
-      {shown !== total && <p className="px-4 lg:px-6 pb-3 font-tech text-[10px] uppercase opacity-70" role="status">{shown} of {total} products</p>}
+      {shown !== total && <p className="sm:hidden px-4 lg:px-6 pb-3 font-tech text-[10px] uppercase opacity-70" role="status">{shown} of {total} products</p>}
     </div>
   );
 }

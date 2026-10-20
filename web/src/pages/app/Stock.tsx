@@ -47,7 +47,7 @@ export function Today() {
         <Tally label="Running low" value={low} to="/app/stock?stock=low" />
         <Tally label="Items to recount" value={recount} to="/app/stock?stock=recount" hot={recount > 0} />
       </div>
-      <Usage products={(products.data ?? []).length} ordersThisMonth={(orders.data ?? []).filter((o) => new Date(o.created_at).getMonth() === new Date().getMonth() && new Date(o.created_at).getFullYear() === new Date().getFullYear()).length} />
+      {current?.plan !== 'pro' && <Usage products={(products.data ?? []).length} ordersThisMonth={(orders.data ?? []).filter((o) => new Date(o.created_at).getMonth() === new Date().getMonth() && new Date(o.created_at).getFullYear() === new Date().getFullYear()).length} />}
     </>
   );
 }

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Copy, Minus, Plus, Star } from 'lucide-react';
 import { naira } from '../lib/money';
 import { IMAGE_ASPECT, type StoreDesign } from '../lib/design';
@@ -17,12 +17,20 @@ export function unitPrice(v: CardVariant, productQty: number, moq: number) {
   return { kobo: wholesale ? v.wholesale_price_kobo! : v.retail_price_kobo, wholesale };
 }
 
-export default function StoreCard({ product, design, layout, inCart = {}, qtyInCart = 0, focused = false, link, onQty }: {
+export default function StoreCard({ product, design, layout, inCart = {}, qtyInCart = 0, focused = false, link, onQty, preferColour = '' }: {
   product: CardProduct; design: StoreDesign; layout: 'grid' | 'list';
   inCart?: Record<string, number>; qtyInCart?: number; focused?: boolean; link?: string;
   onQty?: (variantId: string, q: number, max: number) => void;
+  /** The colour the buyer filtered by: the card opens on it. */
+  preferColour?: string;
 }) {
-  const [pick, setPick] = useState(0);
+  const startAt = () => {
+    const c = preferColour.toLowerCase();
+    const i = c ? product.variants.findIndex((x) => x.label.split('/')[0].trim().toLowerCase() === c) : -1;
+    return Math.max(i, 0);
+  };
+  const [pick, setPick] = useState(startAt);
+  useEffect(() => { setPick(startAt()); }, [preferColour]); // eslint-disable-line react-hooks/exhaustive-deps
   const [copied, setCopied] = useState(false);
   const v = product.variants[Math.min(pick, product.variants.length - 1)];
   if (!v) return null;
