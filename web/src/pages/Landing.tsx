@@ -9,9 +9,6 @@ import RevealText from '../components/RevealText';
 const nav = [
   { href: '/about', label: 'About' },
   { href: '/pricing', label: 'Pricing' },
-  { href: '#boxes', label: 'The boxes' },
-  { href: '#colours', label: 'Colours' },
-  { href: '#waybill', label: 'Delivery' },
   { href: '/login?next=/app', label: 'Sign in' },
 ];
 
