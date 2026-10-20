@@ -123,6 +123,7 @@ function ProductCard({ product, cart, setQty, qtyInCart }: {
         {img && <img src={img} alt={`${product.name}, ${v.label}`} loading="lazy" className="absolute inset-0 w-full h-full object-cover mix-blend-normal" />}
         <span key={v.variant_id} className="absolute top-3 left-3 bg-black text-white font-tech text-[10px] uppercase px-2 py-1 feed-in">{v.label || v.sku}</span>
         {v.available === 0 && <span className="absolute inset-0 grid place-items-center bg-black/60 text-white font-extrabold uppercase text-2xl">Sold out</span>}
+        <span className="absolute inset-x-0 bottom-0 h-4 border-t-2 border-black transition-colors duration-300" style={{ background: v.swatch_hex ?? '#E6E6E6' }} aria-hidden />
       </div>
       <div className="p-5 flex flex-col gap-4 flex-1">
         <div>
@@ -130,7 +131,8 @@ function ProductCard({ product, cart, setQty, qtyInCart }: {
           {product.description && <p className="text-sm opacity-70 mt-1">{product.description}</p>}
         </div>
         {product.variants.length > 1 && (
-          <div className="grid grid-cols-4 gap-0.5 bg-black border-beam" role="radiogroup" aria-label="Colour">
+          <div className="grid gap-0.5 bg-black border-beam" role="radiogroup" aria-label="Colour"
+            style={{ gridTemplateColumns: `repeat(${Math.min(product.variants.length, 4)}, minmax(0, 1fr))` }}>
             {product.variants.map((x, i) => (
               <button key={x.variant_id} role="radio" aria-checked={pick === i} aria-label={x.label || x.sku} onClick={() => setPick(i)}
                 className={`relative h-14 ${pick === i ? 'outline outline-4 outline-signal -outline-offset-4' : ''} ${x.available === 0 ? 'opacity-40' : ''}`}
