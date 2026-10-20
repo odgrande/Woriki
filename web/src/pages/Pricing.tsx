@@ -2,10 +2,8 @@ import { Link } from 'react-router-dom';
 import { Check } from 'lucide-react';
 import PageShell from '../components/PageShell';
 
-// The plan limits live here. They are announced, not enforced: nothing in
-// the app blocks a merchant until the founder approves the numbers and
-// merchants have been told in advance.
-export const FREE_LIMITS = { products: 100, ordersPerMonth: 200, staff: 2 };
+// Plan limits live in lib/plan.ts. They are announced, not enforced.
+import { FREE_LIMITS } from '../lib/plan';
 
 const everything = [
   'Online store with your logo, colours and layout',
@@ -37,7 +35,7 @@ export default function Pricing() {
             <ul className="grid gap-2 text-sm">
               <li className="flex gap-2"><Check className="w-4 h-4 shrink-0 text-signal" /> Up to {FREE_LIMITS.products} products</li>
               <li className="flex gap-2"><Check className="w-4 h-4 shrink-0 text-signal" /> Up to {FREE_LIMITS.ordersPerMonth} orders a month</li>
-              <li className="flex gap-2"><Check className="w-4 h-4 shrink-0 text-signal" /> You and {FREE_LIMITS.staff - 1} staff member</li>
+              <li className="flex gap-2"><Check className="w-4 h-4 shrink-0 text-signal" /> You and {FREE_LIMITS.staff} staff member{FREE_LIMITS.staff === 1 ? '' : 's'}</li>
               <li className="flex gap-2"><Check className="w-4 h-4 shrink-0 text-signal" /> "Store by Woriki" badge on your store</li>
             </ul>
             <Link to="/login?next=/app" className="justify-self-start bg-signal text-white px-6 py-3.5 font-bold uppercase">Open your store</Link>

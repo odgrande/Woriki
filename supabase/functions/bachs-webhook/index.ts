@@ -42,6 +42,9 @@ Deno.serve(async (req) => {
     }
     if (error) console.warn('payment for unknown order', payment.orderReference);
     if (payment.note) await admin.rpc('add_order_note', { p_order_reference: payment.orderReference, p_note: payment.note });
+    // Keep the buyer's email (collected on the payment page) for delivery updates.
+    const buyerEmail = (event.data?.customer as { email?: unknown } | undefined)?.email;
+    if (typeof buyerEmail === 'string') await admin.rpc('set_buyer_email', { p_order_reference: payment.orderReference, p_email: buyerEmail });
   }
 
   await admin.from('payment_events').insert({

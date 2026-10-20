@@ -5,6 +5,7 @@ import { useMerchant } from '../../lib/merchant';
 import { enqueue, flush } from '../../lib/offline';
 import { naira } from '../../lib/money';
 import { PageHead } from './AppLayout';
+import { FREE_LIMITS } from '../../lib/plan';
 import { useCustomers, useOrders, useProducts } from './data';
 
 export function Today() {
@@ -43,6 +44,7 @@ export function Today() {
         <Tally label="Running low" value={low} to="/app/stock" />
         <Tally label="Items to recount" value={recount} to="/app/stock" hot={recount > 0} />
       </div>
+      <Usage products={(products.data ?? []).length} ordersThisMonth={(orders.data ?? []).filter((o) => new Date(o.created_at).getMonth() === new Date().getMonth() && new Date(o.created_at).getFullYear() === new Date().getFullYear()).length} />
     </>
   );
 }
@@ -154,5 +156,33 @@ export function Stock() {
       )}
       {toast && <div role="status" className="fixed bottom-4 left-1/2 -translate-x-1/2 bg-ink text-concrete px-5 py-3 font-tech text-xs uppercase max-w-[92vw] z-50">{toast}</div>}
     </>
+  );
+}
+
+/** Free plan usage. Information only: nothing is blocked during early access. */
+function Usage({ products, ordersThisMonth }: { products: number; ordersThisMonth: number }) {
+  const bars = [
+    { label: 'Products', used: products, max: FREE_LIMITS.products },
+    { label: 'Orders this month', used: ordersThisMonth, max: FREE_LIMITS.ordersPerMonth },
+  ];
+  return (
+    <section className="p-5 border-beam-b grid gap-3 max-w-3xl">
+      <div className="flex flex-wrap justify-between gap-2 items-baseline">
+        <h2 className="label">Free plan</h2>
+        <Link to="/pricing" className="font-tech text-[10px] uppercase underline">See plans</Link>
+      </div>
+      <div className="grid sm:grid-cols-2 gap-4">
+        {bars.map((b) => {
+          const pct = Math.min(100, Math.round((b.used / b.max) * 100));
+          return (
+            <div key={b.label} className="grid gap-1">
+              <div className="flex justify-between font-tech text-[10px] uppercase"><span>{b.label}</span><span>{b.used} of {b.max}</span></div>
+              <div className="h-2 bg-ink/15"><div className={`h-2 ${pct >= 90 ? 'bg-signal' : 'bg-ink'}`} style={{ width: `${pct}%` }} /></div>
+            </div>
+          );
+        })}
+      </div>
+      <p className="text-xs opacity-60">Everything is free during early access. We will tell you at least 30 days before any limit applies.</p>
+    </section>
   );
 }

@@ -577,3 +577,47 @@ test('store design: owner saves layout and features products; staff cannot; cata
   assert.equal(first, p2.id);
   assert.equal(order.find((r) => r.product_id === p1.id).featured, false);
 });
+
+test('notifications: events queue once, recipients resolve at send time, failures retry', async () => {
+  await admin.query('delete from notifications');
+  const { rows: [owner] } = await admin.query(`insert into auth.users (email) values ('notify-owner@example.com') returning id`);
+  const m = await user(owner.id, (c) => c.query(`select * from public.create_merchant('Notify Store', 'notify-store')`)).then((r) => r.rows[0]);
+  const { product } = await makeProduct(m.id, { variants: [{ sku: 'NT-1', stock: 20 }] });
+  const { rows: [v] } = await admin.query('select id from product_variants where product_id = $1', [product.id]);
+
+  const o = await anon((c) => checkout(c, m.slug, 'Bola Buyer', nextPhone(), [{ variant_id: v.id, quantity: 2 }]));
+  await service((c) => c.query('select public.confirm_payment($1, $2, $3)', [o.order_reference, 'ch_n1', o.subtotal_kobo]));
+  await service((c) => c.query('select public.confirm_payment($1, $2, $3)', [o.order_reference, 'ch_n1', o.subtotal_kobo])); // repeat webhook
+  // The buyer's email arrives with the payment webhook, after the events were queued.
+  await service((c) => c.query('select public.set_buyer_email($1, $2)', [o.order_reference, 'Bola@Example.com']));
+
+  const { rows: q } = await admin.query(`select kind, status from notifications order by id`);
+  assert.deepEqual(q.map((r) => r.kind), ['welcome_merchant', 'order_update', 'new_order']);
+
+  await assert.rejects(anon((c) => c.query('select * from public.claim_notifications(10)')), /permission denied/);
+  const claimed = await service((c) => c.query('select * from public.claim_notifications(10)')).then((r) => r.rows);
+  const byKind = Object.fromEntries(claimed.map((r) => [r.kind, r]));
+  assert.deepEqual(byKind.welcome_merchant.recipients, ['notify-owner@example.com']);
+  assert.deepEqual(byKind.order_update.recipients, ['bola@example.com']);
+  assert.deepEqual(byKind.new_order.recipients, ['notify-owner@example.com']);
+  assert.equal(byKind.new_order.data.order.reference, o.order_reference);
+  assert.equal(byKind.new_order.data.order.items[0].quantity, 2);
+  assert.equal(byKind.order_update.data.store.name, 'Notify Store');
+
+  // A failed send goes back in the queue; a sent one does not.
+  await service((c) => c.query(`select public.finish_notification($1, 'failed', 'timeout')`, [byKind.order_update.id]));
+  await service((c) => c.query(`select public.finish_notification($1, 'sent')`, [byKind.new_order.id]));
+  const again = await service((c) => c.query('select kind from public.claim_notifications(10)')).then((r) => r.rows.map((x) => x.kind));
+  assert.ok(again.includes('order_update'));
+  assert.ok(!again.includes('new_order'));
+
+  // Wholesaler request -> store; approval -> buyer. Staff invite -> invitee. Early access -> team.
+  const { rows: [b] } = await admin.query(`insert into auth.users (email) values ('reseller2@example.com') returning id`);
+  const cust = await user(b.id, (c) => c.query(`select * from public.register_wholesaler($1, 'Ike', $2, 'Ike Ventures')`, [m.slug, nextPhone()])).then((r) => r.rows[0]);
+  await user(owner.id, (c) => c.query('select public.decide_wholesaler($1, true)', [cust.id]));
+  await user(owner.id, (c) => c.query(`select public.invite_staff($1, 'helper@example.com')`, [m.id]));
+  await anon((c) => c.query(`insert into public.early_access (business_name, phone) values ('Test Biz', '08031112233')`));
+  const kinds = await admin.query(`select kind, to_email from notifications where status = 'queued' order by id`).then((r) => r.rows);
+  for (const k of ['wholesale_request', 'wholesale_approved', 'staff_invite', 'early_access']) assert.ok(kinds.some((x) => x.kind === k), k);
+  assert.equal(kinds.find((x) => x.kind === 'staff_invite').to_email, 'helper@example.com');
+});

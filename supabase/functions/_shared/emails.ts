@@ -1,0 +1,116 @@
+// Woriki email templates. Plain functions: data in, subject + HTML + text
+// out. Everything a user typed (names, items, notes) is escaped.
+
+type Item = { name: string; label: string; quantity: number; unit_price_kobo: number };
+export type EmailData = {
+  status?: string; courier?: string | null; waybill?: string | null;
+  store?: { name: string; slug: string } | null;
+  customer?: { name: string; business: string | null; phone: string } | null;
+  order?: { reference: string; tracking_token: string; subtotal_kobo: number; channel: string; items: Item[] } | null;
+  business?: string; phone?: string; sells?: string | null; market?: string | null;
+};
+export type Email = { subject: string; html: string; text: string };
+
+export const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+export const naira = (kobo: number) => `₦${Math.round(kobo / 100).toLocaleString('en-NG')}`;
+const first = (name?: string | null) => (name ?? '').trim().split(/\s+/)[0] || 'there';
+
+const STEP: Record<string, { title: string; line: string }> = {
+  paid: { title: 'Payment received', line: 'Your payment is confirmed. The store is getting your order ready.' },
+  packaged: { title: 'Your order is packed', line: 'Your order is packed and waiting to leave the store.' },
+  dispatched: { title: 'Your order is on the way', line: 'Your order has left the store.' },
+  arrived: { title: 'Ready at the park', line: 'Your order has arrived at the park or pickup point.' },
+  delivered: { title: 'Delivered', line: 'Your order has been delivered. Thank you for buying.' },
+  refund_due: { title: 'A refund is on the way', line: 'We could not fill your order as paid, so your money will be returned. You do not need to do anything.' },
+};
+
+function layout(o: { kicker: string; title: string; lines: string[]; cta?: { label: string; url: string }; table?: string; demoFor?: string[] }): string {
+  const demo = o.demoFor
+    ? `<tr><td style="padding:10px 24px;background:#FF3300;color:#fff;font:700 11px/1.4 'Courier New',monospace;text-transform:uppercase">Demo mode · in real use this goes to: ${esc(o.demoFor.join(', ') || 'nobody (no email on file)')}</td></tr>`
+    : '';
+  return `<!doctype html><html><body style="margin:0;padding:24px 12px;background:#E6E6E6;font-family:Inter,Arial,sans-serif;color:#1A1A1A">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;margin:0 auto;background:#fff;border:2px solid #000">
+${demo}
+<tr><td style="padding:18px 24px;background:#000"><img src="https://woriki.pages.dev/woriki-icon-512.png" width="36" height="36" alt="Woriki" style="display:block;border:0"></td></tr>
+<tr><td style="padding:26px 24px 8px">
+<p style="margin:0 0 6px;font:700 11px/1.4 'Courier New',monospace;letter-spacing:.14em;text-transform:uppercase;color:#FF3300">${esc(o.kicker)}</p>
+<h1 style="margin:0 0 16px;font:800 26px/1.08 Inter,Arial,sans-serif;text-transform:uppercase;letter-spacing:-.03em">${esc(o.title)}</h1>
+${o.lines.map((l) => `<p style="margin:0 0 14px;font:400 15px/1.55 Inter,Arial,sans-serif">${l}</p>`).join('')}
+${o.table ?? ''}
+${o.cta ? `<p style="margin:22px 0 26px"><a href="${esc(o.cta.url)}" style="display:inline-block;padding:14px 22px;background:#FF3300;color:#fff;text-decoration:none;font:700 13px/1 Inter,Arial,sans-serif;text-transform:uppercase;letter-spacing:.06em">${esc(o.cta.label)}</a></p>` : ''}
+</td></tr>
+<tr><td style="padding:14px 24px;border-top:2px solid #000;font:400 12px/1.5 Inter,Arial,sans-serif;color:#5C5C5C">Woriki · Merchant Operating System · <a href="https://woriki.pages.dev" style="color:#5C5C5C">woriki.pages.dev</a></td></tr>
+</table></body></html>`;
+}
+
+function itemsTable(items: Item[], total: number): string {
+  const rows = items.map((i) => `<tr><td style="padding:6px 0;border-bottom:1px solid #ddd">${esc(i.quantity)} × ${esc(i.name)} <span style="color:#777">· ${esc(i.label)}</span></td><td style="padding:6px 0;border-bottom:1px solid #ddd;text-align:right;font-family:'Courier New',monospace">${naira(i.quantity * i.unit_price_kobo)}</td></tr>`).join('');
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:8px 0 4px;font:400 14px/1.4 Inter,Arial,sans-serif">${rows}<tr><td style="padding:8px 0;font-weight:800;text-transform:uppercase">Total</td><td style="padding:8px 0;text-align:right;font-weight:800;font-family:'Courier New',monospace">${naira(total)}</td></tr></table>`;
+}
+
+const toText = (html: string) => html.replace(/<style[\s\S]*?<\/style>/g, '').replace(/<br\s*\/?>/g, '\n').replace(/<\/(p|tr|h1)>/g, '\n').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\n{3,}/g, '\n\n').trim();
+
+export function render(kind: string, d: EmailData, site: string, demoFor?: string[]): Email | null {
+  const store = d.store?.name ?? 'your store';
+  const track = d.order ? `${site}/t/${d.order.tracking_token}` : site;
+  let subject = '';
+  let html = '';
+  switch (kind) {
+    case 'welcome_merchant':
+      subject = `Your Woriki store is open`;
+      html = layout({ kicker: 'Welcome to Woriki', title: `${store} is live`, demoFor, lines: [
+        `Your store link is <b>${esc(`${site}/s/${d.store?.slug ?? ''}`)}</b>. Share it in WhatsApp chats, your status and your Instagram bio.`,
+        'Next steps: add your products (or import them from a spreadsheet), choose how your store looks, and invite your shop staff.',
+      ], cta: { label: 'Open my dashboard', url: `${site}/app` } });
+      break;
+    case 'new_order': {
+      if (!d.order) return null;
+      subject = `New paid order ${d.order.reference} · ${naira(d.order.subtotal_kobo)}`;
+      html = layout({ kicker: `${store} · new order`, title: `${naira(d.order.subtotal_kobo)} paid`, demoFor, lines: [
+        `<b>${esc(d.customer?.name)}</b> (${esc(d.customer?.phone)}) paid for order <b>${esc(d.order.reference)}</b>${d.order.channel === 'whatsapp' ? ' from your WhatsApp link' : ''}. Pack it and mark it packaged so they can see it is moving.`,
+      ], table: itemsTable(d.order.items, d.order.subtotal_kobo), cta: { label: 'Open orders', url: `${site}/app/orders` } });
+      break;
+    }
+    case 'order_update': {
+      const step = STEP[d.status ?? ''];
+      if (!step || !d.order) return null;
+      subject = `${step.title} · ${d.order.reference} from ${store}`;
+      const lines = [`Hi ${esc(first(d.customer?.name))}, ${step.line}`];
+      if (d.status === 'dispatched' && d.waybill) lines.push(`Waybill: <b>${esc(d.waybill)}</b>${d.courier ? ` · ${esc(d.courier)}` : ''}.`);
+      html = layout({ kicker: `${store} · ${d.order.reference}`, title: step.title, demoFor, lines,
+        table: d.status === 'paid' ? itemsTable(d.order.items, d.order.subtotal_kobo) : undefined,
+        cta: { label: 'Track my order', url: track } });
+      break;
+    }
+    case 'wholesale_request':
+      subject = `${d.customer?.business || d.customer?.name} wants wholesale prices`;
+      html = layout({ kicker: `${store} · wholesaler request`, title: 'New wholesaler request', demoFor, lines: [
+        `<b>${esc(d.customer?.business || d.customer?.name)}</b> (${esc(d.customer?.name)}, ${esc(d.customer?.phone)}) asked for wholesale prices at ${esc(store)}.`,
+        'Approve them and they see wholesale prices on every order, even for a few pieces.',
+      ], cta: { label: 'Review request', url: `${site}/app/wholesalers` } });
+      break;
+    case 'wholesale_approved':
+      subject = `You now get wholesale prices at ${store}`;
+      html = layout({ kicker: store, title: 'Wholesale prices unlocked', demoFor, lines: [
+        `Hi ${esc(first(d.customer?.name))}, ${esc(store)} approved you as a wholesaler.`,
+        'Sign in on the store and you see wholesale prices on every order, at any quantity.',
+      ], cta: { label: `Shop ${store}`, url: `${site}/s/${d.store?.slug ?? ''}` } });
+      break;
+    case 'staff_invite':
+      subject = `You are invited to help run ${store} on Woriki`;
+      html = layout({ kicker: 'Team invite', title: `Join ${store}`, demoFor, lines: [
+        `You have been invited to help run <b>${esc(store)}</b>: record stall sales, log WhatsApp orders and update deliveries.`,
+        'Sign in to Woriki with this email address and you join the store straight away.',
+      ], cta: { label: 'Sign in to Woriki', url: `${site}/login?next=/app` } });
+      break;
+    case 'early_access':
+      subject = `Early access: ${d.business}`;
+      html = layout({ kicker: 'Woriki · early access', title: esc(d.business ?? 'New sign-up'), demoFor, lines: [
+        `Phone: <b>${esc(d.phone)}</b>`, `Sells: ${esc(d.sells || '—')}`, `Market: ${esc(d.market || '—')}`,
+      ] });
+      break;
+    default:
+      return null;
+  }
+  return { subject: demoFor ? `[Demo] ${subject}` : subject, html, text: toText(html) };
+}

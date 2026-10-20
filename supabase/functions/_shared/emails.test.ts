@@ -1,0 +1,39 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { render } from './emails.ts';
+
+const site = 'https://woriki.pages.dev';
+const order = { reference: 'WRK-1A2B3C4D', tracking_token: 'tok123', subtotal_kobo: 900000, channel: 'web',
+  items: [{ name: 'Twisted hoops', label: 'Rose gold', quantity: 2, unit_price_kobo: 450000 }] };
+
+test('order update: right step, tracking link, waybill when dispatched', () => {
+  const e = render('order_update', { status: 'dispatched', waybill: 'GIG-48213', courier: 'GIG', order, store: { name: 'Ada Beads', slug: 'ada' }, customer: { name: 'Bola Ade', business: null, phone: '+234' } }, site)!;
+  assert.match(e.subject, /on the way · WRK-1A2B3C4D from Ada Beads/);
+  assert.match(e.html, /https:\/\/woriki\.pages\.dev\/t\/tok123/);
+  assert.match(e.html, /GIG-48213/);
+  assert.match(e.text, /Hi Bola, Your order has left the store/);
+});
+
+test('new order for the store lists items and the total', () => {
+  const e = render('new_order', { order, store: { name: 'Ada Beads', slug: 'ada' }, customer: { name: 'Bola', business: null, phone: '+2348030000000' } }, site)!;
+  assert.match(e.subject, /New paid order WRK-1A2B3C4D · ₦9,000/);
+  assert.match(e.html, /2 × Twisted hoops/);
+});
+
+test('user-typed text is escaped', () => {
+  const e = render('wholesale_request', { store: { name: 'Ada', slug: 'ada' }, customer: { name: '<script>alert(1)</script>', business: '"><img src=x>', phone: '0803' } }, site)!;
+  assert.ok(!e.html.includes('<script>'));
+  assert.ok(!e.html.includes('<img src=x>'));
+  assert.match(e.html, /&lt;script&gt;/);
+});
+
+test('demo mode banner names the real recipient and marks the subject', () => {
+  const e = render('welcome_merchant', { store: { name: 'Ada', slug: 'ada' } }, site, ['owner@example.com'])!;
+  assert.match(e.subject, /^\[Demo\] /);
+  assert.match(e.html, /in real use this goes to: owner@example\.com/);
+});
+
+test('unknown kinds and steps without an email produce nothing', () => {
+  assert.equal(render('nope', {}, site), null);
+  assert.equal(render('order_update', { status: 'pending_payment', order }, site), null);
+});
