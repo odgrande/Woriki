@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { LogoA } from './Logo';
 import SiteFooter from './SiteFooter';
+import RevealText from './RevealText';
 
 /** Plain pages (contact, FAQ, legal): same header language as the landing page, quieter. */
 export default function PageShell({ title, kicker, children }: { title: string; kicker: string; children: ReactNode }) {
@@ -20,7 +21,7 @@ export default function PageShell({ title, kicker, children }: { title: string; 
       <main className="flex-1">
         <div className="border-beam-b px-4 lg:px-12 py-10 lg:py-14">
           <p className="label text-signal mb-3">{kicker}</p>
-          <h1 className="text-5xl lg:text-7xl font-extrabold uppercase tracking-tightest leading-[0.88] [text-wrap:balance]">{title}</h1>
+          <RevealText key={title} className="text-5xl lg:text-7xl font-extrabold uppercase tracking-tightest leading-[0.88] [text-wrap:balance]">{title}</RevealText>
         </div>
         <div className="px-4 lg:px-12 py-10 lg:py-14">{children}</div>
       </main>

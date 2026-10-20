@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, BadgeCheck, Check, Clock, Lock, Store, Truck } from 'lucide-react';
 import PageShell from '../components/PageShell';
+import RevealText from '../components/RevealText';
 
 // Six scenes of one order, played on a phone frame. Reduced-motion visitors
 // get all six side by side instead of an animation.
@@ -115,7 +116,7 @@ function Film() {
       <div className="grid gap-6 min-w-0">
         <div aria-live="polite">
           <p className="label text-signal mb-2">Step {n + 1} of {scenes.length}</p>
-          <p key={n} className="text-4xl lg:text-6xl font-extrabold uppercase tracking-tightest leading-[0.9] feed-in">{s.title}</p>
+          <RevealText as="p" key={n} className="text-4xl lg:text-6xl font-extrabold uppercase tracking-tightest leading-[0.9]" stagger={0.08}>{s.title}</RevealText>
           <p className="mt-4 text-lg leading-relaxed opacity-80 max-w-[48ch]">{s.caption}</p>
         </div>
         <ol className="grid grid-cols-6 gap-1" aria-label="Scenes">

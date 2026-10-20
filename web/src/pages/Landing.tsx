@@ -5,6 +5,7 @@ import { naira } from '../lib/money';
 import { supabase } from '../lib/supabase';
 import SiteFooter from '../components/SiteFooter';
 import MarketClock from '../components/MarketClock';
+import RevealText from '../components/RevealText';
 
 const nav = [
   { href: '/about', label: 'About' },
@@ -161,9 +162,9 @@ function Hero() {
     <section className="border-beam-b grid lg:grid-cols-[1.35fr_1fr]">
       <div className="p-5 sm:p-8 lg:p-12 lg:border-beam-r border-beam-b lg:border-b-0 flex flex-col gap-10 min-w-0">
         <MarketClock className="lg:hidden -mb-4" />
-        <h1 className="text-[15vw] sm:text-[11vw] lg:text-[7.4vw] font-extrabold uppercase tracking-tightest leading-[0.84]">
+        <RevealText className="text-[15vw] sm:text-[11vw] lg:text-[7.4vw] font-extrabold uppercase tracking-tightest leading-[0.84]" stagger={0.09}>
           One stock.<br /><span className="text-signal">Every</span> buyer.
-        </h1>
+        </RevealText>
         <p className="text-base lg:text-lg font-medium leading-relaxed max-w-xl">
           Woriki runs your wholesale and retail store from one stock count. Wholesalers see their price, retailers see
           theirs, and WhatsApp, website and shop-floor sales all come off the same number.

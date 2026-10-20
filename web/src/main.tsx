@@ -1,31 +1,39 @@
-import { StrictMode } from 'react';
+import { lazy, StrictMode, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import './index.css';
 import Landing from './pages/Landing';
-import Dashboard from './pages/Dashboard';
-import Login from './pages/Login';
-import Me from './pages/Me';
-import About from './pages/About';
-import AppLayout from './pages/app/AppLayout';
-import Start from './pages/app/Start';
-import { Stock, Today } from './pages/app/Stock';
-import Orders, { Wholesalers } from './pages/app/Orders';
-import Products, { ProductEdit } from './pages/app/Products';
-import WhatsAppOrder from './pages/app/WhatsAppOrder';
-import Settings from './pages/app/Settings';
-import Store from './pages/Store';
-import Track from './pages/Track';
-import Contact from './pages/Contact';
-import Faq from './pages/Faq';
-import Legal from './pages/Legal';
-import Updates from './pages/Updates';
 import CookieNotice from './components/CookieNotice';
+
+// Pages load on demand, so a buyer opening a store link never downloads the dashboard.
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const Login = lazy(() => import('./pages/Login'));
+const Me = lazy(() => import('./pages/Me'));
+const About = lazy(() => import('./pages/About'));
+const AppLayout = lazy(() => import('./pages/app/AppLayout'));
+const Start = lazy(() => import('./pages/app/Start'));
+const Stock = lazy(() => import('./pages/app/Stock').then((m) => ({ default: m.Stock })));
+const Today = lazy(() => import('./pages/app/Stock').then((m) => ({ default: m.Today })));
+const Orders = lazy(() => import('./pages/app/Orders'));
+const Wholesalers = lazy(() => import('./pages/app/Orders').then((m) => ({ default: m.Wholesalers })));
+const Products = lazy(() => import('./pages/app/Products'));
+const ProductEdit = lazy(() => import('./pages/app/Products').then((m) => ({ default: m.ProductEdit })));
+const WhatsAppOrder = lazy(() => import('./pages/app/WhatsAppOrder'));
+const Settings = lazy(() => import('./pages/app/Settings'));
+const Store = lazy(() => import('./pages/Store'));
+const Track = lazy(() => import('./pages/Track'));
+const Contact = lazy(() => import('./pages/Contact'));
+const Faq = lazy(() => import('./pages/Faq'));
+const Legal = lazy(() => import('./pages/Legal'));
+const Updates = lazy(() => import('./pages/Updates'));
+
+const Loading = () => <div className="min-h-screen grid place-items-center font-tech text-xs uppercase">Loading…</div>;
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
       <div className="noise" aria-hidden />
+      <Suspense fallback={<Loading />}>
       <Routes>
         <Route path="/" element={<Landing />} />
         <Route path="/app/demo" element={<Dashboard />} />
@@ -54,6 +62,7 @@ createRoot(document.getElementById('root')!).render(
         <Route path="/cookies" element={<Legal page="cookies" />} />
         <Route path="/updates" element={<Updates />} />
       </Routes>
+      </Suspense>
       <CookieNotice />
     </BrowserRouter>
   </StrictMode>,
