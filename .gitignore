@@ -9,3 +9,4 @@ dist/
 .wrangler
 supabase/.temp/
 web/public/__migrations.sql
+!web/.env.production
