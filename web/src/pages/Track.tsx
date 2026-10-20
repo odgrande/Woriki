@@ -103,7 +103,7 @@ export default function Track() {
         <h2 className="label mb-3">History</h2>
         <ul className="font-tech text-xs uppercase space-y-2">
           {[...t.events].reverse().map((e, i) => (
-            <li key={i} className="flex gap-4"><span className="opacity-60 w-28 shrink-0">{when(e.at)}</span><span>{headline[e.status] ?? e.status}{e.note ? ` · ${e.note}` : ''}</span></li>
+            <li key={i} className="flex gap-4"><span className="opacity-60 w-24 sm:w-28 shrink-0">{when(e.at)}</span><span className="min-w-0 [overflow-wrap:anywhere]">{headline[e.status] ?? e.status}{e.note ? ` · ${e.note}` : ''}</span></li>
           ))}
         </ul>
       </section>

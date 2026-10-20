@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import PageShell from '../components/PageShell';
 import { COMPANY } from '../lib/company';
+import { EmailLink } from '../components/SiteFooter';
 
 // Plain-language legal pages. They describe what Woriki does today; update
 // them whenever a feature changes what is collected or who processes it.
@@ -24,7 +25,7 @@ const terms: Section[] = [
 ];
 
 const privacy: Section[] = [
-  { h: 'Who is responsible', p: [`${operatorLine} is the data controller for personal data collected on Woriki, under the Nigeria Data Protection Act 2023 (NDPA). Contact us about your data at ${COMPANY.email}.`] },
+  { h: 'Who is responsible', p: [`${operatorLine} is the data controller for personal data collected on Woriki, under the Nigeria Data Protection Act 2023 (NDPA). Contact us about your data by email (the link is at the bottom of this page).`] },
   { h: 'What we collect', p: [
     'When you ask for early access: your business name, phone number, the market you trade in and what you sell.',
     'When you check out: your name and phone number, the items and quantities you order, and the order\'s status and delivery steps. The payment provider collects your payment details and may collect your email address; they share with us the outcome of the payment, the amount, and limited payment details such as the payment method.',
@@ -91,7 +92,7 @@ export default function Legal({ page }: { page: keyof typeof pages }) {
           </ol>
           <div className="mt-14 border-beam bg-white p-5 font-tech text-xs uppercase leading-relaxed">
             Operated by <b>{COMPANY.operator}</b> · {COMPANY.rc} · {COMPANY.country}<br />
-            Contact: {COMPANY.email}
+            Contact: <EmailLink className="underline hover:text-signal">email us</EmailLink>
           </div>
         </article>
       </div>
