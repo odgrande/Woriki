@@ -3,6 +3,8 @@ import { ArrowRight, Menu, Phone, X } from 'lucide-react';
 import { LogoA, Wordmark } from '../components/Logo';
 import { naira } from '../lib/money';
 import { supabase } from '../lib/supabase';
+import { FooterLinks } from '../components/PageShell';
+import { COMPANY } from '../lib/company';
 
 const nav = [
   { href: '#boxes', label: 'The boxes' },
@@ -141,6 +143,10 @@ export default function Landing() {
           <div className="mt-8 flex flex-col sm:flex-row justify-between gap-2 font-tech text-[10px] uppercase opacity-40">
             <span>© {new Date().getFullYear()} Woriki · Merchant Operating System</span>
             <span>Photos: Unsplash</span>
+          </div>
+          <div className="mt-6 flex flex-col sm:flex-row justify-between gap-4 border-t border-concrete/15 pt-6">
+            <FooterLinks className="opacity-80" />
+            <a href={`mailto:${COMPANY.email}`} className="font-tech text-[10px] uppercase opacity-80 hover:text-signal">{COMPANY.email}</a>
           </div>
         </div>
       </footer>

@@ -96,7 +96,8 @@ export default function Store() {
       </main>
 
       <footer className="px-4 lg:px-6 py-8 flex flex-wrap items-center justify-between gap-4">
-        <span className="font-tech text-[10px] uppercase opacity-60">Prices in naira · stock updates live</span>
+        <span className="font-tech text-[10px] uppercase opacity-60 flex flex-wrap gap-4">Prices in naira · stock updates live
+          <Link to="/terms" className="underline">Terms</Link><Link to="/privacy" className="underline">Privacy</Link></span>
         <Link to="/" className="flex items-center gap-2 font-tech text-[10px] uppercase opacity-70 hover:opacity-100">
           Store by <Wordmark className="h-6 w-auto" />
         </Link>
