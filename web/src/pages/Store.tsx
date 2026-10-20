@@ -102,7 +102,7 @@ export default function Store() {
   if (rows.length === 0) return <Notice title="No store here" body="This link does not match a Woriki store, or it has no products yet." />;
 
   const gridClass = layout === 'list'
-    ? 'grid-cols-1 lg:grid-cols-2'
+    ? 'grid-cols-1'
     : `${GRID_COLS_MOBILE[design.colsMobile]} ${GRID_COLS_DESKTOP[design.colsDesktop]}`;
   const banner = imageUrl(head?.banner_path ?? null);
 
@@ -140,7 +140,7 @@ export default function Store() {
         </div>
       </div>
 
-      <main className={`grid ${gridClass} gap-0.5 bg-black border-beam-b`}>
+      <main className={`grid ${gridClass} border-l-2 border-black`}>
         {products.map((p) => (
           <StoreCard key={p.id} product={p} design={design} layout={layout} inCart={cart} qtyInCart={productQty(p.id)}
             focused={p.id === productId} link={`${window.location.origin}/s/${slug}/p/${p.id}`} onQty={setQty} />

@@ -32,7 +32,7 @@ export default function StoreCard({ product, design, layout, inCart = {}, qtyInC
 
   return (
     <article id={`p-${product.id}`}
-      className={`bg-concrete scroll-mt-20 ${list ? 'grid grid-cols-[112px_1fr] sm:grid-cols-[180px_1fr]' : 'flex flex-col'} ${focused ? 'outline outline-4 outline-[var(--accent)] -outline-offset-4' : ''}`}>
+      className={`bg-concrete scroll-mt-20 border-r-2 border-b-2 border-black ${list ? 'grid grid-cols-[112px_1fr] sm:grid-cols-[180px_1fr]' : 'flex flex-col'} ${focused ? 'outline outline-4 outline-[var(--accent)] -outline-offset-4' : ''}`}>
       {/* The swatch colour floods the frame, so the buyer cannot miss which colour is picked. */}
       <div className={`relative overflow-hidden transition-colors duration-300 ${list ? 'h-full min-h-[112px]' : IMAGE_ASPECT[design.imageShape]}`}
         style={{ background: v.swatch_hex ?? '#1A1A1A' }}>

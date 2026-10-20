@@ -63,7 +63,7 @@ export default function Design() {
 
   const seg = (on: boolean) => `px-3 py-2 font-tech text-[10px] uppercase border-2 border-ink ${on ? 'bg-ink text-concrete' : 'hover:bg-paper'}`;
   const layoutCls = d.layout === 'list'
-    ? (device === 'phone' ? 'grid-cols-1' : 'grid-cols-1 lg:grid-cols-2')
+    ? 'grid-cols-1'
     : device === 'phone' ? GRID_COLS_MOBILE[d.colsMobile] : `${GRID_COLS_MOBILE[d.colsMobile]} ${GRID_COLS_DESKTOP[d.colsDesktop]}`;
 
   return (
@@ -142,7 +142,7 @@ export default function Design() {
             {banner && <img src={photoUrl(banner)!} alt="" className="w-full h-28 object-cover border-b-2 border-black" />}
             {sorted.length === 0
               ? <p className="p-6 font-tech text-xs uppercase opacity-60">Add a product to see the preview.</p>
-              : <div className={`grid ${layoutCls} gap-0.5 bg-black`}>
+              : <div className={`grid ${layoutCls} border-l-2 border-black`}>
                   {sorted.map((p) => <StoreCard key={p.id} product={p} design={d} layout={d.layout} />)}
                 </div>}
           </div>
