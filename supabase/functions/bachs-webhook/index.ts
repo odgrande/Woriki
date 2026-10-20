@@ -1,0 +1,54 @@
+// POST /functions/v1/bachs-webhook  (configure this URL in the Bachs developer portal)
+//
+// Trusts nothing until the Bachs signature checks out. Each event id is
+// processed once; confirm_payment is idempotent on the payment reference as
+// a second line of defence. Returning non-2xx makes Bachs retry.
+import { createClient } from 'npm:@supabase/supabase-js@2';
+import { paymentFromEvent, verifyBachsSignature } from '../_shared/bachs.ts';
+
+const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
+  auth: { persistSession: false },
+});
+// The previous secret stays valid during a rotation.
+const SECRETS = [Deno.env.get('BACHS_WEBHOOK_SECRET'), Deno.env.get('BACHS_WEBHOOK_SECRET_PREVIOUS')]
+  .filter((s): s is string => Boolean(s));
+
+Deno.serve(async (req) => {
+  if (req.method !== 'POST') return new Response('Use POST', { status: 405 });
+  if (SECRETS.length === 0) return new Response('Webhook secret not configured', { status: 503 });
+
+  const raw = await req.text(); // raw bytes first: re-serialised JSON would break the signature
+  if (!(await verifyBachsSignature(raw, req.headers, SECRETS))) {
+    return new Response('Invalid signature', { status: 400 });
+  }
+
+  let event: { id?: string; type?: string; data?: Record<string, unknown> };
+  try { event = JSON.parse(raw); } catch { return new Response('Bad JSON', { status: 400 }); }
+  if (!event.id || !event.type) return new Response('Not an event', { status: 400 });
+
+  const { data: seen } = await admin.from('payment_events').select('id').eq('id', event.id).maybeSingle();
+  if (seen) return new Response('Already processed', { status: 200 });
+
+  const payment = paymentFromEvent(event);
+  if (payment) {
+    const { error } = await admin.rpc('confirm_payment', {
+      p_order_reference: payment.orderReference,
+      p_payment_reference: payment.paymentReference,
+      p_amount_kobo: Number(payment.amountKobo),
+    });
+    if (error && error.message !== 'order_not_found') {
+      console.error('confirm_payment failed', event.id, error);
+      return new Response('Retry later', { status: 500 }); // not recorded, so the retry is processed
+    }
+    if (error) console.warn('payment for unknown order', payment.orderReference);
+    if (payment.note) await admin.rpc('add_order_note', { p_order_reference: payment.orderReference, p_note: payment.note });
+  }
+
+  await admin.from('payment_events').insert({
+    id: event.id,
+    type: event.type,
+    order_ref: payment?.orderReference ?? (typeof event.data?.reference === 'string' ? event.data.reference : null),
+    payload: event,
+  });
+  return new Response('ok', { status: 200 });
+});

@@ -1,0 +1,7 @@
+# Only the settings Woriki relies on. Bachs cannot send a Supabase JWT, so the
+# webhook verifies Bachs's own signature instead.
+[functions.bachs-webhook]
+verify_jwt = false
+
+[functions.create-checkout]
+verify_jwt = true

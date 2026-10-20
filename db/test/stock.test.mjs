@@ -385,3 +385,32 @@ test('early access: visitors can sign up but cannot read the list', async () => 
   const { rows } = await admin.query(`select phone from early_access where business_name = 'Ada Bead House'`);
   assert.equal(rows[0].phone, '+2348035550101');
 });
+
+test('bachs: checkout link and cancel are service-only; cancel releases the hold once', async () => {
+  const m = await makeMerchant('bachs-flow');
+  const { variants: [v] } = await makeProduct(m.id, { variants: [{ sku: 'BX-1', stock: 10 }] });
+  const o = await anon((c) => checkout(c, m.slug, 'Halima', nextPhone(), [{ variant_id: v.id, quantity: 4 }]));
+  assert.equal((await variant(v.id)).stock_reserved, 4);
+
+  await assert.rejects(anon((c) => c.query('select public.attach_checkout($1, $2, $3)', [o.order_reference, 'chk_x', 'https://x'])), /permission denied/);
+  await assert.rejects(anon((c) => c.query('select public.cancel_pending_order($1, $2)', [o.order_reference, 'x'])), /permission denied/);
+
+  await service((c) => c.query('select public.attach_checkout($1, $2, $3)', [o.order_reference, 'chk_abc', 'https://checkout.bachs.io/c/abc']));
+  const linked = await order(o.order_reference);
+  assert.equal(linked.payment_checkout_id, 'chk_abc');
+  const mins = await service((c) => c.query('select public.order_hold_minutes($1) as m', [o.order_reference])).then((r) => r.rows[0].m);
+  assert.ok(mins >= 14 && mins <= 15, `hold minutes ${mins}`);
+
+  await service((c) => c.query('select public.cancel_pending_order($1, $2)', [o.order_reference, 'Bachs down']));
+  await service((c) => c.query('select public.cancel_pending_order($1, $2)', [o.order_reference, 'again'])); // no double release
+  assert.equal((await variant(v.id)).stock_reserved, 0);
+  assert.equal((await order(o.order_reference)).status, 'cancelled');
+
+  // A payment that still arrives for the cancelled order is flagged for refund.
+  await service((c) => c.query('select public.confirm_payment($1, $2, $3)', [o.order_reference, 'ch_late', o.subtotal_kobo]));
+  assert.equal((await order(o.order_reference)).status, 'refund_due');
+  await service((c) => c.query('select public.add_order_note($1, $2)', [o.order_reference, 'Overpaid by 500.00 NGN; refund the difference']));
+  const { rows } = await admin.query(`select count(*)::int n from order_events e join orders o on o.id = e.order_id where o.reference = $1 and e.note like 'Overpaid%'`, [o.order_reference]);
+  assert.equal(rows[0].n, 1);
+  await assertLedgerBalanced();
+});
