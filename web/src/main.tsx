@@ -7,7 +7,6 @@ import CookieNotice from './components/CookieNotice';
 import { isWorikiHost } from './lib/domain';
 
 // Pages load on demand, so a buyer opening a store link never downloads the dashboard.
-const Dashboard = lazy(() => import('./pages/Dashboard'));
 const Login = lazy(() => import('./pages/Login'));
 const Me = lazy(() => import('./pages/Me'));
 const About = lazy(() => import('./pages/About'));
@@ -47,7 +46,20 @@ createRoot(document.getElementById('root')!).render(
       <Routes>
         <Route path="/" element={ownHost ? <Landing /> : <DomainStore />} />
         <Route path="/market" element={<Market />} />
-        <Route path="/app/demo" element={<Dashboard />} />
+        <Route path="/app/demo" element={<AppLayout />}>
+          <Route index element={<Today />} />
+          <Route path="stock" element={<Stock />} />
+          <Route path="orders" element={<Orders />} />
+          <Route path="products" element={<Products />} />
+          <Route path="products/new" element={<ProductEdit />} />
+          <Route path="products/:id" element={<ProductEdit />} />
+          <Route path="wholesalers" element={<Wholesalers />} />
+          <Route path="whatsapp" element={<WhatsAppOrder />} />
+          <Route path="settings" element={<Settings />} />
+          <Route path="design" element={<Design />} />
+          <Route path="grow" element={<Grow />} />
+          <Route path="payouts" element={<Payouts />} />
+        </Route>
         <Route path="/app" element={<AppLayout />}>
           <Route index element={<Today />} />
           <Route path="start" element={<Start />} />

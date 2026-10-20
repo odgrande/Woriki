@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState, type CSSProperties, type FormEvent } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { BadgeCheck, LayoutGrid, List, MapPin, ShoppingBag, X } from 'lucide-react';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { BadgeCheck, LayoutGrid, List, MapPin, Search, ShoppingBag, X } from 'lucide-react';
+import { filterShop, shopColours, type ShopFilters } from '../lib/listFilter';
+import type { SortOrder } from '../lib/design';
 import { SocialLinks, type Socials } from '../components/Socials';
 import { Wordmark } from '../components/Logo';
 import StoreCard, { Stepper, unitPrice, type CardProduct, type CardVariant } from '../components/StoreCard';
@@ -71,6 +73,13 @@ export default function Store({ slug: fixedSlug }: { slug?: string } = {}) {
   useEffect(() => { try { localStorage.setItem(cartKey(slug), JSON.stringify(cart)); } catch { /* private mode */ } }, [slug, cart]);
 
   const design: StoreDesign = useMemo(() => readDesign(head?.storefront), [head]);
+  // Buyer's own search and filters, kept in the link (?q=hoops&colour=Gold&instock=1&sort=price_asc).
+  const [sp, setSp] = useSearchParams();
+  const sf: ShopFilters = useMemo(() => ({ q: sp.get('q') ?? '', colour: sp.get('colour') ?? '', instock: sp.get('instock') === '1' ? '1' : '' }), [sp]);
+  const sortParam = sp.get('sort');
+  const buyerSort = (['featured', 'newest', 'price_asc', 'price_desc', 'name'] as const).find((x) => x === sortParam) as SortOrder | undefined;
+  const setFilter = (k: string, v: string) => { const n = new URLSearchParams(sp); if (v) n.set(k, v); else n.delete(k); setSp(n, { replace: true }); };
+  const filtering = !!(sf.q || sf.colour || sf.instock);
   const layout = buyerLayout ?? design.layout;
 
   const products = useMemo<Product[]>(() => {
@@ -84,8 +93,14 @@ export default function Store({ slug: fixedSlug }: { slug?: string } = {}) {
       map.set(r.product_id, p);
     }
     const list = [...map.values()].map((p) => ({ ...p, price: Math.min(...p.variants.map((v) => v.retail_price_kobo)) }));
-    return sortProducts(list, design.sort);
-  }, [rows, design.sort]);
+    return sortProducts(list, buyerSort ?? design.sort);
+  }, [rows, design.sort, buyerSort]);
+  const colours = useMemo(() => shopColours(products), [products]);
+  const shown = useMemo(() => filterShop(products, sf), [products, sf]);
+  // Big stores render 40 at a time; a shared product link always shows its product.
+  const [limit, setLimit] = useState(40);
+  useEffect(() => { setLimit(40); }, [sf]);
+  const visible = productId ? shown : shown.slice(0, limit);
 
   const byVariant = useMemo(() => new Map(products.flatMap((p) => p.variants.map((v) => [v.variant_id, { v, p }] as const))), [products]);
   const lines = Object.entries(cart).filter(([id, q]) => q > 0 && byVariant.has(id)).map(([id, q]) => ({ ...byVariant.get(id)!, q }));
@@ -137,19 +152,31 @@ export default function Store({ slug: fixedSlug }: { slug?: string } = {}) {
         {!wholesaler
           ? <Link to={`/s/${slug}/wholesale`} className="sm:hidden font-tech text-[10px] uppercase">Reseller? <span className="underline">Wholesale prices</span></Link>
           : <span className="sm:hidden font-tech text-[10px] uppercase text-[var(--accent)]">Wholesale prices</span>}
-        <span className="hidden sm:inline font-tech text-[10px] uppercase opacity-60">{products.length} product{products.length === 1 ? '' : 's'}</span>
+        <span className="hidden sm:inline font-tech text-[10px] uppercase opacity-60">{filtering ? `${shown.length} of ${products.length}` : products.length} product{products.length === 1 ? '' : 's'}</span>
         <div className="flex border-2 border-black" role="group" aria-label="View">
           <button onClick={() => chooseLayout('grid')} aria-pressed={layout === 'grid'} aria-label="Show as grid" className={`p-2 ${layout === 'grid' ? 'bg-black text-white' : 'hover:bg-white'}`}><LayoutGrid className="w-4 h-4" /></button>
           <button onClick={() => chooseLayout('list')} aria-pressed={layout === 'list'} aria-label="Show as list" className={`p-2 border-l-2 border-black ${layout === 'list' ? 'bg-black text-white' : 'hover:bg-white'}`}><List className="w-4 h-4" /></button>
         </div>
       </div>
 
+      {products.length >= 6 && (
+        <ShopBar f={sf} sort={buyerSort ?? design.sort} colours={colours} onChange={setFilter}
+          shown={shown.length} total={products.length} />
+      )}
+      {shown.length === 0 && (
+        <p className="px-4 lg:px-6 py-10 font-tech text-xs uppercase">Nothing matches. <button onClick={() => setSp(new URLSearchParams(), { replace: true })} className="underline">Show everything</button></p>
+      )}
       <main className={`grid ${gridClass} border-l-2 border-black`}>
-        {products.map((p) => (
+        {visible.map((p) => (
           <StoreCard key={p.id} product={p} design={design} layout={layout} inCart={cart} qtyInCart={productQty(p.id)}
             focused={p.id === productId} link={`${window.location.origin}/s/${slug}/p/${p.id}`} onQty={setQty} />
         ))}
       </main>
+      {visible.length < shown.length && (
+        <div className="p-6 flex justify-center border-beam-b">
+          <button onClick={() => setLimit(limit + 80)} className="border-2 border-black px-6 py-3 label hover:bg-black hover:text-white">Show more ({shown.length - visible.length} more)</button>
+        </div>
+      )}
       {head?.locations && head.locations.length > 0 && <Branches list={head.locations} />}
       {head && <SocialLinks socials={head.socials} whatsapp={head.whatsapp_phone} storeName={head.name} />}
 
@@ -242,6 +269,50 @@ function CartPanel({ slug, lines, total, onClose, setQty, onPaid }: {
           </>
         )}
       </div>
+    </div>
+  );
+}
+
+function ShopBar({ f, sort, colours, onChange, shown, total }: {
+  f: ShopFilters; sort: SortOrder; colours: { label: string; hex: string | null }[];
+  onChange: (key: string, value: string) => void; shown: number; total: number;
+}) {
+  const [text, setText] = useState(f.q);
+  useEffect(() => { setText(f.q); }, [f.q]);
+  useEffect(() => {
+    if (text === f.q) return;
+    const t = window.setTimeout(() => onChange('q', text.trim()), 250);
+    return () => window.clearTimeout(t);
+  }, [text]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <div className="border-beam-b bg-concrete">
+      <div className="flex flex-wrap gap-2 px-4 lg:px-6 py-3">
+        <label className="flex items-center border-2 border-black bg-white flex-1 min-w-[180px]">
+          <Search className="w-4 h-4 mx-3 shrink-0 opacity-60" aria-hidden />
+          <input type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder={`Search ${total} products`} aria-label="Search this store"
+            className="py-2.5 pr-3 font-tech text-sm w-full min-w-0 bg-white" />
+        </label>
+        <select aria-label="Sort" value={sort} onChange={(e) => onChange('sort', e.target.value)} className="border-2 border-black bg-white px-3 py-2.5 font-tech text-xs uppercase">
+          <option value="featured">Featured first</option><option value="newest">Newest</option>
+          <option value="price_asc">Price: low first</option><option value="price_desc">Price: high first</option><option value="name">Name A–Z</option>
+        </select>
+        <button type="button" onClick={() => onChange('instock', f.instock ? '' : '1')} aria-pressed={!!f.instock}
+          className={`border-2 border-black px-3 py-2.5 font-tech text-xs uppercase ${f.instock ? 'bg-black text-white' : 'bg-white hover:bg-black hover:text-white'}`}>In stock only</button>
+      </div>
+      {colours.length > 1 && (
+        <div className="flex gap-2 overflow-x-auto px-4 lg:px-6 pb-3" role="group" aria-label="Colour">
+          {colours.map((c) => {
+            const on = f.colour.toLowerCase() === c.label.toLowerCase();
+            return (
+              <button key={c.label} type="button" onClick={() => onChange('colour', on ? '' : c.label)} aria-pressed={on}
+                className={`shrink-0 flex items-center gap-2 border-2 px-2.5 py-1.5 font-tech text-[10px] uppercase ${on ? 'border-[var(--accent)] bg-[var(--accent)] text-white' : 'border-black bg-white hover:bg-black hover:text-white'}`}>
+                <span className="w-3.5 h-3.5 border border-black/40" style={{ background: c.hex ?? '#E6E6E6' }} aria-hidden /> {c.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
+      {shown !== total && <p className="px-4 lg:px-6 pb-3 font-tech text-[10px] uppercase opacity-70" role="status">{shown} of {total} products</p>}
     </div>
   );
 }

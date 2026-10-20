@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { appPath } from '../../lib/demo';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowDown, ArrowUp, Copy, Download, Eye, EyeOff, FileUp, LayoutGrid, List, MessageCircle, Pencil, Plus, Star,
@@ -67,7 +68,7 @@ export default function Products() {
     const btn = 'border-beam p-2 hover:bg-ink hover:text-concrete';
     return (
       <div className="flex flex-wrap gap-1.5">
-        <Link to={`/app/products/${p.id}`} className={`${btn} label text-[10px] px-3 flex items-center gap-1`}><Pencil className="w-3 h-3" /> Edit</Link>
+        <Link to={appPath(`/app/products/${p.id}`)} className={`${btn} label text-[10px] px-3 flex items-center gap-1`}><Pencil className="w-3 h-3" /> Edit</Link>
         <button onClick={() => copy(p.id, url)} className={`${btn} label text-[10px] px-3 flex items-center gap-1`}><Copy className="w-3 h-3" /> {copied === p.id ? 'Copied' : 'Link'}</button>
         <a href={`https://wa.me/?text=${encodeURIComponent(share)}`} target="_blank" rel="noreferrer" className={btn} aria-label={`Share ${p.name} on WhatsApp`}><MessageCircle className="w-4 h-4" /></a>
         <button onClick={() => toggle(p, { featured: !p.featured })} className={`${btn} ${p.featured ? 'bg-signal text-white border-signal' : ''}`} aria-pressed={p.featured} aria-label={p.featured ? 'Unfeature' : 'Feature at the top of the store'}><Star className="w-4 h-4" /></button>
@@ -90,7 +91,7 @@ export default function Products() {
           </div>
           <button onClick={() => setPanel(panel ? null : 'import')} className="border-beam px-4 py-2.5 label flex items-center gap-2 hover:bg-ink hover:text-concrete"><FileUp className="w-4 h-4" /> Import</button>
           <button onClick={exportCsv} disabled={list.length === 0} className="border-beam px-4 py-2.5 label flex items-center gap-2 hover:bg-ink hover:text-concrete disabled:opacity-40"><Download className="w-4 h-4" /> Export</button>
-          <Link to="/app/products/new" className="bg-signal text-white px-4 py-2.5 label font-bold flex items-center gap-2 hover:bg-ink hover:text-concrete"><Plus className="w-4 h-4" /> Add product</Link>
+          <Link to={appPath('/app/products/new')} className="bg-signal text-white px-4 py-2.5 label font-bold flex items-center gap-2 hover:bg-ink hover:text-concrete"><Plus className="w-4 h-4" /> Add product</Link>
         </div>
       </PageHead>
       {panel === 'import' && <ImportPanel merchant={current} onDone={() => { setPanel(null); reload(); }} />}
@@ -180,13 +181,13 @@ export function ProductEdit() {
   const isNew = !id || id === 'new';
   const product = data?.find((p) => p.id === id);
   if (!isNew && !data) return <p className="p-5 font-tech text-xs uppercase">Loading…</p>;
-  if (!isNew && !product) return <p className="p-5">That product was not found. <Link to="/app/products" className="underline">Back to products</Link></p>;
+  if (!isNew && !product) return <p className="p-5">That product was not found. <Link to={appPath('/app/products')} className="underline">Back to products</Link></p>;
   const initial: ProductDraft = isNew ? { name: '', description: '', moq: '12', variants: [blankVariant('')] } : draftFromProduct(product!);
   return (
     <>
       <PageHead title={isNew ? 'Add product' : 'Edit product'} sub={isNew ? 'One row per colour or size. Add a photo for each row so buyers see exactly the colour they are buying.' : 'Prices and photos change at once on your store. To change stock, use the Stock page.'} />
       <div className="p-5 lg:p-8 max-w-6xl">
-        <ProductForm key={id} merchant={current} initial={initial} onSaved={() => navigate('/app/products')} />
+        <ProductForm key={id} merchant={current} initial={initial} onSaved={() => navigate(appPath('/app/products'))} />
       </div>
     </>
   );

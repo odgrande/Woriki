@@ -85,3 +85,31 @@ const lagosMidnight = (now: Date) => new Date(Math.floor((now.getTime() + HOUR) 
 export function filterCustomers<T extends { name: string; phone: string; business_name: string | null }>(list: T[], q: string): T[] {
   return list.filter((c) => matches(q, [c.name, c.phone, c.business_name]));
 }
+
+// ---------------------------------------------------------------------------
+// The buyer's store page: search, colour, in stock
+// ---------------------------------------------------------------------------
+type ShopV = { label: string; sku: string; swatch_hex: string | null; available: number };
+type ShopP = { name: string; description: string | null; variants: ShopV[] };
+
+/** Colour names to filter by, most common first, with a swatch for each. */
+export function shopColours(list: ShopP[], max = 12): { label: string; hex: string | null }[] {
+  const count = new Map<string, { label: string; hex: string | null; n: number }>();
+  for (const p of list) for (const v of p.variants) {
+    const label = v.label.split('/')[0].trim();
+    if (!label) continue;
+    const k = norm(label);
+    const c = count.get(k) ?? { label, hex: v.swatch_hex, n: 0 };
+    c.n++; count.set(k, c);
+  }
+  return [...count.values()].sort((a, b) => b.n - a.n || a.label.localeCompare(b.label)).slice(0, max).map(({ label, hex }) => ({ label, hex }));
+}
+
+export type ShopFilters = { q: string; colour: string; instock: '' | '1' };
+export function filterShop<T extends ShopP>(list: T[], f: ShopFilters): T[] {
+  const colour = norm(f.colour);
+  return list.filter((p) => {
+    const vs = p.variants.filter((v) => (!colour || norm(v.label.split('/')[0].trim()) === colour) && (!f.instock || v.available > 0));
+    return vs.length > 0 && matches(f.q, [p.name, p.description, ...p.variants.flatMap((v) => [v.label, v.sku])]);
+  });
+}

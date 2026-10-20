@@ -8,6 +8,7 @@ import { signOut, useSession } from '../../lib/auth';
 import { MerchantProvider, useMerchant } from '../../lib/merchant';
 import { flush, readQueue } from '../../lib/offline';
 import { useTheme } from '../../lib/theme';
+import { appPath, isDemo, resetDemo } from '../../lib/demo';
 
 const nav = [
   { to: '/app', label: 'Today', icon: LayoutGrid, end: true },
@@ -25,6 +26,14 @@ const nav = [
 export default function AppLayout() {
   const session = useSession();
   const location = useLocation();
+  // The demo runs the real screens on sample data; no sign-in needed.
+  if (isDemo()) {
+    return (
+      <MerchantProvider userId="owner-demo">
+        <Shell email="demo" />
+      </MerchantProvider>
+    );
+  }
   if (session === undefined) return <Splash text="Opening your store…" />;
   if (!session) return <Navigate to={`/login?next=${encodeURIComponent(location.pathname)}`} replace />;
   return (
@@ -51,7 +60,7 @@ function Shell({ email }: { email: string }) {
   }, [current]);
 
   if (merchants === undefined) return <Splash text="Loading your stores…" theme={theme} />;
-  if (merchants.length === 0 && location.pathname !== '/app/start') return <Navigate to="/app/start" replace />;
+  if (merchants.length === 0 && location.pathname !== '/app/start' && !isDemo()) return <Navigate to="/app/start" replace />;
   if (location.pathname === '/app/start') {
     return <div data-theme={theme} className="min-h-screen bg-concrete text-rebar"><Outlet /></div>;
   }
@@ -75,7 +84,7 @@ function Shell({ email }: { email: string }) {
         )}
         <nav aria-label="Dashboard" className="flex lg:flex-col overflow-x-auto label lg:flex-1">
           {nav.map(({ to, label, icon: Icon, end }) => (
-            <NavLink key={to} to={to} end={end}
+            <NavLink key={to} to={appPath(to)} end={end}
               className={({ isActive }) => `flex items-center gap-3 px-5 py-4 border-r-2 lg:border-r-0 lg:border-b-2 border-ink whitespace-nowrap ${isActive ? 'bg-ink text-concrete' : 'hover:bg-paper'}`}>
               <Icon className="w-4 h-4" /> {label}
             </NavLink>
@@ -90,13 +99,24 @@ function Shell({ email }: { email: string }) {
           <button onClick={toggleTheme} className="flex items-center gap-3 px-5 py-4 border-b-2 border-ink hover:bg-paper text-left">
             {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />} {theme === 'dark' ? 'Light' : 'Dark'} mode
           </button>
-          <button onClick={() => signOut()} className="flex items-center gap-3 px-5 py-4 hover:bg-paper text-left" title={email}>
-            <LogOut className="w-4 h-4" /> Sign out
-          </button>
+          {isDemo()
+            ? <a href="/" className="flex items-center gap-3 px-5 py-4 hover:bg-paper"><LogOut className="w-4 h-4" /> Leave the demo</a>
+            : <button onClick={() => signOut()} className="flex items-center gap-3 px-5 py-4 hover:bg-paper text-left" title={email}>
+                <LogOut className="w-4 h-4" /> Sign out
+              </button>}
         </div>
       </aside>
 
       <main className="min-w-0 flex flex-col">
+        {isDemo() && (
+          <div className="px-5 py-2.5 bg-signal text-white flex flex-wrap items-center justify-between gap-2 font-tech text-[11px] uppercase">
+            <span>Demo · sample store · try anything: changes stay in this tab and reset when you leave</span>
+            <span className="flex gap-4">
+              <button onClick={() => { resetDemo(); window.location.reload(); }} className="underline">Start again</button>
+              <a href="/login?next=/app" className="underline">Open my own store</a>
+            </span>
+          </div>
+        )}
         <div className={`px-5 py-2 label text-[10px] flex flex-wrap justify-between gap-2 ${online ? 'bg-ink text-concrete' : 'bg-signal text-white'}`}>
           <span className="flex items-center gap-2">
             {online ? <Wifi className="w-3 h-3" /> : <WifiOff className="w-3 h-3" />}
@@ -107,7 +127,9 @@ function Shell({ email }: { email: string }) {
         <div className="flex-1"><Outlet /></div>
         <div className="lg:hidden grid grid-cols-2 border-t-2 border-ink label text-[10px]">
           {current && <a href={`/s/${current.slug}`} className="px-4 py-4 border-r-2 border-ink flex items-center gap-2"><ExternalLink className="w-4 h-4" /> My store</a>}
-          <button onClick={() => signOut()} className="px-4 py-4 flex items-center gap-2"><LogOut className="w-4 h-4" /> Sign out</button>
+          {isDemo()
+            ? <a href="/" className="px-4 py-4 flex items-center gap-2"><LogOut className="w-4 h-4" /> Leave demo</a>
+            : <button onClick={() => signOut()} className="px-4 py-4 flex items-center gap-2"><LogOut className="w-4 h-4" /> Sign out</button>}
         </div>
       </main>
     </div>

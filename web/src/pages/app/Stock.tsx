@@ -1,4 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react';
+import { appPath } from '../../lib/demo';
 import { filterVariants, type VariantFilters } from '../../lib/listFilter';
 import { FilterBar, NoMatch, Pick, useFilters, usePage } from './Filters';
 import { Link } from 'react-router-dom';
@@ -30,7 +31,7 @@ export function Today() {
         <PageHead title="Today" />
         <div className="p-5 lg:p-10 max-w-xl grid gap-4">
           <p className="text-2xl font-extrabold uppercase tracking-tight">Add your first product to start selling.</p>
-          <Link to="/app/products/new" className="justify-self-start bg-signal text-white px-6 py-3 font-bold uppercase flex items-center gap-2"><Plus className="w-4 h-4" /> Add a product</Link>
+          <Link to={appPath('/app/products/new')} className="justify-self-start bg-signal text-white px-6 py-3 font-bold uppercase flex items-center gap-2"><Plus className="w-4 h-4" /> Add a product</Link>
         </div>
       </>
     );
@@ -43,8 +44,8 @@ export function Today() {
         <Tally label="Orders to pack" value={toPack} to="/app/orders" hot={toPack > 0} />
         <Tally label="Waiting for payment" value={awaiting} to="/app/orders" />
         <Tally label="Wholesaler requests" value={requests} to="/app/wholesalers" hot={requests > 0} />
-        <Tally label="Running low" value={low} to="/app/stock" />
-        <Tally label="Items to recount" value={recount} to="/app/stock" hot={recount > 0} />
+        <Tally label="Running low" value={low} to="/app/stock?stock=low" />
+        <Tally label="Items to recount" value={recount} to="/app/stock?stock=recount" hot={recount > 0} />
       </div>
       <Usage products={(products.data ?? []).length} ordersThisMonth={(orders.data ?? []).filter((o) => new Date(o.created_at).getMonth() === new Date().getMonth() && new Date(o.created_at).getFullYear() === new Date().getFullYear()).length} />
     </>
@@ -53,7 +54,7 @@ export function Today() {
 
 function Tally({ label, value, to, hot = false }: { label: string; value: number; to: string; hot?: boolean }) {
   return (
-    <Link to={to} className={`group p-5 flex flex-col gap-6 bg-concrete ${hot ? 'hover:bg-signal hover:text-white' : 'hover:bg-paper'}`}>
+    <Link to={appPath(to)} className={`group p-5 flex flex-col gap-6 bg-concrete ${hot ? 'hover:bg-signal hover:text-white' : 'hover:bg-paper'}`}>
       <span className="label text-[10px]">{label}</span>
       <span className={`text-5xl font-extrabold tracking-tightest [font-variant-numeric:tabular-nums] ${hot && value > 0 ? 'text-signal group-hover:text-white' : ''}`}>{value}</span>
     </Link>
@@ -121,7 +122,7 @@ export function Stock() {
       </PageHead>
       {error && <p className="p-5 text-signal font-tech text-xs">{error}</p>}
       {data && rows.length === 0 && (
-        <p className="p-5">No products yet. <Link to="/app/products/new" className="underline font-bold">Add your first product</Link>.</p>
+        <p className="p-5">No products yet. <Link to={appPath('/app/products/new')} className="underline font-bold">Add your first product</Link>.</p>
       )}
       {rows.length > 0 && (
         <FilterBar q={f.q} onQ={(q) => setF({ q })} placeholder="Search item, colour or SKU" shown={shown.length} total={rows.length} active={filtered} onClear={clearF}>

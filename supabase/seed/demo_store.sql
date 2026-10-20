@@ -34,3 +34,34 @@ update public.merchants
    set listed = true, is_example = true, kind = 'both', category = 'Jewellery', market = coalesce(market, 'Balogun'),
        city = 'Lagos', tagline = 'Try Woriki here: real stock, test payments only'
  where slug = 'woriki-demo';
+
+-- More demo items so buyers can try search, colour and stock filters.
+-- Safe to run twice: skipped once the store has more than 10 products.
+do $$
+declare
+  m uuid := (select id from public.merchants where slug = 'woriki-demo');
+  names text[] := array['Stud earrings', 'Chunky chain necklace', 'Waist beads', 'Anklet', 'Cuff bangle', 'Pearl drop earrings',
+    'Coral bead set', 'Cowrie bracelet', 'Stackable rings', 'Hair cuffs', 'Brooch', 'Pendant necklace', 'Toe rings', 'Bead choker', 'Hoop huggies'];
+  prices int[] := array[2500, 15000, 3000, 2000, 6500, 5500, 35000, 2800, 1800, 1500, 4000, 8500, 1200, 7000, 3500];
+  imgs text[] := array['/img/gold-hoops.webp', '/img/stall-turquoise.webp', '/img/jewellery-tray.webp', '/img/buyer-beads.webp', '/img/buyer-gold.webp'];
+  colours text[] := array['Gold', 'Silver', 'Rose gold', 'Turquoise', 'Coral', 'Black'];
+  hexes text[] := array['#D4AF37', '#C9CCD1', '#C98B8B', '#30B5A8', '#E8584A', '#1A1A1A'];
+  p uuid; i int; k int; n int; c int; size text;
+begin
+  if m is null or (select count(*) from public.products where merchant_id = m) > 10 then return; end if;
+  for i in 0..29 loop
+    size := case when i < 15 then '' else ' · Large' end;
+    insert into public.products (merchant_id, name, description, wholesale_moq, created_at)
+    values (m, names[i % 15 + 1] || size, 'Demo item.', 6 + (i % 4) * 6, now() - (i || ' days')::interval)
+    returning id into p;
+    n := 1 + (i * 7) % 4;
+    for k in 0..n - 1 loop
+      c := (i + k) % 6 + 1;
+      insert into public.product_variants (merchant_id, product_id, sku, label, swatch_hex, image_path, retail_price_kobo, wholesale_price_kobo, stock_on_hand)
+      values (m, p, 'DEMO-' || lpad(i::text, 2, '0') || '-' || upper(left(replace(colours[c], ' ', ''), 3)), colours[c], hexes[c], imgs[i % 5 + 1],
+              prices[i % 15 + 1] * (case when i < 15 then 100 else 125 end), prices[i % 15 + 1] * (case when i < 15 then 70 else 88 end),
+              case when (i + k) % 9 = 0 then 0 when (i + k) % 7 = 0 then 3 else 12 + ((i * 37 + k * 11) % 200) end);
+    end loop;
+  end loop;
+end $$;
+select count(*) as demo_products from public.products p join public.merchants m on m.id = p.merchant_id where m.slug = 'woriki-demo';

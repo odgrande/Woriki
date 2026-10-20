@@ -72,3 +72,19 @@ test('wholesalers: by name, business or phone', () => {
   assert.deepEqual(filterCustomers(list, 'onitsha').map((c) => c.name), ['Tunde']);
   assert.deepEqual(filterCustomers(list, '5556666').map((c) => c.name), ['Ada']);
 });
+
+test('store page: colours by popularity, colour and in-stock filters per variant', async () => {
+  const { filterShop, shopColours } = await import('./listFilter.ts');
+  const sv = (label: string, available: number) => ({ label, sku: label, swatch_hex: '#000000', available });
+  const shop = [
+    { name: 'Hoops', description: null, variants: [sv('Gold', 0), sv('Silver', 4)] },
+    { name: 'Necklace', description: 'Hand-strung', variants: [sv('Gold / Long', 2)] },
+    { name: 'Anklet', description: null, variants: [sv('Coral', 0)] },
+  ];
+  assert.deepEqual(shopColours(shop).map((c) => c.label), ['Gold', 'Coral', 'Silver']);
+  const f = { q: '', colour: '', instock: '' as const };
+  assert.deepEqual(filterShop(shop, { ...f, colour: 'gold' }).map((p) => p.name), ['Hoops', 'Necklace']);
+  assert.deepEqual(filterShop(shop, { ...f, colour: 'gold', instock: '1' }).map((p) => p.name), ['Necklace']);
+  assert.deepEqual(filterShop(shop, { ...f, instock: '1' }).map((p) => p.name), ['Hoops', 'Necklace']);
+  assert.deepEqual(filterShop(shop, { ...f, q: 'strung' }).map((p) => p.name), ['Necklace']);
+});
