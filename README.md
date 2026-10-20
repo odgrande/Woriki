@@ -44,10 +44,20 @@ npm install
 npm run dev          # http://localhost:5180
 ```
 
-To connect a real project, create a Supabase project, run the migrations
-(`supabase db push` or paste them into the SQL editor in order), enable
-`pg_cron`, and copy `web/.env.example` to `web/.env` with the project URL and
-anon key.
+## Live
+
+| | |
+|---|---|
+| Website | https://woriki.pages.dev (Cloudflare Pages, redeploys on every push to `main`) |
+| Pages build | root `web`, command `npm run build`, output `dist`, `NODE_VERSION=22` |
+| Database | Supabase project `otftabzkboedhzxusxtv` (Europe), migrations 0001–0003 applied, `pg_cron` sweeping holds |
+| Early-access sign-ups | Supabase > Table Editor > `early_access` |
+
+`web/.env.production` holds only the project URL and the anon key, which ship
+to every browser by design. The service role key must never be committed.
+
+New migrations: add a file to `supabase/migrations/`, run `npm run test:db`,
+then apply it in the Supabase SQL editor.
 
 ## Running costs at launch
 
