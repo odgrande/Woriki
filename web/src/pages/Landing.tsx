@@ -44,7 +44,7 @@ const feed = [
 
 const waybill = [
   { at: '10:42', step: 'Stock held', note: '15 min to pay' },
-  { at: '10:47', step: 'Paid', note: 'Paystack · transfer', stamp: true },
+  { at: '10:47', step: 'Paid', note: 'Bank transfer', stamp: true },
   { at: '13:05', step: 'Packaged', note: '24 pcs, 1 carton' },
   { at: '14:20', step: 'Waybill sent', note: 'GIG-48213' },
   { at: 'Next day', step: 'At the park', note: 'Jibowu → Utako' },
@@ -56,7 +56,7 @@ const receipt = [
   ['Channels on that count', '3'],
   ['Unpaid cart hold', '15 MIN'],
   ['Wholesale unlock', 'ACCOUNT / MOQ'],
-  ['Payments', 'PAYSTACK'],
+  ['Payments', 'CARD + TRANSFER'],
   ['Same webhook twice', 'CHARGED ONCE'],
   ['0803… vs +234803…', 'SAME BUYER'],
 ];

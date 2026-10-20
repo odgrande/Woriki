@@ -206,7 +206,7 @@ export default function Dashboard() {
                   </div>
                   {o.status === 'pending_payment' ? (
                     <p className="font-tech text-xs uppercase border-2 border-dashed border-black px-3 py-2 justify-self-start">
-                      Stock held · waiting for Paystack
+                      Stock held · waiting for payment
                     </p>
                   ) : (
                     <ol className="grid grid-cols-5 gap-1" aria-label={`Delivery progress for ${o.reference}`}>

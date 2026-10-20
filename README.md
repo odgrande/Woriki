@@ -19,7 +19,7 @@ themselves.
   update per item; 60 buyers racing for 10 pieces get exactly 10 orders.
 - **Holds expire.** Unpaid carts hold stock for 15 minutes (merchant can set
   5–120). `pg_cron` releases them every minute.
-- **Payments are idempotent.** The same Paystack webhook twice takes stock
+- **Payments are idempotent.** The same Bachs payment confirmation twice takes stock
   once. A late payment is filled if stock is still there, otherwise the order
   is flagged `refund_due`. A wrong amount is always flagged.
 - **Wholesale price** goes to a signed-in, approved wholesaler at any
@@ -65,13 +65,20 @@ then apply it in the Supabase SQL editor.
 |---|---|---|
 | Supabase (database, auth, storage, realtime) | Free, then Pro | $0, then $25/month |
 | Cloudflare Pages (website) | Free | $0 |
-| Paystack | Per transaction | No monthly fee |
+| Bachs (bachs.io) payments | Per transaction | No monthly fee; see bachs.io/pricing |
 | WhatsApp | "Order on WhatsApp" links | $0. The Cloud API (paid per message) is phase 2. |
+
+## Payments (Bachs)
+
+- `create-checkout` edge function: holds stock with `checkout()`, opens a Bachs hosted checkout (NGN card + bank transfer) for the exact subtotal, releases the hold if Bachs fails.
+- `bachs-webhook` edge function: verifies `X-Bachs-Signature-V2`, processes each event id once, settles via `confirm_payment`. Webhook URL: `https://otftabzkboedhzxusxtv.supabase.co/functions/v1/bachs-webhook` (events: collection.succeeded, collection.underpaid).
+- Secrets (Supabase > Edge Functions > Secrets): `BACHS_API_KEY`, `BACHS_WEBHOOK_SECRET`, `SITE_URL`. A `sk_live_` key switches to the live API automatically.
+- Deploy: `npx supabase functions deploy create-checkout bachs-webhook --project-ref otftabzkboedhzxusxtv --use-api`
+- Tested end to end in the Bachs sandbox on 20 Oct 2026 (order WRK-383DC948).
 
 ## Next
 
 1. Storefront at `/s/:merchant` with big colour swatches that switch the photo.
-2. Paystack checkout and the webhook edge function that calls `confirm_payment`.
 3. Merchant sign-in and the dashboard on live data.
 4. Bulk upload (photos + CSV) and the offline shop app.
 5. Replace the stand-in brush lettering with the traced logo SVG.
