@@ -554,3 +554,26 @@ test('staff invites: owner invites an email, that person joins on sign-in, owner
   await user(owner.id, (c) => c.query('select public.remove_staff($1, $2)', [m.id, staff.id]));
   assert.equal(await user(staff.id, (c) => c.query('select public.is_member($1) ok', [m.id])).then((r) => r.rows[0].ok), false);
 });
+
+test('store design: owner saves layout and features products; staff cannot; catalogue orders featured first', async () => {
+  const m = await makeMerchant('design-store');
+  const { product: p1 } = await makeProduct(m.id, { variants: [{ sku: 'DS-1', stock: 5 }] });
+  const { product: p2 } = await makeProduct(m.id, { variants: [{ sku: 'DS-2', stock: 5 }] });
+  const { rows: [owner] } = await admin.query(`insert into auth.users (email) values ('design-owner@example.com') returning id`);
+  const { rows: [staff] } = await admin.query(`insert into auth.users (email) values ('design-staff@example.com') returning id`);
+  await admin.query(`insert into merchant_members (merchant_id, user_id, role) values ($1, $2, 'owner'), ($1, $3, 'staff')`, [m.id, owner.id, staff.id]);
+
+  const design = { layout: 'list', colsDesktop: 4, announcement: 'Free delivery in Lagos' };
+  await user(owner.id, (c) => c.query(`update merchants set storefront = $2 where id = $1`, [m.id, JSON.stringify(design)]));
+  await user(staff.id, (c) => c.query(`update merchants set storefront = '{"layout":"grid"}' where id = $1`, [m.id])); // silently not allowed
+  const head = await anon((c) => c.query(`select storefront from public.storefront_merchant($1)`, [m.slug])).then((r) => r.rows[0]);
+  assert.deepEqual(head.storefront, design);
+  await assert.rejects(admin.query(`update merchants set storefront = '[]' where id = $1`, [m.id]), /check/);
+
+  // Staff can feature products (it is catalogue work, not settings).
+  await user(staff.id, (c) => c.query(`update products set featured = true where id = $1`, [p2.id]));
+  const order = await anon((c) => c.query(`select distinct on (product_id) product_id, featured from public.storefront_catalog($1)`, [m.slug])).then((r) => r.rows);
+  const first = await anon((c) => c.query(`select product_id from public.storefront_catalog($1) limit 1`, [m.slug])).then((r) => r.rows[0].product_id);
+  assert.equal(first, p2.id);
+  assert.equal(order.find((r) => r.product_id === p1.id).featured, false);
+});

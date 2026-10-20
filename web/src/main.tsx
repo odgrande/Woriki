@@ -26,6 +26,9 @@ const Contact = lazy(() => import('./pages/Contact'));
 const Faq = lazy(() => import('./pages/Faq'));
 const Legal = lazy(() => import('./pages/Legal'));
 const Updates = lazy(() => import('./pages/Updates'));
+const Wholesale = lazy(() => import('./pages/Wholesale'));
+const Pricing = lazy(() => import('./pages/Pricing'));
+const Design = lazy(() => import('./pages/app/Design'));
 
 const Loading = () => <div className="min-h-screen grid place-items-center font-tech text-xs uppercase">Loading…</div>;
 
@@ -48,12 +51,15 @@ createRoot(document.getElementById('root')!).render(
           <Route path="wholesalers" element={<Wholesalers />} />
           <Route path="whatsapp" element={<WhatsAppOrder />} />
           <Route path="settings" element={<Settings />} />
+          <Route path="design" element={<Design />} />
         </Route>
         <Route path="/login" element={<Login />} />
         <Route path="/me" element={<Me />} />
         <Route path="/about" element={<About />} />
         <Route path="/s/:slug" element={<Store />} />
         <Route path="/s/:slug/p/:productId" element={<Store />} />
+        <Route path="/s/:slug/wholesale" element={<Wholesale />} />
+        <Route path="/pricing" element={<Pricing />} />
         <Route path="/t/:token" element={<Track />} />
         <Route path="/contact" element={<Contact />} />
         <Route path="/faq" element={<Faq />} />

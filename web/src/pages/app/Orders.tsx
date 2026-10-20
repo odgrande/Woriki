@@ -143,7 +143,7 @@ export function Wholesalers() {
     await supabase.rpc('decide_wholesaler', { p_customer_id: id, p_approve: approve });
     setBusy(null); reload();
   }
-  const registerUrl = current ? `${window.location.origin}/s/${current.slug}?wholesale=1` : '';
+  const registerUrl = current ? `${window.location.origin}/s/${current.slug}/wholesale` : '';
 
   return (
     <>

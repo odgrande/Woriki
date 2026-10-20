@@ -2,13 +2,13 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { ArrowRight, Menu, Phone, X } from 'lucide-react';
 import { LogoA, Wordmark } from '../components/Logo';
 import { naira } from '../lib/money';
-import { supabase } from '../lib/supabase';
 import SiteFooter from '../components/SiteFooter';
 import MarketClock from '../components/MarketClock';
 import RevealText from '../components/RevealText';
 
 const nav = [
   { href: '/about', label: 'About' },
+  { href: '/pricing', label: 'Pricing' },
   { href: '#boxes', label: 'The boxes' },
   { href: '#colours', label: 'Colours' },
   { href: '#waybill', label: 'Delivery' },
@@ -424,8 +424,10 @@ function EarlyAccess() {
     const business = String(data.get('business') ?? '').trim();
     if (business.length < 2) { setState({ kind: 'error', message: 'Enter your business name.' }); return; }
     if (!/^\+?[0-9]{10,15}$/.test(phone)) { setState({ kind: 'error', message: 'Enter a phone number like 0803 123 4567.' }); return; }
-    if (!supabase) { setState({ kind: 'error', message: 'Sign-up is not connected yet. Please try again later.' }); return; }
     setState({ kind: 'sending' });
+    // The database client loads only when someone actually signs up.
+    const { supabase } = await import('../lib/supabase');
+    if (!supabase) { setState({ kind: 'error', message: 'Sign-up is not connected yet. Please try again later.' }); return; }
     const { error } = await supabase.from('early_access').insert({
       business_name: business,
       phone,

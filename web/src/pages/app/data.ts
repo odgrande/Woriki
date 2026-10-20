@@ -7,6 +7,7 @@ export type VariantRowDb = {
 };
 export type ProductRowDb = {
   id: string; name: string; description: string | null; wholesale_moq: number; is_active: boolean; created_at: string;
+  featured: boolean; sort_order: number;
   product_variants: VariantRowDb[];
 };
 export type OrderRowDb = {
@@ -43,8 +44,8 @@ const must = <T,>(r: { data: T | null; error: unknown }) => { if (r.error) throw
 
 export const useProducts = (merchantId?: string) => useLoad(merchantId, async (id) =>
   must(await supabase!.from('products')
-    .select('id, name, description, wholesale_moq, is_active, created_at, product_variants(id, sku, label, swatch_hex, image_path, retail_price_kobo, wholesale_price_kobo, stock_on_hand, stock_reserved, is_active)')
-    .eq('merchant_id', id).order('created_at', { ascending: false })) as unknown as ProductRowDb[], 20_000);
+    .select('id, name, description, wholesale_moq, is_active, created_at, featured, sort_order, product_variants(id, sku, label, swatch_hex, image_path, retail_price_kobo, wholesale_price_kobo, stock_on_hand, stock_reserved, is_active)')
+    .eq('merchant_id', id).order('featured', { ascending: false }).order('sort_order').order('created_at', { ascending: false })) as unknown as ProductRowDb[], 20_000);
 
 export const useOrders = (merchantId?: string) => useLoad(merchantId, async (id) =>
   must(await supabase!.from('orders')
