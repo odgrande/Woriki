@@ -376,3 +376,12 @@ test('phone numbers in different formats are one customer', async () => {
            public.normalise_phone('+2348031234567') c`);
   assert.deepEqual(Object.values(rows[0]), ['+2348031234567', '+2348031234567', '+2348031234567']);
 });
+
+test('early access: visitors can sign up but cannot read the list', async () => {
+  await anon((c) => c.query(
+    `insert into public.early_access (business_name, phone, sells, market) values ($1, $2, $3, $4)`,
+    ['Ada Bead House', '0803 555 0101', 'Jewellery', 'Lagos Island']));
+  await assert.rejects(anon((c) => c.query('select * from public.early_access')), /permission denied/);
+  const { rows } = await admin.query(`select phone from early_access where business_name = 'Ada Bead House'`);
+  assert.equal(rows[0].phone, '+2348035550101');
+});

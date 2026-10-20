@@ -1,0 +1,46 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  body { @apply bg-concrete text-rebar font-sans antialiased overflow-x-hidden; cursor: crosshair; }
+  a, button, label, input, select, textarea { cursor: pointer; }
+  input, textarea { cursor: text; }
+  ::selection { @apply bg-signal text-white; }
+  :focus-visible { outline: 2px solid #FF3300; outline-offset: 2px; }
+}
+
+@layer components {
+  .border-beam   { border: 2px solid #000; }
+  .border-beam-b { border-bottom: 2px solid #000; }
+  .border-beam-r { border-right: 2px solid #000; }
+  .border-beam-t { border-top: 2px solid #000; }
+  .label { @apply font-tech text-xs uppercase tracking-widest; }
+  .tag   { @apply font-tech text-xs uppercase border border-current px-2 py-1 inline-block; }
+
+  /* Mono at rest, colour on hover: the template's photo treatment. */
+  .mono-img { filter: grayscale(100%) contrast(110%); transition: filter .1s linear, transform .5s ease; }
+  .group:hover .mono-img, .mono-img:hover { filter: grayscale(0%) contrast(100%); }
+
+  /* Logo: dotless i with a square signal-orange tittle. */
+  .wm-i { position: relative; display: inline-block; }
+  .wm-i::after {
+    content: ""; position: absolute; left: 50%; top: .05em; width: .19em; height: .19em;
+    background: var(--dot, #FF3300); transform: translateX(-38%) rotate(8deg);
+  }
+  .wm-i.second::after { top: -.04em; }
+}
+
+.noise {
+  position: fixed; inset: 0; pointer-events: none; z-index: 9999; opacity: .08; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+::-webkit-scrollbar { width: 12px; background: #E6E6E6; border-left: 2px solid #000; }
+::-webkit-scrollbar-thumb { background: #000; }
+::-webkit-scrollbar-thumb:hover { background: #FF3300; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
