@@ -1,0 +1,22 @@
+-- The parts of Supabase the migrations depend on, for testing on plain
+-- Postgres. Mirrors Supabase: PostgREST logs in as `authenticator` and
+-- switches to anon / authenticated / service_role per request, with the JWT
+-- claims in the `request.jwt.claims` setting.
+create role anon nologin noinherit;
+create role authenticated nologin noinherit;
+create role service_role nologin noinherit bypassrls;
+create role authenticator login password 'authenticator' noinherit;
+grant anon, authenticated, service_role to authenticator;
+
+create schema auth;
+create table auth.users (id uuid primary key default gen_random_uuid(), email text);
+
+create function auth.jwt() returns jsonb language sql stable as $$
+  select coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb
+$$;
+create function auth.uid() returns uuid language sql stable as $$
+  select nullif(auth.jwt() ->> 'sub', '')::uuid
+$$;
+
+grant usage on schema public, auth to anon, authenticated, service_role;
+grant execute on all functions in schema auth to anon, authenticated, service_role;
