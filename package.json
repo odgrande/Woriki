@@ -6,7 +6,8 @@
     "db:up": "docker run -d --name woriki-pg -e POSTGRES_PASSWORD=postgres -p 54329:5432 postgres:16-alpine",
     "db:down": "docker rm -f woriki-pg",
     "test:db": "node --test --test-concurrency=1 \"db/test/*.test.mjs\"",
-    "test:functions": "node --experimental-strip-types --no-warnings --test \"supabase/functions/**/*.test.ts\""
+    "test:functions": "node --experimental-strip-types --no-warnings --test \"supabase/functions/**/*.test.ts\"",
+    "test:web": "node --experimental-strip-types --no-warnings --test \"web/src/**/*.test.ts\""
   },
   "devDependencies": {
     "pg": "^8.13.1"

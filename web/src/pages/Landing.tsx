@@ -4,6 +4,7 @@ import { LogoA, Wordmark } from '../components/Logo';
 import { naira } from '../lib/money';
 import { supabase } from '../lib/supabase';
 import SiteFooter from '../components/SiteFooter';
+import MarketClock from '../components/MarketClock';
 
 const nav = [
   { href: '#boxes', label: 'The boxes' },
@@ -81,8 +82,8 @@ export default function Landing() {
           <a href="/" className="flex items-center px-4 lg:px-6 border-beam-r" aria-label="Woriki home">
             <LogoA className="w-[92px] lg:w-[104px] text-[11px] lg:text-[12px]" />
           </a>
-          <div className="hidden xl:flex items-center px-6 label text-[10px] gap-2 mr-auto">
-            <span className="w-2 h-2 bg-signal animate-pulse" aria-hidden /> Taking early merchants · Lagos
+          <div className="hidden lg:flex items-center px-6 mr-auto min-w-0">
+            <MarketClock />
           </div>
           <nav aria-label="Main" className="hidden lg:flex items-stretch label">
             {nav.map((n) => (
@@ -158,6 +159,7 @@ function Hero() {
   return (
     <section className="border-beam-b grid lg:grid-cols-[1.35fr_1fr]">
       <div className="p-5 sm:p-8 lg:p-12 lg:border-beam-r border-beam-b lg:border-b-0 flex flex-col gap-10 min-w-0">
+        <MarketClock className="lg:hidden -mb-4" />
         <h1 className="text-[15vw] sm:text-[11vw] lg:text-[7.4vw] font-extrabold uppercase tracking-tightest leading-[0.84]">
           One stock.<br /><span className="text-signal">Every</span> buyer.
         </h1>

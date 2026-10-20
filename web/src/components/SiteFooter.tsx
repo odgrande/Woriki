@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight, Rss } from 'lucide-react';
 import { Wordmark } from './Logo';
 import { COMPANY } from '../lib/company';
 
@@ -22,6 +22,7 @@ const groups: { title: string; links: { label: string; to: string }[] }[] = [
       { label: 'How Woriki works', to: '/faq' },
       { label: 'Contact', to: '/contact' },
       { label: 'Get early access', to: '/#access' },
+      { label: 'Updates', to: '/updates' },
     ],
   },
   {
@@ -72,6 +73,7 @@ export default function SiteFooter({ children }: { children?: ReactNode }) {
         <Wordmark className="w-full h-auto text-concrete" title="Woriki" />
         <div className="mt-6 flex flex-col sm:flex-row justify-between gap-2 font-tech text-[10px] uppercase opacity-40">
           <span>© {new Date().getFullYear()} Woriki · Merchant Operating System</span>
+          <a href="/rss.xml" className="inline-flex items-center gap-1.5 hover:text-signal hover:opacity-100"><Rss className="w-3 h-3" /> RSS feed</a>
         </div>
       </div>
     </footer>

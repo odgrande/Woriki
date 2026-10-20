@@ -1,0 +1,32 @@
+[
+  {
+    "id": "faq-with-examples",
+    "date": "2026-10-20",
+    "title": "How Woriki works, with real examples",
+    "summary": "The FAQ now walks through one Balogun bead seller from 200 WhatsApp chats a day to one link, one stock count and a tracking link for every buyer, with a worked example on every answer."
+  },
+  {
+    "id": "card-and-transfer",
+    "date": "2026-10-20",
+    "title": "Pay by card or bank transfer",
+    "summary": "Checkout now holds your pieces for 15 minutes and opens a secure payment page for the exact total, by card or bank transfer in naira. Payment is confirmed automatically."
+  },
+  {
+    "id": "tracking-links",
+    "date": "2026-10-20",
+    "title": "A tracking link for every order",
+    "summary": "Every order gets a reference and a private tracking page: paid, packaged, waybill sent, at the park, delivered, with the waybill number once there is one."
+  },
+  {
+    "id": "stock-cannot-oversell",
+    "date": "2026-10-20",
+    "title": "Stock that cannot be sold twice",
+    "summary": "Website, WhatsApp and stall sales come off one count. When two buyers go for the last pieces at the same moment, only one gets them, tested with 60 buyers racing for 10 pieces."
+  },
+  {
+    "id": "early-access-opens",
+    "date": "2026-10-20",
+    "title": "Woriki early access opens",
+    "summary": "Woriki is opening to a small group of wholesalers first. Register your stall on the home page and we will set your store up with you."
+  }
+]

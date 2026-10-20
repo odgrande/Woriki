@@ -3,6 +3,17 @@
 @tailwind utilities;
 
 @layer base {
+  :root {
+    --c-concrete: 230 230 230; --c-slab: 242 242 242; --c-rebar: 26 26 26;
+    --c-paper: 255 255 255; --c-ink: 0 0 0;
+    color-scheme: light;
+  }
+  /* Dashboard dark mode: same structure, inverted materials. Signal stays. */
+  [data-theme="dark"] {
+    --c-concrete: 17 17 17; --c-slab: 28 28 28; --c-rebar: 232 232 232;
+    --c-paper: 34 34 34; --c-ink: 232 232 232;
+    color-scheme: dark;
+  }
   html { -webkit-text-size-adjust: 100%; }
   body { @apply bg-concrete text-rebar font-sans antialiased overflow-x-hidden; cursor: crosshair; }
   a, button, label, input, select, textarea { cursor: pointer; }
@@ -12,10 +23,10 @@
 }
 
 @layer components {
-  .border-beam   { border: 2px solid #000; }
-  .border-beam-b { border-bottom: 2px solid #000; }
-  .border-beam-r { border-right: 2px solid #000; }
-  .border-beam-t { border-top: 2px solid #000; }
+  .border-beam   { border: 2px solid rgb(var(--c-ink)); }
+  .border-beam-b { border-bottom: 2px solid rgb(var(--c-ink)); }
+  .border-beam-r { border-right: 2px solid rgb(var(--c-ink)); }
+  .border-beam-t { border-top: 2px solid rgb(var(--c-ink)); }
   .label { @apply font-tech text-xs uppercase tracking-widest; }
   .tag   { @apply font-tech text-xs uppercase border border-current px-2 py-1 inline-block; }
 

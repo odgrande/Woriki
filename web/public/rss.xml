@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>Woriki updates</title>
+    <link>https://woriki.pages.dev/updates</link>
+    <atom:link href="https://woriki.pages.dev/rss.xml" rel="self" type="application/rss+xml" />
+    <description>What is new on Woriki, the merchant operating system for wholesalers and retailers.</description>
+    <language>en-ng</language>
+    <lastBuildDate>Tue, 20 Oct 2026 12:00:00 GMT</lastBuildDate>
+    <item>
+      <title>How Woriki works, with real examples</title>
+      <link>https://woriki.pages.dev/updates#faq-with-examples</link>
+      <guid isPermaLink="false">woriki-faq-with-examples</guid>
+      <pubDate>Tue, 20 Oct 2026 12:00:00 GMT</pubDate>
+      <description>The FAQ now walks through one Balogun bead seller from 200 WhatsApp chats a day to one link, one stock count and a tracking link for every buyer, with a worked example on every answer.</description>
+    </item>
+    <item>
+      <title>Pay by card or bank transfer</title>
+      <link>https://woriki.pages.dev/updates#card-and-transfer</link>
+      <guid isPermaLink="false">woriki-card-and-transfer</guid>
+      <pubDate>Tue, 20 Oct 2026 11:00:00 GMT</pubDate>
+      <description>Checkout now holds your pieces for 15 minutes and opens a secure payment page for the exact total, by card or bank transfer in naira. Payment is confirmed automatically.</description>
+    </item>
+    <item>
+      <title>A tracking link for every order</title>
+      <link>https://woriki.pages.dev/updates#tracking-links</link>
+      <guid isPermaLink="false">woriki-tracking-links</guid>
+      <pubDate>Tue, 20 Oct 2026 10:00:00 GMT</pubDate>
+      <description>Every order gets a reference and a private tracking page: paid, packaged, waybill sent, at the park, delivered, with the waybill number once there is one.</description>
+    </item>
+    <item>
+      <title>Stock that cannot be sold twice</title>
+      <link>https://woriki.pages.dev/updates#stock-cannot-oversell</link>
+      <guid isPermaLink="false">woriki-stock-cannot-oversell</guid>
+      <pubDate>Tue, 20 Oct 2026 09:00:00 GMT</pubDate>
+      <description>Website, WhatsApp and stall sales come off one count. When two buyers go for the last pieces at the same moment, only one gets them, tested with 60 buyers racing for 10 pieces.</description>
+    </item>
+    <item>
+      <title>Woriki early access opens</title>
+      <link>https://woriki.pages.dev/updates#early-access-opens</link>
+      <guid isPermaLink="false">woriki-early-access-opens</guid>
+      <pubDate>Tue, 20 Oct 2026 08:00:00 GMT</pubDate>
+      <description>Woriki is opening to a small group of wholesalers first. Register your stall on the home page and we will set your store up with you.</description>
+    </item>
+  </channel>
+</rss>

@@ -9,6 +9,8 @@ import Track from './pages/Track';
 import Contact from './pages/Contact';
 import Faq from './pages/Faq';
 import Legal from './pages/Legal';
+import Updates from './pages/Updates';
+import CookieNotice from './components/CookieNotice';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -24,7 +26,9 @@ createRoot(document.getElementById('root')!).render(
         <Route path="/terms" element={<Legal page="terms" />} />
         <Route path="/privacy" element={<Legal page="privacy" />} />
         <Route path="/cookies" element={<Legal page="cookies" />} />
+        <Route path="/updates" element={<Updates />} />
       </Routes>
+      <CookieNotice />
     </BrowserRouter>
   </StrictMode>,
 );
