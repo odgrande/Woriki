@@ -1,0 +1,123 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { ArrowLeft, Mail } from 'lucide-react';
+import { LogoA } from '../components/Logo';
+import { supabase } from '../lib/supabase';
+import { useSession } from '../lib/auth';
+
+// Google sign-in shows only once the Google provider is configured in Supabase.
+const GOOGLE = import.meta.env.VITE_GOOGLE_SIGNIN === 'on';
+
+// Only same-site paths are allowed as the place to land after signing in.
+const safeNext = (n: string | null) => (n && n.startsWith('/') && !n.startsWith('//') ? n : '/app');
+
+export default function Login() {
+  const [params] = useSearchParams();
+  const next = safeNext(params.get('next'));
+  const navigate = useNavigate();
+  const session = useSession();
+  const [email, setEmail] = useState('');
+  const [step, setStep] = useState<'email' | 'code'>('email');
+  const [code, setCode] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => { if (session) navigate(next, { replace: true }); }, [session, next, navigate]);
+  useEffect(() => { document.title = 'Sign in · Woriki'; }, []);
+
+  async function sendCode(e: FormEvent) {
+    e.preventDefault();
+    if (!supabase) return;
+    setBusy(true); setError(null);
+    const { error } = await supabase.auth.signInWithOtp({
+      email: email.trim(),
+      options: { shouldCreateUser: true, emailRedirectTo: `${window.location.origin}/login?next=${encodeURIComponent(next)}` },
+    });
+    setBusy(false);
+    if (error) setError(error.status === 429 ? 'Too many codes requested. Wait a minute and try again.' : 'We could not send the code. Check the email address.');
+    else setStep('code');
+  }
+
+  async function verify(e: FormEvent) {
+    e.preventDefault();
+    if (!supabase) return;
+    setBusy(true); setError(null);
+    const { error } = await supabase.auth.verifyOtp({ email: email.trim(), token: code.trim(), type: 'email' });
+    setBusy(false);
+    if (error) setError('That code is wrong or has expired. Check the latest email, or send a new code.');
+  }
+
+  async function google() {
+    if (!supabase) return;
+    setError(null);
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: `${window.location.origin}/login?next=${encodeURIComponent(next)}` },
+    });
+    if (error) setError('Google sign-in is not available right now. Use your email instead.');
+  }
+
+  return (
+    <div className="min-h-screen grid lg:grid-cols-2">
+      <div className="hidden lg:flex flex-col justify-between bg-ink text-concrete p-12">
+        <Link to="/" aria-label="Woriki home" className="text-concrete"><LogoA className="w-40 text-[14px]" /></Link>
+        <div>
+          <p className="label text-signal mb-4">For merchants and resellers</p>
+          <p className="text-5xl font-extrabold uppercase tracking-tightest leading-[0.9]">One stock.<br />Every buyer.</p>
+        </div>
+        <p className="font-tech text-[10px] uppercase opacity-60">No password to remember. We email you a sign-in link.</p>
+      </div>
+
+      <main className="flex flex-col p-5 sm:p-10">
+        <div className="flex items-center justify-between mb-12">
+          <Link to="/" className="lg:hidden" aria-label="Woriki home"><LogoA className="w-24 text-[11px]" /></Link>
+          <Link to="/" className="label flex items-center gap-2 hover:text-signal ml-auto"><ArrowLeft className="w-4 h-4" /> Home</Link>
+        </div>
+        <div className="w-full max-w-sm mx-auto my-auto grid gap-6">
+          <div>
+            <h1 className="text-4xl font-extrabold uppercase tracking-tightest leading-[0.9] mb-3">Sign in</h1>
+            <p className="opacity-70">New here? The same steps create your account.</p>
+          </div>
+
+          {GOOGLE && (<>
+          <button onClick={google} className="border-beam bg-paper py-3.5 font-bold flex items-center justify-center gap-3 hover:bg-ink hover:text-concrete">
+            <svg viewBox="0 0 24 24" className="w-5 h-5" aria-hidden><path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.3-1.7 3.8-5.5 3.8-3.3 0-6-2.7-6-6.1s2.7-6.1 6-6.1c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.8 3.2 14.6 2.2 12 2.2 6.6 2.2 2.2 6.6 2.2 12s4.4 9.8 9.8 9.8c5.7 0 9.4-4 9.4-9.6 0-.6-.1-1.1-.2-1.6H12z" /></svg>
+            Continue with Google
+          </button>
+
+          <div className="flex items-center gap-3 font-tech text-[10px] uppercase opacity-60"><span className="h-px flex-1 bg-ink/30" />or<span className="h-px flex-1 bg-ink/30" /></div>
+          </>)}
+
+          {step === 'email' ? (
+            <form onSubmit={sendCode} className="grid gap-3">
+              <label htmlFor="login-email" className="label text-[10px]">Email address</label>
+              <input id="login-email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@example.com" className="border-beam bg-paper px-4 py-3 font-tech text-sm" />
+              <button disabled={busy} className="bg-signal text-white py-3.5 font-bold uppercase flex items-center justify-center gap-2 hover:bg-ink hover:text-concrete disabled:opacity-60">
+                <Mail className="w-4 h-4" /> {busy ? 'Sending…' : 'Email me a sign-in link'}
+              </button>
+            </form>
+          ) : (
+            <form onSubmit={verify} className="grid gap-3">
+              <div className="border-beam bg-paper p-4 grid gap-1">
+                <p className="font-bold">Check your email</p>
+                <p className="text-sm">We sent a sign-in link to <b className="break-all">{email}</b>. Open it on this phone and tap the link: you are signed in. Check spam if it is not there in a minute.</p>
+              </div>
+              <label htmlFor="login-code" className="label text-[10px]">Email shows a 6-digit code instead? Type it here</label>
+              <input id="login-code" inputMode="numeric" autoComplete="one-time-code" required maxLength={10} value={code}
+                onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
+                placeholder="123456" className="border-beam bg-paper px-4 py-3 font-tech text-2xl tracking-[0.4em] text-center" />
+              <button disabled={busy || code.length < 6} className="bg-signal text-white py-3.5 font-bold uppercase hover:bg-ink hover:text-concrete disabled:opacity-60">
+                {busy ? 'Checking…' : 'Sign in'}
+              </button>
+              <button type="button" onClick={() => { setStep('email'); setCode(''); }} className="label text-[10px] underline justify-self-start">Use a different email</button>
+            </form>
+          )}
+
+          {error && <p role="alert" className="font-tech text-xs text-signal">{error}</p>}
+          <p className="text-xs opacity-60">By continuing you agree to the <Link to="/terms" className="underline">Terms</Link> and <Link to="/privacy" className="underline">Privacy policy</Link>.</p>
+        </div>
+      </main>
+    </div>
+  );
+}

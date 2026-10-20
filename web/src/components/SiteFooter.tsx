@@ -14,12 +14,16 @@ const groups: { title: string; links: { label: string; to: string }[] }[] = [
       { label: 'Delivery tracking', to: '/#waybill' },
       { label: 'The facts', to: '/#receipt' },
       { label: 'Demo store', to: '/s/woriki-demo' },
+      { label: 'Demo dashboard', to: '/app/demo' },
     ],
   },
   {
     title: 'Help',
     links: [
       { label: 'How Woriki works', to: '/faq' },
+      { label: 'About Woriki', to: '/about' },
+      { label: 'Sign in', to: '/login' },
+      { label: 'My orders', to: '/me' },
       { label: 'Contact', to: '/contact' },
       { label: 'Get early access', to: '/#access' },
       { label: 'Updates', to: '/updates' },

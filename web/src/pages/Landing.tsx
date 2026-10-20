@@ -7,10 +7,11 @@ import SiteFooter from '../components/SiteFooter';
 import MarketClock from '../components/MarketClock';
 
 const nav = [
+  { href: '/about', label: 'About' },
   { href: '#boxes', label: 'The boxes' },
   { href: '#colours', label: 'Colours' },
   { href: '#waybill', label: 'Delivery' },
-  { href: '#receipt', label: 'Facts' },
+  { href: '/login?next=/app', label: 'Sign in' },
 ];
 
 const markets = ['Balogun', 'Trade Fair', 'Idumota', 'Oke-Arin', 'Computer Village', 'Onitsha Main', 'Ariaria, Aba', 'Kurmi, Kano', 'Wuse, Abuja', 'Dugbe, Ibadan'];

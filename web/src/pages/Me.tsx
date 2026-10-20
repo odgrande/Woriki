@@ -1,0 +1,81 @@
+import { useEffect, useState } from 'react';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Package, RotateCcw } from 'lucide-react';
+import PageShell from '../components/PageShell';
+import { supabase } from '../lib/supabase';
+import { signOut, useSession } from '../lib/auth';
+import { naira } from '../lib/money';
+
+type MyOrder = {
+  reference: string; tracking_token: string; status: string; subtotal_kobo: number; created_at: string;
+  merchant: string; merchant_slug: string;
+  items: { variant_id: string; quantity: number; name: string; label: string; unit_price_kobo: number }[];
+};
+
+const label: Record<string, string> = {
+  pending_payment: 'Waiting for payment', paid: 'Paid', packaged: 'Packaged', dispatched: 'On the way',
+  arrived: 'At the park', delivered: 'Delivered', expired: 'Time ran out', cancelled: 'Cancelled',
+  refund_due: 'Refund on the way', refunded: 'Refunded',
+};
+
+/** A buyer's account: every order from every Woriki store, with tracking and one-tap reorder. */
+export default function Me() {
+  const session = useSession();
+  const navigate = useNavigate();
+  const [orders, setOrders] = useState<MyOrder[] | null>(null);
+
+  useEffect(() => {
+    if (!session || !supabase) return;
+    supabase.rpc('my_orders').then(({ data }) => setOrders((data as MyOrder[]) ?? []));
+  }, [session]);
+
+  if (session === undefined) return null;
+  if (!session) return <Navigate to="/login?next=/me" replace />;
+
+  // Reorder puts the same items back in that store's cart; the store applies today's prices and stock.
+  function reorder(o: MyOrder) {
+    try {
+      const key = `woriki-cart-${o.merchant_slug}`;
+      const cart = JSON.parse(localStorage.getItem(key) ?? '{}') as Record<string, number>;
+      for (const i of o.items) cart[i.variant_id] = (cart[i.variant_id] ?? 0) + i.quantity;
+      localStorage.setItem(key, JSON.stringify(cart));
+    } catch { /* storage blocked: the store opens with an empty cart */ }
+    navigate(`/s/${o.merchant_slug}`);
+  }
+
+  return (
+    <PageShell title="My orders." kicker={`Signed in as ${session.user.email ?? 'buyer'}`}>
+      <div className="max-w-4xl grid gap-6">
+        <div className="flex flex-wrap gap-3 items-center justify-between">
+          <p className="opacity-70 max-w-[60ch]">Every order you place while signed in, from any store on Woriki. Tap an order to follow its delivery, or reorder the same items in one tap.</p>
+          <div className="flex gap-2">
+            <Link to="/app" className="border-beam px-4 py-2.5 label hover:bg-ink hover:text-concrete">I sell: my store</Link>
+            <button onClick={() => signOut()} className="border-beam px-4 py-2.5 label hover:bg-ink hover:text-concrete">Sign out</button>
+          </div>
+        </div>
+        {orders === null && <p className="font-tech text-xs uppercase">Loading…</p>}
+        {orders?.length === 0 && (
+          <div className="border-beam bg-paper p-6 grid gap-2">
+            <Package className="w-8 h-8 text-signal" />
+            <p className="font-bold uppercase">No orders yet</p>
+            <p className="opacity-70">When you buy from a Woriki store while signed in, your orders appear here.</p>
+          </div>
+        )}
+        <ul className="grid gap-0.5 bg-ink border-beam">
+          {orders?.map((o) => (
+            <li key={o.reference} className="bg-concrete p-5 grid sm:grid-cols-[1fr_auto] gap-4 sm:items-center">
+              <Link to={`/t/${o.tracking_token}`} className="min-w-0 group">
+                <p className="font-tech text-[10px] uppercase opacity-60">{o.merchant} · {o.reference} · {new Date(o.created_at).toLocaleDateString('en-NG', { day: 'numeric', month: 'short' })}</p>
+                <p className="font-bold uppercase group-hover:text-signal">{label[o.status] ?? o.status} · {naira(o.subtotal_kobo)}</p>
+                <p className="text-sm opacity-70 truncate">{o.items.map((i) => `${i.quantity} × ${i.name} (${i.label})`).join(', ')}</p>
+              </Link>
+              <button onClick={() => reorder(o)} className="justify-self-start border-beam px-4 py-2.5 label flex items-center gap-2 hover:bg-ink hover:text-concrete">
+                <RotateCcw className="w-4 h-4" /> Reorder
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </PageShell>
+  );
+}

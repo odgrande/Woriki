@@ -414,3 +414,143 @@ test('bachs: checkout link and cancel are service-only; cancel releases the hold
   assert.equal(rows[0].n, 1);
   await assertLedgerBalanced();
 });
+
+test('onboarding: a signed-in user creates a store and becomes its owner', async () => {
+  const { rows: [u] } = await admin.query(`insert into auth.users (email) values ('owner@example.com') returning id`);
+  await assert.rejects(anon((c) => c.query(`select * from public.create_merchant('X Store', 'x-store')`)), /permission denied/);
+
+  const slug = await anon((c) => c.query(`select public.suggest_slug($1) s`, ["Ada's Bead House"])).then((r) => r.rows[0].s);
+  assert.equal(slug, 'ada-s-bead-house');
+  const m = await user(u.id, (c) => c.query(`select * from public.create_merchant($1, $2, $3, $4)`, ["Ada's Bead House", slug, '0803 111 2222', 'Balogun'])).then((r) => r.rows[0]);
+  assert.equal(m.slug, slug);
+  assert.equal(m.whatsapp_phone, '+2348031112222');
+  const { rows: mem } = await admin.query(`select role from merchant_members where merchant_id = $1 and user_id = $2`, [m.id, u.id]);
+  assert.equal(mem[0].role, 'owner');
+
+  await assert.rejects(user(u.id, (c) => c.query(`select * from public.create_merchant('Again', $1)`, [slug])), /slug_taken/);
+  await assert.rejects(user(u.id, (c) => c.query(`select * from public.create_merchant('Bad', 'app')`)), /slug_taken/);
+  await assert.rejects(user(u.id, (c) => c.query(`select * from public.create_merchant('Bad', 'Has Spaces')`)), /invalid_slug/);
+  assert.equal(await anon((c) => c.query(`select public.suggest_slug($1) s`, ["Ada's Bead House"])).then((r) => r.rows[0].s), 'ada-s-bead-house-1');
+
+  // The owner can add a product and stock it; a stranger cannot see it.
+  const { rows: [stranger] } = await admin.query(`insert into auth.users (email) values ('nosy@example.com') returning id`);
+  const prod = await user(u.id, (c) => c.query(`insert into products (merchant_id, name, wholesale_moq) values ($1, 'Glass beads', 10) returning id`, [m.id])).then((r) => r.rows[0]);
+  const v = await user(u.id, (c) => c.query(
+    `insert into product_variants (merchant_id, product_id, sku, label, swatch_hex, retail_price_kobo, wholesale_price_kobo)
+     values ($1, $2, 'GB-RED', 'Red', '#CC0000', 200000, 150000) returning id`, [m.id, prod.id])).then((r) => r.rows[0]);
+  await user(u.id, (c) => c.query(`select public.record_stock_movement($1, 50, 'restock', 'shop', null, 'Opening stock')`, [v.id]));
+  assert.equal((await variant(v.id)).stock_on_hand, 50);
+  const seen = await user(stranger.id, (c) => c.query(`select count(*)::int n from products where merchant_id = $1`, [m.id])).then((r) => r.rows[0].n);
+  assert.equal(seen, 0);
+});
+
+test('wholesaler registration: approve unlocks wholesale; linking a phone hides earlier orders', async () => {
+  const m = await makeMerchant('wh-reg', { maxOpenHolds: 5 });
+  const { variants: [v] } = await makeProduct(m.id, { variants: [{ sku: 'WR-1', stock: 100, retail: 500000, wholesale: 300000 }] });
+  const { rows: [owner] } = await admin.query(`insert into auth.users (email) values ('o2@example.com') returning id`);
+  await admin.query(`insert into merchant_members (merchant_id, user_id, role) values ($1, $2, 'owner')`, [m.id, owner.id]);
+  const phone = nextPhone();
+
+  // Someone ordered with this phone before anyone registered it.
+  const old = await anon((c) => checkout(c, m.slug, 'Earlier Buyer', phone, [{ variant_id: v.id, quantity: 1 }]));
+
+  const { rows: [buyer] } = await admin.query(`insert into auth.users (email) values ('reseller@example.com') returning id`);
+  const cust = await user(buyer.id, (c) => c.query(`select * from public.register_wholesaler($1, $2, $3, $4)`, [m.slug, 'Tunde Reseller', phone, 'Tunde Ventures'])).then((r) => r.rows[0]);
+  assert.equal(cust.wholesale_status, 'pending');
+
+  // The earlier order is not visible to the newly linked account.
+  const visible = await user(buyer.id, (c) => c.query(`select reference from orders`)).then((r) => r.rows.map((x) => x.reference));
+  assert.ok(!visible.includes(old.order_reference));
+
+  // Pending: still retail. A stranger cannot approve; the owner can.
+  const pend = await user(buyer.id, (c) => checkout(c, m.slug, 'Tunde', phone, [{ variant_id: v.id, quantity: 1 }]));
+  assert.equal(Number(pend.subtotal_kobo), 500000);
+  const { rows: [stranger] } = await admin.query(`insert into auth.users (email) values ('s3@example.com') returning id`);
+  await assert.rejects(user(stranger.id, (c) => c.query(`select public.decide_wholesaler($1, true)`, [cust.id])), /customer_not_found/);
+  await user(owner.id, (c) => c.query(`select public.decide_wholesaler($1, true)`, [cust.id]));
+  const after = await user(buyer.id, (c) => checkout(c, m.slug, 'Tunde', phone, [{ variant_id: v.id, quantity: 1 }]));
+  assert.equal(Number(after.subtotal_kobo), 300000);
+  // Their own new orders are visible to them.
+  const mine = await user(buyer.id, (c) => c.query(`select reference from orders`)).then((r) => r.rows.map((x) => x.reference));
+  assert.ok(mine.includes(after.order_reference));
+
+  // A second account cannot take over a phone that is already linked.
+  const { rows: [other] } = await admin.query(`insert into auth.users (email) values ('thief@example.com') returning id`);
+  await assert.rejects(user(other.id, (c) => c.query(`select * from public.register_wholesaler($1, 'X', $2, 'Y')`, [m.slug, phone])), /phone_belongs_to_another_account/);
+});
+
+test('whatsapp orders by staff: filed under the buyer, wholesale for an approved phone, logo is public', async () => {
+  const m = await makeMerchant('wa-staff', { maxOpenHolds: 5 });
+  const { variants: [v] } = await makeProduct(m.id, { variants: [{ sku: 'WA-1', stock: 50, retail: 500000, wholesale: 300000 }] });
+  const { rows: [staff] } = await admin.query(`insert into auth.users (email) values ('wa-staff@example.com') returning id`);
+  await admin.query(`insert into merchant_members (merchant_id, user_id, role) values ($1, $2, 'staff')`, [m.id, staff.id]);
+  const buyerPhone = nextPhone();
+  await admin.query(`insert into customers (merchant_id, name, phone, wholesale_status, tier) values ($1, 'Approved Ike', normalise_phone($2), 'approved', 'wholesale')`, [m.id, buyerPhone]);
+
+  const o = await user(staff.id, (c) => checkout(c, m.slug, 'Approved Ike', buyerPhone, [{ variant_id: v.id, quantity: 2 }], 'whatsapp'));
+  assert.equal(Number(o.subtotal_kobo), 2 * 300000);
+  const { rows: [row] } = await admin.query(`select o.channel, c.name from orders o join customers c on c.id = o.customer_id where o.reference = $1`, [o.order_reference]);
+  assert.deepEqual([row.channel, row.name], ['whatsapp', 'Approved Ike']);
+
+  // A walk-in phone on WhatsApp pays retail.
+  const o2 = await user(staff.id, (c) => checkout(c, m.slug, 'New Buyer', nextPhone(), [{ variant_id: v.id, quantity: 1 }], 'whatsapp'));
+  assert.equal(Number(o2.subtotal_kobo), 500000);
+
+  await admin.query(`update merchants set logo_path = 'abc/logo.webp' where id = $1`, [m.id]);
+  const head = await anon((c) => c.query(`select * from public.storefront_merchant($1)`, [m.slug])).then((r) => r.rows[0]);
+  assert.equal(head.logo_path, 'abc/logo.webp');
+  assert.equal(head.name, `Shop ${m.slug}`);
+});
+
+test('buyer accounts: a signed-in buyer sees their own new orders, not older ones placed with the same phone', async () => {
+  const m = await makeMerchant('buyer-acct', { maxOpenHolds: 5 });
+  const { variants: [v] } = await makeProduct(m.id, { variants: [{ sku: 'BA-1', stock: 50 }] });
+  const phone = nextPhone();
+  const before = await anon((c) => checkout(c, m.slug, 'Someone Earlier', phone, [{ variant_id: v.id, quantity: 1 }]));
+  const { rows: [b] } = await admin.query(`insert into auth.users (email) values ('buyer@example.com') returning id`);
+  const mine = await user(b.id, (c) => checkout(c, m.slug, 'Kemi Buyer', phone, [{ variant_id: v.id, quantity: 2 }]));
+  const refs = await user(b.id, (c) => c.query('select reference from orders')).then((r) => r.rows.map((x) => x.reference));
+  assert.ok(refs.includes(mine.order_reference), 'own order visible');
+  assert.ok(!refs.includes(before.order_reference), 'earlier phone order hidden');
+  // A second order from the same account is still theirs.
+  const again = await user(b.id, (c) => checkout(c, m.slug, 'Kemi Buyer', phone, [{ variant_id: v.id, quantity: 1 }]));
+  const refs2 = await user(b.id, (c) => c.query('select reference from orders')).then((r) => r.rows.map((x) => x.reference));
+  assert.ok(refs2.includes(again.order_reference));
+  // Items are readable for their own orders (for "My orders" and reorder).
+  const items = await user(b.id, (c) => c.query('select count(*)::int n from order_items')).then((r) => r.rows[0].n);
+  assert.equal(items, 2);
+});
+
+test('my_orders returns only the signed-in buyer\'s orders, with store and items', async () => {
+  const { rows: [b] } = await admin.query(`select id from auth.users where email = 'buyer@example.com'`);
+  const list = await user(b.id, (c) => c.query('select public.my_orders() as o')).then((r) => r.rows[0].o);
+  assert.equal(list.length, 2);
+  assert.equal(list[0].merchant_slug, 'buyer-acct');
+  assert.ok(list.every((o) => o.items.length === 1 && o.items[0].variant_id));
+  await assert.rejects(anon((c) => c.query('select public.my_orders()')), /permission denied/);
+});
+
+test('staff invites: owner invites an email, that person joins on sign-in, owner can remove them', async () => {
+  const m = await makeMerchant('team-store');
+  const { rows: [owner] } = await admin.query(`insert into auth.users (email) values ('boss@example.com') returning id`);
+  await admin.query(`insert into merchant_members (merchant_id, user_id, role) values ($1, $2, 'owner')`, [m.id, owner.id]);
+  const { rows: [stranger] } = await admin.query(`insert into auth.users (email) values ('rando@example.com') returning id`);
+
+  await assert.rejects(user(stranger.id, (c) => c.query(`select public.invite_staff($1, 'x@example.com')`, [m.id])), /owner_only/);
+  await user(owner.id, (c) => c.query(`select public.invite_staff($1, ' Sales.Girl@Example.com ')`, [m.id]));
+
+  const { rows: [staff] } = await admin.query(`insert into auth.users (email) values ('sales.girl@example.com') returning id`);
+  const joined = await as('authenticated', { sub: staff.id, email: 'sales.girl@example.com' }, (c) => c.query('select public.accept_invites() n')).then((r) => r.rows[0].n);
+  assert.equal(joined, 1);
+  assert.equal(await user(staff.id, (c) => c.query('select public.is_member($1) ok', [m.id])).then((r) => r.rows[0].ok), true);
+
+  // Staff cannot change store settings; the owner can see the team.
+  await user(staff.id, (c) => c.query(`update merchants set name = 'Hijacked' where id = $1`, [m.id]));
+  assert.equal((await admin.query('select name from merchants where id = $1', [m.id])).rows[0].name, `Shop ${m.slug}`);
+  const team = await user(owner.id, (c) => c.query('select * from public.store_team($1)', [m.id])).then((r) => r.rows);
+  assert.deepEqual(team.map((t) => t.email).sort(), ['boss@example.com', 'sales.girl@example.com']);
+
+  await assert.rejects(user(owner.id, (c) => c.query('select public.remove_staff($1, $2)', [m.id, owner.id])), /cannot_remove_yourself/);
+  await user(owner.id, (c) => c.query('select public.remove_staff($1, $2)', [m.id, staff.id]));
+  assert.equal(await user(staff.id, (c) => c.query('select public.is_member($1) ok', [m.id])).then((r) => r.rows[0].ok), false);
+});

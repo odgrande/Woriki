@@ -2,3 +2,14 @@ const ngn = new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN',
 
 /** Prices are stored in kobo. */
 export const naira = (kobo: number) => ngn.format(kobo / 100);
+
+/** "₦4,500", "4500", "4,500.50" -> kobo. Null for anything else. Integer maths only. */
+export function parseNaira(input: string): number | null {
+  const s = input.replace(/[₦\s,]/g, '').replace(/^NGN/i, '');
+  const m = /^(\d{1,11})(?:\.(\d{1,2}))?$/.exec(s);
+  if (!m) return null;
+  return Number(m[1]) * 100 + Number((m[2] ?? '').padEnd(2, '0'));
+}
+
+/** kobo -> "4500" or "4500.50" for an input field. */
+export const koboToInput = (kobo: number) => (kobo % 100 === 0 ? String(kobo / 100) : (kobo / 100).toFixed(2));

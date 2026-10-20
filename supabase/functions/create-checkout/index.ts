@@ -1,5 +1,7 @@
 // POST /functions/v1/create-checkout
-// Body: { merchant: string, name: string, phone: string, items: [{ variant_id, quantity }] }
+// Body: { merchant, name, phone, items: [{ variant_id, quantity }], channel?: 'web' | 'whatsapp' }
+// channel 'whatsapp' is for store staff logging an order from a chat; the
+// database refuses it for anyone who is not a member of the store.
 //
 // 1. Holds stock and prices the order with public.checkout(), as the caller,
 //    so a signed-in approved wholesaler gets wholesale prices and nobody else.
@@ -24,6 +26,7 @@ const BUYER_ERRORS: Record<string, [number, string]> = {
   invalid_quantity: [400, 'One of the quantities is not valid.'],
   merchant_not_found: [404, 'This store does not exist.'],
   cart_too_large: [400, 'That is too many lines for one order. Split it in two.'],
+  channel_not_allowed: [403, 'Only store staff can log WhatsApp orders. Sign in again.'],
 };
 
 Deno.serve(async (req) => {
@@ -31,13 +34,14 @@ Deno.serve(async (req) => {
   if (req.method !== 'POST') return json(req, 405, { error: 'Use POST.' });
   if (!BACHS_API_KEY) return json(req, 503, { error: 'Payments are not set up yet.' });
 
-  let input: { merchant?: unknown; name?: unknown; phone?: unknown; items?: unknown };
+  let input: { merchant?: unknown; name?: unknown; phone?: unknown; items?: unknown; channel?: unknown };
   try { input = await req.json(); } catch { return json(req, 400, { error: 'Send JSON.' }); }
 
   const merchant = typeof input.merchant === 'string' ? input.merchant : '';
   const name = typeof input.name === 'string' ? input.name.trim() : '';
   const phone = typeof input.phone === 'string' ? input.phone : '';
   const items = Array.isArray(input.items) ? input.items : [];
+  const channel = input.channel === 'whatsapp' ? 'whatsapp' : 'web';
   if (!merchant || name.length < 1 || name.length > 80) return json(req, 400, { error: 'Enter your name.' });
   if (!/^\+?[0-9\s().-]{10,20}$/.test(phone)) return json(req, 400, { error: 'Enter a phone number like 0803 123 4567.' });
 
@@ -47,7 +51,7 @@ Deno.serve(async (req) => {
     global: { headers: { Authorization: req.headers.get('Authorization') ?? `Bearer ${ANON_KEY}` } },
   });
   const { data: rows, error } = await asCaller.rpc('checkout', {
-    p_merchant_slug: merchant, p_name: name, p_phone: phone, p_items: items, p_channel: 'web',
+    p_merchant_slug: merchant, p_name: name, p_phone: phone, p_items: items, p_channel: channel,
   });
   if (error) {
     const known = BUYER_ERRORS[error.message];
@@ -101,6 +105,7 @@ Deno.serve(async (req) => {
   return json(req, 200, {
     checkout_url: session.checkout_url,
     order_reference: order.order_reference,
+    subtotal_kobo: order.subtotal_kobo,
     tracking_url: `${SITE_URL}/t/${order.tracking_token}`,
   });
 });

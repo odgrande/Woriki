@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { Minus, Plus, ShoppingBag, X } from 'lucide-react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { BadgeCheck, Copy, Minus, Plus, ShoppingBag, X } from 'lucide-react';
+import { useSession, friendlyError } from '../lib/auth';
+import { SocialLinks, type Socials } from '../components/Socials';
 import { Wordmark } from '../components/Logo';
 import { naira } from '../lib/money';
 import { supabase } from '../lib/supabase';
@@ -31,8 +33,13 @@ const imageUrl = (path: string | null) => {
   return supabase?.storage.from('products').getPublicUrl(path).data.publicUrl ?? null;
 };
 
+type Head = { name: string; slug: string; logo_path: string | null; market: string | null; whatsapp_phone: string | null; hold_minutes: number; socials: Socials | null };
+
 export default function Store() {
-  const { slug = '' } = useParams();
+  const { slug = '', productId } = useParams();
+  const [params, setParams] = useSearchParams();
+  const [head, setHead] = useState<Head | null>(null);
+  const [registering, setRegistering] = useState(params.get('wholesale') === '1');
   const [rows, setRows] = useState<Row[] | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [cart, setCart] = useState<Cart>(() => loadCart(slug));
@@ -44,7 +51,18 @@ export default function Store() {
       if (error) setFailed('We could not load this store. Check your connection and refresh.');
       else setRows((data ?? []) as Row[]);
     });
+    supabase.rpc('storefront_merchant', { p_merchant_slug: slug }).then(({ data }) => {
+      const h = (data as Head[] | null)?.[0] ?? null;
+      setHead(h);
+      if (h) document.title = `${h.name} · Woriki`;
+    });
   }, [slug]);
+
+  // A product link (/s/:slug/p/:id) scrolls to that product and highlights it.
+  useEffect(() => {
+    if (!productId || !rows) return;
+    document.getElementById(`p-${productId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [productId, rows]);
 
   useEffect(() => { try { localStorage.setItem(cartKey(slug), JSON.stringify(cart)); } catch { /* private mode */ } }, [slug, cart]);
 
@@ -80,20 +98,30 @@ export default function Store() {
   return (
     <div className="min-h-screen">
       <header className="sticky top-0 z-40 bg-concrete border-beam-b flex items-stretch justify-between h-16">
-        <div className="flex items-center gap-4 px-4 lg:px-6 min-w-0">
-          <h1 className="font-extrabold uppercase tracking-tight text-lg lg:text-xl truncate">{slug.replace(/-/g, ' ')}</h1>
-          <span className={`hidden sm:inline font-tech text-[10px] uppercase border-2 px-2 py-0.5 ${wholesaler ? 'border-signal text-signal' : 'border-black'}`}>
-            {wholesaler ? 'Wholesale prices' : 'Retail · wholesale from MOQ'}
-          </span>
+        <div className="flex items-center gap-3 px-4 lg:px-6 min-w-0">
+          {head?.logo_path && <img src={imageUrl(head.logo_path)!} alt="" className="w-10 h-10 object-cover border-2 border-black shrink-0" />}
+          <div className="min-w-0">
+            <h1 className="font-extrabold uppercase tracking-tight text-lg lg:text-xl truncate leading-none">{head?.name ?? slug.replace(/-/g, ' ')}</h1>
+            {head?.market && <p className="font-tech text-[10px] uppercase opacity-60 truncate">{head.market}</p>}
+          </div>
+          {wholesaler
+            ? <span className="hidden sm:inline-flex items-center gap-1 font-tech text-[10px] uppercase border-2 px-2 py-0.5 border-signal text-signal shrink-0"><BadgeCheck className="w-3 h-3" /> Wholesale prices</span>
+            : <button onClick={() => setRegistering(true)} className="hidden sm:inline font-tech text-[10px] uppercase border-2 border-black px-2 py-0.5 hover:bg-black hover:text-white shrink-0">Reseller? Get wholesale prices</button>}
         </div>
         <button onClick={() => setOpen(true)} className="flex items-center gap-3 px-5 border-l-2 border-black bg-black text-white hover:bg-signal label" aria-label={`Open cart, ${count} pieces`}>
           <ShoppingBag className="w-4 h-4" /> Cart <span className="bg-signal px-1.5 [font-variant-numeric:tabular-nums]">{count}</span>
         </button>
       </header>
 
+      {!wholesaler && (
+        <button onClick={() => setRegistering(true)} className="sm:hidden w-full border-beam-b px-4 py-3 font-tech text-[10px] uppercase text-left bg-white">
+          Reseller? <span className="underline">Register for wholesale prices</span>
+        </button>
+      )}
       <main className="grid md:grid-cols-2 xl:grid-cols-3 gap-0.5 bg-black border-beam-b">
-        {products.map((p) => <ProductCard key={p.id} product={p} cart={cart} setQty={setQty} qtyInCart={productQty(p.id)} />)}
+        {products.map((p) => <ProductCard key={p.id} product={p} slug={slug} focused={p.id === productId} cart={cart} setQty={setQty} qtyInCart={productQty(p.id)} />)}
       </main>
+      {head && <SocialLinks socials={head.socials} whatsapp={head.whatsapp_phone} storeName={head.name} />}
 
       <footer className="px-4 lg:px-6 py-8 flex flex-wrap items-center justify-between gap-4">
         <span className="font-tech text-[10px] uppercase opacity-60 flex flex-wrap gap-4">Prices in naira · stock updates live
@@ -103,22 +131,25 @@ export default function Store() {
         </Link>
       </footer>
 
+      {registering && <RegisterWholesale slug={slug} storeName={head?.name ?? slug} onClose={() => { setRegistering(false); if (params.get('wholesale')) { params.delete('wholesale'); setParams(params, { replace: true }); } }} />}
       {open && <CartPanel slug={slug} lines={priced} total={total} onClose={() => setOpen(false)} setQty={setQty} onPaid={() => setCart({})} />}
     </div>
   );
 }
 
-function ProductCard({ product, cart, setQty, qtyInCart }: {
-  product: Product; cart: Cart; qtyInCart: number; setQty: (id: string, q: number, max: number) => void;
+function ProductCard({ product, slug, focused, cart, setQty, qtyInCart }: {
+  product: Product; slug: string; focused: boolean; cart: Cart; qtyInCart: number; setQty: (id: string, q: number, max: number) => void;
 }) {
   const [pick, setPick] = useState(0);
+  const [copied, setCopied] = useState(false);
+  const link = `${window.location.origin}/s/${slug}/p/${product.id}`;
   const v = product.variants[pick];
   const img = imageUrl(v.image_path);
   const inCart = cart[v.variant_id] ?? 0;
   const u = unitPrice(v, Math.max(qtyInCart, 1), product.moq);
 
   return (
-    <article className="bg-concrete flex flex-col">
+    <article id={`p-${product.id}`} className={`bg-concrete flex flex-col scroll-mt-20 ${focused ? 'outline outline-4 outline-signal -outline-offset-4' : ''}`}>
       {/* The swatch colour floods the frame: the buyer cannot miss which colour is picked. */}
       <div className="relative aspect-[4/3] overflow-hidden transition-colors duration-300" style={{ background: v.swatch_hex ?? '#1A1A1A' }}>
         {img && <img src={img} alt={`${product.name}, ${v.label}`} loading="lazy" className="absolute inset-0 w-full h-full object-cover mix-blend-normal" />}
@@ -128,7 +159,13 @@ function ProductCard({ product, cart, setQty, qtyInCart }: {
       </div>
       <div className="p-5 flex flex-col gap-4 flex-1">
         <div>
-          <h2 className="font-bold uppercase text-lg leading-tight">{product.name}</h2>
+          <div className="flex justify-between gap-3 items-start">
+            <h2 className="font-bold uppercase text-lg leading-tight">{product.name}</h2>
+            <button onClick={async () => { try { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { /* manual */ } }}
+              className="shrink-0 font-tech text-[10px] uppercase flex items-center gap-1 opacity-60 hover:opacity-100" aria-label={`Copy link to ${product.name}`}>
+              <Copy className="w-3 h-3" /> {copied ? 'Copied' : 'Link'}
+            </button>
+          </div>
           {product.description && <p className="text-sm opacity-70 mt-1">{product.description}</p>}
         </div>
         {product.variants.length > 1 && (
@@ -263,6 +300,51 @@ function Notice({ title, body }: { title: string; body: string }) {
         <h1 className="text-2xl font-extrabold uppercase tracking-tight mb-3">{title}</h1>
         <p className="opacity-80 mb-6">{body}</p>
         <Link to="/" className="label underline">Woriki home</Link>
+      </div>
+    </div>
+  );
+}
+
+function RegisterWholesale({ slug, storeName, onClose }: { slug: string; storeName: string; onClose: () => void }) {
+  const session = useSession();
+  const navigate = useNavigate();
+  const [state, setState] = useState<{ kind: 'idle' | 'sending' | 'done' } | { kind: 'error'; message: string }>({ kind: 'idle' });
+
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!supabase) return;
+    const d = new FormData(e.currentTarget);
+    setState({ kind: 'sending' });
+    const { error } = await supabase.rpc('register_wholesaler', {
+      p_merchant_slug: slug, p_name: String(d.get('name') ?? ''), p_phone: String(d.get('phone') ?? ''), p_business: String(d.get('business') ?? ''),
+    });
+    setState(error ? { kind: 'error', message: friendlyError(error.message) } : { kind: 'done' });
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-end sm:place-items-center bg-black/50 p-0 sm:p-4" role="dialog" aria-modal="true" aria-label="Register for wholesale prices" onClick={onClose}>
+      <div className="w-full sm:max-w-md bg-concrete border-2 border-black p-6 grid gap-4" onClick={(e) => e.stopPropagation()}>
+        <div className="flex justify-between items-start gap-4">
+          <h2 className="text-2xl font-extrabold uppercase tracking-tight leading-tight">Wholesale prices at {storeName}</h2>
+          <button onClick={onClose} aria-label="Close" className="p-1 border-2 border-black"><X className="w-4 h-4" /></button>
+        </div>
+        {session === undefined ? <p className="font-tech text-xs uppercase">Checking…</p>
+          : !session ? (
+            <>
+              <p className="opacity-80">Register once. When {storeName} approves you, you see wholesale prices on every order, even for a few pieces.</p>
+              <button onClick={() => navigate(`/login?next=${encodeURIComponent(`/s/${slug}?wholesale=1`)}`)} className="bg-signal text-white py-3.5 font-bold uppercase">Sign in to register</button>
+            </>
+          ) : state.kind === 'done' ? (
+            <p className="border-2 border-signal p-4">Request sent. {storeName} will review it; once approved, this store shows you wholesale prices when you are signed in.</p>
+          ) : (
+            <form onSubmit={submit} className="grid gap-3">
+              <input name="name" required placeholder="Your name" aria-label="Your name" className="border-2 border-black bg-white px-4 py-3 font-tech text-sm" />
+              <input name="business" placeholder="Business name (optional)" aria-label="Business name" className="border-2 border-black bg-white px-4 py-3 font-tech text-sm" />
+              <input name="phone" required inputMode="tel" placeholder="Phone (0803 123 4567)" aria-label="Phone" className="border-2 border-black bg-white px-4 py-3 font-tech text-sm" />
+              <button disabled={state.kind === 'sending'} className="bg-signal text-white py-3.5 font-bold uppercase disabled:opacity-60">{state.kind === 'sending' ? 'Sending…' : 'Ask for wholesale prices'}</button>
+              {state.kind === 'error' && <p role="alert" className="font-tech text-xs text-signal">{state.message}</p>}
+            </form>
+          )}
       </div>
     </div>
   );

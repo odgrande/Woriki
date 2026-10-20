@@ -1,0 +1,57 @@
+import { useCallback, useEffect, useState } from 'react';
+import { supabase } from '../../lib/supabase';
+
+export type VariantRowDb = {
+  id: string; sku: string; label: string; swatch_hex: string | null; image_path: string | null;
+  retail_price_kobo: number; wholesale_price_kobo: number; stock_on_hand: number; stock_reserved: number; is_active: boolean;
+};
+export type ProductRowDb = {
+  id: string; name: string; description: string | null; wholesale_moq: number; is_active: boolean; created_at: string;
+  product_variants: VariantRowDb[];
+};
+export type OrderRowDb = {
+  id: string; reference: string; tracking_token: string; channel: string; status: string; subtotal_kobo: number;
+  created_at: string; hold_expires_at: string | null;
+  customers: { name: string; phone: string; wholesale_status: string } | null;
+  order_items: { quantity: number; unit_price_kobo: number; price_tier: string; product_variants: { label: string; sku: string; products: { name: string } | null } | null }[];
+  order_events: { status: string; courier: string | null; waybill_number: string | null; created_at: string }[];
+};
+export type CustomerRowDb = {
+  id: string; name: string; phone: string; business_name: string | null; wholesale_status: string; tier: string; created_at: string;
+};
+
+/** Loads data for the current store and reloads on demand and on realtime-free polling. */
+function useLoad<T>(merchantId: string | undefined, load: (id: string) => Promise<T>, pollMs = 0) {
+  const [data, setData] = useState<T | undefined>(undefined);
+  const [error, setError] = useState<string | null>(null);
+  const reload = useCallback(async () => {
+    if (!merchantId) return;
+    try { setData(await load(merchantId)); setError(null); }
+    catch { setError('Could not load. Check your connection.'); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [merchantId]);
+  useEffect(() => { reload(); }, [reload]);
+  useEffect(() => {
+    if (!pollMs) return;
+    const id = window.setInterval(() => { if (navigator.onLine && document.visibilityState === 'visible') reload(); }, pollMs);
+    return () => window.clearInterval(id);
+  }, [reload, pollMs]);
+  return { data, error, reload };
+}
+
+const must = <T,>(r: { data: T | null; error: unknown }) => { if (r.error) throw r.error; return r.data as T; };
+
+export const useProducts = (merchantId?: string) => useLoad(merchantId, async (id) =>
+  must(await supabase!.from('products')
+    .select('id, name, description, wholesale_moq, is_active, created_at, product_variants(id, sku, label, swatch_hex, image_path, retail_price_kobo, wholesale_price_kobo, stock_on_hand, stock_reserved, is_active)')
+    .eq('merchant_id', id).order('created_at', { ascending: false })) as unknown as ProductRowDb[], 20_000);
+
+export const useOrders = (merchantId?: string) => useLoad(merchantId, async (id) =>
+  must(await supabase!.from('orders')
+    .select('id, reference, tracking_token, channel, status, subtotal_kobo, created_at, hold_expires_at, customers(name, phone, wholesale_status), order_items(quantity, unit_price_kobo, price_tier, product_variants(label, sku, products(name))), order_events(status, courier, waybill_number, created_at)')
+    .eq('merchant_id', id).order('created_at', { ascending: false }).limit(100)) as unknown as OrderRowDb[], 15_000);
+
+export const useCustomers = (merchantId?: string) => useLoad(merchantId, async (id) =>
+  must(await supabase!.from('customers')
+    .select('id, name, phone, business_name, wholesale_status, tier, created_at')
+    .eq('merchant_id', id).neq('wholesale_status', 'none').order('created_at', { ascending: false })) as CustomerRowDb[], 30_000);
