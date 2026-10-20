@@ -1,4 +1,6 @@
 import { useMemo, useState, type FormEvent } from 'react';
+import { filterVariants, type VariantFilters } from '../../lib/listFilter';
+import { FilterBar, NoMatch, Pick, useFilters, usePage } from './Filters';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, Plus } from 'lucide-react';
 import { useMerchant } from '../../lib/merchant';
@@ -68,13 +70,19 @@ export function Stock() {
   const [sel, setSel] = useState('');
   const [kind, setKind] = useState<Move>('sale');
   const [qty, setQty] = useState('1');
+  const [f, setF, clearF, filtered] = useFilters<VariantFilters>({ q: '', stock: '' });
+  const shown = useMemo(() => filterVariants(rows, f), [rows, f]);
+  const [page, more] = usePage(shown, JSON.stringify(f), 50);
+  // The item picker follows the search, so a long catalogue stays short.
+  const choices = filtered && shown.length > 0 ? shown : rows;
+  const chosen = choices.find((r) => r.id === sel) ?? choices[0];
 
   const say = (m: string) => { setToast(m); window.setTimeout(() => setToast(null), 3000); };
 
   async function record(e: FormEvent) {
     e.preventDefault();
     if (!current) return;
-    const v = rows.find((r) => r.id === (sel || rows[0]?.id));
+    const v = chosen;
     const n = Number(qty);
     if (!v || !Number.isInteger(n) || n < 0 || (kind !== 'count' && n === 0)) { say('Enter a whole number of pieces.'); return; }
     const delta = kind === 'sale' ? -n : kind === 'restock' ? n : n - v.stock_on_hand;
@@ -94,8 +102,8 @@ export function Stock() {
       <PageHead title="Stock" sub="One count per item. Website, WhatsApp and stall sales all come off it. Works without data: changes sync when you are back online.">
         <form onSubmit={record} className="flex flex-wrap gap-2 items-end">
           <label className="grid gap-1"><span className="label text-[10px]">Item</span>
-            <select id="st-item" value={sel || rows[0]?.id || ''} onChange={(e) => setSel(e.target.value)} className="border-beam bg-paper px-3 py-2 font-tech text-xs max-w-[220px]">
-              {rows.map((r) => <option key={r.id} value={r.id}>{r.product} · {r.label}</option>)}
+            <select id="st-item" value={chosen?.id ?? ''} onChange={(e) => setSel(e.target.value)} className="border-beam bg-paper px-3 py-2 font-tech text-xs max-w-[220px]">
+              {choices.map((r) => <option key={r.id} value={r.id}>{r.product} · {r.label}</option>)}
             </select>
           </label>
           <label className="grid gap-1"><span className="label text-[10px]">What happened</span>
@@ -116,6 +124,12 @@ export function Stock() {
         <p className="p-5">No products yet. <Link to="/app/products/new" className="underline font-bold">Add your first product</Link>.</p>
       )}
       {rows.length > 0 && (
+        <FilterBar q={f.q} onQ={(q) => setF({ q })} placeholder="Search item, colour or SKU" shown={shown.length} total={rows.length} active={filtered} onClear={clearF}>
+          <Pick label="Stock" value={f.stock} onChange={(stock) => setF({ stock })} options={[['', 'Any stock'], ['in', 'In stock'], ['low', 'Running low'], ['out', 'Sold out'], ['recount', 'Recount needed']]} />
+        </FilterBar>
+      )}
+      {rows.length > 0 && shown.length === 0 && <NoMatch onClear={clearF} />}
+      {shown.length > 0 && (
         <div className="overflow-x-auto">
           <table className="w-full text-sm min-w-[760px]">
             <thead className="label text-[10px] text-left bg-slab">
@@ -126,11 +140,13 @@ export function Stock() {
               </tr>
             </thead>
             <tbody className="[font-variant-numeric:tabular-nums]">
-              {rows.map((v) => {
+              {page.map((v) => {
                 const available = Math.max(v.stock_on_hand - v.stock_reserved, 0);
                 const status = v.stock_on_hand < 0 ? 'Recount needed' : available === 0 ? 'Sold out' : available <= 5 ? 'Running low' : 'In stock';
                 return (
-                  <tr key={v.id} className="border-b-2 border-ink last:border-b-0 hover:bg-paper">
+                  <tr key={v.id} onClick={() => { setSel(v.id); window.scrollTo({ top: 0, behavior: 'smooth' }); document.getElementById('st-qty')?.focus({ preventScroll: true }); }}
+                    title="Tap to record a sale or new stock for this item"
+                    className={`border-b-2 border-ink last:border-b-0 hover:bg-paper cursor-pointer ${chosen?.id === v.id ? 'bg-paper outline outline-2 -outline-offset-2 outline-signal' : ''}`}>
                     <td className="px-4 py-3">
                       <span className="flex items-center gap-3">
                         <span className="w-5 h-5 border-2 border-ink shrink-0" style={{ background: v.swatch_hex ?? undefined }} aria-hidden />
@@ -154,6 +170,7 @@ export function Stock() {
           </table>
         </div>
       )}
+      {more}
       {toast && <div role="status" className="fixed bottom-4 left-1/2 -translate-x-1/2 bg-ink text-concrete px-5 py-3 font-tech text-xs uppercase max-w-[92vw] z-50">{toast}</div>}
     </>
   );

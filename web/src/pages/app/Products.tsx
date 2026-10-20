@@ -11,6 +11,8 @@ import { parseCsv } from '../../lib/csv';
 import { buildProducts, detectPlatform, EXPORT_HEADER, FIELDS, guessMapping, toCsv, type Mapping } from '../../lib/importers';
 import { PageHead } from './AppLayout';
 import { useProducts, type ProductRowDb } from './data';
+import { filterProducts, type ProductFilters } from '../../lib/listFilter';
+import { FilterBar, NoMatch, Pick, useFilters, usePage } from './Filters';
 import ProductForm, { blankVariant, draftFromProduct, photoUrl, saveProduct, validate, type ProductDraft } from './ProductForm';
 
 export const productUrl = (slug: string, productId: string) => `${window.location.origin}/s/${slug}/p/${productId}`;
@@ -22,8 +24,13 @@ export default function Products() {
   const [view, setView] = useState<'cards' | 'list'>(() => { try { return localStorage.getItem(VIEW_KEY) === 'list' ? 'list' : 'cards'; } catch { return 'cards'; } });
   const [panel, setPanel] = useState<'import' | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
+  const [f, setF, clearF, filtered] = useFilters<ProductFilters>({ q: '', show: '', stock: '', sort: '' });
+  const list = useMemo(() => data ?? [], [data]);
+  const shown = useMemo(() => filterProducts(list, f), [list, f]);
+  const [page, more] = usePage(shown, JSON.stringify(f));
   if (!current) return null;
-  const list = data ?? [];
+  // Moving only makes sense on the full list in the store's own order.
+  const canMove = !filtered;
 
   const setV = (v: 'cards' | 'list') => { setView(v); try { localStorage.setItem(VIEW_KEY, v); } catch { /* ignore */ } };
   const toggle = async (p: ProductRowDb, patch: Partial<Pick<ProductRowDb, 'is_active' | 'featured'>>) => { await supabase?.from('products').update(patch).eq('id', p.id); reload(); };
@@ -52,7 +59,8 @@ export default function Products() {
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
 
-  const actions = (p: ProductRowDb, i: number) => {
+  const actions = (p: ProductRowDb) => {
+    const i = list.indexOf(p);
     const first = p.product_variants[0];
     const url = productUrl(current.slug, p.id);
     const share = `${p.name}${first ? ` from ${naira(first.retail_price_kobo)}` : ''}, ${p.product_variants.length} colour${p.product_variants.length === 1 ? '' : 's'}. Pick yours and pay here: ${url}`;
@@ -64,8 +72,10 @@ export default function Products() {
         <a href={`https://wa.me/?text=${encodeURIComponent(share)}`} target="_blank" rel="noreferrer" className={btn} aria-label={`Share ${p.name} on WhatsApp`}><MessageCircle className="w-4 h-4" /></a>
         <button onClick={() => toggle(p, { featured: !p.featured })} className={`${btn} ${p.featured ? 'bg-signal text-white border-signal' : ''}`} aria-pressed={p.featured} aria-label={p.featured ? 'Unfeature' : 'Feature at the top of the store'}><Star className="w-4 h-4" /></button>
         <button onClick={() => toggle(p, { is_active: !p.is_active })} className={btn} aria-label={p.is_active ? 'Hide from store' : 'Show on store'}>{p.is_active ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}</button>
-        <button onClick={() => move(i, -1)} disabled={i === 0} className={`${btn} disabled:opacity-30`} aria-label="Move up"><ArrowUp className="w-4 h-4" /></button>
-        <button onClick={() => move(i, 1)} disabled={i === list.length - 1} className={`${btn} disabled:opacity-30`} aria-label="Move down"><ArrowDown className="w-4 h-4" /></button>
+        {canMove && <>
+          <button onClick={() => move(i, -1)} disabled={i === 0} className={`${btn} disabled:opacity-30`} aria-label="Move up"><ArrowUp className="w-4 h-4" /></button>
+          <button onClick={() => move(i, 1)} disabled={i === list.length - 1} className={`${btn} disabled:opacity-30`} aria-label="Move down"><ArrowDown className="w-4 h-4" /></button>
+        </>}
       </div>
     );
   };
@@ -92,9 +102,17 @@ export default function Products() {
         </div>
       )}
 
+      {list.length > 0 && (
+        <FilterBar q={f.q} onQ={(q) => setF({ q })} placeholder="Search name, colour or SKU" shown={shown.length} total={list.length} active={filtered} onClear={clearF}>
+          <Pick label="Show" value={f.show} onChange={(show) => setF({ show })} options={[['', 'All products'], ['live', 'On my store'], ['hidden', 'Hidden'], ['featured', 'Featured']]} />
+          <Pick label="Stock" value={f.stock} onChange={(stock) => setF({ stock })} options={[['', 'Any stock'], ['in', 'In stock'], ['low', 'Running low'], ['out', 'Sold out'], ['recount', 'Recount needed']]} />
+          <Pick label="Sort" value={f.sort} onChange={(sort) => setF({ sort })} options={[['', 'My order'], ['new', 'Newest'], ['name', 'Name A–Z'], ['cheap', 'Price: low first'], ['dear', 'Price: high first'], ['stock', 'Least stock first']]} />
+        </FilterBar>
+      )}
+      {list.length > 0 && shown.length === 0 && <NoMatch onClear={clearF} />}
       {view === 'cards' ? (
         <ul className="grid sm:grid-cols-2 xl:grid-cols-3 gap-0.5 bg-ink">
-          {list.map((p, i) => {
+          {page.map((p) => {
             const first = p.product_variants[0];
             const img = photoUrl(first?.image_path ?? null);
             const stock = p.product_variants.reduce((s, v) => s + Math.max(v.stock_on_hand - v.stock_reserved, 0), 0);
@@ -111,7 +129,7 @@ export default function Products() {
                     <p className="font-bold uppercase leading-tight">{p.name}</p>
                     <p className="font-tech text-[10px] uppercase opacity-60">{p.product_variants.length} colour/size · {stock} available · wholesale from {p.wholesale_moq}</p>
                   </div>
-                  <div className="mt-auto">{actions(p, i)}</div>
+                  <div className="mt-auto">{actions(p)}</div>
                 </div>
               </li>
             );
@@ -125,7 +143,7 @@ export default function Products() {
               <th className="px-4 py-3 font-normal text-right">Available</th><th className="px-4 py-3 font-normal text-right">From</th><th className="px-4 py-3 font-normal">Actions</th>
             </tr></thead>
             <tbody>
-              {list.map((p, i) => {
+              {page.map((p) => {
                 const img = photoUrl(p.product_variants[0]?.image_path ?? null);
                 const stock = p.product_variants.reduce((s, v) => s + Math.max(v.stock_on_hand - v.stock_reserved, 0), 0);
                 const from = Math.min(...p.product_variants.map((v) => v.retail_price_kobo));
@@ -140,7 +158,7 @@ export default function Products() {
                     <td className="px-4 py-3"><span className="flex gap-1">{p.product_variants.map((v) => <span key={v.id} title={v.label} className="w-5 h-5 border-2 border-ink" style={{ background: v.swatch_hex ?? '#999' }} />)}</span></td>
                     <td className="px-4 py-3 text-right font-tech">{stock}</td>
                     <td className="px-4 py-3 text-right font-tech">{Number.isFinite(from) ? naira(from) : '—'}</td>
-                    <td className="px-4 py-3">{actions(p, i)}</td>
+                    <td className="px-4 py-3">{actions(p)}</td>
                   </tr>
                 );
               })}
@@ -148,6 +166,7 @@ export default function Products() {
           </table>
         </div>
       )}
+      {more}
     </>
   );
 }

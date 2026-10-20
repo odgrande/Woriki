@@ -47,10 +47,23 @@ export const useProducts = (merchantId?: string) => useLoad(merchantId, async (i
     .select('id, name, description, wholesale_moq, is_active, created_at, featured, sort_order, product_variants(id, sku, label, swatch_hex, image_path, retail_price_kobo, wholesale_price_kobo, stock_on_hand, stock_reserved, is_active)')
     .eq('merchant_id', id).order('featured', { ascending: false }).order('sort_order').order('created_at', { ascending: false })) as unknown as ProductRowDb[], 20_000);
 
+const ORDER_COLUMNS = 'id, reference, tracking_token, channel, status, subtotal_kobo, created_at, hold_expires_at, customers(name, phone, wholesale_status), order_items(quantity, unit_price_kobo, price_tier, product_variants(label, sku, products(name))), order_events(status, courier, waybill_number, created_at)';
+/** The dashboard keeps the latest orders in memory; older ones are found by reference. */
+export const ORDER_LIMIT = 500;
+
 export const useOrders = (merchantId?: string) => useLoad(merchantId, async (id) =>
   must(await supabase!.from('orders')
-    .select('id, reference, tracking_token, channel, status, subtotal_kobo, created_at, hold_expires_at, customers(name, phone, wholesale_status), order_items(quantity, unit_price_kobo, price_tier, product_variants(label, sku, products(name))), order_events(status, courier, waybill_number, created_at)')
-    .eq('merchant_id', id).order('created_at', { ascending: false }).limit(100)) as unknown as OrderRowDb[], 15_000);
+    .select(ORDER_COLUMNS)
+    .eq('merchant_id', id).order('created_at', { ascending: false }).limit(ORDER_LIMIT)) as unknown as OrderRowDb[], 15_000);
+
+/** Orders older than the latest ORDER_LIMIT, looked up by their WRK- reference. */
+export async function findOrders(merchantId: string, reference: string): Promise<OrderRowDb[]> {
+  const ref = reference.toUpperCase().replace(/[^A-Z0-9-]/g, '');
+  if (ref.length < 6) return [];
+  const { data } = await supabase!.from('orders').select(ORDER_COLUMNS)
+    .eq('merchant_id', merchantId).ilike('reference', `${ref}%`).order('created_at', { ascending: false }).limit(20);
+  return (data ?? []) as unknown as OrderRowDb[];
+}
 
 export const useCustomers = (merchantId?: string) => useLoad(merchantId, async (id) =>
   must(await supabase!.from('customers')

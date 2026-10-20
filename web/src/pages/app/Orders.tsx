@@ -1,11 +1,13 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Check, Copy, MessageCircle, X } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useMerchant } from '../../lib/merchant';
 import { friendlyError } from '../../lib/auth';
 import { naira } from '../../lib/money';
 import { PageHead } from './AppLayout';
-import { useCustomers, useOrders, type OrderRowDb } from './data';
+import { findOrders, ORDER_LIMIT, useCustomers, useOrders, type OrderRowDb } from './data';
+import { filterCustomers, filterOrders, type OrderFilters } from '../../lib/listFilter';
+import { FilterBar, NoMatch, Pick, useFilters, usePage } from './Filters';
 
 const steps = [
   { key: 'paid', label: 'Paid' },
@@ -28,25 +30,51 @@ export default function Orders() {
   const { current } = useMerchant();
   const { data, error, reload } = useOrders(current?.id);
   const [tab, setTab] = useState('todo');
-  const list = (data ?? []).filter((o) => filters.find((f) => f.key === tab)!.match(o.status));
+  const [f, setF, clearF, filtered] = useFilters<OrderFilters>({ q: '', channel: '', since: '', sort: '' });
+  const [older, setOlder] = useState<OrderRowDb[]>([]);
+  const all = useMemo(() => {
+    const seen = new Set((data ?? []).map((o) => o.id));
+    return [...(data ?? []), ...older.filter((o) => !seen.has(o.id))];
+  }, [data, older]);
+  // A WRK- number from before the latest orders is fetched from the server.
+  useEffect(() => {
+    const ref = f.q.trim();
+    if (!current || !/^wrk-[a-z0-9]{2,}/i.test(ref) || (data ?? []).length < ORDER_LIMIT) { setOlder([]); return; }
+    let live = true;
+    findOrders(current.id, ref).then((rows) => { if (live) setOlder(rows); });
+    return () => { live = false; };
+  }, [f.q, current, data]);
+  const found = useMemo(() => filterOrders(all, f), [all, f]);
+  // A search looks through every tab; the tab counts show where the matches are.
+  const list = found.filter((o) => filters.find((x) => x.key === tab)!.match(o.status));
+  const [page, more] = usePage(list, tab + JSON.stringify(f));
 
   return (
     <>
       <PageHead title="Orders" sub="Each step you tick shows on the buyer's tracking link." />
       <div className="flex overflow-x-auto border-beam-b label text-[10px]">
-        {filters.map((f) => {
-          const n = (data ?? []).filter((o) => f.match(o.status)).length;
+        {filters.map((t) => {
+          const n = found.filter((o) => t.match(o.status)).length;
           return (
-            <button key={f.key} onClick={() => setTab(f.key)}
-              className={`px-5 py-3 border-r-2 border-ink whitespace-nowrap ${tab === f.key ? 'bg-ink text-concrete' : 'hover:bg-paper'}`}>
-              {f.label} <span className="opacity-60">({n})</span>
+            <button key={t.key} onClick={() => setTab(t.key)}
+              className={`px-5 py-3 border-r-2 border-ink whitespace-nowrap ${tab === t.key ? 'bg-ink text-concrete' : 'hover:bg-paper'}`}>
+              {t.label} <span className="opacity-60">({n})</span>
             </button>
           );
         })}
       </div>
       {error && <p className="p-5 text-signal font-tech text-xs">{error}</p>}
-      {data && list.length === 0 && <p className="p-5 font-tech text-xs uppercase opacity-60">Nothing here.</p>}
-      <ul>{list.map((o) => <OrderRow key={o.id} o={o} onChange={reload} />)}</ul>
+      {all.length > 0 && (
+        <FilterBar q={f.q} onQ={(q) => setF({ q })} placeholder="Search WRK- number, buyer, phone, item or waybill" shown={found.length} total={all.length} active={filtered} onClear={clearF}>
+          <Pick label="Channel" value={f.channel} onChange={(channel) => setF({ channel })} options={[['', 'All channels'], ['web', 'Website'], ['whatsapp', 'WhatsApp']]} />
+          <Pick label="Date" value={f.since} onChange={(since) => setF({ since })} options={[['', 'Any date'], ['today', 'Today'], ['7d', 'Last 7 days'], ['30d', 'Last 30 days']]} />
+          <Pick label="Sort" value={f.sort} onChange={(sort) => setF({ sort })} options={[['', 'Newest first'], ['old', 'Oldest first'], ['big', 'Biggest first']]} />
+        </FilterBar>
+      )}
+      {data && list.length === 0 && (filtered ? <NoMatch onClear={clearF} /> : <p className="p-5 font-tech text-xs uppercase opacity-60">Nothing here.</p>)}
+      <ul>{page.map((o) => <OrderRow key={o.id} o={o} onChange={reload} />)}</ul>
+      {more}
+      {all.length >= ORDER_LIMIT && <p className="p-5 font-tech text-[10px] uppercase opacity-60">Showing your latest {ORDER_LIMIT} orders. Search finds a WRK- number from any date.</p>}
     </>
   );
 }
@@ -134,8 +162,12 @@ export function Wholesalers() {
   const { current } = useMerchant();
   const { data, error, reload } = useCustomers(current?.id);
   const [busy, setBusy] = useState<string | null>(null);
-  const pending = (data ?? []).filter((c) => c.wholesale_status === 'pending');
-  const approved = (data ?? []).filter((c) => c.wholesale_status === 'approved');
+  const [f, setF, clearF, filtered] = useFilters({ q: '' });
+  const all = useMemo(() => data ?? [], [data]);
+  const found = useMemo(() => filterCustomers(all, f.q), [all, f.q]);
+  const pending = found.filter((c) => c.wholesale_status === 'pending');
+  const approved = found.filter((c) => c.wholesale_status === 'approved');
+  const [approvedPage, more] = usePage(approved, f.q);
 
   async function decide(id: string, approve: boolean) {
     if (!supabase) return;
@@ -153,9 +185,10 @@ export function Wholesalers() {
         </button>
       </PageHead>
       {error && <p className="p-5 text-signal font-tech text-xs">{error}</p>}
+      {all.length > 0 && <FilterBar q={f.q} onQ={(q) => setF({ q })} placeholder="Search name, business or phone" shown={found.length} total={all.length} active={filtered} onClear={clearF} />}
       <section>
         <h2 className="px-5 pt-5 pb-2 label">Waiting for you ({pending.length})</h2>
-        {pending.length === 0 && <p className="px-5 pb-5 font-tech text-xs uppercase opacity-60">No requests. Share the sign-up link above with your resellers.</p>}
+        {pending.length === 0 && <p className="px-5 pb-5 font-tech text-xs uppercase opacity-60">{filtered ? 'No request matches.' : 'No requests. Share the sign-up link above with your resellers.'}</p>}
         <ul>
           {pending.map((c) => (
             <li key={c.id} className="flex flex-wrap justify-between items-center gap-4 p-5 border-b-2 border-ink">
@@ -171,13 +204,14 @@ export function Wholesalers() {
       <section>
         <h2 className="px-5 pt-8 pb-2 label">Approved ({approved.length})</h2>
         <ul>
-          {approved.map((c) => (
+          {approvedPage.map((c) => (
             <li key={c.id} className="flex flex-wrap justify-between items-center gap-4 px-5 py-3 border-b-2 border-ink/20">
               <div><p className="font-semibold">{c.business_name ?? c.name}</p><p className="font-tech text-[10px] uppercase opacity-60">{c.name} · {c.phone}</p></div>
               <button disabled={busy === c.id} onClick={() => decide(c.id, false)} className="label text-[10px] underline">Remove wholesale</button>
             </li>
           ))}
         </ul>
+        {more}
       </section>
     </>
   );
