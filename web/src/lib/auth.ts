@@ -31,6 +31,8 @@ export function friendlyError(message: string | undefined): string {
     insufficient_stock: 'Not enough stock left for one of the items.',
     invalid_quantity: 'One of the quantities is not valid.',
     invalid_status_change: 'That step cannot be done yet.',
+    signups_closed: 'New stores are paused for a short while. Please try again soon.',
+    account_blocked: 'Your account is on hold. Email Woriki to sort it out.',
   };
   if (!message) return 'Something went wrong. Try again.';
   return map[message] ?? (message.includes('duplicate key') ? 'That already exists.' : 'Something went wrong. Try again.');

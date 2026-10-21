@@ -5,7 +5,7 @@
 // a second line of defence. Returning non-2xx makes Bachs retry.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { capabilityFromEvent, paymentFromEvent, verifyBachsSignature } from '../_shared/bachs.ts';
-import { autoBook, ORDER_FIELDS, type Ship } from '../_shared/courier.ts';
+import { autoBook, bookPaid, ORDER_FIELDS, platformKey, type Ship } from '../_shared/courier.ts';
 
 const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
   auth: { persistSession: false },
@@ -26,6 +26,16 @@ async function autoBookIfOn(reference: string) {
   try {
     const { data: order } = await admin.from('orders').select(ORDER_FIELDS).eq('reference', reference).maybeSingle();
     if (!order || order.status !== 'paid' || (order.delivery as { method?: string } | null)?.method !== 'delivery') return;
+    // Woriki Delivery: the buyer paid for a Woriki courier; book it from Woriki's account.
+    if (order.delivery_by === 'woriki') {
+      const key = platformKey();
+      const { data: p } = await admin.from('woriki_pickups').select('sender_address_code, category_id').eq('merchant_id', order.merchant_id).maybeSingle();
+      const b = key && p
+        ? await bookPaid(admin, { api_key: key, sender_address_code: Number(p.sender_address_code), category_id: p.category_id }, order as Record<string, unknown>)
+        : { ok: false as const, error: 'Woriki Delivery is not set up for this store.' };
+      if (!b.ok) await admin.rpc('add_order_note', { p_order_reference: reference, p_note: `Woriki Delivery booking did not go through: ${b.error} Woriki will book it.` });
+      return;
+    }
     const { data: ship } = await admin.from('merchant_shipping').select('*').eq('merchant_id', order.merchant_id).maybeSingle();
     if (!ship?.auto_book) return;
     const { data: m } = await admin.from('merchants').select('plan').eq('id', order.merchant_id).single();

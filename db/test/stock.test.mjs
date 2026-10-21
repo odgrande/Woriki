@@ -1177,3 +1177,241 @@ test('load: 20 approved wholesalers and 80 retail buyers at once each pay their 
   for (const [kind, o] of done) assert.equal(Number(o.subtotal_kobo), kind === 'w' ? 1050000 : 1500000, kind);
   await assertLedgerBalanced();
 });
+
+// ---------------------------------------------------------------------------
+// Woriki Control (admin)
+// ---------------------------------------------------------------------------
+const asAdmin = (id, fn) => as('authenticated', { sub: id, aal: 'aal2' }, fn);
+async function makeAdmin(email) {
+  const id = await newUser(email);
+  await admin.query(`insert into platform_admins (user_id, label) values ($1, 'Founder')`, [id]);
+  return id;
+}
+async function ownedStore(slug) {
+  const owner = await newUser(`${slug}-owner@example.com`);
+  const m = await user(owner, (c) => c.query(`select * from public.create_merchant($1, $2)`, [`Shop ${slug}`, slug])).then((r) => r.rows[0]);
+  return { owner, m };
+}
+const q1 = (c, sql, args = []) => c.query(sql, args).then((r) => r.rows[0]);
+
+test('admin: only a listed admin with the second sign-in step gets in; nobody can make admins from the website', async () => {
+  const boss = await makeAdmin('boss@example.com');
+  const stranger = await newUser('stranger@example.com');
+  // Signed in without the authenticator code: refused.
+  await assert.rejects(user(boss, (c) => c.query('select public.admin_overview()')), /admin_only/);
+  // Not an admin, even with a second step: refused.
+  await assert.rejects(as('authenticated', { sub: stranger, aal: 'aal2' }, (c) => c.query('select public.admin_overview()')), /admin_only/);
+  await assert.rejects(anon((c) => c.query('select public.admin_overview()')), /permission denied/);
+  const o = await asAdmin(boss, (c) => q1(c, 'select public.admin_overview() as o')).then((r) => r.o);
+  assert.ok(Number(o.users) >= 2);
+  // whoami tells an admin they still need the second step.
+  const who = await user(boss, (c) => q1(c, 'select public.admin_whoami() as w')).then((r) => r.w);
+  assert.deepEqual([who.is_admin, who.aal], [true, 'aal1']);
+  // Nobody but the database owner can add an admin.
+  for (const run of [(fn) => user(stranger, fn), (fn) => service(fn), (fn) => asAdmin(boss, fn)]) {
+    await assert.rejects(run((c) => c.query(`select public.grant_platform_admin('stranger@example.com')`)), /permission denied/);
+  }
+  // The tables behind it cannot be read or written through the API.
+  for (const t of ['platform_admins', 'admin_audit', 'user_flags', 'platform_settings', 'traffic_daily', 'announcements']) {
+    await assert.rejects(user(stranger, (c) => c.query(`select * from public.${t}`)), /permission denied/, t);
+  }
+});
+
+test('admin: suspend closes a store to buyers but not its team; ban locks the team out; undo puts it back', async () => {
+  const boss = await makeAdmin('boss2@example.com');
+  const { owner, m } = await ownedStore('susp-shop');
+  await makeProduct(m.id, { variants: [{ sku: 'SU-1', stock: 5 }] });
+  await fillStore(m.id);
+  const head = () => anon((c) => q1(c, 'select * from public.storefront_merchant($1)', ['susp-shop']));
+  assert.equal((await head()).ready, true);
+
+  const audit = await asAdmin(boss, (c) => q1(c, `select public.admin_set_store($1, '{"status":"suspended"}', 'Fake products reported') as id`, [m.id])).then((r) => r.id);
+  const h = await head();
+  assert.deepEqual([h.ready, h.status], [false, 'suspended']);
+  assert.equal(await service((c) => q1(c, `select public.allow_checkout('susp-shop', null, 'web') as g`)).then((r) => r.g), 'store_not_open');
+  assert.equal(await anon((c) => c.query('select * from public.market_directory()')).then((r) => r.rows.some((x) => x.slug === 'susp-shop')), false);
+  // The team still works in the dashboard and is told why.
+  assert.equal(await user(owner, (c) => q1(c, 'select public.is_member($1) as ok', [m.id])).then((r) => r.ok), true);
+  const why = await user(owner, (c) => q1(c, 'select public.my_restrictions() as r')).then((r) => r.r);
+  assert.equal(why.stores[0].reason, 'Fake products reported');
+
+  // Banned: gone from the public, team locked out, admin still sees it.
+  await asAdmin(boss, (c) => c.query(`select public.admin_set_store($1, '{"status":"banned"}', 'Fraud')`, [m.id]));
+  assert.equal(await head(), undefined);
+  assert.equal(await user(owner, (c) => q1(c, 'select public.is_member($1) as ok', [m.id])).then((r) => r.ok), false);
+  assert.equal(await user(owner, (c) => c.query('select * from public.products where merchant_id = $1', [m.id])).then((r) => r.rows.length), 0);
+  assert.equal(await asAdmin(boss, (c) => c.query('select * from public.products where merchant_id = $1', [m.id])).then((r) => r.rows.length), 3);
+
+  // Undo the suspension while it is banned: refused, something changed since.
+  await assert.rejects(asAdmin(boss, (c) => c.query('select public.admin_undo($1)', [audit])), /changed_since/);
+  const last = await admin.query(`select id from admin_audit where action = 'store.update' order by id desc limit 1`).then((r) => r.rows[0].id);
+  await asAdmin(boss, (c) => c.query('select public.admin_undo($1)', [last]));   // banned -> suspended
+  await asAdmin(boss, (c) => c.query('select public.admin_undo($1)', [audit]));  // suspended -> active
+  const back = await head();
+  assert.deepEqual([back.ready, back.status], [true, 'active']);
+  await assert.rejects(asAdmin(boss, (c) => c.query('select public.admin_undo($1)', [audit])), /already_undone/);
+  // An admin can open the store dashboard as a member, and it is logged.
+  await asAdmin(boss, (c) => c.query('select public.admin_enter_store($1)', [m.id]));
+  const log = await asAdmin(boss, (c) => c.query('select * from public.admin_audit_log(50, 0)')).then((r) => r.rows.map((x) => x.action));
+  assert.ok(log.includes('store.open_dashboard') && log.includes('undo'));
+  // Other fields are refused.
+  await assert.rejects(asAdmin(boss, (c) => c.query(`select public.admin_set_store($1, '{"slug":"stolen"}')`, [m.id])), /bad_change/);
+});
+
+test('admin: a suspended account loses every store at once; admins cannot be suspended', async () => {
+  const boss = await makeAdmin('boss3@example.com');
+  const other = await makeAdmin('cofounder@example.com');
+  const { owner, m } = await ownedStore('blocked-shop');
+  const r = await asAdmin(boss, (c) => q1(c, `select public.admin_set_user($1, 'suspended', now() + interval '2 days', 'Chargebacks') as r`, [owner])).then((x) => x.r);
+  assert.equal(r.status, 'suspended');
+  assert.equal(await user(owner, (c) => q1(c, 'select public.is_member($1) as ok', [m.id])).then((x) => x.ok), false);
+  await assert.rejects(user(owner, (c) => c.query(`select * from public.create_merchant('Second', 'blocked-two')`)), /account_blocked/);
+  await assert.rejects(asAdmin(boss, (c) => c.query(`select public.admin_set_user($1, 'banned')`, [other])), /cannot_change_admin/);
+  await assert.rejects(asAdmin(boss, (c) => c.query(`select public.admin_set_user($1, 'banned')`, [boss])), /cannot_change_admin/);
+  const u = await asAdmin(boss, (c) => q1(c, 'select public.admin_undo($1) as u', [r.audit_id])).then((x) => x.u);
+  assert.equal(u.status, 'active');
+  assert.equal(await user(owner, (c) => q1(c, 'select public.is_member($1) as ok', [m.id])).then((x) => x.ok), true);
+});
+
+test('admin: site switches pause checkout and sign-ups, and are checked', async () => {
+  const boss = await makeAdmin('boss4@example.com');
+  const { m } = await ownedStore('switch-shop');
+  await makeProduct(m.id, { variants: [{ sku: 'SW-1', stock: 5 }] });
+  await fillStore(m.id);
+  const pause = await asAdmin(boss, (c) => q1(c, `select public.admin_set_setting('checkout_open', 'false') as id`)).then((r) => r.id);
+  assert.equal(await service((c) => q1(c, `select public.allow_checkout('switch-shop', null, 'web') as g`)).then((r) => r.g), 'checkout_paused');
+  assert.equal((await anon((c) => q1(c, 'select public.public_settings() as s'))).s.checkout_open, false);
+  await asAdmin(boss, (c) => c.query('select public.admin_undo($1)', [pause]));
+  assert.equal(await service((c) => q1(c, `select public.allow_checkout('switch-shop', null, 'web') as g`)).then((r) => r.g), 'ok');
+
+  const closed = await asAdmin(boss, (c) => q1(c, `select public.admin_set_setting('signups_open', 'false') as id`)).then((r) => r.id);
+  const newbie = await newUser('late@example.com');
+  await assert.rejects(user(newbie, (c) => c.query(`select * from public.create_merchant('Late Shop', 'late-shop')`)), /signups_closed/);
+  await asAdmin(boss, (c) => c.query('select public.admin_undo($1)', [closed]));
+  await user(newbie, (c) => c.query(`select * from public.create_merchant('Late Shop', 'late-shop')`));
+
+  await assert.rejects(asAdmin(boss, (c) => c.query(`select public.admin_set_setting('checkout_open', '"yes"')`)), /bad_value/);
+  await assert.rejects(asAdmin(boss, (c) => c.query(`select public.admin_set_setting('site_banner', '{"text":""}')`)), /bad_value/);
+  await assert.rejects(asAdmin(boss, (c) => c.query(`select public.admin_set_setting('delivery_markup', '{"flat_kobo":-5,"percent":0}')`)), /bad_value/);
+  await assert.rejects(asAdmin(boss, (c) => c.query(`select public.admin_set_setting('nope', 'true')`)), /unknown_setting/);
+  const banner = await asAdmin(boss, (c) => q1(c, `select public.admin_set_setting('site_banner', '{"text":"Payouts open Monday","level":"info","x":1}') as id`)).then((r) => r.id);
+  assert.deepEqual((await anon((c) => q1(c, 'select public.public_settings() as s'))).s.site_banner, { text: 'Payouts open Monday', level: 'info' });
+  await asAdmin(boss, (c) => c.query('select public.admin_undo($1)', [banner]));
+});
+
+test('admin: broadcasts reach exactly who they are meant for, and can be taken down', async () => {
+  const boss = await makeAdmin('boss5@example.com');
+  const { owner, m } = await ownedStore('notice-shop');
+  const { owner: owner2 } = await ownedStore('notice-other');
+  const buyer = await newUser('notice-buyer@example.com');
+  await admin.query(`insert into customers (merchant_id, user_id, name, phone) values ($1, $2, 'Bisi', $3)`, [m.id, buyer, nextPhone()]);
+  const send = (aud) => asAdmin(boss, (c) => q1(c, `select public.admin_announce($1, $2, 'Body', 'info', false) as id`, [aud, `To ${aud}`])).then((r) => r.id);
+  await send('sellers');
+  await send('buyers');
+  await asAdmin(boss, (c) => c.query(`select public.admin_announce('store', 'Your store', 'Fix your photos', 'rule', true, $1)`, [m.id]));
+  const toUser = await asAdmin(boss, (c) => q1(c, `select public.admin_announce('user', 'Just you', 'Hello', 'info', false, null, $1) as id`, [owner2])).then((r) => r.id);
+  const titles = (id) => user(id, (c) => c.query('select * from public.my_announcements()')).then((r) => r.rows.map((x) => x.title).sort());
+  assert.deepEqual(await titles(owner), ['To sellers', 'Your store']);
+  assert.deepEqual(await titles(owner2), ['Just you', 'To sellers']);
+  assert.deepEqual(await titles(buyer), ['To buyers']);
+  // Nobody can mark someone else's notice.
+  await assert.rejects(user(buyer, (c) => c.query('select public.mark_announcement($1)', [toUser])), /not_found/);
+  await user(owner2, (c) => c.query('select public.mark_announcement($1, true)', [toUser]));
+  const seen = await user(owner2, (c) => c.query('select * from public.my_announcements()')).then((r) => r.rows.find((x) => x.id === toUser));
+  assert.ok(seen.acked_at);
+  const down = await asAdmin(boss, (c) => q1(c, 'select public.admin_revoke_announcement($1) as id', [toUser])).then((r) => r.id);
+  assert.deepEqual(await titles(owner2), ['To sellers']);
+  await asAdmin(boss, (c) => c.query('select public.admin_undo($1)', [down]));
+  assert.deepEqual(await titles(owner2), ['Just you', 'To sellers']);
+  const list = await asAdmin(boss, (c) => c.query('select * from public.admin_announcements(50)')).then((r) => r.rows);
+  assert.equal(list.find((x) => x.id === toUser).acked, 1);
+  // Links must be https or on this site.
+  await assert.rejects(asAdmin(boss, (c) => c.query(`select public.admin_announce('everyone', 'x', 'y', 'info', false, null, null, 'javascript:alert(1)')`)), /check constraint/);
+});
+
+test('admin: traffic is counted without tracking, and ids are grouped', async () => {
+  const boss = await makeAdmin('boss6@example.com');
+  const before = await asAdmin(boss, (c) => q1(c, 'select public.admin_overview() as o')).then((r) => Number(r.o.views_today));
+  for (const p of ['/', '/s/abc/p/0f8fad5b-d9cb-469f-a165-70867728950e', '/s/abc/p/7c9e6679-7425-40de-944b-e07fc1f90ae7', '/admin/stores', '/t/secret-token-1'])
+    await anon((c) => c.query('select public.track_view($1, $2)', [p, 'https://www.instagram.com/x']));
+  const t = await asAdmin(boss, (c) => q1(c, 'select public.admin_traffic(7) as t')).then((r) => r.t);
+  const pages = Object.fromEntries(t.pages.map((x) => [x.path, x.views]));
+  assert.equal(pages['/s/abc/p/:id'], 2);
+  assert.equal(pages['/t/:token'], 1);
+  assert.equal(pages['/admin/stores'], undefined);
+  assert.equal(t.referrers.find((x) => x.host === 'www.instagram.com').views, 1);
+  const after = await asAdmin(boss, (c) => q1(c, 'select public.admin_overview() as o')).then((r) => Number(r.o.views_today));
+  assert.equal(after - before, 4);
+  // Nothing personal is stored: no raw ids or tokens.
+  const rows = await admin.query('select path from traffic_daily').then((r) => r.rows.map((x) => x.path).join(' '));
+  assert.ok(!/0f8fad5b|secret-token/.test(rows));
+});
+
+test('admin: orders can be cancelled (stock returned) and refunds confirmed, with undo', async () => {
+  const boss = await makeAdmin('boss7@example.com');
+  const m = await makeMerchant('admin-orders');
+  const { variants: [v] } = await makeProduct(m.id, { variants: [{ sku: 'AO-1', stock: 4 }] });
+  await fillStore(m.id);
+  const o = await anon((c) => checkout(c, 'admin-orders', 'Tunde', nextPhone(), [{ variant_id: v.id, quantity: 3 }]));
+  const row = await order(o.order_reference);
+  await asAdmin(boss, (c) => c.query(`select public.admin_order_action($1, 'cancel', 'Duplicate')`, [row.id]));
+  assert.equal((await variant(v.id)).stock_reserved, 0);
+  await assert.rejects(asAdmin(boss, (c) => c.query(`select public.admin_order_action($1, 'cancel')`, [row.id])), /only_unpaid_orders/);
+  // Money for a cancelled order: refund due, then confirmed by an admin.
+  await service((c) => c.query('select * from public.confirm_payment($1, $2, $3)', [o.order_reference, 'late-pay', o.subtotal_kobo]));
+  assert.equal((await order(o.order_reference)).status, 'refund_due');
+  const done = await asAdmin(boss, (c) => q1(c, `select public.admin_order_action($1, 'refunded', 'Sent back by transfer') as id`, [row.id])).then((r) => r.id);
+  assert.equal((await order(o.order_reference)).status, 'refunded');
+  await asAdmin(boss, (c) => c.query('select public.admin_undo($1)', [done]));
+  assert.equal((await order(o.order_reference)).status, 'refund_due');
+  const found = await asAdmin(boss, (c) => c.query(`select * from public.admin_orders($1)`, [o.order_reference])).then((r) => r.rows);
+  assert.equal(found.length, 1);
+  await assertLedgerBalanced();
+});
+
+// ---------------------------------------------------------------------------
+// Woriki Delivery (plan 2)
+// ---------------------------------------------------------------------------
+test('woriki delivery: the buyer pays goods + the quoted fee; the fee comes from the saved quote only', async () => {
+  const boss = await makeAdmin('boss8@example.com');
+  const m = await makeMerchant('wd-shop');
+  const { variants: [v] } = await makeProduct(m.id, { variants: [{ sku: 'WD-1', stock: 10, retail: 500000 }] });
+  await fillStore(m.id);
+  // Off by default.
+  await assert.rejects(service((c) => c.query(`select public.allow_delivery_quote('wd-shop', 'ip1')`)), /delivery_not_available/);
+  await asAdmin(boss, (c) => c.query(`select public.admin_set_setting('woriki_delivery', 'true')`));
+  await asAdmin(boss, (c) => c.query(`select public.admin_set_store($1, '{"delivery_mode":"woriki"}')`, [m.id]));
+  await assert.rejects(service((c) => c.query(`select public.allow_delivery_quote('wd-shop', 'ip1')`)), /delivery_not_available/); // no pickup yet
+  await admin.query(`insert into woriki_pickups (merchant_id, sender_address_code, sender) values ($1, 111, '{"address":"Balogun"}')`, [m.id]);
+  assert.equal(await service((c) => q1(c, `select public.allow_delivery_quote('wd-shop', 'ip1') as id`)).then((r) => r.id), m.id);
+
+  const quote = await admin.query(`insert into delivery_quotes (merchant_id, ip_hash, request_token, couriers, address)
+    values ($1, 'ip1', 'tok', $2, '{}') returning id`, [m.id, JSON.stringify([
+      { courier_id: 'gig', service_code: 'std', name: 'GIG', cost_kobo: 250000, fee_kobo: 270000 },
+      { courier_id: 'kwik', service_code: 'exp', name: 'Kwik', cost_kobo: 300000, fee_kobo: 320000 }])]).then((r) => r.rows[0].id);
+  const o = await anon((c) => checkout(c, 'wd-shop', 'Ngozi', nextPhone(), [{ variant_id: v.id, quantity: 1 }]));
+  await service((c) => c.query(`select public.set_order_delivery($1, '{"method":"delivery","address":"12 Allen Ave","city":"Ikeja","state":"Lagos"}')`, [o.order_reference]));
+  await assert.rejects(service((c) => c.query(`select public.set_order_courier($1, $2, 'dhl')`, [o.order_reference, quote])), /courier_not_offered/);
+  await assert.rejects(anon((c) => c.query(`select public.set_order_courier($1, $2, 'gig')`, [o.order_reference, quote])), /permission denied/);
+  const fee = await service((c) => q1(c, `select public.set_order_courier($1, $2, 'gig') as f`, [o.order_reference, quote])).then((r) => Number(r.f));
+  assert.equal(fee, 270000);
+  const row = await order(o.order_reference);
+  assert.deepEqual([row.delivery_by, Number(row.courier_cost_kobo), row.courier_choice.request_token], ['woriki', 250000, 'tok']);
+  // Paying only the goods is not enough: flagged for refund, stock released.
+  const o2 = await anon((c) => checkout(c, 'wd-shop', 'Ngozi', nextPhone(), [{ variant_id: v.id, quantity: 1 }]));
+  await service((c) => c.query(`select public.set_order_delivery($1, '{"method":"delivery","address":"1 Road"}')`, [o2.order_reference]));
+  await service((c) => c.query(`select public.set_order_courier($1, $2, 'kwik')`, [o2.order_reference, quote]));
+  await service((c) => c.query('select * from public.confirm_payment($1, $2, $3)', [o2.order_reference, 'p2', 500000]));
+  assert.equal((await order(o2.order_reference)).status, 'refund_due');
+  // Goods + fee: paid.
+  await service((c) => c.query('select * from public.confirm_payment($1, $2, $3)', [o.order_reference, 'p1', 500000 + 270000]));
+  assert.equal((await order(o.order_reference)).status, 'paid');
+  // An old quote cannot be used.
+  await admin.query(`update delivery_quotes set created_at = now() - interval '31 minutes' where id = $1`, [quote]);
+  const o3 = await anon((c) => checkout(c, 'wd-shop', 'Ngozi', nextPhone(), [{ variant_id: v.id, quantity: 1 }]));
+  await service((c) => c.query(`select public.set_order_delivery($1, '{"method":"delivery","address":"1 Road"}')`, [o3.order_reference]));
+  await assert.rejects(service((c) => c.query(`select public.set_order_courier($1, $2, 'gig')`, [o3.order_reference, quote])), /quote_expired/);
+  const sum = await asAdmin(boss, (c) => q1(c, 'select public.admin_delivery_summary(30) as s')).then((r) => r.s);
+  assert.deepEqual([Number(sum.orders), Number(sum.margin_kobo)], [1, 20000]);
+  await assertLedgerBalanced();
+});

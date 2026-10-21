@@ -12,7 +12,7 @@
 // { action: 'auto', order_id }
 //     Prices the order and books the cheapest courier in one go (bulk booking).
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { autoBook, book, notBookable, ORDER_FIELDS, quote, reason, sb, type Ship } from '../_shared/courier.ts';
+import { autoBook, book, bookPaid, notBookable, ORDER_FIELDS, quote, reason, sb, shipFor } from '../_shared/courier.ts';
 import { corsHeaders, json } from '../_shared/http.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
@@ -41,14 +41,17 @@ Deno.serve(async (req) => {
     order = data as Record<string, unknown>;
     merchantId = order.merchant_id as string;
   }
-  const { data: member } = await admin.from('merchant_members').select('role').eq('merchant_id', merchantId).eq('user_id', user.id).maybeSingle();
-  if (!member) return json(req, 403, { error: 'This is not your store.' });
-  const owner = member.role === 'owner';
+  // Members, and Woriki admins (who count as members of every store).
+  const { data: isMember } = await caller.rpc('is_member', { p_merchant_id: merchantId });
+  if (isMember !== true) return json(req, 403, { error: 'This is not your store.' });
+  const { data: isOwner } = await caller.rpc('is_owner', { p_merchant_id: merchantId });
+  const owner = isOwner === true;
   const action = str('action', 20);
 
-  // Courier automation is a Pro feature: checked here, not only in the dashboard.
+  // Who books: Woriki Delivery (any plan; the buyer paid for it) or the store's own account (Pro).
+  const via = await shipFor(admin, merchantId);
   const { data: plan } = await admin.from('merchants').select('plan').eq('id', merchantId).single();
-  if (plan?.plan !== 'pro' && action !== 'disconnect') return json(req, 402, { error: 'Courier booking and live tracking come with Woriki Pro.' });
+  if (via?.by !== 'woriki' && plan?.plan !== 'pro' && action !== 'disconnect') return json(req, 402, { error: 'Courier booking and live tracking come with Woriki Pro.' });
 
   if (action === 'connect' || action === 'disconnect') {
     if (!owner) return json(req, 403, { error: 'Only the store owner can connect a courier account.' });
@@ -73,21 +76,22 @@ Deno.serve(async (req) => {
   }
 
   if (!order) return json(req, 400, { error: 'Which order?' });
-  const { data: ship } = await admin.from('merchant_shipping').select('*').eq('merchant_id', merchantId).maybeSingle();
-  if (!ship) return json(req, 400, { error: 'Connect your Shipbubble account in Settings first.' });
+  if (!via) return json(req, 400, { error: 'Connect your Shipbubble account in Settings first.' });
+  const ship = via.ship;
   const why = notBookable(order);
   if (why) return json(req, 409, { error: why });
 
   if (action === 'rates') {
-    const q = await quote(ship as Ship, order);
+    const q = await quote(ship, order);
     return q.ok ? json(req, 200, q) : json(req, 400, { error: q.error });
   }
   if (action === 'book') {
-    const b = await book(admin, ship as Ship, order, str('request_token', 200), str('courier_id', 80), str('service_code', 80));
+    const b = await book(admin, ship, order, str('request_token', 200), str('courier_id', 80), str('service_code', 80));
     return b.ok ? json(req, 200, b) : json(req, 400, { error: b.error });
   }
   if (action === 'auto') {
-    const b = await autoBook(admin, ship as Ship, order);
+    // A Woriki Delivery order keeps the courier the buyer paid for.
+    const b = order.delivery_by === 'woriki' ? await bookPaid(admin, ship, order) : await autoBook(admin, ship, order);
     return b.ok ? json(req, 200, b) : json(req, 400, { error: b.error });
   }
   return json(req, 400, { error: 'Unknown action.' });

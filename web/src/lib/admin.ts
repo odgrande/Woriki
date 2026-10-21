@@ -1,0 +1,124 @@
+// Woriki Control: the owners' admin. Every call is checked again in the
+// database (listed admin + authenticator-app step), so nothing here is a
+// security boundary on its own.
+import { supabase } from './supabase';
+
+export type Overview = Record<string, number>;
+export type DayRow = { day: string; signups: number; stores: number; orders: number; paid: number; sales_kobo: number; views: number; visitors: number };
+export type StoreRow = {
+  id: string; slug: string; name: string; status: 'active' | 'suspended' | 'banned'; status_reason: string | null; plan: 'free' | 'pro';
+  pro_until: string | null; enterprise: boolean; listed: boolean; featured_until: string | null; kind: string | null; market: string | null;
+  city: string | null; created_at: string; owner_email: string | null; products: number; orders: number; sales_kobo: number; open: boolean; total: number;
+};
+export type UserRow = {
+  id: string; email: string; created_at: string; last_sign_in_at: string | null; status: 'active' | 'suspended' | 'banned';
+  reason: string | null; until: string | null; is_admin: boolean; stores: string | null; buyer_orders: number; total: number;
+};
+export type OrderRow = {
+  id: string; reference: string; status: string; channel: string; subtotal_kobo: number; paid_amount_kobo: number | null;
+  created_at: string; paid_at: string | null; store: string; store_slug: string; customer: string; phone: string; total: number;
+};
+export type AuditRow = {
+  id: number; admin: string; action: string; target_type: string; target_id: string | null; summary: string; reason: string | null;
+  undoable: boolean; undone_at: string | null; undo_of: number | null; created_at: string; total: number;
+};
+export type Activity = { at: string; kind: string; title: string; detail: string | null; link: string | null };
+export type Notice = {
+  id: string; audience: string; target: string | null; title: string; body: string; level: string; require_ack: boolean; link_url: string | null;
+  created_at: string; ends_at: string | null; revoked_at: string | null; seen: number; acked: number; author: string | null;
+};
+export type Audience = 'everyone' | 'sellers' | 'buyers' | 'store' | 'user';
+
+/** Database codes to sentences. */
+const ERRORS: Record<string, string> = {
+  admin_only: 'Admins only, after the authenticator code. Sign in again.',
+  cannot_change_admin: 'Admins cannot be suspended or banned from here.',
+  already_undone: 'That was already undone.',
+  not_undoable: 'That change cannot be undone.',
+  changed_since: 'It has changed since. Undo the newer change first.',
+  coupon_in_use: 'That coupon is already being used.',
+  bad_value: 'That value is not allowed.',
+  bad_change: 'That change is not allowed.',
+  only_unpaid_orders: 'Only unpaid orders can be cancelled here.',
+  only_refund_due: 'Only orders waiting for a refund can be marked refunded.',
+  note_required: 'Write the note first.',
+  one_free_listing: 'This owner already has a free store on Market.',
+  store_not_found: 'That store does not exist.',
+  user_not_found: 'That account does not exist.',
+};
+export const adminError = (e: { message?: string } | null | undefined) =>
+  !e ? null : ERRORS[e.message ?? ''] ?? (e.message?.includes('check constraint') ? 'Check what you typed: one value is not allowed.' : 'That did not work. Try again.');
+
+async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
+  if (!supabase) throw new Error('Not connected.');
+  const { data, error } = await supabase.rpc(fn, args);
+  if (error) throw new Error(adminError(error) ?? 'That did not work.');
+  return data as T;
+}
+
+/** Calls the admin server function (sign-in bans live there). */
+async function fn<T>(body: Record<string, unknown>): Promise<T> {
+  if (!supabase) throw new Error('Not connected.');
+  const { data, error } = await supabase.functions.invoke('admin', { body });
+  if (error) {
+    let msg = 'That did not work. Try again.';
+    try { msg = (await (error as { context?: Response }).context?.json())?.error ?? msg; } catch { /* keep default */ }
+    throw new Error(msg);
+  }
+  return data as T;
+}
+
+export const api = {
+  whoami: () => rpc<{ is_admin: boolean; aal: string; label: string | null }>('admin_whoami'),
+  admins: () => rpc<{ user_id: string; label: string; email: string; added_at: string }[]>('admin_admins'),
+  overview: () => rpc<Overview>('admin_overview'),
+  series: (days: number) => rpc<DayRow[]>('admin_series', { p_days: days }),
+  traffic: (days: number) => rpc<{ pages: { path: string; views: number }[]; stores: { slug: string; views: number }[]; referrers: { host: string; views: number }[]; live_now: number }>('admin_traffic', { p_days: days }),
+  delivery: (days: number) => rpc<Record<string, number>>('admin_delivery_summary', { p_days: days }),
+  activity: (n = 60) => rpc<Activity[]>('admin_activity', { p_limit: n }),
+  stores: (q: string, status: string | null, plan: string | null, offset = 0) =>
+    rpc<StoreRow[]>('admin_stores', { p_search: q || null, p_status: status, p_plan: plan, p_limit: 50, p_offset: offset }),
+  store: (id: string) => rpc<Record<string, unknown>>('admin_store', { p_id: id }),
+  users: (q: string, status: string | null, offset = 0) => rpc<UserRow[]>('admin_users', { p_search: q || null, p_status: status, p_limit: 50, p_offset: offset }),
+  user: (id: string) => rpc<Record<string, unknown>>('admin_user', { p_id: id }),
+  orders: (q: string, status: string | null, offset = 0) => rpc<OrderRow[]>('admin_orders', { p_search: q || null, p_status: status, p_limit: 50, p_offset: offset }),
+  order: (id: string) => rpc<Record<string, unknown>>('admin_order', { p_id: id }),
+  audit: (offset = 0) => rpc<AuditRow[]>('admin_audit_log', { p_limit: 100, p_offset: offset }),
+  notices: () => rpc<Notice[]>('admin_announcements', { p_limit: 100 }),
+  settings: () => rpc<Record<string, { value: unknown; updated_at: string; by: string | null }>>('admin_settings'),
+
+  setStore: (id: string, patch: Record<string, unknown>, reason?: string) => rpc<number>('admin_set_store', { p_id: id, p_patch: patch, p_reason: reason || null }),
+  enterStore: (id: string) => rpc<number>('admin_enter_store', { p_id: id }),
+  setSetting: (key: string, value: unknown) => rpc<number>('admin_set_setting', { p_key: key, p_value: value }),
+  announce: (a: { audience: Audience; title: string; body: string; level: string; require_ack: boolean; merchant?: string | null; user?: string | null; link_url?: string; link_label?: string; ends_at?: string | null }) =>
+    rpc<string>('admin_announce', {
+      p_audience: a.audience, p_title: a.title, p_body: a.body, p_level: a.level, p_require_ack: a.require_ack,
+      p_merchant: a.merchant ?? null, p_user: a.user ?? null, p_link_url: a.link_url || null, p_link_label: a.link_label || null, p_ends_at: a.ends_at || null,
+    }),
+  revokeNotice: (id: string) => rpc<number>('admin_revoke_announcement', { p_id: id }),
+  giveCoupon: (merchant: string, kind: 'free_month' | 'percent_off', percent: number | null, days: number, reason?: string) =>
+    rpc<string>('admin_give_coupon', { p_merchant: merchant, p_kind: kind, p_percent: percent, p_days: days, p_reason: reason || null }),
+  wholesaler: (customer: string, status: string) => rpc<number>('admin_wholesaler', { p_customer: customer, p_status: status }),
+  orderAction: (id: string, action: 'note' | 'cancel' | 'refunded', note?: string) => rpc<number>('admin_order_action', { p_id: id, p_action: action, p_note: note || null }),
+  // These two also change whether the person can sign in, so they go through the server function.
+  setUser: (id: string, status: string, until: string | null, reason: string) => fn<{ ok: true; sign_in: string }>({ action: 'user_status', user_id: id, status, until, reason }),
+  undo: (auditId: number) => fn<{ ok: true }>({ action: 'undo', audit_id: auditId }),
+};
+
+/** The store an admin is working in from the store dashboard (this tab only). */
+export const ADMIN_STORE_KEY = 'woriki-admin-store';
+export function actAsStore(id: string | null) {
+  try { if (id) sessionStorage.setItem(ADMIN_STORE_KEY, id); else sessionStorage.removeItem(ADMIN_STORE_KEY); } catch { /* private mode */ }
+}
+export function actingStore(): string | null {
+  try { return sessionStorage.getItem(ADMIN_STORE_KEY); } catch { return null; }
+}
+
+export const when = (iso: string | null | undefined) => {
+  if (!iso) return '—';
+  const d = new Date(iso), s = (Date.now() - d.getTime()) / 1000;
+  if (s < 60) return 'just now';
+  if (s < 3600) return `${Math.floor(s / 60)} min ago`;
+  if (s < 86400) return `${Math.floor(s / 3600)} h ago`;
+  return d.toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' });
+};

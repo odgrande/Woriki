@@ -5,6 +5,7 @@ import './index.css';
 import Landing from './pages/Landing';
 import CookieNotice from './components/CookieNotice';
 import AuthReturn from './components/AuthReturn';
+import PageViews from './components/PageViews';
 import { isWorikiHost } from './lib/domain';
 
 // Pages load on demand, so a buyer opening a store link never downloads the dashboard.
@@ -48,6 +49,15 @@ const Security = lazy(() => import('./pages/Security'));
 const Join = lazy(() => import('./pages/Join'));
 const TrackPage = lazy(() => import('./pages/TrackPage'));
 const NotFound = lazy(() => import('./pages/NotFound'));
+const AdminApp = lazy(() => import('./pages/admin/AdminApp'));
+const AdminOverview = lazy(() => import('./pages/admin/Overview'));
+const AdminTraffic = lazy(() => import('./pages/admin/Traffic'));
+const AdminStores = lazy(() => import('./pages/admin/Stores'));
+const AdminUsers = lazy(() => import('./pages/admin/Users'));
+const AdminOrders = lazy(() => import('./pages/admin/Orders'));
+const AdminBroadcast = lazy(() => import('./pages/admin/Broadcast'));
+const AdminSettings = lazy(() => import('./pages/admin/Settings'));
+const AdminAudit = lazy(() => import('./pages/admin/Audit'));
 const StoreNotFound = lazy(() => import('./pages/store/StoreNotFound'));
 
 const ownHost = isWorikiHost(window.location.hostname);
@@ -72,6 +82,7 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
       <AuthReturn />
+      <PageViews />
       <div className="noise" aria-hidden />
       <Suspense fallback={<Loading />}>
       <Routes>
@@ -106,6 +117,19 @@ createRoot(document.getElementById('root')!).render(
         {ownHost && <Route path="/security" element={<Security />} />}
         {ownHost && <Route path="/join/:code" element={<Join />} />}
         {ownHost && <Route path="/track" element={<TrackPage />} />}
+        {/* Woriki Control: the owners' admin. Not linked anywhere; useless without an admin account and its authenticator app. */}
+        {ownHost && (
+          <Route path="/admin" element={<AdminApp />}>
+            <Route index element={<AdminOverview />} />
+            <Route path="traffic" element={<AdminTraffic />} />
+            <Route path="stores" element={<AdminStores />} />
+            <Route path="users" element={<AdminUsers />} />
+            <Route path="orders" element={<AdminOrders />} />
+            <Route path="broadcast" element={<AdminBroadcast />} />
+            <Route path="settings" element={<AdminSettings />} />
+            <Route path="audit" element={<AdminAudit />} />
+          </Route>
+        )}
         <Route path="/t/:token" element={<TrackByToken />} />
         <Route path="/app/print" element={<PrintPage />} />
         <Route path="/contact" element={<Contact />} />

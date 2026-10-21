@@ -3,9 +3,11 @@
 // Every courier step (picked up, in transit, out for delivery, delivered,
 // new waybill, new ETA) arrives here and moves the Woriki order forward on
 // its own; the buyer's tracking page and emails follow. Nothing is trusted
-// until the signature matches the store's own Shipbubble key.
+// until the signature matches the key of the account that booked it: the
+// store's own Shipbubble key, or Woriki's for Woriki Delivery orders.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { updateFromShipbubble, verifyShipbubbleSignature } from '../_shared/shipbubble.ts';
+import { platformKey } from '../_shared/courier.ts';
 
 const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
 
@@ -19,10 +21,12 @@ Deno.serve(async (req) => {
   if (!update) return new Response('ignored', { status: 200 }); // wallet alerts and the like
 
   // Find the store this shipment belongs to, then check the signature with its key.
-  const { data: order } = await admin.from('orders').select('merchant_id').eq('courier_order_id', update.courierOrderId).maybeSingle();
+  const { data: order } = await admin.from('orders').select('merchant_id, delivery_by').eq('courier_order_id', update.courierOrderId).maybeSingle();
   if (!order) return new Response('unknown shipment', { status: 200 }); // not ours: do not make them retry
-  const { data: ship } = await admin.from('merchant_shipping').select('api_key').eq('merchant_id', order.merchant_id).maybeSingle();
-  if (!ship || !(await verifyShipbubbleSignature(raw, req.headers.get('x-ship-signature'), ship.api_key))) {
+  const { data: ship } = order.delivery_by === 'woriki'
+    ? { data: { api_key: platformKey() } }
+    : await admin.from('merchant_shipping').select('api_key').eq('merchant_id', order.merchant_id).maybeSingle();
+  if (!ship?.api_key || !(await verifyShipbubbleSignature(raw, req.headers.get('x-ship-signature'), ship.api_key))) {
     return new Response('Invalid signature', { status: 401 });
   }
 

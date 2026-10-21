@@ -6,6 +6,7 @@ import { supabase } from '../lib/supabase';
 import { signOut, useSession } from '../lib/auth';
 import { naira } from '../lib/money';
 import TrackForm from '../components/TrackForm';
+import Announcements from '../components/Announcements';
 
 const REORDER = new Set(['paid', 'packaged', 'dispatched', 'arrived', 'delivered']);
 
@@ -48,6 +49,7 @@ export default function Me() {
 
   return (
     <PageShell title="My orders." kicker={`Signed in as ${session.user.email ?? 'buyer'}`}>
+      <Announcements />
       <div className="grid gap-6">
         <div className="flex flex-wrap gap-3 items-center justify-between">
           <p className="opacity-70 max-w-[60ch]">Every order you place while signed in, from any store on Woriki. Tap an order to follow its delivery, or reorder the same items in one tap.</p>

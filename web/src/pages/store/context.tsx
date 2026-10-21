@@ -19,6 +19,7 @@ export type StoreHead = {
   hold_minutes: number; socials: Socials | null; storefront: unknown; banner_path: string | null;
   plan?: string; kind?: string; city?: string | null; tagline?: string | null; locations?: Branch[];
   /** Open to buyers: at least 3 products on sale. */ ready?: boolean; is_member?: boolean;
+  /** 'suspended' when Woriki has put the store on hold. */ status?: string;
 };
 export type Product = CardProduct & { sort_order: number; created_at: string; price: number; digital: boolean; variants: (CardVariant & { product_id: string })[] };
 export type Cart = Record<string, number>; // variant_id -> quantity

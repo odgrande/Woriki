@@ -35,6 +35,7 @@ const privacy: Section[] = [
     'To take and fill orders, hold stock for you and show you your tracking page (performance of a contract).',
     'To contact merchants who asked for early access (your request, and our legitimate interest in setting up their store).',
     'To prevent fraud and abuse, such as repeated holds, and to keep records the law requires (legal obligation and legitimate interest).',
+    'To count visits, so we know how busy the site is: which pages are opened and roughly how many devices a day. No cookies are used, nothing is stored on your device, and the count cannot be linked to you or followed from one day to the next (legitimate interest).',
     'We do not sell personal data, and we do not use it for advertising.',
   ] },
   { h: 'Who we share it with', p: [

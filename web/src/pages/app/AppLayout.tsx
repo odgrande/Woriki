@@ -11,6 +11,12 @@ import { flush, readQueue } from '../../lib/offline';
 import { useTheme } from '../../lib/theme';
 import Tour, { tourDone } from './Tour';
 import { supabase } from '../../lib/supabase';
+import { actAsStore } from '../../lib/admin';
+import Announcements from '../../components/Announcements';
+import SiteBanner from '../../components/SiteBanner';
+import { EmailLink } from '../../components/SiteFooter';
+
+type Restrictions = { user: { status: string; reason: string | null; until: string | null } | null; stores: { id: string; name: string; status: string; reason: string | null }[] };
 
 type Item = { to: string; label: string; icon: typeof LayoutGrid; end?: boolean };
 // Daily work first; store set-up below.
@@ -54,8 +60,11 @@ function Shell({ email }: { email: string }) {
   useEffect(() => { setDrawer(false); }, [location.pathname]);
   // First visit to the dashboard: the tour opens by itself, once.
   const [tour, setTour] = useState(false);
+  // What Woriki has put on hold for this account or its stores, with the reason.
+  const [held, setHeld] = useState<Restrictions | null>(null);
+  useEffect(() => { supabase?.rpc('my_restrictions').then(({ data }) => setHeld((data ?? null) as Restrictions | null)); }, [merchants]);
   useEffect(() => {
-    if (!merchants || merchants.length === 0 || location.pathname === '/app/start' || tourDone()) return;
+    if (!merchants || merchants.length === 0 || location.pathname === '/app/start' || tourDone() || current?.adminView) return;
     const newest = Math.max(...merchants.map((m) => Date.parse(m.created_at ?? '') || 0));
     if (Date.now() - newest < 14 * 864e5) setTour(true);
   }, [merchants, location.pathname]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -69,6 +78,9 @@ function Shell({ email }: { email: string }) {
   }, [current]);
 
   if (merchants === undefined) return <Splash text="Loading your store…" theme={theme} />;
+  if (held?.user && !current?.adminView) return <OnHold theme={theme} title="Your account is on hold" reason={held.user.reason} until={held.user.until} />;
+  const closed = held?.stores.filter((x) => x.status === 'banned') ?? [];
+  if (merchants.length === 0 && closed.length > 0) return <OnHold theme={theme} title={`${closed[0].name} has been closed by Woriki`} reason={closed[0].reason} />;
   if (merchants.length === 0 && location.pathname !== '/app/start') return <Navigate to="/app/start" replace />;
   if (location.pathname === '/app/start') {
     return <div data-theme={theme} className="min-h-screen bg-concrete text-rebar"><Outlet /></div>;
@@ -136,7 +148,23 @@ function Shell({ email }: { email: string }) {
           <span className="flex items-center gap-2"><span className={`w-1.5 h-1.5 ${sync.dot}`} aria-hidden />{sync.text}</span>
           {current && <span className="truncate opacity-80">woriki.pages.dev/s/{current.slug}</span>}
         </div>
+        {current?.adminView && (
+          <div className="px-5 py-2 label text-[10px] bg-signal text-white flex flex-wrap items-center justify-between gap-2">
+            <span>Admin mode · working in {current.name} · every change is real</span>
+            <button onClick={() => { actAsStore(null); window.location.assign(`/admin/stores?id=${current.id}`); }} className="underline">Back to Control</button>
+          </div>
+        )}
+        <SiteBanner />
+        {(() => {
+          const h = held?.stores.find((x) => x.id === current?.id && x.status === 'suspended');
+          return h ? (
+            <div role="alert" className="px-5 py-3 bg-amber-400 text-black text-sm border-b-2 border-ink">
+              <b className="uppercase">Your store is suspended:</b> buyers cannot see it or order right now.{h.reason ? <> Reason: {h.reason}.</> : null} <EmailLink className="underline font-bold">Email Woriki</EmailLink> to sort it out.
+            </div>
+          ) : null;
+        })()}
         <OpensAt3 />
+        {!current?.adminView && <Announcements />}
         <Tour open={tour} onClose={() => setTour(false)} />
         <div className="flex-1"><Outlet /></div>
       </main>
@@ -214,6 +242,27 @@ function OpensAt3() {
       <span className="font-extrabold uppercase">Your store is hidden · {n} of 3 products</span>
       <span className="text-sm flex-1 min-w-[220px]">Buyers and Woriki Market see it once 3 products are on sale. The fastest way: add them from photos or a price list.</span>
       <Link to="/app/switch" className="bg-black text-white px-4 h-9 grid place-items-center label text-[10px] hover:bg-white hover:text-black">Add products fast</Link>
+    </div>
+  );
+}
+
+/** Shown instead of the dashboard when Woriki has put the account or store on hold. */
+function OnHold({ theme, title, reason, until }: { theme: string; title: string; reason: string | null; until?: string | null }) {
+  return (
+    <div data-theme={theme} className="min-h-screen grid place-items-center bg-concrete text-rebar p-6">
+      <div className="w-full max-w-md border-beam grid">
+        <div className="px-5 py-3 label text-[11px] bg-signal text-white">On hold</div>
+        <div className="p-6 grid gap-4">
+          <h1 className="text-3xl font-extrabold uppercase tracking-tight leading-[0.95]">{title}</h1>
+          {reason && <p className="opacity-90">Reason: {reason}</p>}
+          {until && <p className="opacity-80">Until {new Date(until).toLocaleDateString('en-NG', { day: 'numeric', month: 'long', year: 'numeric' })}.</p>}
+          <p className="opacity-80">If you think this is a mistake, write to us and we will look at it.</p>
+          <div className="flex flex-wrap gap-2">
+            <EmailLink className="btn btn-accent">Email Woriki</EmailLink>
+            <button onClick={() => signOut()} className="btn">Sign out</button>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

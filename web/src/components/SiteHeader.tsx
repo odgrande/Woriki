@@ -3,6 +3,7 @@ import { Link, NavLink } from 'react-router-dom';
 import { ArrowRight, Menu, X } from 'lucide-react';
 import { LogoA } from './Logo';
 import MarketClock from './MarketClock';
+import SiteBanner from './SiteBanner';
 
 // One header for every public Woriki page: few links, one clear action.
 const nav = [
@@ -16,6 +17,9 @@ export const START_URL = '/login?next=/app/start';
 export default function SiteHeader({ fixed = false }: { fixed?: boolean }) {
   const [open, setOpen] = useState(false);
   return (
+    <>
+    {/* On the landing page the header floats; its banner sits under it in the page instead. */}
+    {!fixed && <SiteBanner />}
     <header className={`${fixed ? 'fixed top-0 inset-x-0' : 'sticky top-0'} z-50 bg-concrete border-beam-b`}>
       <div className="flex items-stretch h-[68px] lg:h-[76px]">
         <Link to="/" className="flex items-center px-4 lg:px-6 border-beam-r" aria-label="Woriki home">
@@ -49,5 +53,6 @@ export default function SiteHeader({ fixed = false }: { fixed?: boolean }) {
         </nav>
       )}
     </header>
+    </>
   );
 }

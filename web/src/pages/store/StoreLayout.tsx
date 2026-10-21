@@ -44,6 +44,7 @@ function Frame({ children, allowClosed }: { children: React.ReactNode; allowClos
   if (!rows || !head) return <div className="storefront min-h-screen grid place-items-center text-sm text-black/60">Loading…</div>;
   // A tracking link still works after a store closes.
   // New stores open to buyers at 3 products; until then only the team sees them.
+  if (head.status === 'suspended' && !head.is_member && !allowClosed) return <Plain title={t('This store is not available right now')} body={t('Check back soon, or contact the seller directly.')} />;
   if (head.ready === false && !head.is_member && !allowClosed) return <Plain title={t('Opening soon')} body={t('{store} is getting its store ready. Check back soon.', { store: head.name })} />;
   if (rows.length === 0 && !allowClosed && !head.is_member) return <Plain title="This store is closed" body="There is nothing for sale here right now. Check the link you were sent." />;
 

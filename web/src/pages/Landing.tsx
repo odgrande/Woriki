@@ -3,6 +3,7 @@ import { ArrowRight, Phone } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Wordmark } from '../components/Logo';
 import SiteHeader, { START_URL } from '../components/SiteHeader';
+import SiteBanner from '../components/SiteBanner';
 import { naira } from '../lib/money';
 import SiteFooter from '../components/SiteFooter';
 import RevealText from '../components/RevealText';
@@ -57,6 +58,7 @@ export default function Landing() {
       <SiteHeader fixed />
 
       <main className="pt-[68px] lg:pt-[76px]">
+        <SiteBanner />
         <Hero />
         <Ticker />
         <Boxes />

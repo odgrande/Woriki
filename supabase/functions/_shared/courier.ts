@@ -1,13 +1,39 @@
-// Booking couriers through the store's own Shipbubble account: live prices
-// for an order, booking one, and booking the cheapest by itself. Used by the
-// shipping function (dashboard buttons) and by bachs-webhook (books as soon
-// as a payment lands, for stores that switch that on).
+// Booking couriers: live prices for an order, booking one, and booking the
+// cheapest by itself. Used by the shipping function (dashboard buttons), by
+// bachs-webhook (books as soon as a payment lands) and by woriki-delivery.
+//
+// Two accounts can do the booking:
+//   * the store's own Shipbubble account (plan 1, its key in merchant_shipping);
+//   * Woriki's account (plan 2, Woriki Delivery), with the store's pickup
+//     address registered under Woriki (woriki_pickups). Its key is the
+//     SHIPBUBBLE_PLATFORM_KEY secret and never leaves the server.
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { lagosDate, packageItems, SHIPBUBBLE_API, updateFromShipbubble } from './shipbubble.ts';
+import { pickAfterPayment } from './delivery.ts';
 
 export type Ship = { api_key: string; sender_address_code: number; category_id: number | null; auto_book?: boolean };
 export type Order = Record<string, unknown>;
-export const ORDER_FIELDS = 'id, merchant_id, reference, status, delivery, courier_order_id, subtotal_kobo, customers(name, phone, email), order_items(quantity, unit_price_kobo, product_variants(label, products(name)))';
+export const ORDER_FIELDS = 'id, merchant_id, reference, status, delivery, courier_order_id, subtotal_kobo, delivery_by, delivery_fee_kobo, courier_choice, customers(name, phone, email), order_items(quantity, unit_price_kobo, product_variants(label, products(name)))';
+
+/** Woriki's own Shipbubble key (plan 2), or '' when it is not set up. */
+export const platformKey = () => (globalThis as { Deno?: { env: { get(k: string): string | undefined } } }).Deno?.env.get('SHIPBUBBLE_PLATFORM_KEY')?.trim() ?? '';
+
+/**
+ * Which account books this store's couriers. Woriki Delivery wins when it is
+ * switched on for the store and its pickup address is registered.
+ */
+export async function shipFor(admin: SupabaseClient, merchantId: string): Promise<{ ship: Ship; by: 'woriki' | 'store' } | null> {
+  const key = platformKey();
+  if (key) {
+    const { data: on } = await admin.rpc('woriki_delivery_on', { p_merchant: merchantId });
+    if (on === true) {
+      const { data: p } = await admin.from('woriki_pickups').select('sender_address_code, category_id').eq('merchant_id', merchantId).maybeSingle();
+      if (p) return { by: 'woriki', ship: { api_key: key, sender_address_code: Number(p.sender_address_code), category_id: p.category_id, auto_book: true } };
+    }
+  }
+  const { data: own } = await admin.from('merchant_shipping').select('*').eq('merchant_id', merchantId).maybeSingle();
+  return own ? { by: 'store', ship: own as Ship } : null;
+}
 
 export async function sb(key: string, path: string, body?: unknown) {
   const res = await fetch(`${SHIPBUBBLE_API}${path}`, {
@@ -34,16 +60,23 @@ export function notBookable(order: Order): string | null {
 export type Courier = { courier_id: string; service_code: string; name: string; image?: string; fee_kobo: number; eta?: string; pickup_eta?: string };
 export type Quote = { ok: true; request_token: string; couriers: Courier[]; cheapest?: string; fastest?: string } | { ok: false; error: string };
 
+export type Buyer = { name: string; phone: string; email: string | null };
+export type Place = { address?: string; city?: string; state?: string };
+export type Item = { name: string; quantity: number; unit_price_kobo: number };
+
 export async function quote(ship: Ship, order: Order): Promise<Quote> {
-  const delivery = (order.delivery ?? {}) as Record<string, string>;
-  const buyer = (order.customers ?? {}) as { name: string; phone: string; email: string | null };
+  const items = ((order.order_items ?? []) as { quantity: number; unit_price_kobo: number; product_variants: { label: string; products: { name: string } } }[])
+    .map((i) => ({ name: `${i.product_variants.products.name} ${i.product_variants.label}`.trim(), quantity: i.quantity, unit_price_kobo: i.unit_price_kobo }));
+  return quoteTo(ship, (order.customers ?? {}) as Buyer, (order.delivery ?? {}) as Place, items, String(order.reference));
+}
+
+/** Live prices to one address, before or after an order exists. */
+export async function quoteTo(ship: Ship, buyer: Buyer, delivery: Place, items: Item[], ref: string): Promise<Quote> {
   const to = await sb(ship.api_key, '/shipping/address/validate', {
-    name: buyer.name, phone: buyer.phone, email: buyer.email || `orders+${order.reference}@woriki.pages.dev`,
+    name: buyer.name, phone: buyer.phone, email: buyer.email || `orders+${ref}@woriki.pages.dev`,
     address: [delivery.address, delivery.city, delivery.state, 'Nigeria'].filter(Boolean).join(', '),
   });
   if (!to.ok) return { ok: false, error: `Delivery address: ${reason(to)}` };
-  const items = ((order.order_items ?? []) as { quantity: number; unit_price_kobo: number; product_variants: { label: string; products: { name: string } } }[])
-    .map((i) => ({ name: `${i.product_variants.products.name} ${i.product_variants.label}`.trim(), quantity: i.quantity, unit_price_kobo: i.unit_price_kobo }));
   const r = await sb(ship.api_key, '/shipping/fetch_rates', {
     sender_address_code: ship.sender_address_code, reciever_address_code: (to.data.data as Record<string, unknown>).address_code,
     pickup_date: lagosDate(), category_id: ship.category_id, package_items: packageItems(items),
@@ -89,4 +122,26 @@ export async function autoBook(admin: SupabaseClient, ship: Ship, order: Order):
   if (!c) return { ok: false, error: 'No courier offered to take this delivery.' };
   const b = await book(admin, ship, order, q.request_token, c.courier_id, c.service_code);
   return b.ok ? { ...b, fee_kobo: c.fee_kobo } : b;
+}
+
+/**
+ * Woriki Delivery, after payment: book the courier the buyer chose and paid
+ * for. If that quote has expired, price again and take the chosen courier,
+ * or the cheapest one still covered by the fee the buyer paid.
+ */
+export async function bookPaid(admin: SupabaseClient, ship: Ship, order: Order): Promise<Booked & { fee_kobo?: number }> {
+  const why = notBookable(order);
+  if (why) return { ok: false, error: why };
+  const choice = (order.courier_choice ?? {}) as { courier_id?: string; service_code?: string; request_token?: string };
+  if (choice.request_token && choice.courier_id && choice.service_code) {
+    const first = await book(admin, ship, order, choice.request_token, choice.courier_id, choice.service_code);
+    if (first.ok) return first;
+  }
+  const q = await quote(ship, order);
+  if (!q.ok) return q;
+  const offers = q.couriers.map((c) => ({ courier_id: c.courier_id, service_code: c.service_code, name: c.name, cost_kobo: c.fee_kobo }));
+  const pick = pickAfterPayment(offers, choice.courier_id, Number(order.delivery_fee_kobo ?? 0));
+  if (!pick) return { ok: false, error: 'Every courier now costs more than the delivery fee the buyer paid.' };
+  const b = await book(admin, ship, order, q.request_token, pick.courier_id, pick.service_code);
+  return b.ok ? { ...b, fee_kobo: pick.cost_kobo } : b;
 }

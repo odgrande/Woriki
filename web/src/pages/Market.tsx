@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowRight, MapPin, Search, Star, Store, Trophy } from 'lucide-react';
 import PageShell from '../components/PageShell';
+import { usePublicSettings } from '../lib/settings';
 import { supabase } from '../lib/supabase';
 import {
   CATEGORIES, filterStores, KINDS, locations, readFilters, topStores, type DirectoryStore, type Filters,
@@ -17,6 +18,7 @@ export default function Market() {
   const f = readFilters(params);
   const [stores, setStores] = useState<DirectoryStore[] | null>(null);
   const [failed, setFailed] = useState(false);
+  const settings = usePublicSettings();
 
   useEffect(() => {
     if (!supabase) { setStores([]); return; }
@@ -42,6 +44,13 @@ export default function Market() {
   const topR = topStores(filterStores(all, { ...f, type: '' }), 'retail');
 
   const select = 'border-beam bg-paper px-3 py-3 font-tech text-xs uppercase w-full';
+  if (settings.market_open === false) {
+    return (
+      <PageShell title="Find stores you can trust" kicker="Woriki Market">
+        <p className="text-lg leading-relaxed max-w-[62ch] opacity-90">The Market directory is paused for a short while. Stores are still open: use the link a seller sent you, or check back soon.</p>
+      </PageShell>
+    );
+  }
   return (
     <PageShell title="Find stores you can trust" kicker="Woriki Market">
       <div className="grid gap-10">

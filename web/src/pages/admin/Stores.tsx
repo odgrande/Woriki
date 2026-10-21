@@ -1,0 +1,238 @@
+import { useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { ExternalLink, LayoutDashboard, Search } from 'lucide-react';
+import { naira } from '../../lib/money';
+import { actAsStore, api, when, type StoreRow } from '../../lib/admin';
+import { Confirm, Drawer, Empty, Err, Head, Pager, Pill, useFlash, useLoad } from './ui';
+
+type Ask = { title: string; body?: string; danger?: boolean; reason?: boolean; confirm: string; run: (reason: string) => Promise<unknown>; extra?: React.ReactNode };
+
+export default function Stores() {
+  const [params, setParams] = useSearchParams();
+  const [q, setQ] = useState(params.get('q') ?? '');
+  const status = params.get('status');
+  const plan = params.get('plan');
+  const [offset, setOffset] = useState(0);
+  const [open, setOpen] = useState<string | null>(params.get('id'));
+  const list = useLoad(() => api.stores(params.get('q') ?? '', status, plan, offset), [params.toString(), offset]);
+  const set = (k: string, v: string | null) => { const p = new URLSearchParams(params); if (v) p.set(k, v); else p.delete(k); setParams(p); setOffset(0); };
+
+  return (
+    <>
+      <Head title="Stores" sub="Every store on Woriki. Open one to suspend, ban, change its plan, list it, message it or work inside its dashboard." />
+      <div className="p-5 lg:px-8 border-beam-b flex flex-wrap gap-2 items-center">
+        <form onSubmit={(e) => { e.preventDefault(); set('q', q.trim() || null); }} className="flex flex-1 min-w-[220px] max-w-md">
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name, link or owner email" className="field" />
+          <button className="icon-btn h-auto w-11 border-l-0" aria-label="Search"><Search className="w-4 h-4" /></button>
+        </form>
+        <select value={status ?? ''} onChange={(e) => set('status', e.target.value || null)} className="field w-auto py-2 text-xs">
+          <option value="">Any status</option><option value="active">Active</option><option value="suspended">Suspended</option><option value="banned">Banned</option>
+        </select>
+        <select value={plan ?? ''} onChange={(e) => set('plan', e.target.value || null)} className="field w-auto py-2 text-xs">
+          <option value="">Any plan</option><option value="free">Free</option><option value="pro">Pro</option>
+        </select>
+      </div>
+      {list.error && <Err>{list.error}</Err>}
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm min-w-[760px]">
+          <thead className="label text-[10px] text-left border-b-2 border-ink">
+            <tr>{['Store', 'Owner', 'Status', 'Plan', 'Products', 'Orders', 'Sales', 'Joined'].map((h) => <th key={h} className="px-4 py-3 font-normal">{h}</th>)}</tr>
+          </thead>
+          <tbody>
+            {(list.data ?? []).map((s) => (
+              <tr key={s.id} onClick={() => setOpen(s.id)} className="border-b border-ink/15 hover:bg-paper cursor-pointer">
+                <td className="px-4 py-3"><b className="block">{s.name}</b><span className="muted">/s/{s.slug}{s.open ? ' · open' : ' · not open'}</span></td>
+                <td className="px-4 py-3 font-tech text-xs truncate max-w-[200px]">{s.owner_email ?? '—'}</td>
+                <td className="px-4 py-3"><Pill v={s.status} /></td>
+                <td className="px-4 py-3"><Pill v={s.plan} />{s.listed && <span className="muted ml-2">market</span>}</td>
+                <td className="px-4 py-3 tabular-nums">{s.products}</td>
+                <td className="px-4 py-3 tabular-nums">{s.orders}</td>
+                <td className="px-4 py-3 tabular-nums">{naira(Number(s.sales_kobo))}</td>
+                <td className="px-4 py-3 muted">{when(s.created_at)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {list.data && list.data.length === 0 && <Empty>No stores match.</Empty>}
+      </div>
+      <Pager offset={offset} total={Number(list.data?.[0]?.total ?? 0)} onPage={setOffset} />
+      {open && <StoreDetail id={open} onClose={() => { setOpen(null); list.reload(); }} />}
+    </>
+  );
+}
+
+const dateInput = (iso: string | null | undefined) => (iso ? iso.slice(0, 10) : '');
+
+export function StoreDetail({ id, onClose }: { id: string; onClose: () => void }) {
+  const nav = useNavigate();
+  const d = useLoad(() => api.store(id), [id]);
+  const [ask, setAsk] = useState<Ask | null>(null);
+  const [flash, say] = useFlash();
+  const [proUntil, setProUntil] = useState('');
+  const [featured, setFeatured] = useState('');
+  const [msg, setMsg] = useState({ title: '', body: '', level: 'info', ack: false });
+  const s = d.data?.store as (StoreRow & { delivery_mode: string; whatsapp_phone: string | null; tagline: string | null; status_changed_at: string | null }) | undefined;
+  const counts = (d.data?.counts ?? {}) as Record<string, number>;
+  const members = (d.data?.members ?? []) as { user_id: string; email: string; role: string; blocked: boolean }[];
+  const orders = (d.data?.orders ?? []) as { id: string; reference: string; status: string; subtotal_kobo: number; created_at: string; customer: string }[];
+  const audit = (d.data?.audit ?? []) as { id: number; action: string; summary: string; reason: string | null; created_at: string; undoable: boolean; undone_at: string | null }[];
+  const coupons = (d.data?.coupons ?? []) as { id: string; code: string; kind: string; percent: number | null; reason: string; expires_at: string; used_at: string | null }[];
+
+  const change = (patch: Record<string, unknown>, label: string, opts: Partial<Ask> = {}) => setAsk({
+    title: label, confirm: opts.confirm ?? 'Save', reason: opts.reason ?? true, danger: opts.danger, body: opts.body,
+    run: async (reason) => { await api.setStore(id, patch, reason); say('Saved. You can undo it from the log.'); d.reload(); },
+  });
+
+  if (d.error) return <Drawer title="Store" onClose={onClose}><Err>{d.error}</Err></Drawer>;
+  if (!s) return <Drawer title="Store" onClose={onClose}><p className="muted">Loading…</p></Drawer>;
+
+  return (
+    <Drawer title={s.name} onClose={onClose}>
+      <div className="flex flex-wrap gap-2 items-center">
+        <Pill v={s.status} /><Pill v={s.plan} />{s.enterprise && <Pill v="pro">enterprise</Pill>}
+        {Boolean(d.data?.open) ? <Pill v="active">open to buyers</Pill> : <Pill v="cancelled">not open</Pill>}
+        {s.listed && <Pill v="info">on market</Pill>}
+      </div>
+      {s.status !== 'active' && s.status_reason && <p className="text-sm border-l-4 border-signal pl-3">Reason given: {s.status_reason}</p>}
+      <div className="flex flex-wrap gap-2">
+        <a href={`/s/${s.slug}`} target="_blank" rel="noreferrer" className="btn"><ExternalLink className="w-4 h-4" /> View store</a>
+        <button className="btn btn-dark" onClick={async () => { await api.enterStore(id); actAsStore(id); nav('/app'); }}>
+          <LayoutDashboard className="w-4 h-4" /> Work in its dashboard
+        </button>
+      </div>
+
+      <dl className="grid grid-cols-3 gap-0.5 bg-ink border-2 border-ink">
+        {[['Products', counts.products], ['Orders', counts.orders], ['Sales', naira(Number(counts.sales_kobo ?? 0))], ['Customers', counts.customers],
+          ['Wholesaler requests', counts.wholesalers_pending], ['Views · 30 days', counts.views_30d]].map(([k, v]) => (
+          <div key={String(k)} className="bg-concrete p-3"><dt className="muted">{k}</dt><dd className="font-extrabold text-lg tabular-nums">{String(v ?? 0)}</dd></div>
+        ))}
+      </dl>
+
+      <section className="grid gap-2">
+        <h3 className="label text-[11px]">Status</h3>
+        <div className="flex flex-wrap gap-2">
+          {s.status !== 'active' && <button className="btn" onClick={() => change({ status: 'active' }, 'Reactivate this store', { reason: false, confirm: 'Reactivate' })}>Reactivate</button>}
+          {s.status !== 'suspended' && <button className="btn" onClick={() => change({ status: 'suspended' }, 'Suspend this store', { danger: true, confirm: 'Suspend', body: 'Buyers cannot see or buy from it. Its team keeps the dashboard and sees your reason.' })}>Suspend</button>}
+          {s.status !== 'banned' && <button className="btn btn-accent" onClick={() => change({ status: 'banned' }, 'Ban this store', { danger: true, confirm: 'Ban', body: 'The store disappears and its team is locked out of it. You can undo this from the log.' })}>Ban</button>}
+        </div>
+      </section>
+
+      <section className="grid gap-2">
+        <h3 className="label text-[11px]">Plan</h3>
+        <div className="flex flex-wrap gap-2 items-end">
+          {s.plan === 'pro'
+            ? <button className="btn" onClick={() => change({ plan: 'free', pro_until: null }, 'Move to Free')}>Move to Free</button>
+            : null}
+          <label className="grid gap-1"><span className="muted">Pro until (empty: no end)</span>
+            <input type="date" value={proUntil || dateInput(s.pro_until)} onChange={(e) => setProUntil(e.target.value)} className="field py-2 w-auto" /></label>
+          <button className="btn btn-dark" onClick={() => change({ plan: 'pro', pro_until: proUntil ? new Date(`${proUntil}T23:59:00+01:00`).toISOString() : null }, s.plan === 'pro' ? 'Change Pro end date' : 'Give Pro')}>
+            {s.plan === 'pro' ? 'Update Pro' : 'Give Pro'}
+          </button>
+          <button className="btn" onClick={() => change({ enterprise: !s.enterprise }, s.enterprise ? 'Remove Enterprise' : 'Make Enterprise')}>{s.enterprise ? 'Remove Enterprise' : 'Make Enterprise'}</button>
+        </div>
+        {s.pro_until && <p className="muted">Pro ends {new Date(s.pro_until).toLocaleDateString('en-NG')}</p>}
+      </section>
+
+      <section className="grid gap-2">
+        <h3 className="label text-[11px]">Woriki Market</h3>
+        <div className="flex flex-wrap gap-2 items-end">
+          <button className="btn" onClick={() => change({ listed: !s.listed }, s.listed ? 'Take off Market' : 'List on Market', { reason: false })}>{s.listed ? 'Take off Market' : 'List on Market'}</button>
+          <label className="grid gap-1"><span className="muted">Featured until</span>
+            <input type="date" value={featured || dateInput(s.featured_until)} onChange={(e) => setFeatured(e.target.value)} className="field py-2 w-auto" /></label>
+          <button className="btn" onClick={() => change({ featured_until: featured ? new Date(`${featured}T23:59:00+01:00`).toISOString() : null }, featured ? 'Feature on Market' : 'Stop featuring', { reason: false })}>
+            {featured ? 'Feature' : 'Clear feature'}
+          </button>
+        </div>
+      </section>
+
+      <section className="grid gap-2">
+        <h3 className="label text-[11px]">Delivery</h3>
+        <p className="text-sm opacity-80">
+          {s.delivery_mode === 'woriki' ? 'Woriki Delivery: Woriki books couriers from its own account.' : 'The store uses its own courier account (or confirms delivery itself).'}
+          {Boolean(d.data?.courier_connected) && ' Its own Shipbubble account is connected.'}
+        </p>
+        <button className="btn justify-self-start" onClick={() => change({ delivery_mode: s.delivery_mode === 'woriki' ? 'own' : 'woriki' }, s.delivery_mode === 'woriki' ? 'Back to the store’s own delivery' : 'Use Woriki Delivery', { reason: false })}>
+          {s.delivery_mode === 'woriki' ? 'Use its own delivery' : 'Use Woriki Delivery'}
+        </button>
+      </section>
+
+      <section className="grid gap-2">
+        <h3 className="label text-[11px]">Gifts</h3>
+        <div className="flex flex-wrap gap-2">
+          <button className="btn" onClick={() => setAsk({ title: 'Give a free Pro month', confirm: 'Give', run: async (r) => { const c = await api.giveCoupon(id, 'free_month', null, 60, r); say(`Coupon ${c} added to the store.`); d.reload(); } })}>Free Pro month</button>
+          {[20, 50].map((p) => (
+            <button key={p} className="btn" onClick={() => setAsk({ title: `Give ${p}% off Pro`, confirm: 'Give', run: async (r) => { const c = await api.giveCoupon(id, 'percent_off', p, 30, r); say(`Coupon ${c} added.`); d.reload(); } })}>{p}% off Pro</button>
+          ))}
+        </div>
+        {coupons.length > 0 && <ul className="grid gap-1 text-xs font-tech">{coupons.map((c) => <li key={c.id}>{c.code} · {c.kind === 'free_month' ? 'free month' : `${c.percent}% off`} · {c.reason} · {c.used_at ? 'used' : `until ${new Date(c.expires_at).toLocaleDateString('en-NG')}`}</li>)}</ul>}
+      </section>
+
+      <section className="grid gap-2">
+        <h3 className="label text-[11px]">Message this store</h3>
+        <p className="muted -mt-1">Pops up in the dashboard of everyone on this store’s team.</p>
+        <input value={msg.title} onChange={(e) => setMsg({ ...msg, title: e.target.value })} maxLength={120} placeholder="Title" className="field" />
+        <textarea value={msg.body} onChange={(e) => setMsg({ ...msg, body: e.target.value })} maxLength={2000} rows={3} placeholder="Message" className="field" />
+        <div className="flex flex-wrap gap-2 items-center">
+          <select value={msg.level} onChange={(e) => setMsg({ ...msg, level: e.target.value })} className="field w-auto py-2 text-xs">
+            <option value="info">Information</option><option value="success">Good news</option><option value="warning">Warning</option><option value="rule">Rule · must agree</option>
+          </select>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={msg.ack || msg.level === 'rule'} onChange={(e) => setMsg({ ...msg, ack: e.target.checked })} /> Must tap “I understand”</label>
+          <button className="btn btn-dark ml-auto" disabled={!msg.title.trim() || !msg.body.trim()} onClick={async () => {
+            try { await api.announce({ audience: 'store', merchant: id, title: msg.title, body: msg.body, level: msg.level, require_ack: msg.ack || msg.level === 'rule' }); setMsg({ title: '', body: '', level: 'info', ack: false }); say('Sent.'); }
+            catch (e) { say((e as Error).message); }
+          }}>Send</button>
+        </div>
+      </section>
+
+      <section className="grid gap-2">
+        <h3 className="label text-[11px]">Team</h3>
+        <ul className="grid gap-1 text-sm">{members.map((m) => (
+          <li key={m.user_id} className="flex justify-between gap-2"><button className="font-tech text-xs hover:text-signal truncate" onClick={() => nav(`/admin/users?id=${m.user_id}`)}>{m.email}</button>
+            <span className="flex gap-1"><Pill v={m.role === 'owner' ? 'pro' : 'free'}>{m.role}</Pill>{m.blocked && <Pill v="banned">held</Pill>}</span></li>
+        ))}</ul>
+      </section>
+
+      <section className="grid gap-2">
+        <h3 className="label text-[11px]">Latest orders</h3>
+        {orders.length === 0 ? <p className="muted">None yet.</p> : <ul className="grid gap-1 text-sm">{orders.map((o) => (
+          <li key={o.id} className="flex justify-between gap-2"><button className="font-tech text-xs hover:text-signal" onClick={() => nav(`/admin/orders?id=${o.id}`)}>{o.reference}</button>
+            <span className="truncate opacity-70">{o.customer}</span><span className="tabular-nums">{naira(Number(o.subtotal_kobo))}</span><Pill v={o.status} /></li>
+        ))}</ul>}
+      </section>
+
+      <section className="grid gap-2">
+        <h3 className="label text-[11px]">Admin history for this store</h3>
+        <AuditList rows={audit} onChanged={() => d.reload()} say={say} />
+      </section>
+
+      <p className="muted">Joined {new Date(s.created_at).toLocaleString('en-NG')} · WhatsApp {s.whatsapp_phone ?? '—'}</p>
+      {ask && <Confirm {...ask} onCancel={() => setAsk(null)} onConfirm={async (r) => { await ask.run(r); setAsk(null); }} />}
+      {flash}
+    </Drawer>
+  );
+}
+
+/** Admin changes with their Undo buttons. */
+export function AuditList({ rows, onChanged, say }: { rows: { id: number; action: string; summary: string; reason: string | null; created_at: string; undoable: boolean; undone_at: string | null; admin?: string }[]; onChanged: () => void; say: (m: string) => void }) {
+  const [busy, setBusy] = useState<number | null>(null);
+  if (rows.length === 0) return <p className="muted">No admin changes yet.</p>;
+  return (
+    <ul className="grid">
+      {rows.map((a) => (
+        <li key={a.id} className={`grid grid-cols-[1fr_auto] gap-3 py-2.5 border-b border-ink/15 text-sm ${a.undone_at ? 'opacity-50' : ''}`}>
+          <span className="min-w-0">
+            <span className="block">{a.summary}</span>
+            <span className="muted">{a.admin ? `${a.admin} · ` : ''}{when(a.created_at)}{a.reason ? ` · “${a.reason}”` : ''}{a.undone_at ? ' · undone' : ''}</span>
+          </span>
+          {a.undoable && !a.undone_at && (
+            <button className="btn py-1 self-start" disabled={busy === a.id} onClick={async () => {
+              setBusy(a.id);
+              try { await api.undo(a.id); say('Undone.'); onChanged(); } catch (e) { say((e as Error).message); }
+              setBusy(null);
+            }}>Undo</button>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
