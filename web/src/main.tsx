@@ -47,6 +47,8 @@ const SwitchPage = lazy(() => import('./pages/Switch'));
 const Security = lazy(() => import('./pages/Security'));
 const Join = lazy(() => import('./pages/Join'));
 const TrackPage = lazy(() => import('./pages/TrackPage'));
+const NotFound = lazy(() => import('./pages/NotFound'));
+const StoreNotFound = lazy(() => import('./pages/store/StoreNotFound'));
 
 const ownHost = isWorikiHost(window.location.hostname);
 
@@ -60,6 +62,7 @@ const storePages = (
     <Route path="track" element={<TrackLookup />} />
     <Route path="policies" element={<StorePolicies />} />
     <Route path="checkout" element={<Checkout />} />
+    <Route path="*" element={<StoreNotFound />} />
   </>
 );
 
@@ -113,6 +116,7 @@ createRoot(document.getElementById('root')!).render(
         <Route path="/shipping" element={<Legal page="shipping" />} />
         <Route path="/refunds" element={<Legal page="refunds" />} />
         <Route path="/updates" element={<Updates />} />
+        {ownHost && <Route path="*" element={<NotFound />} />}
       </Routes>
       </Suspense>
       <CookieNotice />

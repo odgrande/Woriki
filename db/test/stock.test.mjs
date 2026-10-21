@@ -1085,3 +1085,95 @@ test('checkout guard: closed stores refuse web orders, one connection cannot hol
   await assert.rejects(anon((c) => c.query(`select public.allow_checkout('guard-shop', 'x', 'web')`)), /permission denied/);
   await assert.rejects(anon((c) => c.query('select * from checkout_attempts')), /permission denied/);
 });
+
+test('load: 40 wholesalers register at once, all approved at once, then all buy at wholesale at once', async () => {
+  const owner = await newUser('load-ws-owner@example.com');
+  const m = await user(owner, (c) => c.query(`select * from public.create_merchant('Load Wholesale', 'load-wholesale')`)).then((r) => r.rows[0]);
+  const { variants: [v] } = await makeProduct(m.id, { moq: 12, variants: [{ sku: 'LW-1', stock: 500, retail: 500000, wholesale: 300000 }] });
+  await fillStore(m.id);
+  const buyers = await Promise.all(Array.from({ length: 40 }, (_, i) => newUser(`load-ws-${i}@example.com`)));
+  const phones = buyers.map(() => nextPhone());
+
+  // 40 at once, and each one also presses the button twice.
+  const regs = await Promise.allSettled(buyers.flatMap((id, i) => [0, 1].map(() =>
+    user(id, (c) => c.query('select * from public.register_wholesaler($1, $2, $3, $4)', ['load-wholesale', `Reseller ${i}`, phones[i], `Shop ${i}`])))));
+  assert.equal(regs.filter((r) => r.status === 'rejected').length, 0, String(regs.find((r) => r.status === 'rejected')?.reason?.message) + ' | ' + String(regs.find((r) => r.status === 'rejected')?.reason?.detail));
+  const rows = await admin.query(`select user_id, wholesale_status from customers where merchant_id = $1 and user_id is not null`, [m.id]).then((r) => r.rows);
+  assert.equal(rows.length, 40, 'one customer per reseller, no duplicates');
+  assert.ok(rows.every((r) => r.wholesale_status === 'pending'));
+
+  // The owner approves all 40 at once.
+  const ids = await admin.query(`select id from customers where merchant_id = $1 and user_id is not null`, [m.id]).then((r) => r.rows.map((x) => x.id));
+  await Promise.all(ids.map((id) => user(owner, (c) => c.query('select public.decide_wholesaler($1, true)', [id]))));
+  assert.equal(await admin.query(`select count(*)::int n from customers where merchant_id = $1 and wholesale_status = 'approved'`, [m.id]).then((r) => r.rows[0].n), 40);
+
+  // All 40 buy 2 pieces at once (below the minimum of 12): every one gets the wholesale price.
+  const orders = await Promise.all(buyers.map((id, i) => user(id, (c) => checkout(c, 'load-wholesale', `Reseller ${i}`, phones[i], [{ variant_id: v.id, quantity: 2 }]))));
+  assert.ok(orders.every((o) => Number(o.subtotal_kobo) === 600000), 'wholesale price for every approved reseller');
+  const after = await variant(v.id);
+  assert.equal(after.stock_reserved, 80);
+  await assertLedgerBalanced();
+});
+
+test('load: 100 buyers at once for 50 pieces: exactly 50 sold, none oversold, double webhooks charge once', async () => {
+  const m = await makeMerchant('load-rush', { maxOpenHolds: 3 });
+  const { variants: [v] } = await makeProduct(m.id, { variants: [{ sku: 'LR-1', stock: 50 }] });
+  await fillStore(m.id);
+  const results = await Promise.allSettled(Array.from({ length: 100 }, (_, i) =>
+    anon((c) => checkout(c, 'load-rush', `Buyer ${i}`, nextPhone(), [{ variant_id: v.id, quantity: 1 }]))));
+  const ok = results.filter((r) => r.status === 'fulfilled').map((r) => r.value);
+  const failed = results.filter((r) => r.status === 'rejected');
+  assert.equal(ok.length, 50);
+  assert.ok(failed.every((r) => /insufficient_stock/.test(r.reason.message)), failed.find((r) => !/insufficient_stock/.test(r.reason.message))?.reason?.message);
+  assert.equal((await variant(v.id)).stock_reserved, 50);
+
+  // Every payment's webhook arrives twice, all at the same time.
+  await Promise.all(ok.flatMap((o) => [0, 1].map(() => service((c) =>
+    c.query('select * from public.confirm_payment($1, $2, $3)', [o.order_reference, `pay-${o.order_reference}`, o.subtotal_kobo])))));
+  const end = await variant(v.id);
+  assert.equal(end.stock_on_hand, 0);
+  assert.equal(end.stock_reserved, 0);
+  assert.equal(await admin.query(`select count(*)::int n from orders where merchant_id = $1 and status = 'paid'`, [m.id]).then((r) => r.rows[0].n), 50);
+  await assertLedgerBalanced();
+});
+
+test('load: 100 buyers at once with plenty of stock, mixed quantities and two colours in opposite order', async () => {
+  const m = await makeMerchant('load-plenty', { maxOpenHolds: 3 });
+  const { variants: [a, b] } = await makeProduct(m.id, { moq: 12, variants: [{ sku: 'LP-A', stock: 1000, retail: 400000, wholesale: 250000 }, { sku: 'LP-B', stock: 1000, retail: 400000, wholesale: 250000 }] });
+  await fillStore(m.id);
+  const plan = Array.from({ length: 100 }, (_, i) => ({ qa: 1 + (i % 5), qb: 1 + ((i * 3) % 4), flip: i % 2 === 0 }));
+  const orders = await Promise.all(plan.map((p, i) => anon((c) => checkout(c, 'load-plenty', `Buyer ${i}`, nextPhone(),
+    p.flip ? [{ variant_id: b.id, quantity: p.qb }, { variant_id: a.id, quantity: p.qa }] : [{ variant_id: a.id, quantity: p.qa }, { variant_id: b.id, quantity: p.qb }]))));
+  assert.equal(orders.length, 100);
+  // Each total is right: wholesale only when the product's pieces reach 12.
+  orders.forEach((o, i) => {
+    const pieces = plan[i].qa + plan[i].qb;
+    assert.equal(Number(o.subtotal_kobo), pieces * (pieces >= 12 ? 250000 : 400000), `buyer ${i}`);
+  });
+  const sumA = plan.reduce((s, p) => s + p.qa, 0), sumB = plan.reduce((s, p) => s + p.qb, 0);
+  assert.equal((await variant(a.id)).stock_reserved, sumA);
+  assert.equal((await variant(b.id)).stock_reserved, sumB);
+  await assertLedgerBalanced();
+});
+
+test('load: 20 approved wholesalers and 80 retail buyers at once each pay their own price', async () => {
+  const owner = await newUser('load-mix-owner@example.com');
+  const m = await user(owner, (c) => c.query(`select * from public.create_merchant('Load Mix', 'load-mix')`)).then((r) => r.rows[0]);
+  const { variants: [v] } = await makeProduct(m.id, { moq: 12, variants: [{ sku: 'LM-1', stock: 1000, retail: 500000, wholesale: 350000 }] });
+  await fillStore(m.id);
+  const ws = await Promise.all(Array.from({ length: 20 }, (_, i) => newUser(`load-mix-${i}@example.com`)));
+  const wsPhones = ws.map(() => nextPhone());
+  await Promise.all(ws.map((id, i) => user(id, (c) => c.query('select * from public.register_wholesaler($1, $2, $3, $4)', ['load-mix', `W ${i}`, wsPhones[i], '']))));
+  const ids = await admin.query(`select id from customers where merchant_id = $1 and user_id is not null`, [m.id]).then((r) => r.rows.map((x) => x.id));
+  await Promise.all(ids.map((id) => user(owner, (c) => c.query('select public.decide_wholesaler($1, true)', [id]))));
+  // A retail buyer cannot borrow a wholesaler's phone to get their price.
+  const spoof = await anon((c) => checkout(c, 'load-mix', 'Spoofer', wsPhones[0], [{ variant_id: v.id, quantity: 1 }]));
+  assert.equal(Number(spoof.subtotal_kobo), 500000);
+  const jobs = [
+    ...ws.map((id, i) => user(id, (c) => checkout(c, 'load-mix', `W ${i}`, wsPhones[i], [{ variant_id: v.id, quantity: 3 }])).then((o) => ['w', o])),
+    ...Array.from({ length: 80 }, (_, i) => anon((c) => checkout(c, 'load-mix', `R ${i}`, nextPhone(), [{ variant_id: v.id, quantity: 3 }])).then((o) => ['r', o])),
+  ];
+  const done = await Promise.all(jobs);
+  for (const [kind, o] of done) assert.equal(Number(o.subtotal_kobo), kind === 'w' ? 1050000 : 1500000, kind);
+  await assertLedgerBalanced();
+});
