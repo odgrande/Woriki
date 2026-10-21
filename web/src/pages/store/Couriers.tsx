@@ -78,8 +78,11 @@ export default function Couriers({ ask, ready, quote, setQuote, chosen, setChose
                     {c.image ? <img src={c.image} alt="" className="w-full h-full object-contain" loading="lazy" /> : <Truck className="w-5 h-5 text-black" />}
                   </span>
                   <span className="min-w-0">
-                    <span className="block font-bold uppercase text-sm truncate">{c.name}{i === 0 && <span className={`ml-2 font-tech text-[9px] px-1.5 py-0.5 ${on ? 'bg-[var(--accent)] text-white' : 'bg-black text-white'}`}>{t('Cheapest')}</span>}</span>
-                    {c.eta && <span className="block font-tech text-[10px] uppercase opacity-70 truncate">{c.eta}</span>}
+                    <span className="block font-bold uppercase text-sm truncate">{c.name}</span>
+                    <span className="flex items-center gap-2 min-w-0 font-tech text-[10px] uppercase">
+                      {i === 0 && <span className={`shrink-0 text-[9px] px-1.5 py-0.5 ${on ? 'bg-[var(--accent)] text-white' : 'bg-black text-white'}`}>{t('Cheapest')}</span>}
+                      {c.eta && <span className="opacity-70 truncate">{c.eta}</span>}
+                    </span>
                   </span>
                   <span className="font-extrabold tabular-nums flex items-center gap-2">{naira(c.fee_kobo)}{on && <Check className="w-4 h-4 text-[var(--accent)]" />}</span>
                 </button>
