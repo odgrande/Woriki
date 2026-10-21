@@ -128,7 +128,7 @@ function Shell({ label, email }: { label: string; email: string }) {
     <div className="flex flex-col h-full">
       <div className="p-4 border-b-2 border-ink grid gap-2">
         <LogoA className="w-24 text-[11px]" />
-        <span className="label text-[10px] text-signal flex items-center gap-1.5"><ShieldCheck className="w-3.5 h-3.5" /> Control · {label}</span>
+        <span className="label text-[10px] text-signal flex items-center gap-1.5"><ShieldCheck className="w-3.5 h-3.5" /> Co-founder · {label}</span>
       </div>
       <nav aria-label="Admin">
         {NAV.map(({ to, label: l, icon: Icon, end }) => (
@@ -164,7 +164,7 @@ function Shell({ label, email }: { label: string; email: string }) {
       )}
       <main className="min-w-0">
         <div className="px-5 py-2 label text-[10px] bg-signal text-white flex justify-between gap-3">
-          <span>Admin mode · every change is logged</span><span className="hidden sm:inline">{label}</span>
+          <span>Admin mode · every change is logged</span><span className="hidden sm:inline">Co-founder · {label}</span>
         </div>
         <Outlet />
       </main>
