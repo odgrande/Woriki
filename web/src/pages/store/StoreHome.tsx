@@ -52,7 +52,7 @@ export default function StoreHome() {
   return (
     <>
       {/* Opening section: who this store is, in its own words and pictures. */}
-      <section id="top" className="grid lg:grid-cols-2 lg:h-[540px] border-beam-b">
+      <section id="top" className="grid lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)] lg:h-[540px] border-beam-b">
         <div className="p-6 lg:p-12 flex flex-col justify-center gap-5 lg:border-r-2 border-black order-2 lg:order-1">
           <p className="label text-[11px] text-[var(--accent)]">{kind}{place ? ` · ${place}` : ''}</p>
           <h1 className="text-5xl sm:text-6xl lg:text-7xl font-extrabold uppercase tracking-tightest leading-[0.88] [overflow-wrap:anywhere]">{head.name}</h1>
