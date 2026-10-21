@@ -38,9 +38,14 @@ const anon = (fn) => as('anon', {}, fn);
 const service = (fn) => as('service_role', {}, fn);
 const user = (id, fn) => as('authenticated', { sub: id }, fn);
 
-const checkout = (c, slug, name, phone, items, channel = 'web') =>
-  c.query('select * from public.checkout($1, $2, $3, $4::jsonb, $5)',
-    [slug, name, phone, JSON.stringify(items), channel]).then((r) => r.rows[0]);
+// Orders are placed by the checkout server (service role) on behalf of the
+// signed-in buyer or a guest, like create-checkout does.
+async function checkout(c, slug, name, phone, items, channel = 'web') {
+  const { rows: [me] } = await c.query('select auth.jwt() as j');
+  await c.query('set local role service_role');
+  return c.query('select * from public.checkout_as($1, $2, $3, $4, $5, $6::jsonb, $7)',
+    [me.j.sub ?? null, me.j.aal ?? null, slug, name, phone, JSON.stringify(items), channel]).then((r) => r.rows[0]);
+}
 
 let phoneSeq = 1000000;
 const nextPhone = () => `0803${String(phoneSeq++).padStart(7, '0')}`;
@@ -1414,4 +1419,21 @@ test('woriki delivery: the buyer pays goods + the quoted fee; the fee comes from
   const sum = await asAdmin(boss, (c) => q1(c, 'select public.admin_delivery_summary(30) as s')).then((r) => r.s);
   assert.deepEqual([Number(sum.orders), Number(sum.margin_kobo)], [1, 20000]);
   await assertLedgerBalanced();
+});
+
+test('checkout: only the checkout server can place orders; the public key cannot reach it directly', async () => {
+  const m = await makeMerchant('direct-shop');
+  const { variants: [v] } = await makeProduct(m.id, { variants: [{ sku: 'DS-1', stock: 5 }] });
+  await fillStore(m.id);
+  const items = JSON.stringify([{ variant_id: v.id, quantity: 1 }]);
+  const buyer = await newUser('direct-buyer@example.com');
+  for (const run of [anon, (fn) => user(buyer, fn)]) {
+    await assert.rejects(run((c) => c.query("select * from public.checkout('direct-shop', 'Bot', '08030000000', $1::jsonb, 'web')", [items])), /permission denied/);
+    await assert.rejects(run((c) => c.query("select * from public.checkout_as(null, null, 'direct-shop', 'Bot', '08030000000', $1::jsonb, 'web')", [items])), /permission denied/);
+  }
+  assert.equal((await variant(v.id)).stock_reserved, 0);
+  // Through the server it works, as a guest or as the signed-in buyer.
+  await anon((c) => checkout(c, 'direct-shop', 'Ada', nextPhone(), [{ variant_id: v.id, quantity: 1 }]));
+  await user(buyer, (c) => checkout(c, 'direct-shop', 'Ada', nextPhone(), [{ variant_id: v.id, quantity: 1 }]));
+  assert.equal((await variant(v.id)).stock_reserved, 2);
 });

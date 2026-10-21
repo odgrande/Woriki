@@ -6,8 +6,10 @@
 // channel 'whatsapp' is for store staff logging an order from a chat; the
 // database refuses it for anyone who is not a member of the store.
 //
-// 1. Holds stock and prices the order with public.checkout(), as the caller,
-//    so a signed-in approved wholesaler gets wholesale prices and nobody else.
+// 1. Holds stock and prices the order with public.checkout_as(), on behalf of
+//    the caller (checked with Supabase first), so a signed-in approved
+//    wholesaler gets wholesale prices and nobody else. Only this server can
+//    place orders: the database refuses the public key.
 // 2. Opens a Bachs hosted checkout for exactly that subtotal (plus the
 //    Woriki Delivery fee, when the buyer chose a Woriki courier).
 // 3. Returns the Bachs checkout URL. If Bachs fails, the hold is released.
@@ -34,6 +36,20 @@ const BUYER_ERRORS: Record<string, [number, string]> = {
   cart_too_large: [400, 'That is too many lines for one order. Split it in two.'],
   channel_not_allowed: [403, 'Only store staff can log WhatsApp orders. Sign in again.'],
 };
+
+/** The signed-in buyer behind this request, checked with Supabase; a guest otherwise. */
+async function callerIdentity(req: Request): Promise<{ userId: string | null; aal: string | null }> {
+  const auth = req.headers.get('Authorization') ?? '';
+  const token = auth.replace(/^Bearer\s+/i, '');
+  if (!token || token === ANON_KEY) return { userId: null, aal: null };
+  const caller = createClient(SUPABASE_URL, ANON_KEY, { auth: { persistSession: false }, global: { headers: { Authorization: auth } } });
+  const { data: { user } } = await caller.auth.getUser();
+  if (!user) return { userId: null, aal: null };
+  // The token has just been verified, so its claims can be read.
+  let aal: string | null = null;
+  try { aal = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).aal ?? null; } catch { /* aal1 */ }
+  return { userId: user.id, aal };
+}
 
 Deno.serve(async (req) => {
   // A Pro store on its own domain checks out from that domain.
@@ -66,12 +82,11 @@ Deno.serve(async (req) => {
   if (gate === 'checkout_paused') return json(req, 503, { error: 'Online payments are paused for a short while. Please try again soon, or order on WhatsApp.' });
   if (gate === 'too_many_checkouts') return json(req, 429, { error: 'Too many orders started from this connection. Wait a few minutes, or pay the ones you started.' });
 
-  // Act as the caller so pricing follows their account, not ours.
-  const asCaller = createClient(SUPABASE_URL, ANON_KEY, {
-    auth: { persistSession: false },
-    global: { headers: { Authorization: req.headers.get('Authorization') ?? `Bearer ${ANON_KEY}` } },
-  });
-  const { data: rows, error } = await asCaller.rpc('checkout', {
+  // Who is buying: a signed-in account (verified by Supabase) or a guest.
+  // Prices follow their account, never ours.
+  const { userId, aal } = await callerIdentity(req);
+  const { data: rows, error } = await admin.rpc('checkout_as', {
+    p_user_id: userId, p_aal: aal,
     p_merchant_slug: merchant, p_name: name, p_phone: phone, p_items: items, p_channel: channel,
   });
   if (error) {
