@@ -5,6 +5,14 @@ import { api, when, type DayRow } from '../../lib/admin';
 import { Err, Head, Panel, Pill, Tile, useLoad } from './ui';
 
 const n = (v: unknown) => Number(v ?? 0).toLocaleString('en-NG');
+/** Big amounts in short form so they fit a tile: N12.8m, N482k. */
+export const short = (kobo: number) => {
+  const v = kobo / 100;
+  if (v >= 1e9) return `₦${(v / 1e9).toFixed(v >= 1e10 ? 0 : 1)}bn`;
+  if (v >= 1e6) return `₦${(v / 1e6).toFixed(v >= 1e7 ? 1 : 2)}m`;
+  if (v >= 1e5) return `₦${Math.round(v / 1e3)}k`;
+  return naira(kobo);
+};
 
 /** One bar per day for any column of the daily series. */
 export function Bars({ rows, pick, money = false }: { rows: DayRow[]; pick: (r: DayRow) => number; money?: boolean }) {
@@ -46,9 +54,9 @@ export default function Overview() {
       {o.error && <Err>{o.error}</Err>}
       <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-6 gap-0.5 bg-ink border-beam-b">
         <Tile label="On the site now" value={n(v.live_now)} note={`${n(v.visitors_today)} visitors today`} hot={Number(v.live_now) > 0} onClick={() => nav('/admin/traffic')} />
-        <Tile label="Sales today" value={naira(Number(v.sales_today_kobo ?? 0))} note={`${n(v.paid_today)} paid orders`} />
-        <Tile label="Sales · 30 days" value={naira(Number(v.sales_30d_kobo ?? 0))} note={`${naira(Number(v.sales_all_kobo ?? 0))} all time`} />
-        <Tile label="Pro income · 30 days" value={naira(Number(v.pro_revenue_30d_kobo ?? 0))} note={`${n(v.stores_pro)} Pro stores`} />
+        <Tile label="Sales today" value={short(Number(v.sales_today_kobo ?? 0))} note={`${n(v.paid_today)} paid orders`} />
+        <Tile label="Sales · 30 days" value={short(Number(v.sales_30d_kobo ?? 0))} note={`${short(Number(v.sales_all_kobo ?? 0))} all time`} />
+        <Tile label="Pro income · 30 days" value={short(Number(v.pro_revenue_30d_kobo ?? 0))} note={`${n(v.stores_pro)} Pro stores`} />
         <Tile label="Stores" value={n(v.stores)} note={`${n(v.stores_open)} open · ${n(v.stores_today)} new today`} onClick={() => nav('/admin/stores')} />
         <Tile label="Accounts" value={n(v.users)} note={`${n(v.users_today)} today · ${n(v.users_7d)} this week`} onClick={() => nav('/admin/users')} />
         <Tile label="Orders today" value={n(v.orders_today)} note={`${n(v.orders_waiting_payment)} waiting for payment`} onClick={() => nav('/admin/orders')} />

@@ -80,7 +80,7 @@ export default function Settings() {
           <p>To keep owner access safe, admins can be added or removed only in the Supabase SQL editor, never from this website. To add your co-owner:</p>
           <ol className="list-decimal pl-5 grid gap-1">
             <li>They sign in to Woriki once with their email.</li>
-            <li>In Supabase, SQL editor, run: <code className="font-tech text-xs bg-paper px-1">select public.grant_platform_admin('their@email.com', 'Co-founder');</code></li>
+            <li>In Supabase, SQL editor, run: <code className="font-tech text-xs bg-paper px-1 break-all">select public.grant_platform_admin('their@email.com', 'Co-founder');</code></li>
             <li>They open /admin and set up their authenticator app.</li>
           </ol>
         </div>
