@@ -67,7 +67,7 @@ export default function StoreHome() {
             ))}
           </ul>
         </div>
-        <div className="order-1 lg:order-2 relative h-[320px] sm:h-[420px] lg:h-full border-b-2 lg:border-b-0 border-black overflow-hidden">
+        <div className="order-1 lg:order-2 relative aspect-[4/5] sm:aspect-[16/11] lg:aspect-auto lg:h-full bg-slab border-b-2 lg:border-b-0 border-black overflow-hidden">
           {banner
             ? <img src={banner} alt="" className="absolute inset-0 w-full h-full object-cover" />
             : slides.length > 0 && <HeroShow slides={slides} base={base} />}
@@ -233,7 +233,7 @@ function HeroShow({ slides, base }: { slides: Slide[]; base: string }) {
       role="region" aria-roledescription="carousel" aria-label="Featured products">
       {slides.map((x, i) => (
         <img key={x.id} src={x.src} alt={i === at ? x.name : ''} aria-hidden={i !== at}
-          className={`absolute inset-0 w-full h-full object-contain p-5 pb-20 lg:p-8 lg:pb-24 transition-[opacity,transform] duration-700 ease-out ${i === at ? 'opacity-100 scale-100' : 'opacity-0 scale-[0.97]'}`} />
+          className={`absolute inset-x-0 top-0 bottom-[62px] w-full h-[calc(100%-62px)] object-contain p-[3%] pt-8 transition-[opacity,transform] duration-700 ease-out ${i === at ? 'opacity-100 scale-100' : 'opacity-0 scale-[0.97]'}`} />
       ))}
       {n > 1 && (
         <ol className="absolute top-4 left-4 right-4 grid gap-1" style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }} aria-label="Choose a product">
@@ -248,8 +248,8 @@ function HeroShow({ slides, base }: { slides: Slide[]; base: string }) {
           ))}
         </ol>
       )}
-      <div className="absolute inset-x-0 bottom-0 flex items-stretch border-t-2 border-black bg-concrete">
-        <Link to={`${base}/p/${s.id}`} key={s.id} className="flex-1 min-w-0 px-4 lg:px-6 py-3 group fade-in">
+      <div className="absolute inset-x-0 bottom-0 h-[62px] flex items-stretch border-t-2 border-black bg-concrete">
+        <Link to={`${base}/p/${s.id}`} key={s.id} className="flex-1 min-w-0 px-4 lg:px-6 flex flex-col justify-center group fade-in">
           <span className="block font-extrabold uppercase tracking-tight truncate group-hover:text-[var(--accent)]">{s.name}</span>
           <span className="block font-tech text-xs tabular-nums">{naira(s.price)} · <span className="underline">{t('View')}</span></span>
         </Link>
