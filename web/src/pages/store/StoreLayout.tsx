@@ -4,7 +4,8 @@ import { BadgeCheck, Menu as MenuIcon, ShoppingBag, User, X } from 'lucide-react
 import { Wordmark } from '../../components/Logo';
 import { imageUrl, StoreProvider, useStore } from './context';
 import CartDrawer from './Cart';
-import { SECTION_COLS, SPAN_BUT_LAST } from '../../lib/design';
+import { SECTION_COLS } from '../../lib/design';
+import { SOCIALS } from '../../components/Socials';
 import HeldBar from './Held';
 import { LANGS, LangProvider, useT, type Lang } from '../../lib/i18n';
 
@@ -88,19 +89,25 @@ function Frame({ children, allowClosed }: { children: React.ReactNode; allowClos
 
       {/* The store's own footer. */}
       <footer className="bg-black text-white">
-        <div className={`grid grid-cols-1 ${SECTION_COLS[design.colsDesktop]}`}>
-          <div className={`px-4 lg:px-6 py-10 grid gap-2 content-start ${SPAN_BUT_LAST[design.colsDesktop]}`}>
+        {/* One cell per column, on the same lines as the product grid above. */}
+        <div className={`grid grid-cols-2 ${SECTION_COLS[design.colsDesktop]}`}>
+          <div className="col-span-2 md:col-span-1 px-4 lg:px-6 py-8 border-b-2 md:border-r-2 border-white/15 grid gap-2 content-start">
             {logo && <img src={logo} alt="" className="h-12 w-12 object-contain bg-concrete p-1 mb-1" />}
-            <p className="text-2xl font-extrabold uppercase tracking-tight">{name}</p>
+            <p className="text-2xl font-extrabold uppercase tracking-tight leading-tight [overflow-wrap:anywhere]">{name}</p>
             {(head.market || head.city) && <p className="font-tech text-[10px] uppercase opacity-60">{[head.market, head.city].filter(Boolean).join(', ')}</p>}
             {head.tagline && <p className="text-sm opacity-70 max-w-[40ch]">{head.tagline}</p>}
           </div>
-          <div className="px-4 lg:px-6 py-10 grid grid-cols-2 gap-6 md:border-l-2 border-white/20">
-          <FooterList title={t('Store')} links={nav.filter((n) => n.label !== 'Track order').map((n) => ({ ...n, label: t(n.label) }))} />
-          <FooterList title={t('Help')} links={[{ to: `${base}/track`, label: t('Track an order') }, { to: `${base}/account`, label: t('My account') }, { to: `${base}/wholesale`, label: t('Wholesale prices') }, { to: `${base}/policies#shipping`, label: t('Shipping & delivery') }, { to: `${base}/policies#returns`, label: t('Returns & refunds') }, { to: `${base}/policies#privacy`, label: t('Privacy') }]} />
+          <div className="px-4 lg:px-6 py-8 border-b-2 md:border-r-2 border-white/15 border-r-2"><FooterList title={t('Store')} links={nav.filter((n) => n.label !== 'Track order').map((n) => ({ ...n, label: t(n.label) }))} /></div>
+          <div className="px-4 lg:px-6 py-8 border-b-2 md:border-r-2 border-white/15"><FooterList title={t('Help')} links={[{ to: `${base}/track`, label: t('Track an order') }, { to: `${base}/account`, label: t('My account') }, { to: `${base}/wholesale`, label: t('Wholesale prices') }, { to: `${base}/policies#shipping`, label: t('Shipping & delivery') }, { to: `${base}/policies#returns`, label: t('Returns & refunds') }, { to: `${base}/policies#privacy`, label: t('Privacy') }]} /></div>
+          <div className="col-span-2 md:col-span-1 px-4 lg:px-6 py-8 border-b-2 md:border-r-2 border-white/15 grid gap-2 content-start font-tech text-[11px] uppercase">
+            <p className="opacity-50">{t('Contact')}</p>
+            {head.whatsapp_phone && <a href={`https://wa.me/${head.whatsapp_phone.replace(/\D/g, '').replace(/^0/, '234')}`} target="_blank" rel="noreferrer" className="hover:text-[var(--accent)]">WhatsApp</a>}
+            {SOCIALS.filter((s) => head.socials?.[s.key]).map((s) => <a key={s.key} href={s.url(head.socials![s.key]!)} target="_blank" rel="noreferrer" className="hover:text-[var(--accent)]">{s.label}</a>)}
+            {(head.locations ?? []).slice(0, 3).map((l) => <span key={l.name + l.area} className="opacity-70 normal-case font-sans text-xs">{l.name} · {l.area}</span>)}
+            <Link to={`${base}/track`} className="hover:text-[var(--accent)]">{t('Track order')}</Link>
           </div>
         </div>
-        <div className="px-4 lg:px-6 py-4 border-t-2 border-white/20 flex flex-wrap items-center justify-between gap-3 font-tech text-[10px] uppercase">
+        <div className="px-4 lg:px-6 py-4 flex flex-wrap items-center justify-between gap-3 font-tech text-[10px] uppercase">
           <span className="opacity-70">© {new Date().getFullYear()} {name} · {t('Prices in naira · stock updates live')}</span>
           {head.plan !== 'pro' && (
             <a href="https://woriki.pages.dev/?ref=store" target="_blank" rel="noreferrer" className="flex items-center gap-2 opacity-70 hover:opacity-100">{t('Store built with')} <Wordmark className="h-5 w-auto" /></a>

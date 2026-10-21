@@ -80,6 +80,7 @@ const yo: Dict = {
   'Where is my order?': 'Níbo ni ọjà mi wà?',
   'Your order number is on your receipt, email or WhatsApp message. It starts with WRK.': 'Nọ́ńbà ọjà rẹ wà lórí rìsíìtì, í-meèlì tàbí ọ̀rọ̀ WhatsApp rẹ. Ó bẹ̀rẹ̀ pẹ̀lú WRK.',
   'Tracking': 'Ìtọpa',
+  'Contact': 'Kàn sí wa',
 };
 
 const ha: Dict = {
@@ -150,6 +151,7 @@ const ha: Dict = {
   'Where is my order?': 'Ina odata take?',
   'Your order number is on your receipt, email or WhatsApp message. It starts with WRK.': 'Lambar odarka tana kan rasiti, imel ko saƙon WhatsApp. Tana farawa da WRK.',
   'Tracking': 'Bibiya',
+  'Contact': 'Tuntuɓe mu',
 };
 
 const ig: Dict = {
@@ -220,6 +222,7 @@ const ig: Dict = {
   'Where is my order?': 'Ebee ka ọda m dị?',
   'Your order number is on your receipt, email or WhatsApp message. It starts with WRK.': 'Nọmba ọda gị dị n’akwụkwọ ụgwọ, email ma ọ bụ ozi WhatsApp gị. Ọ na-amalite na WRK.',
   'Tracking': 'Nsochi',
+  'Contact': 'Kpọtụrụ anyị',
 };
 
 export const DICTS: Record<Lang, Dict> = { en: {}, yo, ha, ig };
