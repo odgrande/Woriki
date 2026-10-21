@@ -1437,3 +1437,46 @@ test('checkout: only the checkout server can place orders; the public key cannot
   await user(buyer, (c) => checkout(c, 'direct-shop', 'Ada', nextPhone(), [{ variant_id: v.id, quantity: 1 }]));
   assert.equal((await variant(v.id)).stock_reserved, 2);
 });
+
+test('admin at scale: the banner can be removed, and long lists filter, sort and page', async () => {
+  const boss = await makeAdmin('boss9@example.com');
+  // Show a banner, then remove it the way the website does (no value at all).
+  await asAdmin(boss, (c) => c.query(`select public.admin_set_setting('site_banner', '{"text":"GIG is down, use Kwik","level":"info"}')`));
+  await asAdmin(boss, (c) => c.query(`select public.admin_set_setting('site_banner', null)`));
+  assert.equal((await anon((c) => q1(c, 'select public.public_settings() as s'))).s.site_banner, null);
+
+  // 30 orders at one store: page through them, newest first, biggest first, by status.
+  const m = await makeMerchant('scale-shop');
+  const { variants: [v] } = await makeProduct(m.id, { variants: [{ sku: 'SC-1', stock: 500, retail: 100000, wholesale: 90000 }] });
+  await fillStore(m.id);
+  const placed = [];
+  for (let i = 1; i <= 30; i++) placed.push(await anon((c) => checkout(c, 'scale-shop', `Buyer ${i}`, nextPhone(), [{ variant_id: v.id, quantity: i % 5 + 1 }])));
+  const page = (args) => asAdmin(boss, (c) => c.query('select * from public.admin_orders($1, $2, $3, $4, null, $5)', args)).then((r) => r.rows);
+  const p1 = await page(['scale-shop', null, 10, 0, 'new']);
+  const p2 = await page(['scale-shop', null, 10, 10, 'new']);
+  assert.equal(p1.length, 10);
+  assert.equal(Number(p1[0].total), 30);
+  assert.equal(new Set([...p1, ...p2].map((o) => o.id)).size, 20, 'pages do not repeat');
+  assert.ok(new Date(p1[0].created_at) >= new Date(p1[9].created_at));
+  const big = await page(['scale-shop', null, 5, 0, 'amount']);
+  assert.equal(Number(big[0].subtotal_kobo), 500000);
+  const counts = await asAdmin(boss, (c) => q1(c, 'select public.admin_counts() as c')).then((r) => r.c);
+  assert.ok(Number(counts.orders.pending_payment) >= 30);
+
+  // Activity: load older entries with "before", filter by kind.
+  const first = await asAdmin(boss, (c) => c.query('select * from public.admin_activity(10, null, $1)', ['order'])).then((r) => r.rows);
+  assert.equal(first.length, 10);
+  assert.ok(first.every((a) => a.kind === 'order'));
+  const older = await asAdmin(boss, (c) => c.query('select * from public.admin_activity(10, $1, $2)', [first[9].at, 'order'])).then((r) => r.rows);
+  assert.ok(older.length > 0 && older.every((a) => new Date(a.at) < new Date(first[9].at)));
+
+  // Audit log: search and filter by kind of change.
+  const settings = await asAdmin(boss, (c) => c.query(`select * from public.admin_audit_log(50, 0, 'site_banner', 'setting')`)).then((r) => r.rows);
+  assert.ok(settings.length >= 2 && settings.every((a) => a.target_type === 'setting'));
+  const none = await asAdmin(boss, (c) => c.query(`select * from public.admin_audit_log(50, 0, 'no-such-words-xyz')`)).then((r) => r.rows);
+  assert.equal(none.length, 0);
+  // Stores and accounts sort without errors.
+  for (const s of ['new', 'old', 'sales', 'orders']) await asAdmin(boss, (c) => c.query('select * from public.admin_stores(null, null, null, 5, 0, $1)', [s]));
+  for (const s of ['new', 'old', 'seen']) await asAdmin(boss, (c) => c.query('select * from public.admin_users(null, null, 5, 0, $1)', [s]));
+  assert.ok(placed.length === 30);
+});

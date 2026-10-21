@@ -113,3 +113,14 @@ body:has(.storefront) .noise { display: none; }
 @media (prefers-reduced-motion: reduce) { .cart-in, .hero-progress, .fade-in { animation: none; } }
 /* Product page on phones: the footer clears the sticky add-to-cart bar. */
 @media (max-width: 1023px) { body:has(.pp-sticky) footer { padding-bottom: 72px; } }
+
+/* Site banner: scrolls like a ticker; holds still under the finger or mouse. */
+@keyframes banner-scroll { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.banner-track { animation: banner-scroll 45s linear infinite; }
+.banner-wrap:hover .banner-track, .banner-wrap:active .banner-track { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .banner-track { animation: none; width: auto; }
+  .banner-track > div + div { display: none; }
+  .banner-track > div { flex-wrap: wrap; justify-content: center; }
+  .banner-track > div > span:not(:first-child) { display: none; }
+}

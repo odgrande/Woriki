@@ -16,8 +16,8 @@ function seen(): boolean {
 export default function CookieNotice() {
   const [open, setOpen] = useState(() => !seen());
   const { pathname } = useLocation();
-  // Stores show their own notice; the dashboard print view shows none.
-  if (!open || !isWorikiHost(window.location.hostname) || /^\/(s|t)\//.test(pathname) || pathname === '/app/print') return null;
+  // Stores show their own notice; the print view and Woriki Control show none.
+  if (!open || !isWorikiHost(window.location.hostname) || /^\/(s|t)\//.test(pathname) || pathname === '/app/print' || pathname.startsWith('/admin')) return null;
   const dismiss = () => {
     try { localStorage.setItem(KEY, '1'); } catch { /* still hide for this visit */ }
     setOpen(false);

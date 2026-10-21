@@ -1,38 +1,57 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ExternalLink, Search } from 'lucide-react';
 import { naira } from '../../lib/money';
 import { api, when } from '../../lib/admin';
-import { Confirm, Drawer, Empty, Err, Head, Pager, Pill, useFlash, useLoad } from './ui';
+import { Chips, Confirm, Drawer, Empty, Err, Head, Pager, Pill, RANGES, Scroll, since, useDebounced, useFlash, useLoad } from './ui';
 
 const STATUSES = ['pending_payment', 'paid', 'packaged', 'dispatched', 'arrived', 'delivered', 'cancelled', 'expired', 'refund_due', 'refunded'];
+
+const LABEL: Record<string, string> = {
+  pending_payment: 'Waiting for payment', paid: 'Paid', packaged: 'Packed', dispatched: 'Sent', arrived: 'Arrived', delivered: 'Delivered',
+  cancelled: 'Cancelled', expired: 'Expired', refund_due: 'Refund due', refunded: 'Refunded',
+};
 
 export default function Orders() {
   const [params, setParams] = useSearchParams();
   const [q, setQ] = useState(params.get('q') ?? '');
+  const query = useDebounced(q.trim());
   const status = params.get('status');
+  const range = params.get('range');
+  const sort = params.get('sort') ?? 'new';
+  const from = useMemo(() => since(range), [range]);
   const [offset, setOffset] = useState(0);
+  const [size, setSize] = useState(50);
   const [open, setOpen] = useState<string | null>(params.get('id'));
-  const list = useLoad(() => api.orders(params.get('q') ?? '', status, offset), [params.toString(), offset], 30_000);
-  const set = (k: string, v: string | null) => { const p = new URLSearchParams(params); if (v) p.set(k, v); else p.delete(k); setParams(p); setOffset(0); };
+  useEffect(() => { setOffset(0); }, [query, status, range, sort, size]);
+  const list = useLoad(() => api.orders(query, status, offset, size, from, sort), [query, status, offset, size, from, sort], 30_000);
+  const counts = useLoad(() => api.counts(from), [from]);
+  const c = counts.data?.orders;
+  const set = (k: string, v: string | null) => { const p = new URLSearchParams(params); if (v) p.set(k, v); else p.delete(k); setParams(p, { replace: true }); };
 
   return (
     <>
       <Head title="Orders" sub="Every order on every store. Search by order number, store, buyer name or the last digits of a phone." />
-      <div className="p-5 lg:px-8 border-beam-b flex flex-wrap gap-2 items-center">
-        <form onSubmit={(e) => { e.preventDefault(); set('q', q.trim() || null); }} className="flex flex-1 min-w-[220px] max-w-md">
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="WRK-…, store, buyer or phone" className="field" />
-          <button className="icon-btn h-auto w-11 border-l-0" aria-label="Search"><Search className="w-4 h-4" /></button>
-        </form>
-        <select value={status ?? ''} onChange={(e) => set('status', e.target.value || null)} className="field w-auto py-2 text-xs">
-          <option value="">Any status</option>{STATUSES.map((s) => <option key={s} value={s}>{s.replace('_', ' ')}</option>)}
-        </select>
+      <div className="p-5 lg:px-8 border-beam-b grid gap-3">
+        <div className="flex flex-wrap gap-2 items-center">
+          <label className="relative flex-1 min-w-[220px] max-w-md">
+            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 opacity-50" aria-hidden />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="WRK-…, store, buyer or phone" className="field pl-9" aria-label="Search orders" />
+          </label>
+          <select value={sort} onChange={(e) => set('sort', e.target.value === 'new' ? null : e.target.value)} className="field w-auto py-2 text-xs" aria-label="Sort">
+            <option value="new">Newest first</option><option value="old">Oldest first</option><option value="amount">Biggest amount</option>
+          </select>
+        </div>
+        <Chips value={range} onChange={(v) => set('range', v)} options={RANGES.map((r) => ({ v: r.v, label: r.label }))} />
+        <Chips value={status} onChange={(v) => set('status', v)} options={[
+          { v: null, label: 'All', n: c ? Object.values(c ?? {}).reduce((a: number, b) => a + Number(b), 0) : undefined },
+          ...STATUSES.map((s) => ({ v: s, label: LABEL[s], n: c ? Number(c[s] ?? 0) : undefined }))]} />
       </div>
       {list.error && <Err>{list.error}</Err>}
-      <div className="overflow-x-auto">
+      <Scroll>
         <table className="w-full text-sm min-w-[760px]">
-          <thead className="label text-[10px] text-left border-b-2 border-ink">
-            <tr>{['Order', 'Store', 'Buyer', 'Status', 'Amount', 'Channel', 'Placed'].map((h) => <th key={h} className="px-4 py-3 font-normal">{h}</th>)}</tr>
+          <thead className="label text-[10px] text-left">
+            <tr>{['Order', 'Store', 'Buyer', 'Status', 'Amount', 'Channel', 'Placed'].map((h) => <th key={h} className="px-4 py-3 font-normal border-b-2 border-ink">{h}</th>)}</tr>
           </thead>
           <tbody>
             {(list.data ?? []).map((o) => (
@@ -49,8 +68,8 @@ export default function Orders() {
           </tbody>
         </table>
         {list.data && list.data.length === 0 && <Empty>No orders match.</Empty>}
-      </div>
-      <Pager offset={offset} total={Number(list.data?.[0]?.total ?? 0)} onPage={setOffset} />
+      </Scroll>
+      <Pager offset={offset} total={Number(list.data?.[0]?.total ?? 0)} size={size} onPage={setOffset} onSize={setSize} />
       {open && <OrderDetail id={open} onClose={() => { setOpen(null); list.reload(); }} />}
     </>
   );

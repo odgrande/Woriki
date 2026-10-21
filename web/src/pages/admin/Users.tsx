@@ -1,54 +1,65 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Search } from 'lucide-react';
 import { naira } from '../../lib/money';
 import { api, when } from '../../lib/admin';
 import { AuditList } from './Stores';
-import { Confirm, Drawer, Empty, Err, Head, Pager, Pill, useFlash, useLoad } from './ui';
+import { Chips, Confirm, Drawer, Empty, Err, Head, Pager, Pill, Scroll, useDebounced, useFlash, useLoad } from './ui';
 
 export default function Users() {
   const [params, setParams] = useSearchParams();
   const [q, setQ] = useState(params.get('q') ?? '');
+  const query = useDebounced(q.trim());
   const status = params.get('status');
+  const sort = params.get('sort') ?? 'new';
   const [offset, setOffset] = useState(0);
+  const [size, setSize] = useState(50);
   const [open, setOpen] = useState<string | null>(params.get('id'));
-  const list = useLoad(() => api.users(params.get('q') ?? '', status, offset), [params.toString(), offset]);
-  const set = (k: string, v: string | null) => { const p = new URLSearchParams(params); if (v) p.set(k, v); else p.delete(k); setParams(p); setOffset(0); };
+  useEffect(() => { setOffset(0); }, [query, status, sort, size]);
+  const list = useLoad(() => api.users(query, status, offset, size, sort), [query, status, offset, size, sort]);
+  const counts = useLoad(() => api.counts(), []);
+  const u = counts.data?.users;
+  const set = (k: string, v: string | null) => { const p = new URLSearchParams(params); if (v) p.set(k, v); else p.delete(k); setParams(p, { replace: true }); };
 
   return (
     <>
       <Head title="Accounts" sub="Everyone who has signed in: sellers, their staff and buyers. Suspend, ban, reactivate or message one person." />
-      <div className="p-5 lg:px-8 border-beam-b flex flex-wrap gap-2 items-center">
-        <form onSubmit={(e) => { e.preventDefault(); set('q', q.trim() || null); }} className="flex flex-1 min-w-[220px] max-w-md">
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Email" className="field" />
-          <button className="icon-btn h-auto w-11 border-l-0" aria-label="Search"><Search className="w-4 h-4" /></button>
-        </form>
-        <select value={status ?? ''} onChange={(e) => set('status', e.target.value || null)} className="field w-auto py-2 text-xs">
-          <option value="">Any status</option><option value="active">Active</option><option value="suspended">Suspended</option><option value="banned">Banned</option>
-        </select>
+      <div className="p-5 lg:px-8 border-beam-b grid gap-3">
+        <div className="flex flex-wrap gap-2 items-center">
+          <label className="relative flex-1 min-w-[220px] max-w-md">
+            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 opacity-50" aria-hidden />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by email" className="field pl-9" aria-label="Search accounts" />
+          </label>
+          <select value={sort} onChange={(e) => set('sort', e.target.value === 'new' ? null : e.target.value)} className="field w-auto py-2 text-xs" aria-label="Sort">
+            <option value="new">Newest first</option><option value="old">Oldest first</option><option value="seen">Signed in most recently</option>
+          </select>
+        </div>
+        <Chips value={status} onChange={(v) => set('status', v)} options={[
+          { v: null, label: 'All', n: u ? Number(u.all) : undefined }, { v: 'active', label: 'Active', n: u ? Number(u.all) - Number(u.suspended) - Number(u.banned) : undefined },
+          { v: 'suspended', label: 'Suspended', n: u ? Number(u.suspended) : undefined }, { v: 'banned', label: 'Banned', n: u ? Number(u.banned) : undefined }]} />
       </div>
       {list.error && <Err>{list.error}</Err>}
-      <div className="overflow-x-auto">
+      <Scroll>
         <table className="w-full text-sm min-w-[720px]">
-          <thead className="label text-[10px] text-left border-b-2 border-ink">
-            <tr>{['Email', 'Status', 'Stores', 'Orders as buyer', 'Joined', 'Last sign-in'].map((h) => <th key={h} className="px-4 py-3 font-normal">{h}</th>)}</tr>
+          <thead className="label text-[10px] text-left">
+            <tr>{['Email', 'Status', 'Stores', 'Orders as buyer', 'Joined', 'Last sign-in'].map((h) => <th key={h} className="px-4 py-3 font-normal border-b-2 border-ink">{h}</th>)}</tr>
           </thead>
           <tbody>
-            {(list.data ?? []).map((u) => (
-              <tr key={u.id} onClick={() => setOpen(u.id)} className="border-b border-ink/15 hover:bg-paper cursor-pointer">
-                <td className="px-4 py-3 font-tech text-xs">{u.email}{u.is_admin && <span className="ml-2"><Pill v="rule">admin</Pill></span>}</td>
-                <td className="px-4 py-3"><Pill v={u.status} /></td>
-                <td className="px-4 py-3 truncate max-w-[220px]">{u.stores ?? '—'}</td>
-                <td className="px-4 py-3 tabular-nums">{u.buyer_orders}</td>
-                <td className="px-4 py-3 muted">{when(u.created_at)}</td>
-                <td className="px-4 py-3 muted">{when(u.last_sign_in_at)}</td>
+            {(list.data ?? []).map((r) => (
+              <tr key={r.id} onClick={() => setOpen(r.id)} className="border-b border-ink/15 hover:bg-paper cursor-pointer">
+                <td className="px-4 py-3 font-tech text-xs">{r.email}{r.is_admin && <span className="ml-2"><Pill v="rule">admin</Pill></span>}</td>
+                <td className="px-4 py-3"><Pill v={r.status} /></td>
+                <td className="px-4 py-3 truncate max-w-[220px]">{r.stores ?? '—'}</td>
+                <td className="px-4 py-3 tabular-nums">{r.buyer_orders}</td>
+                <td className="px-4 py-3 muted">{when(r.created_at)}</td>
+                <td className="px-4 py-3 muted">{when(r.last_sign_in_at)}</td>
               </tr>
             ))}
           </tbody>
         </table>
         {list.data && list.data.length === 0 && <Empty>No accounts match.</Empty>}
-      </div>
-      <Pager offset={offset} total={Number(list.data?.[0]?.total ?? 0)} onPage={setOffset} />
+      </Scroll>
+      <Pager offset={offset} total={Number(list.data?.[0]?.total ?? 0)} size={size} onPage={setOffset} onSize={setSize} />
       {open && <UserDetail id={open} onClose={() => { setOpen(null); list.reload(); }} />}
     </>
   );

@@ -3,11 +3,28 @@ import { naira } from '../../lib/money';
 import { api, when } from '../../lib/admin';
 import { Confirm, Err, Head, Panel, useFlash, useLoad } from './ui';
 
-const SWITCHES: { key: string; title: string; on: string; off: string; danger?: boolean }[] = [
-  { key: 'checkout_open', title: 'Online checkout', on: 'Buyers can pay on every store.', off: 'Payments are paused on every store. Buyers are asked to try again soon.', danger: true },
-  { key: 'signups_open', title: 'New stores', on: 'Anyone can open a store.', off: 'Nobody can open a new store. Existing stores keep working.' },
-  { key: 'market_open', title: 'Woriki Market', on: 'The Market directory is open.', off: 'The Market page says it is paused. Stores keep selling.' },
-  { key: 'woriki_delivery', title: 'Woriki Delivery (plan 2)', on: 'Stores you switch to Woriki Delivery use Woriki’s courier account.', off: 'Off: every store uses its own courier account or confirms delivery itself.' },
+// For each switch: what is true now (on / off), and what pressing it will do.
+const SWITCHES: { key: string; title: string; on: string; off: string; turnOn: string; turnOff: string; danger?: boolean }[] = [
+  { key: 'checkout_open', title: 'Online checkout', danger: true,
+    on: 'On: buyers can pay on every store.',
+    off: 'Off: payments are paused on every store.',
+    turnOff: 'Buyers on every store will not be able to pay. They are asked to try again soon or order on WhatsApp. Orders already paid are not affected.',
+    turnOn: 'Buyers on every store can pay again straight away.' },
+  { key: 'signups_open', title: 'New stores',
+    on: 'On: anyone can open a store.',
+    off: 'Off: nobody can open a new store.',
+    turnOff: 'Nobody will be able to open a new store until you turn this back on. Existing stores keep selling as normal.',
+    turnOn: 'Anyone can open a store again.' },
+  { key: 'market_open', title: 'Woriki Market',
+    on: 'On: the Market directory is open.',
+    off: 'Off: the Market page says it is paused.',
+    turnOff: 'The Market page will say it is paused. Stores keep selling through their own links.',
+    turnOn: 'The Market directory shows stores again.' },
+  { key: 'woriki_delivery', title: 'Woriki Delivery (plan 2)',
+    on: 'On: stores you move to Woriki Delivery use Woriki’s courier account.',
+    off: 'Off: every store uses its own courier account, or confirms delivery itself.',
+    turnOff: 'Stores on Woriki Delivery go back to confirming delivery themselves. Orders already paid keep their courier.',
+    turnOn: 'This only affects stores you move to Woriki Delivery from Stores. Before turning it on: the checkout courier screen must be live, the Shipbubble company key must be saved as a server secret, and the Woriki wallet must have money in it. Until then, keep it off.' },
 ];
 
 type Markup = { flat_kobo: number; percent: number };
@@ -43,7 +60,7 @@ export default function Settings() {
           return (
             <Panel key={w.key} title={w.title} note={s.data?.[w.key] ? `${s.data[w.key].by ?? 'set'} · ${when(s.data[w.key].updated_at)}` : undefined}>
               <p className="text-sm opacity-80">{on ? w.on : w.off}</p>
-              <button onClick={() => setAsk({ key: w.key, value: !on, title: `${on ? 'Turn off' : 'Turn on'}: ${w.title}`, body: on ? w.off : w.on, danger: w.danger && on })}
+              <button onClick={() => setAsk({ key: w.key, value: !on, title: `${on ? 'Turn off' : 'Turn on'}: ${w.title}`, body: on ? w.turnOff : w.turnOn, danger: (w.danger && on) || (w.key === 'woriki_delivery' && !on) })}
                 className={`justify-self-start flex items-center gap-3 border-2 border-ink px-1 py-1 ${on ? 'bg-emerald-600' : 'bg-paper'}`} role="switch" aria-checked={on}>
                 <span className={`w-8 h-8 bg-ink transition-transform ${on ? 'translate-x-0 order-2' : ''}`} aria-hidden />
                 <span className={`label text-[11px] px-2 ${on ? 'text-white' : ''}`}>{on ? 'On' : 'Off'}</span>
@@ -73,14 +90,14 @@ export default function Settings() {
           </div>
         </Panel>
       </div>
-      <Panel title="Admins" note="owners with full control">
+      <Panel title="Admins" note="co-founders with full control">
         {admins.error && <p className="text-signal text-sm">{admins.error}</p>}
-        <ul className="grid gap-1 text-sm">{(admins.data ?? []).map((a) => <li key={a.user_id}><b>{a.label}</b> · <span className="font-tech text-xs">{a.email}</span> · since {when(a.added_at)}</li>)}</ul>
+        <ul className="grid gap-1 text-sm">{(admins.data ?? []).map((a) => <li key={a.user_id}><b>{a.label}</b> · Co-founder · <span className="font-tech text-xs">{a.email}</span> · since {when(a.added_at)}</li>)}</ul>
         <div className="text-sm opacity-80 grid gap-2 max-w-[70ch]">
-          <p>To keep owner access safe, admins can be added or removed only in the Supabase SQL editor, never from this website. To add your co-owner:</p>
+          <p>To keep owner access safe, admins can be added or removed only in the Supabase SQL editor, never from this website. To add an admin:</p>
           <ol className="list-decimal pl-5 grid gap-1">
             <li>They sign in to Woriki once with their email.</li>
-            <li>In Supabase, SQL editor, run: <code className="font-tech text-xs bg-paper px-1 break-all">select public.grant_platform_admin('their@email.com', 'Co-founder');</code></li>
+            <li>In Supabase, SQL editor, run: <code className="font-tech text-xs bg-paper px-1 break-all">select public.grant_platform_admin('their@email.com', 'Adeniyi');</code></li>
             <li>They open /admin and set up their authenticator app.</li>
           </ol>
         </div>

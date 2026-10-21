@@ -75,15 +75,18 @@ export const api = {
   series: (days: number) => rpc<DayRow[]>('admin_series', { p_days: days }),
   traffic: (days: number) => rpc<{ pages: { path: string; views: number }[]; stores: { slug: string; views: number }[]; referrers: { host: string; views: number }[]; live_now: number }>('admin_traffic', { p_days: days }),
   delivery: (days: number) => rpc<Record<string, number>>('admin_delivery_summary', { p_days: days }),
-  activity: (n = 60) => rpc<Activity[]>('admin_activity', { p_limit: n }),
-  stores: (q: string, status: string | null, plan: string | null, offset = 0) =>
-    rpc<StoreRow[]>('admin_stores', { p_search: q || null, p_status: status, p_plan: plan, p_limit: 50, p_offset: offset }),
+  activity: (n = 50, before: string | null = null, kind: string | null = null) => rpc<Activity[]>('admin_activity', { p_limit: n, p_before: before, p_kind: kind }),
+  counts: (from: string | null = null) => rpc<{ orders: Record<string, number>; stores: Record<string, number>; plans: Record<string, number>; users: Record<string, number> }>('admin_counts', { p_from: from }),
+  stores: (q: string, status: string | null, plan: string | null, offset = 0, size = 50, sort = 'new') =>
+    rpc<StoreRow[]>('admin_stores', { p_search: q || null, p_status: status, p_plan: plan, p_limit: size, p_offset: offset, p_sort: sort }),
   store: (id: string) => rpc<Record<string, unknown>>('admin_store', { p_id: id }),
-  users: (q: string, status: string | null, offset = 0) => rpc<UserRow[]>('admin_users', { p_search: q || null, p_status: status, p_limit: 50, p_offset: offset }),
+  users: (q: string, status: string | null, offset = 0, size = 50, sort = 'new') => rpc<UserRow[]>('admin_users', { p_search: q || null, p_status: status, p_limit: size, p_offset: offset, p_sort: sort }),
   user: (id: string) => rpc<Record<string, unknown>>('admin_user', { p_id: id }),
-  orders: (q: string, status: string | null, offset = 0) => rpc<OrderRow[]>('admin_orders', { p_search: q || null, p_status: status, p_limit: 50, p_offset: offset }),
+  orders: (q: string, status: string | null, offset = 0, size = 50, from: string | null = null, sort = 'new') =>
+    rpc<OrderRow[]>('admin_orders', { p_search: q || null, p_status: status, p_limit: size, p_offset: offset, p_from: from, p_sort: sort }),
   order: (id: string) => rpc<Record<string, unknown>>('admin_order', { p_id: id }),
-  audit: (offset = 0) => rpc<AuditRow[]>('admin_audit_log', { p_limit: 100, p_offset: offset }),
+  audit: (offset = 0, size = 50, search = '', type: string | null = null, from: string | null = null) =>
+    rpc<AuditRow[]>('admin_audit_log', { p_limit: size, p_offset: offset, p_search: search || null, p_type: type, p_from: from }),
   notices: () => rpc<Notice[]>('admin_announcements', { p_limit: 100 }),
   settings: () => rpc<Record<string, { value: unknown; updated_at: string; by: string | null }>>('admin_settings'),
 

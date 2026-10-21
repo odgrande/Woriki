@@ -92,7 +92,7 @@ export default function Broadcast() {
       <Panel title="Sent notices" note="seen · agreed">
         {list.error && <Err>{list.error}</Err>}
         {list.data?.length === 0 && <Empty>Nothing sent yet.</Empty>}
-        <ul className="grid">
+        <ul className="grid max-h-[560px] overflow-y-auto pr-1">
           {(list.data ?? []).map((n) => (
             <li key={n.id} className={`grid grid-cols-[1fr_auto] gap-3 py-3 border-b border-ink/15 ${n.revoked_at ? 'opacity-50' : ''}`}>
               <span className="min-w-0">

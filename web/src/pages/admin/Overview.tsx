@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { naira } from '../../lib/money';
-import { api, when, type DayRow } from '../../lib/admin';
-import { Err, Head, Panel, Pill, Tile, useLoad } from './ui';
+import { api, type DayRow } from '../../lib/admin';
+import { Err, Head, Panel, Tile, useLoad } from './ui';
+import ActivityFeed from './Activity';
 
 const n = (v: unknown) => Number(v ?? 0).toLocaleString('en-NG');
 /** Big amounts in short form so they fit a tile: N12.8m, N482k. */
@@ -44,7 +45,6 @@ export default function Overview() {
   const nav = useNavigate();
   const o = useLoad(api.overview, [], 30_000);
   const s = useLoad(() => api.series(30), []);
-  const feed = useLoad(() => api.activity(60), [], 15_000);
   const d = useLoad(() => api.delivery(30), []);
   const v = o.data ?? {};
 
@@ -73,21 +73,8 @@ export default function Overview() {
         <Panel title="Orders placed · 30 days">{s.data ? <Bars rows={s.data} pick={(r) => Number(r.orders)} /> : null}</Panel>
       </div>
       <div className="grid xl:grid-cols-[1.6fr_1fr] gap-0.5 bg-ink border-beam-b">
-        <Panel title="Live activity" note="refreshes by itself">
-          {feed.error ? <p className="text-signal text-sm">{feed.error}</p> : (
-            <ul className="grid">
-              {(feed.data ?? []).map((a, i) => (
-                <li key={`${a.at}-${i}`} className="grid grid-cols-[86px_1fr] gap-3 py-2.5 border-b border-ink/15 text-sm">
-                  <span className="muted pt-0.5">{when(a.at)}</span>
-                  <span className="min-w-0">
-                    <span className="flex items-center gap-2 flex-wrap"><Pill v={a.kind === 'payment' ? 'paid' : a.kind === 'admin' ? 'rule' : 'info'}>{a.kind}</Pill>
-                      {a.link ? <a href={a.link} target="_blank" rel="noreferrer" className="font-bold hover:text-signal">{a.title}</a> : <b>{a.title}</b>}</span>
-                    {a.detail && <span className="block opacity-70 truncate">{a.detail}</span>}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
+        <Panel title="Live activity" note="new events appear on top">
+          <ActivityFeed />
         </Panel>
         <Panel title="Woriki Delivery · 30 days">
           <dl className="grid grid-cols-2 gap-4">

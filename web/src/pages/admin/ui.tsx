@@ -118,17 +118,79 @@ export function Confirm({ title, body, danger = false, reason = true, confirm, o
   );
 }
 
-export function Pager({ offset, total, size = 50, onPage }: { offset: number; total: number; size?: number; onPage: (o: number) => void }) {
-  if (total <= size) return null;
+/**
+ * Page through a long list: numbered pages around the current one, first and
+ * last, and how many rows per page. Thousands of rows stay one tap away.
+ */
+export function Pager({ offset, total, size = 50, onPage, onSize }: { offset: number; total: number; size?: number; onPage: (o: number) => void; onSize?: (n: number) => void }) {
+  if (total === 0) return null;
+  const pages = Math.max(1, Math.ceil(total / size));
+  const at = Math.floor(offset / size) + 1;
+  const near = Array.from(new Set([1, at - 2, at - 1, at, at + 1, at + 2, pages])).filter((p) => p >= 1 && p <= pages).sort((a, b) => a - b);
+  const go = (p: number) => onPage((Math.min(Math.max(p, 1), pages) - 1) * size);
   return (
-    <div className="flex items-center justify-between gap-3 px-5 py-3 border-t-2 border-ink font-tech text-[11px] uppercase">
-      <span className="opacity-60">{offset + 1}–{Math.min(offset + size, total)} of {total}</span>
-      <div className="flex gap-2">
-        <button className="btn py-1.5" disabled={offset === 0} onClick={() => onPage(Math.max(0, offset - size))}>Previous</button>
-        <button className="btn py-1.5" disabled={offset + size >= total} onClick={() => onPage(offset + size)}>Next</button>
+    <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 border-t-2 border-ink font-tech text-[11px] uppercase">
+      <span className="opacity-70">{(offset + 1).toLocaleString('en-NG')}–{Math.min(offset + size, total).toLocaleString('en-NG')} of {total.toLocaleString('en-NG')}</span>
+      <div className="flex flex-wrap items-center gap-1">
+        <button className="btn py-1.5 px-2.5" disabled={at === 1} onClick={() => go(at - 1)} aria-label="Previous page">‹</button>
+        {near.map((p, i) => (
+          <span key={p} className="flex items-center gap-1">
+            {i > 0 && p - near[i - 1] > 1 && <span className="opacity-50 px-1">…</span>}
+            <button onClick={() => go(p)} aria-current={p === at} className={`min-w-[34px] py-1.5 px-2 border-2 border-ink ${p === at ? 'bg-ink text-concrete' : 'hover:bg-paper'}`}>{p}</button>
+          </span>
+        ))}
+        <button className="btn py-1.5 px-2.5" disabled={at === pages} onClick={() => go(at + 1)} aria-label="Next page">›</button>
+        {pages > 7 && (
+          <form className="flex items-center gap-1 ml-2" onSubmit={(e) => { e.preventDefault(); const n = Number(new FormData(e.currentTarget).get('p')); if (n) go(n); }}>
+            <span className="opacity-60">Go to</span>
+            <input name="p" inputMode="numeric" className="field w-16 py-1 px-2 text-xs" aria-label="Page number" />
+          </form>
+        )}
+        {onSize && (
+          <select value={size} onChange={(e) => onSize(Number(e.target.value))} className="field w-auto py-1 px-2 text-xs ml-2" aria-label="Rows per page">
+            {[25, 50, 100, 200].map((n) => <option key={n} value={n}>{n} a page</option>)}
+          </select>
+        )}
       </div>
     </div>
   );
+}
+
+/** Filter tabs with a count on each, e.g. All 1,203 · Paid 840 · Refund due 2. */
+export function Chips<T extends string>({ value, options, onChange }: { value: T | null; options: { v: T | null; label: string; n?: number }[]; onChange: (v: T | null) => void }) {
+  return (
+    <div className="flex gap-1 overflow-x-auto no-scrollbar max-w-full min-w-0" role="tablist">
+      {options.map((o) => (
+        <button key={o.v ?? 'all'} role="tab" aria-selected={value === o.v} onClick={() => onChange(o.v)}
+          className={`shrink-0 px-3 py-2 border-2 border-ink label text-[10px] whitespace-nowrap ${value === o.v ? 'bg-ink text-concrete' : 'hover:bg-paper'}`}>
+          {o.label}{o.n !== undefined && <span className="ml-1.5 opacity-70 tabular-nums">{o.n.toLocaleString('en-NG')}</span>}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** A value that settles after the person stops typing. */
+export function useDebounced<T>(value: T, ms = 350): T {
+  const [v, setV] = useState(value);
+  useEffect(() => { const t = window.setTimeout(() => setV(value), ms); return () => window.clearTimeout(t); }, [value, ms]);
+  return v;
+}
+
+/** Long tables scroll inside their own box with the header kept in view, so the page never becomes endless. */
+export function Scroll({ children }: { children: ReactNode }) {
+  return <div className="overflow-auto max-h-[calc(100vh-260px)] min-h-[240px] [&_thead]:sticky [&_thead]:top-0 [&_thead]:z-[1] [&_thead]:bg-concrete">{children}</div>;
+}
+
+/** Since when: today, 7 days, 30 days, a year, or everything. */
+export const RANGES = [
+  { v: null, label: 'All time' }, { v: '1', label: 'Today' }, { v: '7', label: '7 days' }, { v: '30', label: '30 days' }, { v: '365', label: '12 months' },
+] as const;
+export function since(days: string | null): string | null {
+  if (!days) return null;
+  const d = new Date();
+  if (days === '1') { d.setHours(0, 0, 0, 0); return d.toISOString(); }
+  return new Date(Date.now() - Number(days) * 864e5).toISOString();
 }
 
 export function Empty({ children }: { children: ReactNode }) {
