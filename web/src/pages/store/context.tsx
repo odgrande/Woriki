@@ -11,15 +11,16 @@ export type Row = {
   featured: boolean; sort_order: number; product_created_at: string;
   variant_id: string; sku: string; label: string; options: Record<string, string>; swatch_hex: string | null;
   image_path: string | null; retail_price_kobo: number; wholesale_price_kobo: number | null;
-  available: number; you_are_wholesaler: boolean;
+  available: number; you_are_wholesaler: boolean; is_digital?: boolean;
 };
 export type Branch = { name: string; area: string; address: string | null; phone: string | null; hours: string | null; pickup: boolean };
 export type StoreHead = {
   name: string; slug: string; logo_path: string | null; market: string | null; whatsapp_phone: string | null;
   hold_minutes: number; socials: Socials | null; storefront: unknown; banner_path: string | null;
   plan?: string; kind?: string; city?: string | null; tagline?: string | null; locations?: Branch[];
+  /** Open to buyers: at least 3 products on sale. */ ready?: boolean; is_member?: boolean;
 };
-export type Product = CardProduct & { sort_order: number; created_at: string; price: number; variants: (CardVariant & { product_id: string })[] };
+export type Product = CardProduct & { sort_order: number; created_at: string; price: number; digital: boolean; variants: (CardVariant & { product_id: string })[] };
 export type Cart = Record<string, number>; // variant_id -> quantity
 export type CartLine = { v: CardVariant; q: number; unit: number; wholesale: boolean; product: Product };
 
@@ -34,7 +35,7 @@ export function buildProducts(rows: Row[], sort: StoreDesign['sort']): Product[]
   for (const r of rows) {
     const p = map.get(r.product_id) ?? {
       id: r.product_id, name: r.product_name, description: r.description, moq: r.wholesale_moq,
-      featured: r.featured, sort_order: r.sort_order, created_at: r.product_created_at, price: 0, variants: [],
+      featured: r.featured, sort_order: r.sort_order, created_at: r.product_created_at, price: 0, digital: !!r.is_digital, variants: [],
     };
     p.variants.push({ ...r, image_url: imageUrl(r.image_path) });
     map.set(r.product_id, p);

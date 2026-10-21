@@ -30,7 +30,7 @@ export default function Design() {
 
   const products: Product[] = useMemo(() => (data ?? []).filter((p) => p.is_active).map((p) => ({
     id: p.id, name: p.name, description: p.description, moq: p.wholesale_moq, featured: p.featured, sort_order: p.sort_order, created_at: p.created_at,
-    price: Math.min(...p.product_variants.map((v) => v.retail_price_kobo)),
+    price: Math.min(...p.product_variants.map((v) => v.retail_price_kobo)), digital: !!p.is_digital,
     variants: p.product_variants.filter((v) => v.is_active).map((v) => ({
       variant_id: v.id, product_id: p.id, sku: v.sku, label: v.label, swatch_hex: v.swatch_hex, image_url: photoUrl(v.image_path),
       retail_price_kobo: v.retail_price_kobo, wholesale_price_kobo: current?.qty_unlocks_wholesale ? v.wholesale_price_kobo : null,

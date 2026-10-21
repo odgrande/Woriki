@@ -67,6 +67,10 @@ async function makeProduct(merchantId, { moq = 12, variants }) {
   }
   return { product: p, variants: out };
 }
+// Stores open to buyers at 3 products; tests that look at a store top it up.
+async function fillStore(merchantId, n = 2) {
+  for (let i = 0; i < n; i++) await makeProduct(merchantId, { variants: [{ sku: `FILL-${randomUUID().slice(0, 8)}`, stock: 1 }] });
+}
 const variant = (id) => admin.query('select * from product_variants where id = $1', [id]).then((r) => r.rows[0]);
 const order = (ref) => admin.query('select * from orders where reference = $1', [ref]).then((r) => r.rows[0]);
 
@@ -357,6 +361,7 @@ test('staff order steps follow the delivery sequence', async () => {
 test('anonymous visitors cannot read tables directly or record WhatsApp orders', async () => {
   const m = await makeMerchant('locked');
   const { variants: [v] } = await makeProduct(m.id, { variants: [{ sku: 'LOCK-1', stock: 5 }] });
+  await fillStore(m.id);
   await assert.rejects(anon((c) => c.query('select * from customers')), /permission denied/);
   await assert.rejects(anon((c) => c.query('select * from orders')), /permission denied/);
   await assert.rejects(
@@ -364,7 +369,7 @@ test('anonymous visitors cannot read tables directly or record WhatsApp orders',
     /channel_not_allowed/);
 
   // The catalogue is public and shows available stock, not raw counts.
-  const rows = await anon((c) => c.query('select * from public.storefront_catalog($1)', [m.slug])).then((r) => r.rows);
+  const rows = await anon((c) => c.query('select * from public.storefront_catalog($1)', [m.slug])).then((r) => r.rows.filter((x) => x.sku === 'LOCK-1'));
   assert.equal(rows.length, 1);
   assert.equal(rows[0].available, 5);
   assert.equal(rows[0].stock_on_hand, undefined);
@@ -559,6 +564,7 @@ test('store design: owner saves layout and features products; staff cannot; cata
   const m = await makeMerchant('design-store');
   const { product: p1 } = await makeProduct(m.id, { variants: [{ sku: 'DS-1', stock: 5 }] });
   const { product: p2 } = await makeProduct(m.id, { variants: [{ sku: 'DS-2', stock: 5 }] });
+  await fillStore(m.id, 1);
   const { rows: [owner] } = await admin.query(`insert into auth.users (email) values ('design-owner@example.com') returning id`);
   const { rows: [staff] } = await admin.query(`insert into auth.users (email) values ('design-staff@example.com') returning id`);
   await admin.query(`insert into merchant_members (merchant_id, user_id, role) values ($1, $2, 'owner'), ($1, $3, 'staff')`, [m.id, owner.id, staff.id]);
@@ -626,6 +632,7 @@ test('market, branches and Pro tools: listing, honest ranking, location limit, d
   const { rows: [owner] } = await admin.query(`insert into auth.users (email) values ('market-owner@example.com') returning id`);
   const m = await user(owner.id, (c) => c.query(`select * from public.create_merchant('Balogun Beads', 'balogun-beads', null, 'Balogun')`)).then((r) => r.rows[0]);
   const { variants: [v] } = await makeProduct(m.id, { variants: [{ sku: 'BEAD-RED', stock: 10 }] });
+  await fillStore(m.id);
 
   // Not on /market until the owner lists it.
   let dir = await anon((c) => c.query('select * from public.market_directory()')).then((r) => r.rows);
@@ -691,14 +698,16 @@ test('deleting a product archives it and hides it from the store; removed colour
   const { rows: [owner] } = await admin.query(`insert into auth.users (email) values ('archive-owner@example.com') returning id`);
   const m = await user(owner.id, (c) => c.query(`select * from public.create_merchant('Archive Shop', 'archive-shop')`)).then((r) => r.rows[0]);
   const { product: p, variants: [a, b] } = await makeProduct(m.id, { variants: [{ sku: 'ARC-A', stock: 5 }, { sku: 'ARC-B', stock: 5 }] });
+  await fillStore(m.id, 3);
   await user(owner.id, (c) => c.query('update product_variants set is_active = false where id = $1', [b.id]));
-  let cat = await anon((c) => c.query(`select sku from public.storefront_catalog('archive-shop')`)).then((r) => r.rows.map((x) => x.sku));
+  const mine = (r) => r.rows.map((x) => x.sku).filter((x) => x.startsWith('ARC'));
+  let cat = await anon((c) => c.query(`select sku from public.storefront_catalog('archive-shop')`)).then(mine);
   assert.deepEqual(cat, ['ARC-A']);
   await user(owner.id, (c) => c.query('update products set archived_at = now() where id = $1', [p.id]));
   const row = await admin.query('select is_active, archived_at from products where id = $1', [p.id]).then((r) => r.rows[0]);
   assert.equal(row.is_active, false);
   assert.ok(row.archived_at);
-  cat = await anon((c) => c.query(`select sku from public.storefront_catalog('archive-shop')`)).then((r) => r.rows);
+  cat = await anon((c) => c.query(`select sku from public.storefront_catalog('archive-shop')`)).then(mine);
   assert.equal(cat.length, 0);
   // Showing it again does not bring an archived product back.
   await user(owner.id, (c) => c.query('update products set is_active = true where id = $1', [p.id]));
@@ -907,4 +916,172 @@ test('tracking with just an order number shows the step, nothing personal; guess
   // Someone else is not affected, and no raw address is stored.
   assert.equal(await asIp('198.51.100.2', (c) => c.query('select public.track_status($1) s', [o.order_reference])).then((r) => r.rows[0].s.status), 'paid');
   assert.equal(await admin.query(`select count(*)::int n from track_lookups where ip_hash like '%203.0.113%'`).then((r) => r.rows[0].n), 0);
+});
+
+const newUser = (email) => admin.query(`insert into auth.users (email) values ($1) returning id`, [email]).then((r) => r.rows[0].id);
+
+test('a store stays hidden from buyers and Market until it has 3 products; its team still sees it', async () => {
+  const owner = await newUser('ready-owner@example.com');
+  const m = await user(owner, (c) => c.query(`select * from public.create_merchant('Ready Shop', 'ready-shop')`)).then((r) => r.rows[0]);
+  await makeProduct(m.id, { variants: [{ sku: 'RD-1', stock: 5 }] });
+  await makeProduct(m.id, { variants: [{ sku: 'RD-2', stock: 5 }] });
+  await user(owner, (c) => c.query(`update merchants set listed = true where id = $1`, [m.id]));
+  const head = () => anon((c) => c.query(`select ready, is_member from public.storefront_merchant('ready-shop')`)).then((r) => r.rows[0]);
+  const cat = (fn) => fn((c) => c.query(`select sku from public.storefront_catalog('ready-shop')`)).then((r) => r.rows.length);
+  const inMarket = () => anon((c) => c.query('select slug from public.market_directory()')).then((r) => r.rows.some((x) => x.slug === 'ready-shop'));
+  assert.deepEqual(await head(), { ready: false, is_member: false });
+  assert.equal(await cat(anon), 0);
+  assert.equal(await cat((fn) => user(owner, fn)), 2);               // the owner previews it
+  assert.equal(await user(owner, (c) => c.query(`select is_member from public.storefront_merchant('ready-shop')`)).then((r) => r.rows[0].is_member), true);
+  assert.equal(await inMarket(), false);
+  const { product: third } = await makeProduct(m.id, { variants: [{ sku: 'RD-3', stock: 5 }] });
+  assert.equal((await head()).ready, true);
+  assert.equal(await cat(anon), 3);
+  assert.equal(await inMarket(), true);
+  // Archiving one closes it again.
+  await user(owner, (c) => c.query('update products set archived_at = now() where id = $1', [third.id]));
+  assert.equal((await head()).ready, false);
+});
+
+test('Woriki Market on Free: one listed store per owner; Pro stores are not limited', async () => {
+  const owner = await newUser('two-shops@example.com');
+  const a = await user(owner, (c) => c.query(`select * from public.create_merchant('Shop One', 'shop-one')`)).then((r) => r.rows[0]);
+  const b = await user(owner, (c) => c.query(`select * from public.create_merchant('Shop Two', 'shop-two')`)).then((r) => r.rows[0]);
+  await user(owner, (c) => c.query(`update merchants set listed = true where id = $1`, [a.id]));
+  await assert.rejects(user(owner, (c) => c.query(`update merchants set listed = true where id = $1`, [b.id])), /one_free_listing/);
+  await admin.query(`update merchants set plan = 'pro' where id = $1`, [b.id]);
+  await user(owner, (c) => c.query(`update merchants set listed = true where id = $1`, [b.id]));
+  // Someone else's free store is not affected by mine.
+  const other = await newUser('other-lister@example.com');
+  const c1 = await user(other, (c) => c.query(`select * from public.create_merchant('Other Shop', 'other-shop')`)).then((r) => r.rows[0]);
+  await user(other, (c) => c.query(`update merchants set listed = true where id = $1`, [c1.id]));
+});
+
+test('digital products: link only after payment, digital-only orders deliver themselves, links stay private', async () => {
+  const owner = await newUser('digital-owner@example.com');
+  const m = await user(owner, (c) => c.query(`select * from public.create_merchant('Ebook Shop', 'ebook-shop')`)).then((r) => r.rows[0]);
+  const { product: book, variants: [bv] } = await makeProduct(m.id, { variants: [{ sku: 'EBOOK-1', stock: 100000 }] });
+  const { variants: [hv] } = await makeProduct(m.id, { variants: [{ sku: 'HOOP-1', stock: 5 }] });
+  await fillStore(m.id, 1);
+  await user(owner, (c) => c.query(`update products set is_digital = true, digital_url = 'https://files.example.com/book.pdf' where id = $1`, [book.id]));
+  // Only https links; no javascript: or plain http.
+  await assert.rejects(user(owner, (c) => c.query(`update products set digital_url = 'javascript:alert(1)' where id = $1`, [book.id])), /check/);
+  await assert.rejects(user(owner, (c) => c.query(`update products set digital_url = 'http://x.example.com/a' where id = $1`, [book.id])), /check/);
+  // The catalogue never carries the link; strangers cannot read products.
+  const cat = await anon((c) => c.query(`select * from public.storefront_catalog('ebook-shop')`)).then((r) => r.rows);
+  assert.ok(cat.find((r) => r.sku === 'EBOOK-1').is_digital);
+  assert.ok(!JSON.stringify(cat).includes('book.pdf'));
+  const stranger = await newUser('digital-thief@example.com');
+  assert.equal(await user(stranger, (c) => c.query('select digital_url from products where id = $1', [book.id])).then((r) => r.rowCount), 0);
+  await assert.rejects(user(stranger, (c) => c.query(`update products set digital_url = 'https://evil.example.com/x' where id = $1 returning id`, [book.id])).then((r) => { if (r.rowCount === 0) throw new Error('blocked'); }), /blocked|permission/);
+
+  // Digital only: no link while unpaid; paid = delivered with the link.
+  const o = await anon((c) => checkout(c, 'ebook-shop', 'Kemi Ade', nextPhone(), [{ variant_id: bv.id, quantity: 1 }]));
+  const row = await order(o.order_reference);
+  let t = await anon((c) => c.query('select public.order_tracking($1) t', [row.tracking_token])).then((r) => r.rows[0].t);
+  assert.equal(t.digital_only, true);
+  assert.equal(t.items[0].download_url, null);
+  await service((c) => c.query(`select * from public.confirm_payment($1, 'pay-ebook-1', $2)`, [o.order_reference, row.subtotal_kobo]));
+  t = await anon((c) => c.query('select public.order_tracking($1) t', [row.tracking_token])).then((r) => r.rows[0].t);
+  assert.equal(t.status, 'delivered');
+  assert.equal(t.items[0].download_url, 'https://files.example.com/book.pdf');
+  assert.ok(t.events.some((e) => e.status === 'delivered'));
+
+  // Mixed order: stays paid for the seller to send; the e-book link still shows.
+  const o2 = await anon((c) => checkout(c, 'ebook-shop', 'Kemi Ade', nextPhone(), [{ variant_id: bv.id, quantity: 1 }, { variant_id: hv.id, quantity: 1 }]));
+  const row2 = await order(o2.order_reference);
+  await service((c) => c.query(`select * from public.confirm_payment($1, 'pay-ebook-2', $2)`, [o2.order_reference, row2.subtotal_kobo]));
+  const t2 = await anon((c) => c.query('select public.order_tracking($1) t', [row2.tracking_token])).then((r) => r.rows[0].t);
+  assert.equal(t2.status, 'paid');
+  assert.equal(t2.items.find((i) => i.digital).download_url, 'https://files.example.com/book.pdf');
+  assert.equal(t2.items.find((i) => !i.digital).download_url, null);
+});
+
+test('50 people signing up at once: one store link each, invites counted once, no double rewards', async () => {
+  const ids = await Promise.all(Array.from({ length: 50 }, (_, i) => newUser(`rush-${i}@example.com`)));
+  // Everyone wants the same link: exactly one gets it, the rest are told it is taken.
+  const same = await Promise.allSettled(ids.map((id) => user(id, (c) => c.query(`select * from public.create_merchant('Rush Shop', 'rush-shop')`))));
+  assert.equal(same.filter((r) => r.status === 'fulfilled').length, 1);
+  assert.ok(same.filter((r) => r.status === 'rejected').every((r) => /slug_taken/.test(r.reason.message)));
+
+  // 49 others join at once from that store's invite code.
+  const inviter = await admin.query(`select id, referral_code from merchants where slug = 'rush-shop'`).then((r) => r.rows[0]);
+  const winner = same.findIndex((r) => r.status === 'fulfilled');
+  const rest = ids.filter((_, i) => i !== winner);
+  const joined = await Promise.allSettled(rest.map((id, i) => user(id, (c) => c.query(`select * from public.create_merchant($1, $2, null, null, $3)`, [`Joiner ${i}`, `joiner-${i}`, inviter.referral_code]))));
+  assert.equal(joined.filter((r) => r.status === 'fulfilled').length, 49);
+  assert.equal(await admin.query('select count(*)::int n from merchants where referred_by = $1', [inviter.id]).then((r) => r.rows[0].n), 49);
+  assert.equal(await admin.query(`select count(*)::int n from coupons where reason = 'referral_welcome' and from_merchant = $1`, [inviter.id]).then((r) => r.rows[0].n), 49);
+  // Every store got its own unique referral code.
+  assert.equal(await admin.query(`select count(distinct referral_code)::int n, count(*)::int t from merchants`).then((r) => r.rows[0].n === r.rows[0].t), true);
+
+  // One joiner fires 10 Pro payments with the same coupon at once: one gets the discount.
+  const j = await admin.query(`select m.id, mm.user_id from merchants m join merchant_members mm on mm.merchant_id = m.id where m.slug = 'joiner-0'`).then((r) => r.rows[0]);
+  const code = await admin.query(`select code from coupons where merchant_id = $1`, [j.id]).then((r) => r.rows[0].code);
+  const pays = await Promise.allSettled(Array.from({ length: 10 }, () => service((c) => c.query(`select * from public.start_pro_payment($1, 'month', $2, $3)`, [j.id, j.user_id, code]))));
+  const ok = pays.filter((r) => r.status === 'fulfilled');
+  assert.equal(ok.length, 1);
+  assert.ok(pays.filter((r) => r.status === 'rejected').every((r) => /coupon_in_use/.test(r.reason.message)));
+
+  // The payment webhook arrives 10 times at once: Pro opens once, one month, one reward.
+  const ref = ok[0].value.rows[0].reference;
+  const amount = Number(ok[0].value.rows[0].amount_kobo);
+  const hits = await Promise.all(Array.from({ length: 10 }, () => service((c) => c.query('select public.activate_pro($1, $2) r', [ref, amount])).then((r) => r.rows[0].r)));
+  assert.equal(hits.filter((h) => h === 'paid').length, 1);
+  const until = await admin.query('select pro_until from merchants where id = $1', [j.id]).then((r) => r.rows[0].pro_until);
+  assert.ok((until - Date.now()) / 864e5 < 32);
+  assert.equal(await admin.query(`select count(*)::int n from coupons where merchant_id = $1 and reason = 'referral_reward'`, [inviter.id]).then((r) => r.rows[0].n), 1);
+
+  // The free month redeemed 10 times at once: used once.
+  const reward = await admin.query(`select code from coupons where merchant_id = $1 and reason = 'referral_reward'`, [inviter.id]).then((r) => r.rows[0].code);
+  const owner = await admin.query(`select user_id from merchant_members where merchant_id = $1 and role = 'owner'`, [inviter.id]).then((r) => r.rows[0].user_id);
+  const redeems = await Promise.allSettled(Array.from({ length: 10 }, () => user(owner, (c) => c.query('select public.redeem_free_month($1, $2)', [inviter.id, reward]))));
+  assert.equal(redeems.filter((r) => r.status === 'fulfilled').length, 1);
+});
+
+test('attacks from a signed-in stranger: other stores stay untouched', async () => {
+  const owner = await newUser('victim-owner@example.com');
+  const m = await user(owner, (c) => c.query(`select * from public.create_merchant('Victim Shop', 'victim-shop')`)).then((r) => r.rows[0]);
+  const { product: p, variants: [v] } = await makeProduct(m.id, { variants: [{ sku: 'VIC-1', stock: 5, retail: 500000 }] });
+  const evil = await newUser('evil@example.com');
+  const changed = (q, args) => user(evil, (c) => c.query(q, args)).then((r) => r.rowCount).catch(() => 0);
+  assert.equal(await changed(`update products set name = 'hacked' where id = $1`, [p.id]), 0);
+  assert.equal(await changed(`update product_variants set retail_price_kobo = 1 where id = $1`, [v.id]), 0);
+  assert.equal(await changed(`update merchants set name = 'hacked', listed = true where id = $1`, [m.id]), 0);
+  assert.equal(await changed(`delete from products where id = $1`, [p.id]), 0);
+  await assert.rejects(user(evil, (c) => c.query(`insert into products (merchant_id, name) values ($1, 'planted')`, [m.id])), /row-level security|permission/);
+  await assert.rejects(user(evil, (c) => c.query(`insert into merchant_members (merchant_id, user_id, role) values ($1, $2, 'owner')`, [m.id, evil])), /permission|row-level/);
+  await assert.rejects(user(evil, (c) => c.query(`update product_variants set stock_on_hand = 0 where id = $1`, [v.id])), /permission/);
+  await assert.rejects(user(evil, (c) => c.query(`update merchants set plan = 'pro' where id = $1`, [m.id])), /permission/);
+  // Buyers cannot set their own price: the store's price is used whatever is sent.
+  const o = await anon((c) => checkout(c, 'victim-shop', 'Ada', nextPhone(), [{ variant_id: v.id, quantity: 1, unit_price_kobo: 1 }]));
+  assert.equal(Number((await order(o.order_reference)).subtotal_kobo), 500000);
+  // Negative or absurd quantities are refused.
+  await assert.rejects(anon((c) => checkout(c, 'victim-shop', 'Ada', nextPhone(), [{ variant_id: v.id, quantity: -3 }])));
+  await assert.rejects(anon((c) => checkout(c, 'victim-shop', 'Ada', nextPhone(), [{ variant_id: v.id, quantity: 999999 }])));
+  // Another store's variant cannot be bought through this store.
+  const other = await makeMerchant('other-victim');
+  const { variants: [ov] } = await makeProduct(other.id, { variants: [{ sku: 'OV-1', stock: 5 }] });
+  await assert.rejects(anon((c) => checkout(c, 'victim-shop', 'Ada', nextPhone(), [{ variant_id: ov.id, quantity: 1 }])));
+  // A fourth store for one person is refused.
+  for (const n of ['b', 'c']) await user(owner, (c) => c.query(`select * from public.create_merchant($1, $2)`, [`Victim ${n}`, `victim-${n}`]));
+  await assert.rejects(user(owner, (c) => c.query(`select * from public.create_merchant('Victim d', 'victim-d')`)), /too_many_stores/);
+  // Reserved and malformed store links are refused.
+  for (const slug of ['app', 'login', 'admin', '../etc', 'a', 'x'.repeat(60), 'Bad Slug']) {
+    await assert.rejects(user(evil, (c) => c.query(`select * from public.create_merchant('Evil', $1)`, [slug])), /slug_taken|invalid_slug/, slug);
+  }
+});
+
+test('checkout guard: closed stores refuse web orders, one connection cannot hold stock without limit', async () => {
+  const m = await makeMerchant('guard-shop');
+  await makeProduct(m.id, { variants: [{ sku: 'GD-1', stock: 50 }] });
+  const gate = (slug, ip, channel = 'web') => service((c) => c.query('select public.allow_checkout($1, $2, $3) r', [slug, ip, channel])).then((r) => r.rows[0].r);
+  assert.equal(await gate('guard-shop', 'ip-a'), 'store_not_open');
+  assert.equal(await gate('guard-shop', 'ip-a', 'whatsapp'), 'ok');   // staff can still log chat orders
+  await fillStore(m.id);
+  for (let i = 0; i < 9; i++) assert.equal(await gate('guard-shop', 'ip-a'), 'ok');
+  assert.equal(await gate('guard-shop', 'ip-a'), 'too_many_checkouts');
+  assert.equal(await gate('guard-shop', 'ip-b'), 'ok');
+  await assert.rejects(anon((c) => c.query(`select public.allow_checkout('guard-shop', 'x', 'web')`)), /permission denied/);
+  await assert.rejects(anon((c) => c.query('select * from checkout_attempts')), /permission denied/);
 });

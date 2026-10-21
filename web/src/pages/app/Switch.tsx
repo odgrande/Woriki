@@ -130,7 +130,7 @@ const SAMPLE = `Twisted hoops (gold, silver) - 4500 wholesale 3000 from 12
 Bead necklace ₦6,000 x40
 Ankara head tie - wine, black, gold - 3.5k`;
 
-function PriceList({ merchant, onDone }: { merchant: Merchant; onDone: (n: number) => void }) {
+export function PriceList({ merchant, onDone }: { merchant: Merchant; onDone: (n: number) => void }) {
   const [text, setText] = useState('');
   const parsed = useMemo(() => parsePriceList(text), [text]);
   const drafts = useMemo(() => toDrafts(parsed.products), [parsed]);
@@ -155,7 +155,7 @@ function PriceList({ merchant, onDone }: { merchant: Merchant; onDone: (n: numbe
 
 type Shot = { id: string; file: File; url: string; name: string; colour: string; hex: string };
 
-function Photos({ merchant, onDone }: { merchant: Merchant; onDone: (n: number) => void }) {
+export function Photos({ merchant, onDone }: { merchant: Merchant; onDone: (n: number) => void }) {
   const [shots, setShots] = useState<Shot[]>([]);
   const [price, setPrice] = useState('');
   const [wholesale, setWholesale] = useState('');

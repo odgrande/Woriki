@@ -31,6 +31,7 @@ export default function Checkout() {
   const [note, setNote] = useState('');
   const [state, setState] = useState<{ kind: 'idle' | 'sending' } | { kind: 'error'; message: string }>({ kind: 'idle' });
   const [showSummary, setShowSummary] = useState(false);
+  const digitalOnly = lines.length > 0 && lines.every((l) => l.product.digital);
   useEffect(() => { if (head) document.title = `Checkout · ${head.name}`; window.scrollTo(0, 0); }, [head]);
   useEffect(() => { if (session?.user.email && !d.email) setD((x) => ({ ...x, email: session.user.email ?? '' })); }, [session]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (pickups[0] && !pickup) setPickup(pickups[0].name); }, [pickups, pickup]);
@@ -53,8 +54,8 @@ export default function Checkout() {
     const phone = d.phone.replace(/[\s().-]/g, '');
     if (d.name.trim().length < 2) return setState({ kind: 'error', message: 'Enter your full name.' });
     if (!/^\+?\d{10,14}$/.test(phone)) return setState({ kind: 'error', message: 'Enter a phone number like 0803 123 4567.' });
-    if (method === 'delivery' && (!d.address.trim() || !d.city.trim())) return setState({ kind: 'error', message: 'Add your delivery address and city or area.' });
-    const delivery = method === 'pickup'
+    if (!digitalOnly && method === 'delivery' && (!d.address.trim() || !d.city.trim())) return setState({ kind: 'error', message: 'Add your delivery address and city or area.' });
+    const delivery = digitalOnly ? undefined : method === 'pickup'
       ? { method, pickup: pickup || pickups[0]?.name || '' }
       : { method, address: d.address.trim(), city: d.city.trim(), state: d.state, note: note.trim() };
     try { if (remember) localStorage.setItem(SAVED, JSON.stringify(d)); else localStorage.removeItem(SAVED); } catch { /* private mode */ }
@@ -79,6 +80,8 @@ export default function Checkout() {
 
   const field = 'w-full h-12 border-2 border-black bg-concrete px-4 font-tech text-sm outline-none focus:border-[var(--accent)] placeholder:opacity-40';
   const busy = state.kind === 'sending';
+  // Downloads only: no address, no courier.
+  const stepPay = digitalOnly ? 2 : 3;
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 lg:py-12">
       <Link to={`${base}/`} className="font-tech text-[10px] uppercase opacity-70 hover:opacity-100 inline-flex items-center gap-2 mb-5"><ArrowLeft className="w-4 h-4" /> Keep shopping</Link>
@@ -106,7 +109,7 @@ export default function Checkout() {
             </div>
           </Step>
 
-          <Step n={2} title="How you get it">
+          {!digitalOnly && (<Step n={2} title="How you get it">
             <div className={`grid gap-0.5 bg-black border-2 border-black ${pickups.length ? 'sm:grid-cols-2' : ''}`} role="radiogroup" aria-label="How you get it">
               <Option on={method === 'delivery'} onClick={() => setMethod('delivery')} icon={<Truck className="w-5 h-5" />} title="Deliver to me" body="Anywhere in Nigeria. The store confirms the courier and fee with you." />
               {pickups.length > 0 && <Option on={method === 'pickup'} onClick={() => setMethod('pickup')} icon={<StoreIcon className="w-5 h-5" />} title="Pick up" body={`Free. Collect from ${pickups.length === 1 ? pickups[0].name : 'one of our shops'}.`} />}
@@ -130,9 +133,9 @@ export default function Checkout() {
                   {pickups.map((p) => <option key={p.name} value={p.name}>{p.name} · {p.area}{p.hours ? ` · ${p.hours}` : ''}</option>)}
                 </select></label>
             )}
-          </Step>
+          </Step>)}
 
-          <Step n={3} title="Payment">
+          <Step n={stepPay} title="Payment">
             <div className="border-2 border-black p-4 grid gap-2">
               <p className="flex items-center gap-2 font-bold uppercase text-sm"><CreditCard className="w-5 h-5" /> Card or bank transfer</p>
               <p className="text-sm opacity-75">Next you go to a secure payment page. Your {count === 1 ? 'piece is' : `${count} pieces are`} held for you for {head?.hold_minutes ?? 15} minutes while you pay.</p>
@@ -207,7 +210,7 @@ function Summary() {
       </ul>
       <dl className="border-beam-t px-5 py-4 grid gap-2 font-tech text-xs uppercase">
         <div className="flex justify-between"><dt className="opacity-70">Subtotal</dt><dd className="tabular-nums">{naira(total)}</dd></div>
-        <div className="flex justify-between"><dt className="opacity-70">Delivery</dt><dd>Confirmed by the store</dd></div>
+        <div className="flex justify-between"><dt className="opacity-70">Delivery</dt><dd>{lines.every((l) => l.product.digital) ? 'Instant download' : 'Confirmed by the store'}</dd></div>
       </dl>
       <div className="border-beam-t px-5 py-4 flex items-baseline justify-between">
         <span className="label">Total</span>

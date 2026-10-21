@@ -28,7 +28,7 @@ export default function ProductTile({ product, design, href, qtyInCart, inCart, 
   const u = unitPrice(v, Math.max(qtyInCart, 1), product.moq);
   const q = inCart[v.variant_id] ?? 0;
   const soldOut = v.available === 0;
-  const low = !soldOut && v.available <= 5;
+  const low = !soldOut && !product.digital && v.available <= 5;
   const many = product.variants.length > 1;
   const shown = product.variants.slice(0, list ? 6 : 7);
 
@@ -43,6 +43,7 @@ export default function ProductTile({ product, design, href, qtyInCart, inCart, 
         <span className="absolute top-0 left-0 flex">
           {soldOut && <span className="bg-black text-white font-tech text-[10px] uppercase px-2 py-1">Sold out</span>}
           {!soldOut && v.you_are_wholesaler && <span className="bg-[var(--accent)] text-white font-tech text-[10px] uppercase px-2 py-1">Wholesale</span>}
+          {!soldOut && product.digital && <span className="bg-concrete border-r-2 border-b-2 border-black font-tech text-[10px] uppercase px-2 py-1">Digital</span>}
           {!soldOut && !v.you_are_wholesaler && product.featured && <span className="bg-black text-white font-tech text-[10px] uppercase px-2 py-1 flex items-center gap-1"><Star className="w-3 h-3" /> Featured</span>}
         </span>
         {many && !list && <span className="absolute bottom-0 right-0 bg-concrete border-t-2 border-l-2 border-black font-tech text-[10px] uppercase px-2 py-1">{product.variants.length} colours</span>}
@@ -77,7 +78,7 @@ export default function ProductTile({ product, design, href, qtyInCart, inCart, 
               <p className="font-tech text-[10px] uppercase opacity-70 truncate">{naira(v.wholesale_price_kobo)} from {product.moq} pcs</p>
             )}
             {(low || (design.showStock && !soldOut)) && (
-              <p className={`font-tech text-[10px] uppercase ${low ? 'text-[var(--accent)]' : 'opacity-50'}`}>{low ? `Only ${v.available} left` : `${v.available} in stock`}</p>
+              <p className={`font-tech text-[10px] uppercase ${low ? 'text-[var(--accent)]' : 'opacity-50'}`}>{product.digital ? 'Instant download' : low ? `Only ${v.available} left` : `${v.available} in stock`}</p>
             )}
           </div>
           {q > 0

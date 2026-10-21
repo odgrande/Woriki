@@ -66,7 +66,7 @@ function Listing({ owner }: { owner: boolean }) {
     const { error } = await supabase!.from('merchants').update({
       listed, kind, category: category || null, city: city.trim() || null, tagline: tagline.trim() || null,
     }).eq('id', current!.id);
-    setMsg(error ? friendlyError(error.message) : listed ? 'Saved. Your store shows on Woriki Market once it has at least one product.' : 'Saved. Your store is not on Woriki Market.');
+    setMsg(error ? friendlyError(error.message) : listed ? 'Saved. Your store shows on Woriki Market once it has 3 products on sale.' : 'Saved. Your store is not on Woriki Market.');
     if (!error) reload();
   }
 

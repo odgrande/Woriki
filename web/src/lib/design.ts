@@ -51,6 +51,10 @@ export function readDesign(raw: unknown): StoreDesign {
 // Literal class names so Tailwind keeps them in the build.
 export const GRID_COLS_MOBILE = { 1: 'grid-cols-1', 2: 'grid-cols-2' } as const;
 export const GRID_COLS_DESKTOP = { 2: 'md:grid-cols-2', 3: 'md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4', 4: 'md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5' } as const;
+// Sections under the shop (about, shops, footer) use the same columns as the
+// product grid, so their dividers line up with the product lines.
+export const SECTION_COLS = { 2: 'md:grid-cols-2', 3: 'md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4', 4: 'md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5' } as const;
+export const SPAN_BUT_LAST = { 2: 'md:col-span-1', 3: 'md:col-span-1 lg:col-span-2 2xl:col-span-3', 4: 'md:col-span-2 lg:col-span-3 2xl:col-span-4' } as const;
 export const IMAGE_ASPECT = { square: 'aspect-square', portrait: 'aspect-[4/5]', landscape: 'aspect-[4/3]' } as const;
 
 export type Sortable = { name: string; featured: boolean; sort_order: number; created_at: string; price: number };

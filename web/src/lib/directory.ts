@@ -3,7 +3,8 @@
 
 export const CATEGORIES = [
   'Jewellery', 'Fashion & fabrics', 'Shoes & bags', 'Beauty & hair', 'Phones & gadgets',
-  'Food & drinks', 'Home & kitchen', 'Kids & baby', 'Building & hardware', 'Other',
+  'Food & drinks', 'Home & kitchen', 'Kids & baby', 'Building & hardware',
+  'Digital products', 'Courses & e-books', 'Other',
 ] as const;
 
 export const KINDS = { wholesale: 'Wholesaler', retail: 'Retailer', both: 'Wholesale & retail' } as const;

@@ -3,7 +3,7 @@ import QR from './QR';
 
 export type ReceiptData = {
   reference: string; merchant: string; merchant_logo?: string | null; subtotal_kobo: number;
-  items: { name: string; label: string; quantity: number; unit_price_kobo: number; price_tier?: string; image_path?: string | null }[];
+  items: { name: string; label: string; quantity: number; unit_price_kobo: number; price_tier?: string; image_path?: string | null; digital?: boolean; download_url?: string | null }[];
   events?: { status: string; at: string; courier?: string | null; waybill_number?: string | null }[];
   tracking_token?: string; created_at?: string;
   customer?: { name: string; phone?: string | null } | null;

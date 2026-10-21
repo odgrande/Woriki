@@ -4,6 +4,7 @@ import { BadgeCheck, Menu as MenuIcon, ShoppingBag, User, X } from 'lucide-react
 import { Wordmark } from '../../components/Logo';
 import { imageUrl, StoreProvider, useStore } from './context';
 import CartDrawer from './Cart';
+import { SECTION_COLS, SPAN_BUT_LAST } from '../../lib/design';
 import HeldBar from './Held';
 
 /**
@@ -39,7 +40,9 @@ function Frame({ children, allowClosed }: { children: React.ReactNode; allowClos
   if (failed) return <Plain title="Store unavailable" body={failed} />;
   if (!rows || !head) return <div className="storefront min-h-screen grid place-items-center text-sm text-black/60">Loading…</div>;
   // A tracking link still works after a store closes.
-  if (rows.length === 0 && !allowClosed) return <Plain title="This store is closed" body="There is nothing for sale here right now. Check the link you were sent." />;
+  // New stores open to buyers at 3 products; until then only the team sees them.
+  if (head.ready === false && !head.is_member && !allowClosed) return <Plain title="Opening soon" body={`${head.name} is getting its store ready. Check back soon.`} />;
+  if (rows.length === 0 && !allowClosed && !head.is_member) return <Plain title="This store is closed" body="There is nothing for sale here right now. Check the link you were sent." />;
 
   return (
     <div className="storefront min-h-screen flex flex-col bg-concrete text-rebar" style={{ '--accent': design.accent } as CSSProperties}>
@@ -73,20 +76,25 @@ function Frame({ children, allowClosed }: { children: React.ReactNode; allowClos
         </nav>
       )}
 
+      {head.ready === false && head.is_member && (
+        <p className="bg-black text-white px-4 lg:px-6 py-3 font-tech text-[11px] uppercase">Preview · only your team can see this store. It opens to buyers when it has 3 products on sale. <a href="https://woriki.pages.dev/app/products" className="underline">Add products</a></p>
+      )}
       <HeldBar />
       <main className="flex-1">{children}</main>
 
       {/* The store's own footer. */}
       <footer className="bg-black text-white">
-        <div className="px-4 lg:px-6 py-10 grid sm:grid-cols-[1.5fr_1fr_1fr] gap-8">
-          <div className="grid gap-2 content-start">
+        <div className={`grid grid-cols-1 ${SECTION_COLS[design.colsDesktop]}`}>
+          <div className={`px-4 lg:px-6 py-10 grid gap-2 content-start ${SPAN_BUT_LAST[design.colsDesktop]}`}>
             {logo && <img src={logo} alt="" className="h-12 w-12 object-contain bg-concrete p-1 mb-1" />}
             <p className="text-2xl font-extrabold uppercase tracking-tight">{name}</p>
             {(head.market || head.city) && <p className="font-tech text-[10px] uppercase opacity-60">{[head.market, head.city].filter(Boolean).join(', ')}</p>}
             {head.tagline && <p className="text-sm opacity-70 max-w-[40ch]">{head.tagline}</p>}
           </div>
+          <div className="px-4 lg:px-6 py-10 grid grid-cols-2 gap-6 md:border-l-2 border-white/20">
           <FooterList title="Store" links={nav.filter((n) => n.label !== 'Track order')} />
           <FooterList title="Help" links={[{ to: `${base}/track`, label: 'Track an order' }, { to: `${base}/account`, label: 'My account' }, { to: `${base}/wholesale`, label: 'Wholesale prices' }, { to: `${base}/policies`, label: 'Privacy & terms' }]} />
+          </div>
         </div>
         <div className="px-4 lg:px-6 py-4 border-t-2 border-white/20 flex flex-wrap items-center justify-between gap-3 font-tech text-[10px] uppercase">
           <span className="opacity-70">© {new Date().getFullYear()} {name} · Prices in naira · stock updates live</span>

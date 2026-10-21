@@ -1,15 +1,16 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Check, Copy, MessageCircle } from 'lucide-react';
 import { LogoC } from '../../components/Logo';
 import { supabase } from '../../lib/supabase';
 import { friendlyError, signOut } from '../../lib/auth';
-import { useMerchant } from '../../lib/merchant';
+import { useMerchant, type Merchant } from '../../lib/merchant';
+import { Photos, PriceList } from './Switch';
 import ProductForm, { blankVariant } from './ProductForm';
 import { clearInvite, readInvite } from '../../lib/invite';
 
 // Three steps, one screen each: name the store, add one product, share the link.
-const STEPS = ['Your store', 'First product', 'Share'];
+const STEPS = ['Your store', 'First 3 products', 'Share'];
 
 export default function Start() {
   const { merchants, current, reload, choose } = useMerchant();
@@ -33,14 +34,7 @@ export default function Start() {
       <main className="flex-1 px-4 lg:px-8 py-8 lg:py-12">
         <div className="max-w-4xl mx-auto">
           {step === 0 && <StoreStep onDone={async (id) => { await reload(); choose(id); setStep(1); }} />}
-          {step === 1 && current && (
-            <>
-              <h1 className="text-4xl lg:text-5xl font-extrabold uppercase tracking-tightest leading-[0.9] mb-3">Add your first product.</h1>
-              <p className="opacity-70 mb-8 max-w-[60ch]">One product is enough to go live. Add a row for each colour or size; a photo for each row makes the colour pop for buyers.</p>
-              <ProductForm merchant={current} initial={{ name: '', description: '', moq: '12', variants: [blankVariant('')] }} submitLabel="Save and continue" onSaved={() => setStep(2)} />
-              <button onClick={() => setStep(2)} className="mt-6 label text-[10px] underline">Skip for now</button>
-            </>
-          )}
+          {step === 1 && current && <FirstProducts merchant={current} onDone={() => setStep(2)} />}
           {step === 2 && current && <ShareStep slug={current.slug} name={current.name} onDone={() => navigate('/app', { replace: true })} />}
         </div>
       </main>
@@ -120,7 +114,7 @@ function ShareStep({ slug, name, onDone }: { slug: string; name: string; onDone:
   const message = `Shop ${name} on Woriki: see what's in stock, pick your colours and pay by card or transfer. ${url}`;
   return (
     <div className="grid gap-6 max-w-xl">
-      <h1 className="text-4xl lg:text-5xl font-extrabold uppercase tracking-tightest leading-[0.9]">Your store is live.</h1>
+      <h1 className="text-4xl lg:text-5xl font-extrabold uppercase tracking-tightest leading-[0.9]">Share your store.</h1>
       <p className="opacity-70">Share this link in WhatsApp chats, your status and Instagram bio. Buyers do not need an app.</p>
       <div className="border-beam bg-paper p-4 font-tech text-sm break-all">{url}</div>
       <div className="flex flex-wrap gap-2">
@@ -131,6 +125,52 @@ function ShareStep({ slug, name, onDone }: { slug: string; name: string; onDone:
         <a href={url} target="_blank" rel="noreferrer" className="border-beam px-5 py-3 label hover:bg-ink hover:text-concrete">Open my store</a>
       </div>
       <button onClick={onDone} className="justify-self-start bg-signal text-white px-8 py-3.5 font-bold uppercase hover:bg-ink hover:text-concrete">Go to my dashboard</button>
+    </div>
+  );
+}
+
+/**
+ * Step 2: the store opens to buyers at 3 products. The quickest ways first:
+ * phone photos or a pasted price list make all three in one go.
+ */
+function FirstProducts({ merchant, onDone }: { merchant: Merchant; onDone: () => void }) {
+  const [mode, setMode] = useState<'photos' | 'list' | 'one'>('photos');
+  const [count, setCount] = useState(0);
+  const [formKey, setFormKey] = useState(0);
+  const refresh = useCallback(async () => {
+    const { count: n } = await supabase!.from('products').select('id', { count: 'exact', head: true })
+      .eq('merchant_id', merchant.id).eq('is_active', true).is('archived_at', null);
+    setCount(n ?? 0);
+  }, [merchant.id]);
+  useEffect(() => { refresh(); }, [refresh]);
+  const open = count >= 3;
+  const tabs = [['photos', 'From phone photos'], ['list', 'Paste a price list'], ['one', 'One at a time']] as const;
+  return (
+    <div className="grid gap-6">
+      <div>
+        <h1 className="text-4xl lg:text-5xl font-extrabold uppercase tracking-tightest leading-[0.9] mb-3">Add your first 3 products.</h1>
+        <p className="opacity-70 max-w-[62ch]">Your store opens to buyers when it has 3 products on sale. Pick photos from your gallery or paste the price list you send on WhatsApp, and they are all made at once.</p>
+      </div>
+      <div className="border-beam p-4 flex flex-wrap items-center gap-4">
+        <div className="flex gap-1" aria-label={`${count} of 3 products`}>
+          {[0, 1, 2].map((i) => <span key={i} className={`w-10 h-3 ${i < count ? 'bg-signal' : 'bg-ink/15'}`} />)}
+        </div>
+        <span className="font-tech text-xs uppercase">{open ? 'Your store is open to buyers' : `${count} of 3 · ${3 - count} to go`}</span>
+        {open && <button onClick={onDone} className="ml-auto bg-signal text-white px-6 py-3 font-bold uppercase hover:bg-ink hover:text-concrete">Continue</button>}
+      </div>
+      <div className="flex flex-wrap border-beam" role="tablist">
+        {tabs.map(([k, label], i) => (
+          <button key={k} role="tab" aria-selected={mode === k} onClick={() => setMode(k)}
+            className={`flex-1 min-w-[150px] px-4 py-3 label text-[11px] ${i ? 'border-l-2 border-ink' : ''} ${mode === k ? 'bg-ink text-concrete' : 'hover:bg-paper'}`}>{label}</button>
+        ))}
+      </div>
+      {mode === 'photos' && <Photos merchant={merchant} onDone={() => refresh()} />}
+      {mode === 'list' && <PriceList merchant={merchant} onDone={() => refresh()} />}
+      {mode === 'one' && (
+        <ProductForm key={formKey} merchant={merchant} initial={{ name: '', description: '', moq: '12', variants: [blankVariant('')] }}
+          submitLabel="Save product" onSaved={() => { setFormKey((k) => k + 1); refresh(); }} />
+      )}
+      <button onClick={onDone} className="justify-self-start label text-[10px] underline">{open ? 'Continue' : 'Skip for now (your store stays hidden)'}</button>
     </div>
   );
 }

@@ -75,7 +75,7 @@ export default function CartDrawer() {
                 <span className="label text-[11px]">Subtotal</span>
                 <span className="text-2xl font-extrabold tracking-tightest tabular-nums">{naira(total)}</span>
               </div>
-              <p className="font-tech text-[10px] uppercase opacity-60 -mt-1">Not held yet · checking out holds your pieces for {head?.hold_minutes ?? 15} minutes · delivery arranged at checkout</p>
+              <p className="font-tech text-[10px] uppercase opacity-60 -mt-1">Not held yet · checking out holds your pieces for {head?.hold_minutes ?? 15} minutes{lines.every((l) => l.product.digital) ? ' · download link the moment you pay' : ' · delivery arranged at checkout'}</p>
               <button onClick={() => go(`${base}/checkout`)} className="bg-[var(--accent)] text-white h-14 font-bold uppercase flex items-center justify-center gap-3 hover:bg-black">
                 Checkout <ArrowRight className="w-4 h-4" />
               </button>

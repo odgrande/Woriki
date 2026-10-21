@@ -15,7 +15,7 @@ export type Feature =
 
 /** Pro features. Enforced: custom_domain, branches (database), instagram_feed, courier_booking (server), alerts (sender). */
 export const PRO_FEATURES: Record<Feature, string> = {
-  courier_booking: 'Book couriers in one tap, with live tracking updates from GIG, Kwik, DHL and more',
+  courier_booking: 'Couriers booked by themselves when an order is paid, or in bulk, with live tracking from GIG, Kwik, DHL and more',
   bulk_orders: 'Bulk actions: pack, print and export hundreds of orders at once',
   ad_images: 'Ready-made ad posts and Stories, and printable QR product cards',
   instagram_feed: 'Instagram and Facebook shop that follows your stock',
@@ -23,7 +23,7 @@ export const PRO_FEATURES: Record<Feature, string> = {
   branches: 'Up to 5 shops and pickup points',
   custom_domain: 'Your own web address (shop.yourname.com)',
   no_badge: 'No "Store built with Woriki" line',
-  featured_spot: 'Featured spots on Woriki Market when you want them',
+  featured_spot: 'Every store you own on Woriki Market, plus featured spots when you want them',
   priority_help: 'Priority help',
 };
 
@@ -43,7 +43,8 @@ export const FREE_FEATURES = [
   'Switch tools: bring products from Shopify, WooCommerce, a spreadsheet, a WhatsApp price list or your phone photos',
   'Import and export products, search and filters for big catalogues',
   'Invite other sellers and earn free months of Pro',
-  'Listing on Woriki Market, found by market and goods',
+  'Sell digital products: e-books, courses, templates and files, with the download link sent the moment they pay',
+  'Listing on Woriki Market for one store, found by market and goods',
   'Payments straight into your own account (opening soon)',
 ];
 

@@ -12,7 +12,9 @@ export type VariantRow = {
   /** A saved row the merchant removed: made inactive on save, kept for order history. */
   removed?: boolean;
 };
-export type ProductDraft = { id?: string; name: string; description: string; moq: string; variants: VariantRow[] };
+export type ProductDraft = { id?: string; name: string; description: string; moq: string; variants: VariantRow[]; digital?: boolean; digitalUrl?: string };
+/** Digital products have no real shelf: a large count stands for "as many as are bought". */
+export const DIGITAL_STOCK = 100000;
 
 export const blankVariant = (label = ''): VariantRow => ({ label, swatch: '#D4AF37', sku: '', retail: '', wholesale: '', stock: '0', image_path: null });
 
@@ -51,6 +53,7 @@ export function validate(d: ProductDraft): Problem[] {
   const moq = Number(d.moq);
   if (!Number.isInteger(moq) || moq < 1) p.push({ row: null, message: 'Minimum for wholesale must be a whole number, 1 or more.' });
   if (d.variants.filter((v) => !v.removed).length === 0) p.push({ row: null, message: 'Keep at least one colour or size.' });
+  if (d.digital && !/^https:\/\/\S{4,}$/i.test((d.digitalUrl ?? '').trim())) p.push({ row: null, message: 'Paste the download link buyers get after paying. It must start with https://' });
   d.variants.forEach((v, i) => {
     if (v.removed) return;
     const r = parseNaira(v.retail), w = parseNaira(v.wholesale), s = Number(v.stock);
@@ -66,7 +69,8 @@ export function validate(d: ProductDraft): Problem[] {
 export async function saveProduct(merchant: Merchant, d: ProductDraft): Promise<string> {
   if (!supabase) throw new Error('offline');
   let productId = d.id;
-  const fields = { name: d.name.trim(), description: d.description.trim() || null, wholesale_moq: Number(d.moq) };
+  const fields = { name: d.name.trim(), description: d.description.trim() || null, wholesale_moq: Number(d.moq),
+    is_digital: !!d.digital, digital_url: d.digital ? (d.digitalUrl ?? '').trim() || null : null };
   if (productId) {
     const { error } = await supabase.from('products').update(fields).eq('id', productId);
     if (error) throw error;
@@ -95,7 +99,7 @@ export async function saveProduct(merchant: Merchant, d: ProductDraft): Promise<
       const { data, error } = await supabase.from('product_variants')
         .insert({ merchant_id: merchant.id, product_id: productId, sku, ...row }).select('id').single();
       if (error) throw error;
-      const opening = Number(v.stock);
+      const opening = d.digital ? Math.max(Number(v.stock) || 0, DIGITAL_STOCK) : Number(v.stock);
       if (opening > 0) {
         const { error: e2 } = await supabase.rpc('record_stock_movement', {
           p_variant_id: data.id, p_delta: opening, p_reason: 'restock', p_channel: 'import', p_client_op_id: crypto.randomUUID(), p_note: 'Opening stock',
@@ -181,7 +185,14 @@ export default function ProductForm({ merchant, initial, onSaved, submitLabel = 
       <div className="grid md:grid-cols-[2fr_1fr] gap-4">
         <Field label="Name"><input id="p-name" value={d.name} onChange={(e) => setD({ ...d, name: e.target.value })} placeholder="Twisted hoop earrings" className={input} /></Field>
         <Field label="Wholesale from (pieces)"><input id="p-moq" inputMode="numeric" value={d.moq} onChange={(e) => setD({ ...d, moq: e.target.value.replace(/\D/g, '') })} className={input} /></Field>
-        <div className="md:col-span-2"><Field label="Description" hint="optional"><input id="p-desc" value={d.description} onChange={(e) => setD({ ...d, description: e.target.value })} placeholder="Medium, 30 mm" className={input} /></Field></div>
+        <div className="md:col-span-2"><Field label="Description" hint="optional"><input id="p-desc" value={d.description} onChange={(e) => setD({ ...d, description: e.target.value })} placeholder={d.digital ? 'PDF, 120 pages' : 'Medium, 30 mm'} className={input} /></Field></div>
+        <div className="md:col-span-2 border-2 border-ink p-4 grid gap-3">
+          <label className="flex items-start gap-3 cursor-pointer">
+            <input type="checkbox" checked={!!d.digital} onChange={(e) => setD({ ...d, digital: e.target.checked })} className="mt-0.5 w-5 h-5 accent-[#FF3300]" />
+            <span><b className="block">Digital product</b><span className="text-sm opacity-70">E-book, course, template, design file or ticket. No delivery: buyers get the download link on their tracking page the moment they pay, and the order completes by itself.</span></span>
+          </label>
+          {d.digital && <Field label="Download link" hint="private, shown only after payment"><input id="p-url" value={d.digitalUrl ?? ''} onChange={(e) => setD({ ...d, digitalUrl: e.target.value })} placeholder="https://drive.google.com/…" inputMode="url" className={input} /></Field>}
+        </div>
       </div>
 
       <section className="grid gap-3">
@@ -212,8 +223,8 @@ export default function ProductForm({ merchant, initial, onSaved, submitLabel = 
                   <Field label="Swatch" small><input type="color" value={v.swatch} onChange={(e) => setVariant(i, { swatch: e.target.value })} className="h-[42px] w-full border-2 border-ink bg-paper p-1" /></Field>
                   <Field label="Price ₦" small><input inputMode="decimal" value={v.retail} onChange={(e) => setVariant(i, { retail: e.target.value })} placeholder="4500" className={input} /></Field>
                   <Field label="Wholesale ₦" small><input inputMode="decimal" value={v.wholesale} onChange={(e) => setVariant(i, { wholesale: e.target.value })} placeholder="3000" className={input} /></Field>
-                  <Field label={v.id ? 'In stock' : 'Stock'} small>
-                    <input inputMode="numeric" disabled={!!v.id} value={v.stock} onChange={(e) => setVariant(i, { stock: e.target.value.replace(/\D/g, '') })} className={`${input} disabled:opacity-50`} title={v.id ? 'Change stock on the Stock page' : undefined} />
+                  <Field label={d.digital ? 'Copies' : v.id ? 'In stock' : 'Stock'} small>
+                    <input inputMode="numeric" disabled={!!v.id || !!d.digital} value={d.digital ? 'Unlimited' : v.stock} onChange={(e) => setVariant(i, { stock: e.target.value.replace(/\D/g, '') })} className={`${input} disabled:opacity-50`} title={v.id ? 'Change stock on the Stock page' : undefined} />
                   </Field>
                   <button type="button" onClick={() => remove(i)} disabled={live <= 1} aria-label={`Remove ${v.label || `option ${i + 1}`}`} title={live <= 1 ? 'A product needs at least one option' : 'Remove'}
                     className="h-[42px] w-[42px] grid place-items-center border-2 border-ink hover:bg-signal hover:text-white hover:border-signal disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-current justify-self-end"><Trash2 className="w-4 h-4" /></button>
@@ -300,10 +311,10 @@ function LivePreview({ d }: { d: ProductDraft }) {
 }
 
 export const draftFromProduct = (p: {
-  id: string; name: string; description: string | null; wholesale_moq: number;
+  id: string; name: string; description: string | null; wholesale_moq: number; is_digital?: boolean; digital_url?: string | null;
   product_variants: { id: string; label: string; swatch_hex: string | null; sku: string; retail_price_kobo: number; wholesale_price_kobo: number; stock_on_hand: number; image_path: string | null }[];
 }): ProductDraft => ({
-  id: p.id, name: p.name, description: p.description ?? '', moq: String(p.wholesale_moq),
+  id: p.id, name: p.name, description: p.description ?? '', moq: String(p.wholesale_moq), digital: !!p.is_digital, digitalUrl: p.digital_url ?? '',
   variants: p.product_variants.map((v) => ({
     id: v.id, label: v.label, swatch: v.swatch_hex ?? '#D4AF37', sku: v.sku,
     retail: koboToInput(v.retail_price_kobo), wholesale: koboToInput(v.wholesale_price_kobo),

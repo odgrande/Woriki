@@ -53,6 +53,14 @@ Deno.serve(async (req) => {
   if (!merchant || name.length < 1 || name.length > 80) return json(req, 400, { error: 'Enter your name.' });
   if (!/^\+?[0-9\s().-]{10,20}$/.test(phone)) return json(req, 400, { error: 'Enter a phone number like 0803 123 4567.' });
 
+  // Closed stores cannot sell, and one connection cannot hold stock without limit.
+  const ip = req.headers.get('cf-connecting-ip') ?? req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? '';
+  const ipHash = ip ? Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`woriki-checkout:${ip}`))))
+    .map((b) => b.toString(16).padStart(2, '0')).join('') : null;
+  const { data: gate } = await admin.rpc('allow_checkout', { p_merchant_slug: merchant, p_ip_hash: ipHash, p_channel: channel });
+  if (gate === 'store_not_open') return json(req, 403, { error: 'This store is not open for orders yet.' });
+  if (gate === 'too_many_checkouts') return json(req, 429, { error: 'Too many orders started from this connection. Wait a few minutes, or pay the ones you started.' });
+
   // Act as the caller so pricing follows their account, not ours.
   const asCaller = createClient(SUPABASE_URL, ANON_KEY, {
     auth: { persistSession: false },

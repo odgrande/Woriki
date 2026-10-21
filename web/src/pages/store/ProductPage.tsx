@@ -66,17 +66,18 @@ export default function ProductPage() {
             {v.label && <span key={v.variant_id} className="absolute top-0 left-0 bg-black text-white font-tech text-[10px] uppercase px-2 py-1 fade-in">{v.label}</span>}
           </div>
           {images.length > 1 && (
-            <div className="flex flex-wrap border-t-2 border-black">
+            <div className="grid grid-cols-5 gap-[2px] bg-black border-t-2 border-black">
               {images.map((src) => {
                 const i = product.variants.findIndex((x) => x.image_url === src);
                 const on = v.image_url === src;
                 return (
-                  <button key={src} onClick={() => setPick(i)} aria-label={product.variants[i]?.label} aria-pressed={on}
-                    className={`relative w-[72px] h-[72px] sm:w-20 sm:h-20 bg-slab border-r-2 border-black ${on ? 'outline outline-4 outline-[var(--accent)] -outline-offset-4' : 'opacity-70 hover:opacity-100'}`}>
-                    <img src={src} alt="" className="absolute inset-0 w-full h-full object-contain p-1.5" />
+                  <button key={src} onClick={() => setPick(i)} aria-label={product.variants[i]?.label || `Photo ${i + 1}`} aria-pressed={on}
+                    className={`relative aspect-square bg-slab ${on ? "outline outline-4 outline-[var(--accent)] -outline-offset-4" : "opacity-60 hover:opacity-100"}`}>
+                    <img src={src} alt="" className="absolute inset-0 w-full h-full object-contain p-[10%]" />
                   </button>
                 );
               })}
+              {Array.from({ length: (5 - (images.length % 5)) % 5 }, (_, k) => <span key={k} className="aspect-square bg-slab" aria-hidden />)}
             </div>
           )}
         </div>
@@ -100,15 +101,28 @@ export default function ProductPage() {
           {product.variants.length > 1 && (
             <div className="grid gap-3">
               <p className="label text-[11px]">Colour{v.label && <> · <b>{v.label}</b></>}</p>
-              <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Colour">
-                {product.variants.map((x, i) => (
-                  <button key={x.variant_id} role="radio" aria-checked={pick === i} onClick={() => setPick(i)} title={x.label}
-                    className={`flex items-center gap-2 border-2 border-black pl-1 pr-3 h-10 font-tech text-[11px] uppercase ${pick === i ? 'bg-black text-white' : 'hover:bg-black/5'} ${x.available === 0 ? 'opacity-40' : ''}`}>
-                    <span className={`w-7 h-7 border-2 ${pick === i ? 'border-white' : 'border-black'}`} style={{ background: x.swatch_hex ?? '#BDBDBD' }} />
-                    {x.label}{x.available === 0 ? ' · sold out' : ''}
-                  </button>
-                ))}
-              </div>
+              {product.variants.some((x) => x.label) ? (
+                // Named colours: equal chips in a tidy grid.
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2" role="radiogroup" aria-label="Colour">
+                  {product.variants.map((x, i) => (
+                    <button key={x.variant_id} role="radio" aria-checked={pick === i} onClick={() => setPick(i)} title={x.label}
+                      className={`flex items-center gap-2.5 border-2 border-black p-1.5 pr-3 h-12 min-w-0 text-left font-tech text-[11px] uppercase ${pick === i ? 'bg-black text-white' : 'hover:bg-black/5'} ${x.available === 0 ? 'opacity-40' : ''}`}>
+                      <span className={`w-8 h-8 shrink-0 border-2 ${pick === i ? 'border-white' : 'border-black'}`} style={{ background: x.swatch_hex ?? '#BDBDBD' }} />
+                      <span className="truncate">{x.label || `Option ${i + 1}`}{x.available === 0 ? ' · sold out' : ''}</span>
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                // Unnamed colours: even squares.
+                <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Colour">
+                  {product.variants.map((x, i) => (
+                    <button key={x.variant_id} role="radio" aria-checked={pick === i} onClick={() => setPick(i)} aria-label={`Colour ${i + 1}${x.available === 0 ? ', sold out' : ''}`}
+                      className={`w-12 h-12 border-2 border-black p-1 ${pick === i ? 'bg-black' : 'hover:bg-black/10'} ${x.available === 0 ? 'opacity-40' : ''}`}>
+                      <span className="block w-full h-full border-2 border-black" style={{ background: x.swatch_hex ?? '#BDBDBD' }} />
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           )}
 
@@ -116,7 +130,7 @@ export default function ProductPage() {
             <div className="flex items-center gap-4">
               <Qty value={qty} max={Math.max(0, v.available - inCart)} onChange={(n) => setQ(Math.max(1, n))} />
               <span className={`font-tech text-[11px] uppercase ${!soldOut && v.available <= 5 ? 'text-[var(--accent)]' : 'opacity-60'}`}>
-                {soldOut ? 'Sold out' : v.available <= 10 ? `Only ${v.available} left` : design.showStock ? `${v.available} in stock` : 'In stock'}
+                {soldOut ? 'Sold out' : product.digital ? 'Digital · instant download after payment' : v.available <= 10 ? `Only ${v.available} left` : design.showStock ? `${v.available} in stock` : 'In stock'}
               </span>
             </div>
             <button onClick={add} disabled={soldOut || full} className="hidden lg:flex bg-[var(--accent)] text-white h-14 items-center justify-center font-bold uppercase hover:bg-black disabled:opacity-40">{cta}</button>
@@ -132,7 +146,7 @@ export default function ProductPage() {
 
           <ul className="grid sm:grid-cols-3 gap-0.5 bg-black border-2 border-black font-tech text-[10px] uppercase">
             <li className="bg-concrete p-3 flex gap-2"><ShieldCheck className="w-4 h-4 shrink-0" /> Secure card or transfer</li>
-            <li className="bg-concrete p-3 flex gap-2"><Truck className="w-4 h-4 shrink-0" /> Tracked delivery, all Nigeria</li>
+            <li className="bg-concrete p-3 flex gap-2"><Truck className="w-4 h-4 shrink-0" /> {product.digital ? 'Download link the moment you pay' : 'Tracked delivery, all Nigeria'}</li>
             <li className="bg-concrete p-3 flex gap-2">{wholesaler ? <><BadgeCheck className="w-4 h-4 shrink-0 text-[var(--accent)]" /> Your wholesale price</> : <><Check className="w-4 h-4 shrink-0" /> Refund if it sells out</>}</li>
           </ul>
         </div>

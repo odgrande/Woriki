@@ -9,6 +9,7 @@ import { signOut, useSession } from '../../lib/auth';
 import { MerchantProvider, useMerchant } from '../../lib/merchant';
 import { flush, readQueue } from '../../lib/offline';
 import { useTheme } from '../../lib/theme';
+import { supabase } from '../../lib/supabase';
 
 type Item = { to: string; label: string; icon: typeof LayoutGrid; end?: boolean };
 // Daily work first; store set-up below.
@@ -126,6 +127,7 @@ function Shell({ email }: { email: string }) {
           <span className="flex items-center gap-2"><span className={`w-1.5 h-1.5 ${sync.dot}`} aria-hidden />{sync.text}</span>
           {current && <span className="truncate opacity-80">woriki.pages.dev/s/{current.slug}</span>}
         </div>
+        <OpensAt3 />
         <div className="flex-1"><Outlet /></div>
       </main>
 
@@ -182,6 +184,26 @@ export function PageHead({ title, sub, back, children }: { title: string; sub?: 
         {sub && <p className="text-sm opacity-70 mt-1 max-w-[60ch]">{sub}</p>}
       </div>
       {children}
+    </div>
+  );
+}
+
+/** Until a store has 3 products on sale, buyers cannot see it. Say so, everywhere in the dashboard. */
+function OpensAt3() {
+  const { current } = useMerchant();
+  const location = useLocation();
+  const [n, setN] = useState<number | null>(null);
+  useEffect(() => {
+    if (!current || !supabase) return;
+    supabase.from('products').select('id', { count: 'exact', head: true }).eq('merchant_id', current.id).eq('is_active', true).is('archived_at', null)
+      .then(({ count }) => setN(count ?? 0));
+  }, [current, location.pathname]);
+  if (n === null || n >= 3 || !current) return null;
+  return (
+    <div className="border-beam-b bg-signal text-white px-5 lg:px-8 py-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+      <span className="font-extrabold uppercase">Your store is hidden · {n} of 3 products</span>
+      <span className="text-sm flex-1 min-w-[220px]">Buyers and Woriki Market see it once 3 products are on sale. The fastest way: add them from photos or a price list.</span>
+      <Link to="/app/switch" className="bg-black text-white px-4 h-9 grid place-items-center label text-[10px] hover:bg-white hover:text-black">Add products fast</Link>
     </div>
   );
 }

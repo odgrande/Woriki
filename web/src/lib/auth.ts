@@ -25,6 +25,7 @@ export function friendlyError(message: string | undefined): string {
     invalid_slug: 'Store links use small letters, numbers and dashes, 3 to 40 characters.',
     invalid_name: 'Enter your business name.',
     too_many_stores: 'You can own up to 3 stores.',
+    one_free_listing: 'On Free, one of your stores can be on Woriki Market. Unlist the other one, or move this store to Pro to list both.',
     sign_in_required: 'Please sign in first.',
     phone_belongs_to_another_account: 'That phone number is linked to another account. Use your own number.',
     insufficient_stock: 'Not enough stock left for one of the items.',

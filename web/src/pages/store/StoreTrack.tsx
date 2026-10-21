@@ -15,6 +15,7 @@ import { mmss, useSecondsLeft } from '../../components/Countdown';
 const TrackMap = lazy(() => import('../../components/TrackMap'));
 
 export type Tracking = ReceiptData & {
+  digital_only?: boolean;
   merchant_slug: string; merchant_area: string | null; status: string; customer_first_name: string;
   hold_expires_at: string | null; payment_url: string | null;
   delivery: { method: 'delivery' | 'pickup'; city?: string; state?: string; pickup?: string } | null;
@@ -104,7 +105,22 @@ function TrackView({ t, updated }: { t: Tracking; updated: Date | null }) {
           {t.eta && t.status !== 'delivered' && <> · expected {new Date(t.eta).toLocaleDateString('en-NG', { weekday: 'short', day: 'numeric', month: 'short' })}</>}
         </p>
 
-        {(t.delivery || waybill) && (
+        {/* Digital items: the links, once paid. */}
+        {t.items.some((i) => i.download_url) && (
+          <section className="border-beam mb-6">
+            <h2 className="label px-4 py-3 border-beam-b">Your downloads</h2>
+            <ul className="divide-y-2 divide-black">
+              {t.items.filter((i) => i.download_url).map((i, k) => (
+                <li key={k} className="px-4 py-3 flex items-center justify-between gap-3">
+                  <span className="font-bold uppercase text-sm min-w-0 truncate">{i.name}{i.label ? ` · ${i.label}` : ''}</span>
+                  <a href={i.download_url!} target="_blank" rel="noreferrer noopener" className="shrink-0 bg-[var(--accent)] text-white px-4 h-10 grid place-items-center label text-[11px] hover:bg-black">Download</a>
+                </li>
+              ))}
+            </ul>
+            <p className="px-4 py-2 border-beam-t font-tech text-[10px] uppercase opacity-60">Keep this page: the link stays here.</p>
+          </section>
+        )}
+        {!t.digital_only && (t.delivery || waybill) && (
           <div className="border-beam bg-concrete mb-6 font-tech text-xs uppercase divide-y-2 divide-black">
             {t.delivery && (
               <p className="p-4 flex items-center gap-2">
@@ -142,7 +158,7 @@ function TrackView({ t, updated }: { t: Tracking; updated: Date | null }) {
           </div>
         </section>
 
-        {map && t.status !== 'pending_payment' && (
+        {map && !t.digital_only && t.status !== 'pending_payment' && (
           <section className="border-beam bg-concrete mb-6 overflow-hidden">
             <h2 className="label px-4 py-3 border-beam-b">Where it is</h2>
             <Suspense fallback={<div className="h-[320px] grid place-items-center font-tech text-xs uppercase opacity-60">Loading map…</div>}>

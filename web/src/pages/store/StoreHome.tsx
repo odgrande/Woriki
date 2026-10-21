@@ -3,7 +3,7 @@ import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, LayoutGrid, List, MessageCircle, Search, Star } from 'lucide-react';
 import { naira } from '../../lib/money';
 import { filterShop, shopColours, type ShopFilters } from '../../lib/listFilter';
-import { GRID_COLS_DESKTOP, GRID_COLS_MOBILE, sortProducts, type SortOrder } from '../../lib/design';
+import { GRID_COLS_DESKTOP, GRID_COLS_MOBILE, SECTION_COLS, SPAN_BUT_LAST, sortProducts, type SortOrder } from '../../lib/design';
 import { SOCIALS } from '../../components/Socials';
 import { imageUrl, useStore } from './context';
 import ProductTile from './ProductTile';
@@ -50,7 +50,7 @@ export default function StoreHome() {
   return (
     <>
       {/* Opening section: who this store is, in its own words and pictures. */}
-      <section id="top" className="grid lg:grid-cols-[1fr_1.05fr] lg:h-[540px] border-beam-b">
+      <section id="top" className="grid lg:grid-cols-2 lg:h-[540px] border-beam-b">
         <div className="p-6 lg:p-12 flex flex-col justify-center gap-5 lg:border-r-2 border-black order-2 lg:order-1">
           <p className="label text-[11px] text-[var(--accent)]">{kind}{place ? ` · ${place}` : ''}</p>
           <h1 className="text-5xl sm:text-6xl lg:text-7xl font-extrabold uppercase tracking-tightest leading-[0.88] [overflow-wrap:anywhere]">{head.name}</h1>
@@ -76,7 +76,7 @@ export default function StoreHome() {
       {featured.length > 0 && !filtering && (
         <section aria-labelledby="featured" className="border-beam-b">
           <h2 id="featured" className="px-4 lg:px-6 py-4 border-beam-b label text-[11px] flex items-center gap-2"><Star className="w-3.5 h-3.5 text-[var(--accent)]" /> Featured</h2>
-          <div className={`grid ${GRID_COLS_MOBILE[design.colsMobile]} md:grid-cols-2 lg:grid-cols-4 border-l-2 border-black -mb-0.5`}>{featured.map((p) => tile(p))}</div>
+          <div className={`grid ${GRID_COLS_MOBILE[design.colsMobile]} ${GRID_COLS_DESKTOP[design.colsDesktop]} border-l-2 border-black -mb-0.5`}>{featured.map((p) => tile(p))}</div>
         </section>
       )}
 
@@ -153,8 +153,8 @@ function About() {
   const wa = head.whatsapp_phone?.replace(/\D/g, '').replace(/^0/, '234');
   const about = design.about || head.tagline || '';
   return (
-    <section id="about" className="scroll-mt-16 grid lg:grid-cols-[1.2fr_1fr] border-beam-b">
-      <div className="p-6 lg:p-12 grid gap-4 content-start lg:border-r-2 border-black border-b-2 lg:border-b-0">
+    <section id="about" className={`scroll-mt-16 grid grid-cols-1 ${SECTION_COLS[design.colsDesktop]} border-l-2 border-black border-beam-b`}>
+      <div className={`p-6 lg:p-12 grid gap-4 content-start md:border-r-2 border-black border-b-2 md:border-b-0 ${SPAN_BUT_LAST[design.colsDesktop]}`}>
         <p className="label text-[11px] text-[var(--accent)]">About</p>
         <h2 className="text-3xl lg:text-5xl font-extrabold uppercase tracking-tightest leading-[0.92] [overflow-wrap:anywhere]">{head.name}</h2>
         <p className="text-lg leading-relaxed max-w-[56ch] whitespace-pre-line opacity-90">
@@ -162,7 +162,7 @@ function About() {
         </p>
       </div>
       <div className="p-6 lg:p-12 grid gap-6 content-start bg-concrete">
-        <dl className="grid grid-cols-2 gap-4 font-tech text-[11px] uppercase">
+        <dl className="grid grid-cols-2 gap-4 font-tech text-[11px] uppercase [overflow-wrap:anywhere]">
           <div><dt className="opacity-60">We sell</dt><dd className="font-bold mt-1">{kind}</dd></div>
           {place && <div><dt className="opacity-60">Based in</dt><dd className="font-bold mt-1">{place}</dd></div>}
           <div><dt className="opacity-60">Payment</dt><dd className="font-bold mt-1">Card · bank transfer</dd></div>
@@ -180,12 +180,12 @@ function About() {
 }
 
 function Visit() {
-  const { head } = useStore();
+  const { head, design } = useStore();
   const list = head?.locations ?? [];
   return (
     <section id="visit" className="scroll-mt-16 border-beam-b">
       <h2 className="px-4 lg:px-6 py-4 border-beam-b text-2xl lg:text-3xl font-extrabold uppercase tracking-tight">{list.length > 1 ? 'Our shops' : 'Visit our shop'}</h2>
-      <ul className="grid sm:grid-cols-2 lg:grid-cols-3 border-l-2 border-black -mb-0.5">
+      <ul className={`grid grid-cols-1 ${SECTION_COLS[design.colsDesktop]} border-l-2 border-black -mb-0.5`}>
         {list.map((b) => (
           <li key={b.name + b.area} className="border-r-2 border-b-2 border-black p-6 grid gap-2 content-start">
             <p className="font-extrabold uppercase">{b.name}</p>
