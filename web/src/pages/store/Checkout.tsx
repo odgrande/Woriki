@@ -8,6 +8,7 @@ import { useStore } from './context';
 import { STATES, Thumb } from './ui';
 import { rememberHeld } from './Held';
 import { useT } from '../../lib/i18n';
+import Couriers, { quoteFresh, type Quote } from './Couriers';
 
 type Details = { name: string; phone: string; email: string; address: string; city: string; state: string };
 const SAVED = 'woriki-buyer-details';
@@ -35,6 +36,14 @@ export default function Checkout() {
   const [state, setState] = useState<{ kind: 'idle' | 'sending' } | { kind: 'error'; message: string }>({ kind: 'idle' });
   const [showSummary, setShowSummary] = useState(false);
   const digitalOnly = lines.length > 0 && lines.every((l) => l.product.digital);
+  // Woriki Delivery: the buyer picks a courier and pays its price with the goods.
+  const wd = Boolean(head?.woriki_delivery) && !digitalOnly && method === 'delivery';
+  const [quote, setQuote] = useState<Quote | null>(null);
+  const [courierId, setCourierId] = useState<string | null>(null);
+  const courier = quote?.couriers.find((c) => c.courier_id === courierId) ?? null;
+  const fee = wd && courier ? courier.fee_kobo : 0;
+  const grand = total + fee;
+  const askReady = wd && d.name.trim().length >= 2 && /^\+?\d{10,14}$/.test(d.phone.replace(/[\s().-]/g, '')) && d.address.trim().length >= 5 && d.city.trim().length >= 2;
   useEffect(() => { if (head) document.title = `Checkout · ${head.name}`; window.scrollTo(0, 0); }, [head]);
   useEffect(() => { if (session?.user.email && !d.email) setD((x) => ({ ...x, email: session.user.email ?? '' })); }, [session]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (pickups[0] && !pickup) setPickup(pickups[0].name); }, [pickups, pickup]);
@@ -59,6 +68,8 @@ export default function Checkout() {
     if (d.name.trim().length < 2) return setState({ kind: 'error', message: t('Enter your full name.') });
     if (!/^\+?\d{10,14}$/.test(phone)) return setState({ kind: 'error', message: t('Enter a phone number like 0803 123 4567.') });
     if (!digitalOnly && method === 'delivery' && (!d.address.trim() || !d.city.trim())) return setState({ kind: 'error', message: t('Add your delivery address and city or area.') });
+    if (wd && (!quote || !courier)) return setState({ kind: 'error', message: t('Choose a courier for your delivery.') });
+    if (wd && !quoteFresh(quote)) { setQuote(null); return setState({ kind: 'error', message: t('Delivery prices have expired. Check the courier prices again.') }); }
     const delivery = digitalOnly ? undefined : method === 'pickup'
       ? { method, pickup: pickup || pickups[0]?.name || '' }
       : { method, address: d.address.trim(), city: d.city.trim(), state: d.state, note: note.trim() };
@@ -68,11 +79,14 @@ export default function Checkout() {
       body: {
         merchant: slug, name: d.name.trim(), phone, email: d.email.trim() || undefined,
         items: lines.map((l) => ({ variant_id: l.v.variant_id, quantity: l.q })), delivery,
+        courier: wd && quote && courier ? { quote_id: quote.id, courier_id: courier.courier_id } : undefined,
       },
     });
     if (error || !res?.checkout_url) {
       let message = 'Could not open the payment page. Nothing was charged. Try again.';
-      try { const body = await (error as { context?: Response })?.context?.json(); if (body?.error) message = body.error; } catch { /* keep default */ }
+      let code = '';
+      try { const body = await (error as { context?: Response })?.context?.json(); if (body?.error) message = body.error; code = body?.code ?? ''; } catch { /* keep default */ }
+      if (code === 'quote_expired') setQuote(null);
       setState({ kind: 'error', message });
       return;
     }
@@ -95,9 +109,9 @@ export default function Checkout() {
       <div className="lg:hidden border-beam mb-6">
         <button onClick={() => setShowSummary(!showSummary)} aria-expanded={showSummary} className="w-full flex items-center justify-between gap-3 px-4 h-14">
           <span className="label text-[11px] flex items-center gap-2">{t(showSummary ? 'Hide order' : 'Show order')} · {t('{n} pieces', { n: count })} <ChevronDown className={`w-4 h-4 transition-transform ${showSummary ? 'rotate-180' : ''}`} /></span>
-          <span className="text-xl font-extrabold tabular-nums">{naira(total)}</span>
+          <span className="text-xl font-extrabold tabular-nums">{naira(grand)}</span>
         </button>
-        {showSummary && <div className="border-beam-t"><Summary /></div>}
+        {showSummary && <div className="border-beam-t"><Summary wd={wd} fee={courier ? fee : null} courier={courier?.name ?? null} /></div>}
       </div>
 
       <div className="grid lg:grid-cols-[1.2fr_1fr] gap-8 lg:gap-12 items-start">
@@ -115,7 +129,7 @@ export default function Checkout() {
 
           {!digitalOnly && (<Step n={2} title={t('How you get it')}>
             <div className={`grid gap-0.5 bg-black border-2 border-black ${pickups.length ? 'sm:grid-cols-2' : ''}`} role="radiogroup" aria-label="How you get it">
-              <Option on={method === 'delivery'} onClick={() => setMethod('delivery')} icon={<Truck className="w-5 h-5" />} title={t('Deliver to me')} body={t('Anywhere in Nigeria. The store confirms the courier and fee with you.')} />
+              <Option on={method === 'delivery'} onClick={() => setMethod('delivery')} icon={<Truck className="w-5 h-5" />} title={t('Deliver to me')} body={head?.woriki_delivery ? t('Anywhere in Nigeria. Pick a courier and see the price before you pay.') : t('Anywhere in Nigeria. The store confirms the courier and fee with you.')} />
               {pickups.length > 0 && <Option on={method === 'pickup'} onClick={() => setMethod('pickup')} icon={<StoreIcon className="w-5 h-5" />} title={t('Pick up')} body={t('Free. Collect from {place}.', { place: pickups.length === 1 ? pickups[0].name : t('one of our shops') })} />}
             </div>
             {method === 'delivery' ? (
@@ -130,6 +144,11 @@ export default function Checkout() {
                 </div>
                 <label className="grid gap-1.5"><span className="label text-[10px]">{t('Note for the delivery')} <span className="opacity-50">{t('(optional)')}</span></span>
                   <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} placeholder="Call when you are at the gate" className={field} /></label>
+                {wd && (
+                  <Couriers ready={askReady} quote={quote} setQuote={setQuote} chosen={courierId} setChosen={setCourierId}
+                    ask={{ merchant: slug, name: d.name, phone: d.phone.replace(/[\s().-]/g, ''), email: d.email, address: d.address, city: d.city, state: d.state,
+                      items: lines.map((l) => ({ variant_id: l.v.variant_id, quantity: l.q })) }} />
+                )}
               </div>
             ) : (
               <label className="grid gap-1.5 fade-in"><span className="label text-[10px]">{t('Pick up from')}</span>
@@ -156,14 +175,14 @@ export default function Checkout() {
               <span className="text-sm leading-snug">{t('I agree to the terms')}: <Link to={`${base}/policies#shipping`} className="underline">{t('Shipping & delivery')}</Link> · <Link to={`${base}/policies#returns`} className="underline">{t('Returns & refunds')}</Link> · <Link to={`${base}/policies#privacy`} className="underline">{t('Privacy')}</Link> · <a href="https://woriki.pages.dev/terms" target="_blank" rel="noreferrer" className="underline">{t('Woriki terms of use')}</a></span>
             </label>
             <button disabled={busy} className="bg-[var(--accent)] text-white h-14 font-bold uppercase text-base flex items-center justify-center gap-3 hover:bg-black disabled:opacity-60">
-              <Lock className="w-4 h-4" /> {busy ? t('Holding your items…') : t('Pay {price}', { price: naira(total) })}
+              <Lock className="w-4 h-4" /> {busy ? t('Holding your items…') : t('Pay {price}', { price: naira(grand) })}
             </button>
             {state.kind === 'error' && <p role="alert" className="font-tech text-xs uppercase text-[var(--accent)] border-l-4 border-[var(--accent)] pl-3">{state.message}</p>}
             <p className="font-tech text-[10px] uppercase opacity-60 leading-relaxed">{t('If an item sells out before your payment lands, you get a full refund.')}</p>
           </div>
         </form>
 
-        <aside className="hidden lg:block sticky top-24 border-beam" aria-label="Order summary"><Summary /></aside>
+        <aside className="hidden lg:block sticky top-24 border-beam" aria-label="Order summary"><Summary wd={wd} fee={courier ? fee : null} courier={courier?.name ?? null} /></aside>
       </div>
     </div>
   );
@@ -191,7 +210,7 @@ function Option({ on, onClick, icon, title, body }: { on: boolean; onClick: () =
   );
 }
 
-function Summary() {
+function Summary({ wd = false, fee = null, courier = null }: { wd?: boolean; fee?: number | null; courier?: string | null }) {
   const { head, lines, total } = useStore();
   const { t } = useT();
   const saved = lines.reduce((s, l) => s + (l.wholesale ? (l.v.retail_price_kobo - l.unit) * l.q : 0), 0);
@@ -217,11 +236,12 @@ function Summary() {
       </ul>
       <dl className="border-beam-t px-5 py-4 grid gap-2 font-tech text-xs uppercase">
         <div className="flex justify-between"><dt className="opacity-70">{t('Subtotal')}</dt><dd className="tabular-nums">{naira(total)}</dd></div>
-        <div className="flex justify-between"><dt className="opacity-70">{t('Delivery')}</dt><dd>{t(lines.every((l) => l.product.digital) ? 'Instant download' : 'Confirmed by the store')}</dd></div>
+        <div className="flex justify-between gap-3"><dt className="opacity-70">{t('Delivery')}{wd && courier ? ` · ${courier}` : ''}</dt>
+          <dd className="tabular-nums text-right">{wd ? (fee !== null ? naira(fee) : t('Choose a courier')) : t(lines.every((l) => l.product.digital) ? 'Instant download' : 'Confirmed by the store')}</dd></div>
       </dl>
       <div className="border-beam-t px-5 py-4 flex items-baseline justify-between">
         <span className="label">{t('Total')}</span>
-        <span className="text-3xl font-extrabold tracking-tightest tabular-nums">{naira(total)}</span>
+        <span className="text-3xl font-extrabold tracking-tightest tabular-nums">{naira(total + (wd && fee ? fee : 0))}</span>
       </div>
       {saved > 0 && <p className="px-5 pb-4 -mt-2 font-tech text-[10px] uppercase text-[var(--accent)]">{t('Wholesale prices save you {price} on this order', { price: naira(saved) })}</p>}
       <div className="border-beam-t px-5 py-4 grid gap-1.5 font-tech text-[10px] uppercase">

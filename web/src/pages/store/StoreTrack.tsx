@@ -19,7 +19,9 @@ export type Tracking = ReceiptData & {
   digital_only?: boolean;
   merchant_slug: string; merchant_area: string | null; status: string; customer_first_name: string;
   hold_expires_at: string | null; payment_url: string | null;
-  delivery: { method: 'delivery' | 'pickup'; city?: string; state?: string; pickup?: string } | null;
+  delivery: { method: 'delivery' | 'pickup'; city?: string; state?: string; pickup?: string; courier?: string } | null;
+  /** Woriki Delivery: what the buyer paid for the courier, and goods + delivery. */
+  delivery_fee_kobo?: number; total_kobo?: number;
   tracking_url: string | null; eta: string | null;
   ship_from: { lat: number; lng: number; label?: string } | null; ship_to: { lat: number; lng: number; label?: string } | null;
   last_location: { lat: number; lng: number; label?: string; at?: string } | null;
@@ -92,7 +94,7 @@ function TrackView({ t, updated }: { t: Tracking; updated: Date | null }) {
           {t.customer_first_name ? `${t.customer_first_name}, ` : ''}{tr(HEADLINE[t.status] ?? t.status).toLowerCase()}
         </h1>
 
-        {t.payment_url && t.status === 'pending_payment' && <HoldCountdown until={t.hold_expires_at} url={t.payment_url} total={t.subtotal_kobo} />}
+        {t.payment_url && t.status === 'pending_payment' && <HoldCountdown until={t.hold_expires_at} url={t.payment_url} total={Number(t.total_kobo ?? t.subtotal_kobo)} />}
 
         <ol className="grid grid-cols-5 gap-1 mb-3" aria-label="Delivery progress">
           {STEPS.map((s, i) => (
@@ -155,8 +157,13 @@ function TrackView({ t, updated }: { t: Tracking; updated: Date | null }) {
               </li>
             ))}
           </ul>
+          {Number(t.delivery_fee_kobo ?? 0) > 0 && (
+            <div className="px-4 py-2 border-beam-t flex justify-between text-sm">
+              <span>{tr('Delivery')}{t.delivery?.courier ? ` · ${t.delivery.courier}` : ''}</span><span className="font-tech [font-variant-numeric:tabular-nums]">{naira(Number(t.delivery_fee_kobo))}</span>
+            </div>
+          )}
           <div className="px-4 py-3 border-beam-t flex justify-between font-bold uppercase">
-            <span>{tr('Total')}</span><span className="[font-variant-numeric:tabular-nums]">{naira(t.subtotal_kobo)}</span>
+            <span>{tr('Total')}</span><span className="[font-variant-numeric:tabular-nums]">{naira(Number(t.total_kobo ?? t.subtotal_kobo))}</span>
           </div>
         </section>
 

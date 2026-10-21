@@ -1480,3 +1480,27 @@ test('admin at scale: the banner can be removed, and long lists filter, sort and
   for (const s of ['new', 'old', 'seen']) await asAdmin(boss, (c) => c.query('select * from public.admin_users(null, null, 5, 0, $1)', [s]));
   assert.ok(placed.length === 30);
 });
+
+test('woriki delivery: the store page says when couriers are offered, and tracking shows goods + delivery', async () => {
+  const boss = await makeAdmin('boss10@example.com');
+  const m = await makeMerchant('wd-track');
+  const { variants: [v] } = await makeProduct(m.id, { variants: [{ sku: 'WT-1', stock: 5, retail: 400000 }] });
+  await fillStore(m.id);
+  const head = () => anon((c) => q1(c, 'select * from public.storefront_merchant($1)', ['wd-track']));
+  assert.equal((await head()).woriki_delivery, false);
+  await asAdmin(boss, (c) => c.query(`select public.admin_set_setting('woriki_delivery', 'true')`));
+  await asAdmin(boss, (c) => c.query(`select public.admin_set_store($1, '{"delivery_mode":"woriki"}')`, [m.id]));
+  await admin.query(`insert into woriki_pickups (merchant_id, sender_address_code, sender) values ($1, 222, '{}')`, [m.id]);
+  assert.equal((await head()).woriki_delivery, true);
+  const quote = await admin.query(`insert into delivery_quotes (merchant_id, request_token, couriers, address) values ($1, 't', $2, '{}') returning id`,
+    [m.id, JSON.stringify([{ courier_id: 'kwik', service_code: 's', name: 'Kwik', cost_kobo: 180000, fee_kobo: 200000 }])]).then((r) => r.rows[0].id);
+  const o = await anon((c) => checkout(c, 'wd-track', 'Femi', nextPhone(), [{ variant_id: v.id, quantity: 1 }]));
+  await service((c) => c.query(`select public.set_order_delivery($1, '{"method":"delivery","address":"3 Ade St","city":"Yaba","state":"Lagos"}')`, [o.order_reference]));
+  await service((c) => c.query(`select public.set_order_courier($1, $2, 'kwik')`, [o.order_reference, quote]));
+  const t = await anon((c) => q1(c, 'select public.order_tracking($1) as t', [o.tracking_token])).then((r) => r.t);
+  assert.deepEqual([Number(t.subtotal_kobo), Number(t.delivery_fee_kobo), Number(t.total_kobo), t.delivery.courier], [400000, 200000, 600000, 'Kwik']);
+  // What Woriki pays the courier is never shown to the buyer.
+  assert.equal(JSON.stringify(t).includes('180000'), false);
+  await asAdmin(boss, (c) => c.query(`select public.admin_set_setting('woriki_delivery', 'false')`));
+  assert.equal((await head()).woriki_delivery, false);
+});
