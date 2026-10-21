@@ -9,6 +9,7 @@ import { isWorikiHost } from './lib/domain';
 
 // Pages load on demand, so a buyer opening a store link never downloads the dashboard.
 const Login = lazy(() => import('./pages/Login'));
+const AuthConfirm = lazy(() => import('./pages/AuthConfirm'));
 const Me = lazy(() => import('./pages/Me'));
 const About = lazy(() => import('./pages/About'));
 const AppLayout = lazy(() => import('./pages/app/AppLayout'));
@@ -92,6 +93,7 @@ createRoot(document.getElementById('root')!).render(
           <Route path="payouts" element={<Payouts />} />
         </Route>
         <Route path="/login" element={<Login />} />
+        <Route path="/auth/confirm" element={<AuthConfirm />} />
         <Route path="/me" element={<Me />} />
         <Route path="/about" element={<About />} />
         <Route path="/s/:slug" element={<StoreRoute />}>{storePages}</Route>
