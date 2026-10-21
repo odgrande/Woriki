@@ -3,7 +3,8 @@ import { ExternalLink, ImagePlus, Monitor, Smartphone } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useMerchant } from '../../lib/merchant';
 import { ACCENTS, DEFAULT_DESIGN, GRID_COLS_DESKTOP, GRID_COLS_MOBILE, readDesign, sortProducts, type StoreDesign } from '../../lib/design';
-import StoreCard, { type CardProduct } from '../../components/StoreCard';
+import ProductTile from '../store/ProductTile';
+import type { Product } from '../store/context';
 import { PageHead } from './AppLayout';
 import { useProducts } from './data';
 import { photoUrl, uploadPhoto } from './ProductForm';
@@ -27,11 +28,11 @@ export default function Design() {
     });
   }, [current]);
 
-  const products: (CardProduct & { price: number; sort_order: number; created_at: string })[] = useMemo(() => (data ?? []).filter((p) => p.is_active).map((p) => ({
+  const products: Product[] = useMemo(() => (data ?? []).filter((p) => p.is_active).map((p) => ({
     id: p.id, name: p.name, description: p.description, moq: p.wholesale_moq, featured: p.featured, sort_order: p.sort_order, created_at: p.created_at,
     price: Math.min(...p.product_variants.map((v) => v.retail_price_kobo)),
     variants: p.product_variants.filter((v) => v.is_active).map((v) => ({
-      variant_id: v.id, sku: v.sku, label: v.label, swatch_hex: v.swatch_hex, image_url: photoUrl(v.image_path),
+      variant_id: v.id, product_id: p.id, sku: v.sku, label: v.label, swatch_hex: v.swatch_hex, image_url: photoUrl(v.image_path),
       retail_price_kobo: v.retail_price_kobo, wholesale_price_kobo: current?.qty_unlocks_wholesale ? v.wholesale_price_kobo : null,
       available: Math.max(v.stock_on_hand - v.stock_reserved, 0), you_are_wholesaler: false,
     })),
@@ -139,17 +140,19 @@ export default function Design() {
               <button onClick={() => setDevice('phone')} className={seg(device === 'phone')} aria-label="Phone"><Smartphone className="w-4 h-4" /></button>
             </div>
           </div>
-          <div data-theme="light" className={`bg-concrete text-black border-2 border-black mx-auto w-full ${device === 'phone' ? 'max-w-[390px]' : ''}`} style={{ '--accent': d.accent } as CSSProperties}>
-            {d.announcement && <p className="bg-[var(--accent)] text-white text-center font-tech text-[10px] uppercase px-3 py-1.5">{d.announcement}</p>}
-            <div className="h-12 border-b-2 border-black flex items-center justify-between px-3">
-              <span className="font-extrabold uppercase truncate">{current.name}</span>
-              <span className="bg-black text-white font-tech text-[10px] uppercase px-3 py-1.5">Cart <span className="bg-[var(--accent)] px-1">0</span></span>
+          {/* The real store tiles, at the chosen width, in the store's own look. */}
+          <div data-theme="light" className={`storefront bg-white text-neutral-900 border border-neutral-300 shadow-sm mx-auto w-full ${device === 'phone' ? 'max-w-[390px]' : ''}`} style={{ '--accent': d.accent } as CSSProperties}>
+            {d.announcement && <p className="bg-[var(--accent)] text-white text-center text-xs px-3 py-1.5">{d.announcement}</p>}
+            <div className="h-14 border-b border-neutral-200 grid grid-cols-[1fr_auto_1fr] items-center px-4">
+              <span />
+              {current.logo_path ? <img src={photoUrl(current.logo_path)!} alt={current.name} className="h-8 w-auto max-w-[140px] object-contain" /> : <span className="font-bold truncate">{current.name}</span>}
+              <span className="justify-self-end text-xs text-neutral-500">Cart</span>
             </div>
-            {banner && <img src={photoUrl(banner)!} alt="" className="w-full h-28 object-cover border-b-2 border-black" />}
+            {banner && <img src={photoUrl(banner)!} alt="" className="w-full h-32 object-cover" />}
             {sorted.length === 0
-              ? <p className="p-6 font-tech text-xs uppercase opacity-60">Add a product to see the preview.</p>
-              : <div className={`grid ${layoutCls} border-l-2 border-black`}>
-                  {sorted.map((p) => <StoreCard key={p.id} product={p} design={d} layout={d.layout} />)}
+              ? <p className="p-6 text-sm text-neutral-500">Add a product to see the preview.</p>
+              : <div className={`grid ${d.layout === 'list' ? 'grid-cols-1 gap-6' : `${layoutCls} gap-x-4 gap-y-8`} p-4 sm:p-6`}>
+                  {sorted.map((p) => <ProductTile key={p.id} product={p} design={d} href="#" inCart={{}} qtyInCart={0} onQty={() => {}} list={d.layout === 'list'} />)}
                 </div>}
           </div>
         </div>

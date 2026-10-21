@@ -9,7 +9,7 @@ export type EmailData = {
   order?: { reference: string; tracking_token: string; subtotal_kobo: number; channel: string; items: Item[] } | null;
   business?: string; phone?: string; sells?: string | null; market?: string | null;
   product?: string; label?: string; sku?: string; left?: number; at?: number;
-  day?: string; orders?: number; sales_kobo?: number; to_send?: number; low?: number; waiting?: number; domain?: string;
+  until?: string; day?: string; orders?: number; sales_kobo?: number; to_send?: number; low?: number; waiting?: number; domain?: string;
 };
 export type Email = { subject: string; html: string; text: string };
 
@@ -41,7 +41,7 @@ ${o.lines.map((l) => `<p style="margin:0 0 14px;font:400 15px/1.55 Inter,Arial,s
 ${o.table ?? ''}
 ${o.cta ? `<p style="margin:22px 0 26px"><a href="${esc(o.cta.url)}" style="display:inline-block;padding:14px 22px;background:#FF3300;color:#fff;text-decoration:none;font:700 13px/1 Inter,Arial,sans-serif;text-transform:uppercase;letter-spacing:.06em">${esc(o.cta.label)}</a></p>` : ''}
 </td></tr>
-<tr><td style="padding:14px 24px;border-top:2px solid #000;font:400 12px/1.5 Inter,Arial,sans-serif;color:#5C5C5C">Woriki · Merchant Operating System · <a href="https://woriki.pages.dev" style="color:#5C5C5C">woriki.pages.dev</a></td></tr>
+<tr><td style="padding:14px 24px;border-top:2px solid #000;font:400 12px/1.5 Inter,Arial,sans-serif;color:#5C5C5C">Sell online too? <a href="https://woriki.pages.dev/?ref=email" style="color:#FF3300;font-weight:700">Get a free store like this on Woriki</a>: live stock, wholesale prices, tracked delivery.</td></tr>
 </table></body></html>`;
 }
 
@@ -133,6 +133,20 @@ export function render(kind: string, d: EmailData, site: string, demoFor?: strin
         `<b>${esc(store)}</b> (/s/${esc(d.store?.slug)}) wants to use <b>${esc(d.domain)}</b>.`,
         'Add it in Cloudflare Pages under the woriki project, Custom domains. When it shows Active, set domain_status to active for this store.',
       ] });
+      break;
+    case 'pro_ending':
+      subject = 'Your Woriki Pro ends soon';
+      html = layout({ kicker: store, title: 'Pro ends soon', demoFor, lines: [
+        `Woriki Pro for <b>${esc(store)}</b> ends on <b>${esc(d.until ? new Date(d.until).toLocaleDateString('en-NG', { day: 'numeric', month: 'long', year: 'numeric' }) : 'soon')}</b>.`,
+        'Renew now to keep courier booking, live tracking, bulk orders, alerts and your own address. Renewing early adds to your end date.',
+      ], cta: { label: 'Renew Pro', url: `${site}/app/grow` } });
+      break;
+    case 'pro_ended':
+      subject = 'Your store is back on Woriki Free';
+      html = layout({ kicker: store, title: 'Back on Free', demoFor, lines: [
+        'Your Pro period ended, so your store is on Free. Your store, products and orders are all still here.',
+        'Renew any time and every Pro feature comes back at once.',
+      ], cta: { label: 'Renew Pro', url: `${site}/app/grow` } });
       break;
     default:
       return null;

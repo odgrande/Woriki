@@ -20,13 +20,19 @@ const Products = lazy(() => import('./pages/app/Products'));
 const ProductEdit = lazy(() => import('./pages/app/Products').then((m) => ({ default: m.ProductEdit })));
 const WhatsAppOrder = lazy(() => import('./pages/app/WhatsAppOrder'));
 const Settings = lazy(() => import('./pages/app/Settings'));
-const Store = lazy(() => import('./pages/Store'));
-const Track = lazy(() => import('./pages/Track'));
+const StoreRoute = lazy(() => import('./pages/store/routes'));
+const StoreHome = lazy(() => import('./pages/store/StoreHome'));
+const ProductPage = lazy(() => import('./pages/store/ProductPage'));
+const StoreAccount = lazy(() => import('./pages/store/StoreAccount'));
+const StoreWholesale = lazy(() => import('./pages/store/StoreWholesale'));
+const StorePolicies = lazy(() => import('./pages/store/StorePolicies'));
+const TrackByToken = lazy(() => import('./pages/store/StoreTrack').then((m) => ({ default: m.TrackByToken })));
+const TrackLookup = lazy(() => import('./pages/store/StoreTrack').then((m) => ({ default: m.TrackLookup })));
+const PrintPage = lazy(() => import('./pages/app/Print'));
 const Contact = lazy(() => import('./pages/Contact'));
 const Faq = lazy(() => import('./pages/Faq'));
 const Legal = lazy(() => import('./pages/Legal'));
 const Updates = lazy(() => import('./pages/Updates'));
-const Wholesale = lazy(() => import('./pages/Wholesale'));
 const Pricing = lazy(() => import('./pages/Pricing'));
 const Design = lazy(() => import('./pages/app/Design'));
 const Market = lazy(() => import('./pages/Market'));
@@ -36,6 +42,18 @@ const Payouts = lazy(() => import('./pages/app/Payouts'));
 
 const ownHost = isWorikiHost(window.location.hostname);
 
+// A store's pages, the same on Woriki (/s/<store>/...) and on the store's own domain.
+const storePages = (
+  <>
+    <Route index element={<StoreHome />} />
+    <Route path="p/:productId" element={<ProductPage />} />
+    <Route path="account" element={<StoreAccount />} />
+    <Route path="wholesale" element={<StoreWholesale />} />
+    <Route path="track" element={<TrackLookup />} />
+    <Route path="policies" element={<StorePolicies />} />
+  </>
+);
+
 const Loading = () => <div className="min-h-screen grid place-items-center font-tech text-xs uppercase">Loading…</div>;
 
 createRoot(document.getElementById('root')!).render(
@@ -44,7 +62,9 @@ createRoot(document.getElementById('root')!).render(
       <div className="noise" aria-hidden />
       <Suspense fallback={<Loading />}>
       <Routes>
-        <Route path="/" element={ownHost ? <Landing /> : <DomainStore />} />
+        {ownHost
+          ? <Route path="/" element={<Landing />} />
+          : <Route path="/" element={<DomainStore />}>{storePages}</Route>}
         <Route path="/market" element={<Market />} />
         <Route path="/app" element={<AppLayout />}>
           <Route index element={<Today />} />
@@ -64,11 +84,10 @@ createRoot(document.getElementById('root')!).render(
         <Route path="/login" element={<Login />} />
         <Route path="/me" element={<Me />} />
         <Route path="/about" element={<About />} />
-        <Route path="/s/:slug" element={<Store />} />
-        <Route path="/s/:slug/p/:productId" element={<Store />} />
-        <Route path="/s/:slug/wholesale" element={<Wholesale />} />
+        <Route path="/s/:slug" element={<StoreRoute />}>{storePages}</Route>
         <Route path="/pricing" element={<Pricing />} />
-        <Route path="/t/:token" element={<Track />} />
+        <Route path="/t/:token" element={<TrackByToken />} />
+        <Route path="/app/print" element={<PrintPage />} />
         <Route path="/contact" element={<Contact />} />
         <Route path="/faq" element={<Faq />} />
         <Route path="/terms" element={<Legal page="terms" />} />

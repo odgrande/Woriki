@@ -13,6 +13,8 @@ export type ProductRowDb = {
 export type OrderRowDb = {
   id: string; reference: string; tracking_token: string; channel: string; status: string; subtotal_kobo: number;
   created_at: string; hold_expires_at: string | null;
+  delivery: { method?: string; address?: string; city?: string; state?: string; note?: string; pickup?: string } | null;
+  courier_order_id: string | null; tracking_url: string | null;
   customers: { name: string; phone: string; wholesale_status: string } | null;
   order_items: { quantity: number; unit_price_kobo: number; price_tier: string; product_variants: { label: string; sku: string; products: { name: string } | null } | null }[];
   order_events: { status: string; courier: string | null; waybill_number: string | null; created_at: string }[];
@@ -49,14 +51,23 @@ export const useProducts = (merchantId?: string) => useLoad(merchantId, async (i
     // A removed colour or size is inactive: kept for order history, gone from the dashboard.
     .map((p) => ({ ...p, product_variants: p.product_variants.filter((v) => v.is_active) })), 20_000);
 
-const ORDER_COLUMNS = 'id, reference, tracking_token, channel, status, subtotal_kobo, created_at, hold_expires_at, customers(name, phone, wholesale_status), order_items(quantity, unit_price_kobo, price_tier, product_variants(label, sku, products(name))), order_events(status, courier, waybill_number, created_at)';
-/** The dashboard keeps the latest orders in memory; older ones are found by reference. */
-export const ORDER_LIMIT = 500;
+const ORDER_COLUMNS = 'id, reference, tracking_token, channel, status, subtotal_kobo, created_at, hold_expires_at, delivery, courier_order_id, tracking_url, customers(name, phone, wholesale_status), order_items(quantity, unit_price_kobo, price_tier, product_variants(label, sku, products(name))), order_events(status, courier, waybill_number, created_at)';
+/**
+ * Busy stores have thousands of orders. The dashboard loads every order that
+ * still needs something done (up to 3,000) and the latest finished ones;
+ * anything older is found by its WRK- number.
+ */
+export const ORDER_LIMIT = 400;
+const OPEN = ['pending_payment', 'paid', 'packaged', 'dispatched', 'arrived', 'refund_due'];
 
-export const useOrders = (merchantId?: string) => useLoad(merchantId, async (id) =>
-  must(await supabase!.from('orders')
-    .select(ORDER_COLUMNS)
-    .eq('merchant_id', id).order('created_at', { ascending: false }).limit(ORDER_LIMIT)) as unknown as OrderRowDb[], 15_000);
+export const useOrders = (merchantId?: string) => useLoad(merchantId, async (id) => {
+  const [open, done] = await Promise.all([
+    supabase!.from('orders').select(ORDER_COLUMNS).eq('merchant_id', id).in('status', OPEN).order('created_at', { ascending: false }).limit(3000),
+    supabase!.from('orders').select(ORDER_COLUMNS).eq('merchant_id', id).not('status', 'in', `(${OPEN.join(',')})`).order('created_at', { ascending: false }).limit(ORDER_LIMIT),
+  ]);
+  return [...must(open) as unknown as OrderRowDb[], ...must(done) as unknown as OrderRowDb[]]
+    .sort((a, b) => b.created_at.localeCompare(a.created_at));
+}, 15_000);
 
 /** Orders older than the latest ORDER_LIMIT, looked up by their WRK- reference. */
 export async function findOrders(merchantId: string, reference: string): Promise<OrderRowDb[]> {

@@ -4,6 +4,7 @@ import { supabase } from '../../lib/supabase';
 import { koboToInput, naira, parseNaira } from '../../lib/money';
 import { friendlyError } from '../../lib/auth';
 import type { Merchant } from '../../lib/merchant';
+import { dominant, fromFileName, nearestName, toHex } from '../../lib/colour';
 
 export type VariantRow = {
   id?: string; label: string; swatch: string; sku: string;
@@ -121,11 +122,38 @@ export default function ProductForm({ merchant, initial, onSaved, submitLabel = 
     if (!file) return;
     setBusy(`Uploading photo for row ${i + 1}…`); setError(null);
     try {
-      const path = await uploadPhoto(merchant.id, file);
-      setVariant(i, { image_path: path, preview: URL.createObjectURL(file) });
+      const [path, seen] = await Promise.all([uploadPhoto(merchant.id, file), readColour(file)]);
+      const v = d.variants[i];
+      // Fill the colour from the photo only where the seller has not typed one.
+      setVariant(i, { image_path: path, preview: URL.createObjectURL(file), ...(v && !v.label.trim() ? { label: seen.name, swatch: seen.hex } : {}) });
     } catch {
       setError('That photo could not be uploaded. Try a JPG or PNG under 5 MB.');
     } finally { setBusy(null); }
+  }
+
+  /** Several photos of one product in different colours: one option each, colour read from the photo. */
+  async function fromPhotos(files: FileList | null) {
+    if (!files?.length) return;
+    const list = [...files].slice(0, 20);
+    setError(null);
+    const rows: VariantRow[] = [];
+    let name = '';
+    for (const [k, file] of list.entries()) {
+      setBusy(`Reading photo ${k + 1} of ${list.length}…`);
+      try {
+        const [path, seen] = await Promise.all([uploadPhoto(merchant.id, file), readColour(file)]);
+        const hint = fromFileName(file.name);
+        name ||= hint.name;
+        const base = d.variants.find((x) => !x.removed && x.retail) ?? d.variants[0];
+        rows.push({ ...blankVariant(hint.colour ?? seen.name), swatch: seen.hex, image_path: path, preview: URL.createObjectURL(file), retail: base?.retail ?? '', wholesale: base?.wholesale ?? '', stock: base?.stock && !base.id ? base.stock : '0' });
+      } catch { setError(`Photo ${k + 1} could not be uploaded. The others were added.`); }
+    }
+    setBusy(null);
+    // Drop the starting empty row when photos replace it.
+    setD((x) => {
+      const keep = x.variants.filter((v) => v.id || v.label.trim() || v.image_path);
+      return { ...x, name: x.name || name, variants: [...keep, ...rows] };
+    });
   }
 
   async function submit(e: FormEvent) {
@@ -198,6 +226,11 @@ export default function ProductForm({ merchant, initial, onSaved, submitLabel = 
           className="btn justify-self-start">
           <Plus className="w-4 h-4" /> Add a colour or size
         </button>
+        <label className="btn btn-accent justify-self-start">
+          <ImagePlus className="w-4 h-4" /> Add colours from photos
+          <input type="file" accept="image/*" multiple className="sr-only" onChange={(e) => { fromPhotos(e.target.files); e.target.value = ''; }} />
+        </label>
+        <p className="muted">One photo per colour. We read the colour and its name from each photo, and copy the prices. Check them before you save.</p>
       </section>
 
       {problems.length > 0 && (
@@ -285,4 +318,16 @@ function Field({ label, hint, children }: { label: string; hint?: string; small?
       {children}
     </label>
   );
+}
+
+/** The main colour of a photo and its everyday name ("Turquoise"), read in the browser. */
+async function readColour(file: File): Promise<{ name: string; hex: string }> {
+  const bitmap = await createImageBitmap(file);
+  const size = 48;
+  const canvas = document.createElement('canvas');
+  canvas.width = size; canvas.height = size;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+  ctx.drawImage(bitmap, 0, 0, size, size);
+  const rgb = dominant(ctx.getImageData(0, 0, size, size).data, size, size);
+  return { name: nearestName(rgb), hex: toHex(rgb) };
 }

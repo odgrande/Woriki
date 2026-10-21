@@ -705,3 +705,106 @@ test('deleting a product archives it and hides it from the store; removed colour
   assert.equal(await admin.query('select is_active from products where id = $1', [p.id]).then((r) => r.rows[0].is_active), false);
   void a;
 });
+
+test('delivery, tracking lookup and courier updates: forward only, locked down', async () => {
+  const m = await makeMerchant('courier-shop');
+  const { variants: [v] } = await makeProduct(m.id, { variants: [{ sku: 'CR-1', stock: 10 }] });
+  const phone = nextPhone();
+  const o = await anon((c) => checkout(c, 'courier-shop', 'Bola Ade', phone, [{ variant_id: v.id, quantity: 1 }]));
+  await assert.rejects(anon((c) => c.query(`select public.set_order_delivery($1, '{}'::jsonb)`, [o.order_reference])), /permission denied/);
+  await service((c) => c.query(`select public.set_order_delivery($1, $2::jsonb)`, [o.order_reference,
+    JSON.stringify({ method: 'delivery', address: '14 Martins St', city: 'Ikeja', state: 'Lagos', evil: '<x>' })]));
+  const row = await order(o.order_reference);
+  assert.deepEqual(row.delivery, { method: 'delivery', address: '14 Martins St', city: 'Ikeja', state: 'Lagos' });
+  await service((c) => c.query(`select * from public.confirm_payment($1, 'pay-courier-1', $2)`, [o.order_reference, row.subtotal_kobo]));
+
+  // Tracking shows the city, never the street address or phone.
+  const t = await anon((c) => c.query('select public.order_tracking($1) t', [row.tracking_token])).then((r) => r.rows[0].t);
+  assert.deepEqual(t.delivery, { method: 'delivery', city: 'Ikeja', state: 'Lagos' });
+  assert.ok(!JSON.stringify(t).includes('Martins'));
+
+  // Public lookup needs the order number and the last 4 digits; misses are capped.
+  const last4 = phone.slice(-4);
+  assert.equal(await anon((c) => c.query('select public.track_lookup($1, $2) t', [o.order_reference.toLowerCase(), last4])).then((r) => r.rows[0].t), row.tracking_token);
+  for (let i = 0; i < 5; i++) assert.equal(await anon((c) => c.query(`select public.track_lookup($1, '0000') t`, [o.order_reference])).then((r) => r.rows[0].t), null);
+  await assert.rejects(anon((c) => c.query('select public.track_lookup($1, $2) t', [o.order_reference, last4])), /too_many_attempts/);
+  await assert.rejects(anon((c) => c.query(`select * from track_lookups`)), /permission denied/);
+
+  // Courier key: nobody signed in can read the table.
+  await admin.query(`insert into merchant_shipping (merchant_id, api_key) values ($1, 'sb_test_secret')`, [m.id]);
+  const { rows: [owner] } = await admin.query(`insert into auth.users (email) values ('courier-owner@example.com') returning id`);
+  await admin.query(`insert into merchant_members (merchant_id, user_id, role) values ($1, $2, 'owner')`, [m.id, owner.id]);
+  await assert.rejects(user(owner.id, (c) => c.query('select api_key from merchant_shipping')), /permission denied/);
+  const st = await user(owner.id, (c) => c.query('select * from public.shipping_status($1)', [m.id])).then((r) => r.rows[0]);
+  assert.equal(st.connected, true);
+  assert.ok(!('api_key' in st));
+
+  // Courier updates: forward only, notes kept, unknown shipments ignored.
+  await assert.rejects(anon((c) => c.query(`select public.apply_courier_update('SB-1', 'completed')`)), /permission denied/);
+  await service((c) => c.query(`select public.link_courier_order($1, 'SB-TEST-1')`, [row.id]));
+  const step = (s, note, loc) => service((c) => c.query(`select public.apply_courier_update('SB-TEST-1', $1, $2, 'GIG', 'WB123', $3::jsonb) r`, [s, note, loc ? JSON.stringify(loc) : null])).then((r) => r.rows[0].r);
+  assert.equal(await step('pending'), 'packaged');
+  assert.equal(await step('picked_up', 'Picked up from Balogun'), 'dispatched');
+  assert.equal(await step('in_transit', 'At Ibadan hub', { lat: 7.38, lng: 3.93, label: 'Ibadan' }), 'noted');
+  assert.equal(await step('pending'), 'noted'); // never backwards
+  assert.equal(await step('completed', 'Delivered'), 'delivered');
+  const done = await order(o.order_reference);
+  assert.equal(done.status, 'delivered');
+  assert.equal(done.last_location.label, 'Ibadan');
+  const evs = await admin.query('select status, note, waybill_number from order_events where order_id = $1 order by id', [row.id]).then((r) => r.rows);
+  assert.ok(evs.some((e) => e.note === 'At Ibadan hub' && e.status === 'dispatched'));
+  assert.equal(await service((c) => c.query(`select public.apply_courier_update('SB-NOPE', 'completed') r`)).then((r) => r.rows[0].r), 'order_not_found');
+});
+
+test('Pro billing: our price only, opens Pro, renewals add time, lapses to Free, every gate follows', async () => {
+  const { rows: [owner] } = await admin.query(`insert into auth.users (email) values ('billing-owner@example.com') returning id`);
+  const { rows: [staff] } = await admin.query(`insert into auth.users (email) values ('billing-staff@example.com') returning id`);
+  const m = await user(owner.id, (c) => c.query(`select * from public.create_merchant('Billing Shop', 'billing-shop')`)).then((r) => r.rows[0]);
+  await admin.query(`insert into merchant_members (merchant_id, user_id, role) values ($1, $2, 'staff')`, [m.id, staff.id]);
+
+  // Only the owner can start a payment, at Woriki's price.
+  await assert.rejects(service((c) => c.query(`select * from public.start_pro_payment($1, 'month', $2)`, [m.id, staff.id])), /forbidden/);
+  await assert.rejects(anon((c) => c.query(`select * from public.start_pro_payment($1, 'month', $2)`, [m.id, owner.id])), /permission denied/);
+  const pay = await service((c) => c.query(`select * from public.start_pro_payment($1, 'month', $2)`, [m.id, owner.id])).then((r) => r.rows[0]);
+  assert.equal(Number(pay.amount_kobo), 2500000);
+  assert.match(pay.reference, /^PRO-[0-9A-F]{10}$/);
+  const year = await service((c) => c.query(`select * from public.start_pro_payment($1, 'year', $2)`, [m.id, owner.id])).then((r) => r.rows[0]);
+  assert.equal(Number(year.amount_kobo), 24000000);
+
+  // Free: Pro gates closed.
+  await user(owner.id, (c) => c.query(`insert into merchant_locations (merchant_id, name, area) values ($1, 'A', 'Balogun')`, [m.id]));
+  await assert.rejects(user(owner.id, (c) => c.query(`insert into merchant_locations (merchant_id, name, area) values ($1, 'B', 'Lekki')`, [m.id])), /location_limit/);
+  await assert.rejects(user(owner.id, (c) => c.query(`update merchants set custom_domain = 'shop.billing.ng' where id = $1`, [m.id])), /pro_only/);
+
+  // Wrong amount does not open Pro; the right one does, once.
+  assert.equal(await service((c) => c.query(`select public.activate_pro($1, 100) r`, [pay.reference])).then((r) => r.rows[0].r), 'mismatch');
+  const pay2 = await service((c) => c.query(`select * from public.start_pro_payment($1, 'month', $2)`, [m.id, owner.id])).then((r) => r.rows[0]);
+  assert.equal(await service((c) => c.query(`select public.activate_pro($1, 2500000) r`, [pay2.reference])).then((r) => r.rows[0].r), 'paid');
+  assert.equal(await service((c) => c.query(`select public.activate_pro($1, 2500000) r`, [pay2.reference])).then((r) => r.rows[0].r), 'already_paid');
+  let mm = await admin.query('select plan, pro_until from merchants where id = $1', [m.id]).then((r) => r.rows[0]);
+  assert.equal(mm.plan, 'pro');
+  const days = (mm.pro_until - Date.now()) / 864e5;
+  assert.ok(days > 27 && days < 32, String(days));
+
+  // Pro: gates open (5 shops, own domain).
+  for (const n of ['B', 'C', 'D', 'E']) await user(owner.id, (c) => c.query(`insert into merchant_locations (merchant_id, name, area) values ($1, $2, 'Lagos')`, [m.id, n]));
+  await assert.rejects(user(owner.id, (c) => c.query(`insert into merchant_locations (merchant_id, name, area) values ($1, 'F', 'Lagos')`, [m.id])), /location_limit/);
+  await user(owner.id, (c) => c.query(`update merchants set custom_domain = 'shop.billing.ng' where id = $1`, [m.id]));
+
+  // A yearly renewal adds a year on top.
+  await service((c) => c.query(`select public.activate_pro($1, 24000000)`, [year.reference]));
+  mm = await admin.query('select pro_until from merchants where id = $1', [m.id]).then((r) => r.rows[0]);
+  assert.ok((mm.pro_until - Date.now()) / 864e5 > 390);
+
+  // Lapsed: back to Free by the daily sweep, with an email; granted Pro (no end date) is untouched.
+  await admin.query(`update merchants set pro_until = now() - interval '1 hour' where id = $1`, [m.id]);
+  const granted = await makeMerchant('granted-pro');
+  await admin.query(`update merchants set plan = 'pro', pro_until = null where id = $1`, [granted.id]);
+  assert.ok(await service((c) => c.query('select public.sweep_pro_plans() n')).then((r) => r.rows[0].n >= 1));
+  assert.equal(await admin.query('select plan from merchants where id = $1', [m.id]).then((r) => r.rows[0].plan), 'free');
+  assert.equal(await admin.query('select plan from merchants where id = $1', [granted.id]).then((r) => r.rows[0].plan), 'pro');
+  assert.ok(await admin.query(`select 1 from notifications where kind = 'pro_ended' and merchant_id = $1`, [m.id]).then((r) => r.rowCount === 1));
+  // Owners can see their own payments; staff cannot.
+  assert.ok(await user(owner.id, (c) => c.query('select * from plan_payments where merchant_id = $1', [m.id])).then((r) => r.rowCount >= 3));
+  assert.equal(await user(staff.id, (c) => c.query('select * from plan_payments where merchant_id = $1', [m.id])).then((r) => r.rowCount), 0);
+});

@@ -30,10 +30,12 @@ function Bubble({ className = '', mine = false }: { className?: string; mine?: b
 const story = (
   <ol className="grid sm:grid-cols-2 lg:grid-cols-5 gap-0.5 bg-black border-beam">
     <Panel n={1} title="Before: chaos" art={
-      <div className="w-24 h-36 border-[3px] border-black rounded-xl p-2 grid gap-1.5 content-start bg-concrete" aria-hidden>
-        <Bubble className="w-14" /><Bubble mine className="w-10" /><Bubble className="w-16" />
-        <Bubble mine className="w-12" /><Bubble className="w-9" /><Bubble mine className="w-14" /><Bubble className="w-11" />
-        <span className="font-tech text-[9px] text-center mt-1">200 chats</span>
+      <div className="grid justify-items-center gap-2" aria-hidden>
+        <div className="w-24 h-36 border-[3px] border-black rounded-xl p-2 grid gap-1.5 content-start bg-concrete overflow-hidden">
+          <Bubble className="w-14" /><Bubble mine className="w-10" /><Bubble className="w-16" />
+          <Bubble mine className="w-12" /><Bubble className="w-9" /><Bubble mine className="w-14" /><Bubble className="w-11" />
+        </div>
+        <span className="font-tech text-[10px] uppercase">200 chats a day</span>
       </div>}>
       Mama Bisi sells beads at Balogun. She answers 200 WhatsApp chats a day, writes stock in a notebook, and once sold
       the same necklace to two people.
@@ -108,10 +110,10 @@ const groups: { title: string; icon: typeof Users; items: QA[] }[] = [
       { q: 'How do I get paid?', a: 'Buyers pay through our payment provider, Bachs, by card or bank transfer in naira. In Get paid on your dashboard you open your own payment account on Bachs\'s secure page and add your ID details and bank. From then on each payment lands in your own balance and you withdraw to your bank. Until then, Woriki receives the payment and pays it out to you. Woriki takes no cut during early access; Bachs charges its normal processing fee on each payment.', example: 'A buyer pays ₦9,000 for 2 bracelets. The ₦9,000, minus the provider\'s fee, goes into your own balance, and you move it to your bank account.' },
       { q: 'What does Woriki cost?', a: 'Free to start: up to 20 products, 50 orders a month, you plus 1 staff member and one shop location. Pro is for growing stores and its price is announced soon. We tell every merchant at least 30 days before any limit applies.', example: 'You start with your 15 best sellers. By month three you have 60 orders a month. That is when Pro makes sense, and you will have been told well before.' },
       { q: 'What is Woriki Market?', a: 'A free page where buyers find stores by market and by what they sell. Switch it on in Market & Pro. "Top" stores are ranked by real paid orders and deliveries on Woriki in the last 90 days, so nobody can buy the top spot. Featured spots are paid adverts and are always labelled.', example: 'A reseller in Onitsha opens Woriki Market, picks Balogun and Jewellery, and sees your store with "34 paid orders · 90 days". She taps it and asks for wholesale prices.' },
-      { q: 'What does Pro add?', a: 'Your own web address, an Instagram and Facebook shop that follows your stock, an email the moment an item runs low, a 7pm daily sales email, up to 20 shops and pickup points, no Woriki badge, and unlimited products and orders.', example: 'You set "tell me at 3". Your last turquoise sets sell, two on WhatsApp and one at the stall, and you get "Running low: Turquoise set (3 left)" before anyone sees "sold out".' },
+      { q: 'What does Pro add?', a: 'Your own web address, an Instagram and Facebook shop that follows your stock, an email the moment an item runs low, a 7pm daily sales email, courier booking with live tracking, bulk order tools, ad images, up to 5 shops and pickup points, no Woriki line, and unlimited products and orders.', example: 'You set "tell me at 3". Your last turquoise sets sell, two on WhatsApp and one at the stall, and you get "Running low: Turquoise set (3 left)" before anyone sees "sold out".' },
       { q: 'Can my store have its own web address?', a: 'Yes, on Pro. Buy a domain, add one CNAME record that points to woriki.pages.dev, type the address in Market & Pro, and we connect it with a padlock within a day. Same stock, checkout and tracking.', example: 'Ada buys adabeads.com and points shop.adabeads.com to Woriki. Her buyers type shop.adabeads.com and see her store.' },
       { q: 'Can I sell on Instagram with it?', a: 'Yes. Every plan shows your Instagram, TikTok and Facebook on your store. On Pro you also get a catalogue link: add it once in Meta Commerce Manager and your products can be tagged in Instagram posts. Meta re-reads it every day, so prices and sold-out items stay right.', example: 'You post a photo of 5 necklaces and tag each one. A follower taps the turquoise tag and lands on that necklace in your Woriki store, ready to pay.' },
-      { q: 'I have more than one shop. Can buyers see them all?', a: 'Yes. Add each shop or pickup point in Settings with its area, hours and phone. They show on your store with a map link. One location is free; Pro allows up to 20.', example: 'Main shop in Balogun, pickup point in Lekki. A Lekki buyer sees she can collect there instead of waiting for delivery.' },
+      { q: 'I have more than one shop. Can buyers see them all?', a: 'Yes. Add each shop or pickup point in Settings with its area, hours and phone. They show on your store with a map link. One location is free; Pro allows 5 and Enterprise up to 50.', example: 'Main shop in Balogun, pickup point in Lekki. A Lekki buyer sees she can collect there instead of waiting for delivery.' },
     ],
   },
   {

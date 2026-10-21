@@ -46,3 +46,11 @@ test('Pro alerts and domain requests', () => {
   const dom = render('domain_request', { store: { name: 'Ada', slug: 'ada' }, domain: 'shop.ada.ng' }, site)!;
   assert.match(dom.html, /shop\.ada\.ng/);
 });
+
+test('Pro reminders and the Woriki line in every email', () => {
+  const e = render('pro_ending', { store: { name: 'Ada', slug: 'ada' }, until: '2026-11-21T00:00:00Z' }, site)!;
+  assert.match(e.subject, /Pro ends soon/);
+  assert.match(e.html, /\/app\/grow/);
+  assert.match(e.html, /Get a free store like this on Woriki/);
+  assert.match(render('pro_ended', { store: { name: 'Ada', slug: 'ada' } }, site)!.subject, /back on Woriki Free/);
+});

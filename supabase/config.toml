@@ -14,3 +14,12 @@ verify_jwt = false  # Meta Commerce Manager fetches it without a login
 
 [functions.connect-payouts]
 verify_jwt = true
+
+[functions.shipping]
+verify_jwt = true
+
+[functions.shipbubble-webhook]
+verify_jwt = false  # Shipbubble signs with the store's key instead
+
+[functions.billing]
+verify_jwt = true

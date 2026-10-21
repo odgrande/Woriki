@@ -42,7 +42,7 @@ Deno.serve(async (req) => {
   if (req.method !== 'POST') return json(req, 405, { error: 'Use POST.' });
   if (!BACHS_API_KEY) return json(req, 503, { error: 'Payments are not set up yet.' });
 
-  let input: { merchant?: unknown; name?: unknown; phone?: unknown; items?: unknown; channel?: unknown };
+  let input: { merchant?: unknown; name?: unknown; phone?: unknown; items?: unknown; channel?: unknown; delivery?: unknown; email?: unknown };
   try { input = await req.json(); } catch { return json(req, 400, { error: 'Send JSON.' }); }
 
   const merchant = typeof input.merchant === 'string' ? input.merchant : '';
@@ -68,6 +68,14 @@ Deno.serve(async (req) => {
     return json(req, 500, { error: 'Could not place the order. Try again.' });
   }
   const order = (rows as { order_reference: string; tracking_token: string; subtotal_kobo: number }[])[0];
+
+  // Delivery choice and receipt email, kept with the order (validated in the database).
+  if (input.delivery && typeof input.delivery === 'object') {
+    await admin.rpc('set_order_delivery', { p_order_reference: order.order_reference, p_delivery: input.delivery });
+  }
+  if (typeof input.email === 'string' && input.email.length <= 120) {
+    await admin.rpc('set_buyer_email', { p_order_reference: order.order_reference, p_email: input.email.trim() });
+  }
 
   const { data: minutes } = await admin.rpc('order_hold_minutes', { p_order_reference: order.order_reference });
   const body = checkoutSessionBody({

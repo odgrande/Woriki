@@ -1,0 +1,122 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { supabase } from '../../lib/supabase';
+import { readDesign, sortProducts, type StoreDesign } from '../../lib/design';
+import type { Socials } from '../../components/Socials';
+import { unitPrice, type CardProduct, type CardVariant } from '../../components/StoreCard';
+
+// Everything a store's pages share: who the store is, its products, the cart.
+
+export type Row = {
+  product_id: string; product_name: string; description: string | null; wholesale_moq: number;
+  featured: boolean; sort_order: number; product_created_at: string;
+  variant_id: string; sku: string; label: string; options: Record<string, string>; swatch_hex: string | null;
+  image_path: string | null; retail_price_kobo: number; wholesale_price_kobo: number | null;
+  available: number; you_are_wholesaler: boolean;
+};
+export type Branch = { name: string; area: string; address: string | null; phone: string | null; hours: string | null; pickup: boolean };
+export type StoreHead = {
+  name: string; slug: string; logo_path: string | null; market: string | null; whatsapp_phone: string | null;
+  hold_minutes: number; socials: Socials | null; storefront: unknown; banner_path: string | null;
+  plan?: string; kind?: string; city?: string | null; tagline?: string | null; locations?: Branch[];
+};
+export type Product = CardProduct & { sort_order: number; created_at: string; price: number; variants: (CardVariant & { product_id: string })[] };
+export type Cart = Record<string, number>; // variant_id -> quantity
+export type CartLine = { v: CardVariant; q: number; unit: number; wholesale: boolean; product: Product };
+
+export const imageUrl = (path: string | null) => {
+  if (!path) return null;
+  if (path.startsWith('/') || path.startsWith('http')) return path;
+  return supabase?.storage.from('products').getPublicUrl(path).data.publicUrl ?? null;
+};
+
+export function buildProducts(rows: Row[], sort: StoreDesign['sort']): Product[] {
+  const map = new Map<string, Product>();
+  for (const r of rows) {
+    const p = map.get(r.product_id) ?? {
+      id: r.product_id, name: r.product_name, description: r.description, moq: r.wholesale_moq,
+      featured: r.featured, sort_order: r.sort_order, created_at: r.product_created_at, price: 0, variants: [],
+    };
+    p.variants.push({ ...r, image_url: imageUrl(r.image_path) });
+    map.set(r.product_id, p);
+  }
+  const list = [...map.values()].map((p) => ({ ...p, price: Math.min(...p.variants.map((v) => v.retail_price_kobo)) }));
+  return sortProducts(list, sort);
+}
+
+const cartKey = (slug: string) => `woriki-cart-${slug}`;
+const loadCart = (slug: string): Cart => { try { return JSON.parse(localStorage.getItem(cartKey(slug)) ?? '{}'); } catch { return {}; } };
+
+type Ctx = {
+  slug: string;
+  /** '' on a store's own domain, '/s/<slug>' on Woriki. Every store link starts with it. */
+  base: string;
+  head: StoreHead | null;
+  rows: Row[] | null;
+  failed: string | null;
+  design: StoreDesign;
+  products: Product[];
+  wholesaler: boolean;
+  cart: Cart;
+  lines: CartLine[];
+  count: number;
+  total: number;
+  setQty: (variantId: string, q: number, max: number) => void;
+  clearCart: () => void;
+  cartOpen: boolean;
+  setCartOpen: (open: boolean) => void;
+  productQty: (productId: string) => number;
+  reload: () => void;
+};
+
+const StoreContext = createContext<Ctx | null>(null);
+export const useStore = () => {
+  const c = useContext(StoreContext);
+  if (!c) throw new Error('useStore outside a store');
+  return c;
+};
+
+export function StoreProvider({ slug, base, children }: { slug: string; base: string; children: React.ReactNode }) {
+  const [head, setHead] = useState<StoreHead | null>(null);
+  const [rows, setRows] = useState<Row[] | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
+  const [cart, setCart] = useState<Cart>(() => loadCart(slug));
+  const [cartOpen, setCartOpen] = useState(false);
+
+  const reload = useCallback(() => {
+    if (!supabase) { setFailed('This store is not connected yet.'); return; }
+    supabase.rpc('storefront_catalog', { p_merchant_slug: slug }).then(({ data, error }) => {
+      if (error) setFailed('We could not load this store. Check your connection and refresh.');
+      else setRows((data ?? []) as Row[]);
+    });
+    supabase.rpc('storefront_merchant', { p_merchant_slug: slug }).then(({ data }) => setHead((data as StoreHead[] | null)?.[0] ?? null));
+  }, [slug]);
+  useEffect(() => { reload(); }, [reload]);
+  // Signing in or out changes prices for approved wholesalers.
+  useEffect(() => {
+    const sub = supabase?.auth.onAuthStateChange((e) => { if (e === 'SIGNED_IN' || e === 'SIGNED_OUT') reload(); });
+    return () => sub?.data.subscription.unsubscribe();
+  }, [reload]);
+  useEffect(() => { try { localStorage.setItem(cartKey(slug), JSON.stringify(cart)); } catch { /* private mode */ } }, [slug, cart]);
+
+  const design = useMemo(() => readDesign(head?.storefront), [head]);
+  const products = useMemo(() => buildProducts(rows ?? [], design.sort), [rows, design.sort]);
+  const byVariant = useMemo(() => new Map(products.flatMap((p) => p.variants.map((v) => [v.variant_id, { v, p }] as const))), [products]);
+  const raw = Object.entries(cart).filter(([id, q]) => q > 0 && byVariant.has(id)).map(([id, q]) => ({ ...byVariant.get(id)!, q }));
+  const productQty = (pid: string) => raw.filter((l) => l.p.id === pid).reduce((s, l) => s + l.q, 0);
+  const lines: CartLine[] = raw.map((l) => {
+    const u = unitPrice(l.v, productQty(l.p.id), l.p.moq);
+    return { v: l.v, q: l.q, unit: u.kobo, wholesale: u.wholesale, product: l.p };
+  });
+
+  const value: Ctx = {
+    slug, base, head, rows, failed, design, products,
+    wholesaler: rows?.[0]?.you_are_wholesaler ?? false,
+    cart, lines,
+    count: lines.reduce((s, l) => s + l.q, 0),
+    total: lines.reduce((s, l) => s + l.unit * l.q, 0),
+    setQty: (id, q, max) => setCart((c) => ({ ...c, [id]: Math.max(0, Math.min(q, max)) })),
+    clearCart: () => setCart({}),
+    cartOpen, setCartOpen, productQty, reload,
+  };
+  return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
+}

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
-  ArrowDown, ArrowUp, Check, Copy, Download, Eye, EyeOff, FileUp, LayoutGrid, List, MessageCircle, Pencil, Plus, Star, Trash2,
+  ArrowDown, ArrowUp, Check, Copy, Download, Eye, EyeOff, FileUp, LayoutGrid, List, MessageCircle, Pencil, Printer, QrCode, Plus, Star, Trash2,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useMerchant, type Merchant } from '../../lib/merchant';
@@ -13,6 +13,8 @@ import { PageHead } from './AppLayout';
 import { useProducts, type ProductRowDb } from './data';
 import { filterProducts, stockState, type ProductFilters } from '../../lib/listFilter';
 import { FilterBar, Menu, NoMatch, Pick, useFilters, usePage } from './Filters';
+import Promote from './Promote';
+import { has } from '../../lib/plan';
 import ProductForm, { blankVariant, draftFromProduct, photoUrl, saveProduct, validate, type ProductDraft } from './ProductForm';
 
 export const productUrl = (slug: string, productId: string) => `${window.location.origin}/s/${slug}/p/${productId}`;
@@ -26,6 +28,7 @@ export default function Products() {
   const [view, setView] = useState<'cards' | 'list'>(() => { try { return localStorage.getItem(VIEW_KEY) === 'list' ? 'list' : 'cards'; } catch { return 'cards'; } });
   const [panel, setPanel] = useState<'import' | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
+  const [promote, setPromote] = useState<ProductRowDb | null>(null);
   const [f, setF, clearF, filtered] = useFilters<ProductFilters>({ q: '', show: '', stock: '', sort: '' });
   const list = useMemo(() => data ?? [], [data]);
   const shown = useMemo(() => filterProducts(list, f), [list, f]);
@@ -74,6 +77,7 @@ export default function Products() {
           {copied === p.id ? <><Check className="w-3.5 h-3.5" /><span className="hidden sm:inline"> Copied</span></> : <><Copy className="w-3.5 h-3.5" /><span className="hidden sm:inline"> Link</span></>}
         </button>
         <Menu label={`More for ${p.name}`}>
+          <button onClick={() => setPromote(p)}><QrCode className="w-4 h-4" /> QR code and ad images</button>
           <a href={`https://wa.me/?text=${encodeURIComponent(share)}`} target="_blank" rel="noreferrer"><MessageCircle className="w-4 h-4" /> Share on WhatsApp</a>
           <button onClick={() => toggle(p, { featured: !p.featured })}><Star className="w-4 h-4" /> {p.featured ? 'Remove from top of store' : 'Feature at top of store'}</button>
           <button onClick={() => toggle(p, { is_active: !p.is_active })}>{p.is_active ? <><EyeOff className="w-4 h-4" /> Hide from store</> : <><Eye className="w-4 h-4" /> Show on store</>}</button>
@@ -104,10 +108,18 @@ export default function Products() {
           <Menu label="Import or export" icon={<><FileUp className="w-4 h-4" /> <span className="hidden sm:inline">Import / export</span></>} wide>
             <button onClick={() => setPanel(panel ? null : 'import')}><FileUp className="w-4 h-4" /> Import from a spreadsheet</button>
             <button onClick={exportCsv} disabled={list.length === 0}><Download className="w-4 h-4" /> Export all products</button>
+            {has(current.plan, 'ad_images')
+              ? <a href={`/app/print?kind=qr&store=${current.slug}&products=${shown.slice(0, 120).map((p) => p.id).join(',')}`} target="_blank" rel="noreferrer"><Printer className="w-4 h-4" /> Print QR cards ({Math.min(shown.length, 120)})</a>
+              : <a href="/app/grow"><Printer className="w-4 h-4" /> Print QR cards · Pro</a>}
           </Menu>
           <Link to={'/app/products/new'} className="btn btn-accent"><Plus className="w-4 h-4" /> Add product</Link>
         </div>
       </PageHead>
+      {promote && (() => {
+        const v = promote.product_variants.find((x) => x.image_path) ?? promote.product_variants[0];
+        return <Promote store={current.name} slug={current.slug} plan={current.plan} accent="#FF3300" onClose={() => setPromote(null)}
+          item={{ id: promote.id, name: promote.name, price: fromPrice(promote), image: photoUrl(v?.image_path ?? null), swatch: v?.swatch_hex ?? null, wholesale: current.qty_unlocks_wholesale ? v?.wholesale_price_kobo ?? null : null, moq: promote.wholesale_moq }} />;
+      })()}
       {panel === 'import' && <ImportPanel merchant={current} onDone={() => { setPanel(null); reload(); }} />}
       {error && <p className="p-5 text-signal text-sm">{error}</p>}
       {data && list.length === 0 && !panel && (

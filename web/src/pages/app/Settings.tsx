@@ -103,6 +103,7 @@ export default function Settings() {
         {msg && <p role="status" className="font-tech text-xs">{msg}</p>}
         {owner && <button disabled={!!busy} className="justify-self-start bg-signal text-white px-8 py-3.5 font-bold uppercase hover:bg-ink hover:text-concrete disabled:opacity-60">{busy ?? 'Save settings'}</button>}
       </form>
+      <Delivery merchantId={current.id} owner={owner} name={current.name} whatsapp={current.whatsapp_phone} pro={current.plan === 'pro'} />
       <Locations merchantId={current.id} owner={owner} pro={current.plan === 'pro'} />
       <Team merchantId={current.id} owner={owner} />
     </>
@@ -131,7 +132,7 @@ function Locations({ merchantId, owner, pro }: { merchantId: string; owner: bool
       phone: phone || null, hours: form.hours.trim() || null, pickup: form.pickup, sort_order: list.length,
     });
     if (error) {
-      setMsg(error.message.includes('location_limit') ? (pro ? 'You have reached 20 branches.' : 'The free plan has one shop location. More branches come with Pro.')
+      setMsg(error.message.includes('location_limit') ? (pro ? 'You have reached your plan’s shops. Enterprise allows up to 50.' : 'The free plan has one shop location. More branches come with Pro.')
         : error.message.includes('phone') ? 'Enter the phone with 10 to 15 digits.' : 'Add a name and an area.');
       return;
     }
@@ -145,7 +146,7 @@ function Locations({ merchantId, owner, pro }: { merchantId: string; owner: bool
     <section className="p-5 lg:p-8 max-w-2xl grid gap-4 border-beam-t">
       <div>
         <h2 className="text-xl font-extrabold uppercase tracking-tight">Shops & pickup points</h2>
-        <p className="text-sm opacity-70">Where buyers can find you or collect orders. Shown on your store with a map link. Free: one location. Pro: up to 20 branches.</p>
+        <p className="text-sm opacity-70">Where buyers can find you or collect orders. Shown on your store with a map link. Free: one location. Pro: up to 5. Enterprise: up to 50.</p>
       </div>
       {list.length > 0 && (
         <ul className="border-beam divide-y-2 divide-ink/10 bg-paper">
@@ -220,6 +221,82 @@ function Team({ merchantId, owner }: { merchantId: string; owner: boolean }) {
           <button className="bg-ink text-concrete px-5 py-3 label hover:bg-signal hover:text-white">Invite</button>
         </form>
       )}
+      {msg && <p role="status" className="font-tech text-xs">{msg}</p>}
+    </section>
+  );
+}
+
+type ShipStatus = { connected: boolean; sender: { name?: string; phone?: string; address?: string } | null };
+
+/**
+ * Delivery: connect the store's own Shipbubble account once. After that,
+ * "Book courier" on an order shows live prices from GIG, Kwik, DHL and
+ * others, and the courier's updates move the order and the buyer's
+ * tracking map by themselves.
+ */
+function Delivery({ merchantId, owner, name, whatsapp, pro }: { merchantId: string; owner: boolean; name: string; whatsapp: string | null; pro: boolean }) {
+  const [status, setStatus] = useState<ShipStatus | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const load = useCallback(async () => {
+    const { data } = await supabase!.rpc('shipping_status', { p_merchant: merchantId });
+    const row = (data as ShipStatus[] | null)?.[0];
+    setStatus(row ?? { connected: false, sender: null });
+  }, [merchantId]);
+  useEffect(() => { load(); }, [load]);
+
+  async function call(body: Record<string, unknown>) {
+    setBusy(true); setMsg(null);
+    const { data, error } = await supabase!.functions.invoke('shipping', { body: { merchant_id: merchantId, ...body } });
+    setBusy(false);
+    if (error) {
+      let m = 'Could not reach the courier service. Try again.';
+      try { const b = await (error as { context?: Response }).context?.json(); if (b?.error) m = b.error; } catch { /* keep */ }
+      setMsg(m); return null;
+    }
+    return data;
+  }
+  async function connect(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const d = new FormData(e.currentTarget);
+    const r = await call({ action: 'connect', api_key: String(d.get('key') ?? ''), name: String(d.get('name') ?? ''), phone: String(d.get('phone') ?? ''), address: String(d.get('address') ?? '') });
+    if (r?.ok) { setMsg(`Connected. Pickup address: ${r.address}.`); (e.target as HTMLFormElement).reset(); load(); }
+  }
+
+  const field = 'field';
+  return (
+    <section className="p-5 lg:p-8 max-w-2xl grid gap-4 border-beam-t">
+      <div>
+        <h2 className="text-xl font-extrabold uppercase tracking-tight">Delivery</h2>
+        <p className="text-sm opacity-70">Book couriers from your orders and let them update the order and the buyer's tracking map by themselves. No more typing waybills.</p>
+      </div>
+      {!pro ? (
+        <p className="border-beam bg-paper p-4 text-sm">Courier booking with live tracking comes with <a href="/pricing" className="underline font-semibold">Woriki Pro</a>. On Free, type the courier and waybill on each order; buyers still get the tracking page and map.</p>
+      ) : status?.connected ? (
+        <div className="border-beam bg-paper p-4 grid gap-2 text-sm">
+          <p className="label text-[10px] text-signal">Shipbubble connected</p>
+          <p>Pickup: {status.sender?.address}</p>
+          <p className="opacity-70">Set this webhook in Shipbubble (Settings, Webhooks) so updates arrive live:</p>
+          <code className="font-tech text-xs break-all bg-concrete px-2 py-1">{(import.meta.env.VITE_SUPABASE_URL as string) + '/functions/v1/shipbubble-webhook'}</code>
+          {owner && <button disabled={busy} onClick={async () => { if ((await call({ action: 'disconnect' }))?.ok) load(); }} className="justify-self-start label text-[10px] underline mt-1">Disconnect</button>}
+        </div>
+      ) : owner ? (
+        <form onSubmit={connect} className="grid gap-3">
+          <ol className="text-sm grid gap-1 list-decimal pl-5 opacity-80">
+            <li>Create a free account at shipbubble.com and fund the wallet you pay couriers from.</li>
+            <li>In Shipbubble: Settings, API keys. Copy the key (it starts with sb_).</li>
+            <li>Paste it here with the address couriers pick up from.</li>
+          </ol>
+          <input name="key" required autoComplete="off" spellCheck={false} placeholder="sb_prod_… or sb_sandbox_…" aria-label="Shipbubble API key" className={`${field} font-tech`} />
+          <div className="grid sm:grid-cols-2 gap-3">
+            <input name="name" required defaultValue={name} placeholder="Sender name" aria-label="Sender name" className={field} />
+            <input name="phone" required defaultValue={whatsapp ?? ''} inputMode="tel" placeholder="Sender phone" aria-label="Sender phone" className={field} />
+          </div>
+          <input name="address" required placeholder="Pickup address, e.g. 14 Martins Street, Lagos Island, Lagos" aria-label="Pickup address" className={field} />
+          <button disabled={busy} className="justify-self-start bg-ink text-concrete px-5 py-3 label hover:bg-signal hover:text-white disabled:opacity-60">{busy ? 'Checking…' : 'Connect Shipbubble'}</button>
+          <p className="text-xs opacity-60">Your key is sent once and kept on the server. Nobody, including your staff, can see it again.</p>
+        </form>
+      ) : <p className="text-sm opacity-70">The store owner connects the courier account.</p>}
       {msg && <p role="status" className="font-tech text-xs">{msg}</p>}
     </section>
   );

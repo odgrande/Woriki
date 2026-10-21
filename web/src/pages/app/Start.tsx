@@ -48,11 +48,13 @@ export default function Start() {
 }
 
 function StoreStep({ onDone }: { onDone: (merchantId: string) => void }) {
-  const [name, setName] = useState('');
+  // Details typed on the home page's sign-up come along, so nothing is typed twice.
+  const pre = (() => { try { return JSON.parse(sessionStorage.getItem('woriki-signup') ?? '{}') as { business?: string; market?: string; phone?: string }; } catch { return {}; } })();
+  const [name, setName] = useState(pre.business ?? '');
   const [slug, setSlug] = useState('');
   const [slugEdited, setSlugEdited] = useState(false);
-  const [market, setMarket] = useState('');
-  const [whatsapp, setWhatsapp] = useState('');
+  const [market, setMarket] = useState(pre.market ?? '');
+  const [whatsapp, setWhatsapp] = useState(pre.phone ?? '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const timer = useRef<number>();

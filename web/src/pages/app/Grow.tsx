@@ -4,7 +4,6 @@ import { supabase } from '../../lib/supabase';
 import { useMerchant, type Alerts } from '../../lib/merchant';
 import { friendlyError } from '../../lib/auth';
 import { CATEGORIES, KINDS, type Kind } from '../../lib/directory';
-import { EmailLink } from '../../components/SiteFooter';
 import { PageHead } from './AppLayout';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
@@ -22,13 +21,7 @@ export default function Grow() {
         <span className={`label text-[10px] border-2 px-2 py-1 ${pro ? 'border-signal text-signal' : 'border-ink'}`}>{pro ? 'Pro plan' : 'Free plan'}</span>
       </PageHead>
       <Listing owner={owner} />
-      {!pro && (
-        <section className="mx-5 lg:mx-8 mt-8 max-w-3xl border-beam bg-ink text-concrete p-5 grid gap-2">
-          <p className="label text-signal">Woriki Pro</p>
-          <p>Your own web address, an Instagram and Facebook shop that stays in step with your stock, stock alerts and a daily sales email, more branches, and no Woriki badge.</p>
-          <p className="text-sm opacity-80">The Pro price is announced soon. Want it switched on now for your store? <EmailLink className="underline">Email us</EmailLink>.</p>
-        </section>
-      )}
+      <Upgrade owner={owner} />
       <Domain owner={owner} pro={pro} />
       <Catalogue pro={pro} />
       <AlertsForm owner={owner} pro={pro} />
@@ -215,5 +208,58 @@ function AlertsForm({ owner, pro }: { owner: boolean; pro: boolean }) {
         {owner && <button disabled={!pro} className="justify-self-start bg-signal text-white px-8 py-3.5 font-bold uppercase hover:bg-ink hover:text-concrete disabled:opacity-50">Save alerts</button>}
       </form>
     </Section>
+  );
+}
+
+/** Pro: pay in naira for a month or a year. Paying switches Pro on by itself. */
+function Upgrade({ owner }: { owner: boolean }) {
+  const { current, reload } = useMerchant();
+  const [busy, setBusy] = useState<string | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  // Back from the payment page: Pro switches on as soon as the payment lands.
+  useEffect(() => {
+    if (!new URLSearchParams(window.location.search).has('pro')) return;
+    setMsg('Payment received. Pro switches on within a minute.');
+    const id = window.setInterval(() => reload(), 5000);
+    const stop = window.setTimeout(() => window.clearInterval(id), 60_000);
+    return () => { window.clearInterval(id); window.clearTimeout(stop); };
+  }, [reload]);
+  if (!current) return null;
+  const pro = current.plan === 'pro';
+  const until = current.pro_until ? new Date(current.pro_until) : null;
+
+  async function pay(period: 'month' | 'year') {
+    setBusy(period); setMsg(null);
+    const { data, error } = await supabase!.functions.invoke('billing', { body: { merchant_id: current!.id, period } });
+    if (error || !data?.checkout_url) {
+      let m = 'Could not open the payment page. Try again.';
+      try { const b = await (error as { context?: Response }).context?.json(); if (b?.error) m = b.error; } catch { /* keep */ }
+      setBusy(null); setMsg(m); return;
+    }
+    window.location.href = data.checkout_url;
+  }
+
+  return (
+    <section className="mx-5 lg:mx-8 mt-8 max-w-3xl border-beam bg-ink text-concrete p-5 lg:p-6 grid gap-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-3">
+        <p className="label text-signal">Woriki Pro</p>
+        {pro && <p className="font-tech text-[10px] uppercase opacity-80">{current.enterprise ? 'Enterprise' : until ? `Active until ${until.toLocaleDateString('en-NG', { day: 'numeric', month: 'long', year: 'numeric' })}` : 'Active'}</p>}
+      </div>
+      <p className="text-sm opacity-90">Courier booking with live tracking, bulk order tools, ad images and QR cards, Instagram shop, alerts, 5 shops, your own address and no Woriki line.</p>
+      {owner && !current.enterprise ? (
+        <div className="grid sm:grid-cols-2 gap-0.5 bg-concrete/20 border-2 border-concrete/30">
+          <button disabled={!!busy} onClick={() => pay('month')} className="bg-ink p-4 text-left hover:bg-signal disabled:opacity-60">
+            <span className="block font-tech text-[10px] uppercase opacity-70">{pro ? 'Add a month' : 'Monthly'}</span>
+            <span className="text-2xl font-extrabold">₦25,000</span><span className="opacity-70"> / month</span>
+          </button>
+          <button disabled={!!busy} onClick={() => pay('year')} className="bg-ink p-4 text-left hover:bg-signal disabled:opacity-60">
+            <span className="block font-tech text-[10px] uppercase opacity-70">{pro ? 'Add a year' : 'Yearly'} · save ₦60,000</span>
+            <span className="text-2xl font-extrabold">₦20,000</span><span className="opacity-70"> / month · ₦240,000 a year</span>
+          </button>
+        </div>
+      ) : !owner ? <p className="text-sm opacity-80">The store owner manages the plan.</p> : null}
+      <p className="text-xs opacity-70">{busy ? 'Opening the payment page…' : 'Pay by card or bank transfer. Pro switches on as soon as the payment lands; renewing early adds to your end date.'}</p>
+      {msg && <p role="status" className="font-tech text-xs">{msg}</p>}
+    </section>
   );
 }

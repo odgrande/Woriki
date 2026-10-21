@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
+import { isWorikiHost } from '../lib/domain';
 
 const KEY = 'woriki-cookie-notice';
 
@@ -14,7 +15,9 @@ function seen(): boolean {
  */
 export default function CookieNotice() {
   const [open, setOpen] = useState(() => !seen());
-  if (!open) return null;
+  const { pathname } = useLocation();
+  // Stores show their own notice; the dashboard print view shows none.
+  if (!open || !isWorikiHost(window.location.hostname) || /^\/(s|t)\//.test(pathname) || pathname === '/app/print') return null;
   const dismiss = () => {
     try { localStorage.setItem(KEY, '1'); } catch { /* still hide for this visit */ }
     setOpen(false);

@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Check, ChevronDown, Copy, MessageCircle, X } from 'lucide-react';
+import { Check, ChevronDown, Copy, Download, MessageCircle, Package, Printer, Truck, X } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useMerchant } from '../../lib/merchant';
 import { friendlyError } from '../../lib/auth';
 import { naira } from '../../lib/money';
+import { toCsv } from '../../lib/importers';
+import { has } from '../../lib/plan';
+import { Link } from 'react-router-dom';
 import { PageHead } from './AppLayout';
 import { findOrders, ORDER_LIMIT, useCustomers, useOrders, type OrderRowDb } from './data';
 import { filterCustomers, filterOrders, type OrderFilters } from '../../lib/listFilter';
@@ -28,6 +31,7 @@ const OTHER: Record<string, string> = { pending_payment: 'Waiting for payment', 
 
 const waPhone = (p: string) => p.replace(/[^\d]/g, '').replace(/^0/, '234');
 const when = (iso: string) => new Date(iso).toLocaleString('en-NG', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const where = (o: OrderRowDb) => o.delivery?.method === 'pickup' ? `Pickup · ${o.delivery.pickup ?? ''}` : o.delivery?.city ? `${o.delivery.city}${o.delivery.state ? `, ${o.delivery.state}` : ''}` : null;
 
 export default function Orders() {
   const { current } = useMerchant();
@@ -35,38 +39,80 @@ export default function Orders() {
   const [tab, setTab] = useState('todo');
   const [f, setF, clearF, filtered] = useFilters<OrderFilters>({ q: '', channel: '', since: '', sort: '' });
   const [older, setOlder] = useState<OrderRowDb[]>([]);
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [bulk, setBulk] = useState<string | null>(null);
+  const [shipping, setShipping] = useState(false);
+  const pro = has(current?.plan, 'bulk_orders');
+  useEffect(() => {
+    if (!current || !supabase) return;
+    supabase.rpc('shipping_status', { p_merchant: current.id }).then(({ data: s }) => setShipping(has(current.plan, 'courier_booking') && ((s as unknown[]) ?? []).length > 0));
+  }, [current]);
   const all = useMemo(() => {
     const seen = new Set((data ?? []).map((o) => o.id));
     return [...(data ?? []), ...older.filter((o) => !seen.has(o.id))];
   }, [data, older]);
-  // A WRK- number from before the latest orders is fetched from the server.
+  // A WRK- number from before the loaded orders is fetched from the server.
   useEffect(() => {
     const ref = f.q.trim();
-    if (!current || !/^wrk-[a-z0-9]{2,}/i.test(ref) || (data ?? []).length < ORDER_LIMIT) { setOlder([]); return; }
+    if (!current || !/^wrk-[a-z0-9]{2,}/i.test(ref)) { setOlder([]); return; }
     let live = true;
     findOrders(current.id, ref).then((rows) => { if (live) setOlder(rows); });
     return () => { live = false; };
-  }, [f.q, current, data]);
+  }, [f.q, current]);
   const found = useMemo(() => filterOrders(all, f), [all, f]);
   // A search looks through every tab; the tab counts show where the matches are.
   const list = found.filter((o) => filters.find((x) => x.key === tab)!.match(o.status));
   const [page, more] = usePage(list, tab + JSON.stringify(f));
+  useEffect(() => { setPicked(new Set()); }, [tab, f]);
+
+  const chosen = list.filter((o) => picked.has(o.id));
+  const toggle = (id: string) => setPicked((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const allOnPage = page.length > 0 && page.every((o) => picked.has(o.id));
+  const print = (kind: 'packing' | 'receipt') => window.open(`/app/print?kind=${kind}&orders=${chosen.map((o) => o.id).join(',')}`, '_blank', 'noopener');
+
+  // Mark many paid orders packed in one go (each one is still checked by the database).
+  async function packAll() {
+    if (!supabase) return;
+    const todo = chosen.filter((o) => o.status === 'paid');
+    setBulk(`Packing ${todo.length}…`);
+    let ok = 0;
+    for (const o of todo) {
+      const { error: e } = await supabase.rpc('update_order_status', { p_order_id: o.id, p_status: 'packaged', p_note: null, p_courier: null, p_waybill: null });
+      if (!e) ok++;
+    }
+    setBulk(`${ok} marked packed.`); setPicked(new Set()); reload();
+    setTimeout(() => setBulk(null), 3000);
+  }
+  function exportCsv() {
+    const rows: (string | number)[][] = [['Order', 'Date', 'Status', 'Buyer', 'Phone', 'Channel', 'Delivery', 'Address', 'Items', 'Pieces', 'Total (NGN)', 'Courier', 'Waybill']];
+    for (const o of (chosen.length ? chosen : list)) {
+      const wb = [...o.order_events].reverse().find((e) => e.waybill_number);
+      rows.push([o.reference, o.created_at.slice(0, 16).replace('T', ' '), o.status, o.customers?.name ?? '', o.customers?.phone ?? '', o.channel,
+        o.delivery?.method ?? '', [o.delivery?.address, o.delivery?.city, o.delivery?.state].filter(Boolean).join(', ') || o.delivery?.pickup || '',
+        o.order_items.map((i) => `${i.quantity} x ${i.product_variants?.products?.name} ${i.product_variants?.label}`).join('; '),
+        o.order_items.reduce((s, i) => s + i.quantity, 0), (o.subtotal_kobo / 100).toFixed(2), wb?.courier ?? '', wb?.waybill_number ?? '']);
+    }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([toCsv(rows)], { type: 'text/csv;charset=utf-8' }));
+    a.download = `orders-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
 
   return (
     <>
-      <PageHead title="Orders" sub="Every step you mark shows on the buyer's tracking link." />
-      <div>
-        <div className="flex overflow-x-auto no-scrollbar border-b-2 border-ink" role="tablist">
-          {filters.map((t) => {
-            const n = found.filter((o) => t.match(o.status)).length;
-            return (
-              <button key={t.key} role="tab" aria-selected={tab === t.key} onClick={() => setTab(t.key)}
-                className={`px-5 py-3 border-r-2 border-ink label text-[10px] whitespace-nowrap ${tab === t.key ? 'bg-ink text-concrete' : 'hover:bg-paper'}`}>
-                {t.label} <span className="tabular-nums opacity-60 ml-0.5">{n}</span>
-              </button>
-            );
-          })}
-        </div>
+      <PageHead title="Orders" sub="Every step shows on the buyer's tracking link. Tick orders to pack, print or export many at once.">
+        <button onClick={exportCsv} disabled={list.length === 0} className="btn"><Download className="w-4 h-4" /> Export</button>
+      </PageHead>
+      <div className="flex overflow-x-auto no-scrollbar border-b-2 border-ink" role="tablist">
+        {filters.map((t) => {
+          const n = found.filter((o) => t.match(o.status)).length;
+          return (
+            <button key={t.key} role="tab" aria-selected={tab === t.key} onClick={() => setTab(t.key)}
+              className={`px-5 py-3 border-r-2 border-ink label text-[10px] whitespace-nowrap ${tab === t.key ? 'bg-ink text-concrete' : 'hover:bg-paper'}`}>
+              {t.label} <span className="tabular-nums opacity-60 ml-0.5">{n}</span>
+            </button>
+          );
+        })}
       </div>
       {error && <p className="px-5 lg:px-8 text-signal text-sm">{error}</p>}
       {all.length > 0 && (
@@ -76,35 +122,58 @@ export default function Orders() {
           <Pick label="Sort" value={f.sort} onChange={(sort) => setF({ sort })} options={[['', 'Newest'], ['old', 'Oldest'], ['big', 'Biggest']]} />
         </FilterBar>
       )}
-      {data && list.length === 0 && (filtered ? <NoMatch onClear={clearF} /> : <p className="px-5 lg:px-8 py-6 muted">Nothing here.</p>)}
       {page.length > 0 && (
-        <div>
-          <ul className="divide-y-2 divide-ink border-b-2 border-ink">{page.map((o) => <OrderRow key={o.id} o={o} onChange={reload} />)}</ul>
+        <div className="px-5 lg:px-8 py-2.5 border-b-2 border-ink flex flex-wrap items-center gap-3 bg-slab">
+          <label className="flex items-center gap-2 label text-[10px]">
+            <input type="checkbox" checked={allOnPage} onChange={() => setPicked(allOnPage ? new Set() : new Set(page.map((o) => o.id)))} className="w-4 h-4 accent-[#FF3300]" />
+            {chosen.length ? `${chosen.length} selected` : 'Select all'}
+          </label>
+          {chosen.length > 0 && !pro && <span className="muted">Bulk pack, print and export come with <Link to="/pricing" className="underline">Pro</Link>. Single orders: use each order's menu.</span>}
+          {chosen.length > 0 && pro && (
+            <div className="flex flex-wrap gap-2">
+              {chosen.some((o) => o.status === 'paid') && <button onClick={packAll} disabled={!!bulk} className="btn btn-dark py-1.5 px-3"><Package className="w-3.5 h-3.5" /> Mark packed</button>}
+              <button onClick={() => print('packing')} className="btn py-1.5 px-3"><Printer className="w-3.5 h-3.5" /> Packing slips</button>
+              <button onClick={() => print('receipt')} className="btn py-1.5 px-3"><Printer className="w-3.5 h-3.5" /> Receipts</button>
+              <button onClick={exportCsv} className="btn py-1.5 px-3"><Download className="w-3.5 h-3.5" /> CSV</button>
+            </div>
+          )}
+          {bulk && <span role="status" className="muted">{bulk}</span>}
         </div>
       )}
+      {data && list.length === 0 && (filtered ? <NoMatch onClear={clearF} /> : <p className="px-5 lg:px-8 py-6 muted">Nothing here.</p>)}
+      {page.length > 0 && (
+        <ul className="divide-y-2 divide-ink border-b-2 border-ink">
+          {page.map((o) => <OrderRow key={o.id} o={o} onChange={reload} picked={picked.has(o.id)} onPick={() => toggle(o.id)} shipping={shipping} />)}
+        </ul>
+      )}
       {more}
-      {all.length >= ORDER_LIMIT && <p className="px-5 lg:px-8 pb-6 muted">Showing your latest {ORDER_LIMIT} orders. Search a WRK- number to find older ones.</p>}
+      {(data?.length ?? 0) >= ORDER_LIMIT && <p className="px-5 lg:px-8 py-4 muted">All open orders are here. Older finished orders: search their WRK- number.</p>}
     </>
   );
 }
 
-function OrderRow({ o, onChange }: { o: OrderRowDb; onChange: () => void }) {
+type Rate = { courier_id: string; service_code: string; name: string; image?: string; fee_kobo: number; eta?: string };
+
+function OrderRow({ o, onChange, picked, onPick, shipping }: { o: OrderRowDb; onChange: () => void; picked: boolean; onPick: () => void; shipping: boolean }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [courier, setCourier] = useState('');
   const [waybill, setWaybill] = useState('');
   const [copied, setCopied] = useState(false);
   const [open, setOpen] = useState(false);
+  const [rates, setRates] = useState<{ token: string; list: Rate[]; cheapest?: string; fastest?: string } | null>(null);
   const at = steps.findIndex((s) => s.key === o.status);
   const nextStep = next[o.status];
   const trackUrl = `${window.location.origin}/t/${o.tracking_token}`;
   const lastWaybill = [...o.order_events].reverse().find((e) => e.waybill_number);
   const pieces = o.order_items.reduce((s, i) => s + i.quantity, 0);
   const wholesale = o.order_items.some((i) => i.price_tier === 'wholesale');
+  const canBook = shipping && !o.courier_order_id && ['paid', 'packaged'].includes(o.status) && o.delivery?.method === 'delivery';
+  const place = where(o);
 
   async function advance() {
     if (!supabase || !nextStep) return;
-    if (nextStep === 'dispatched' && !waybill.trim()) { setOpen(true); setErr('Add the waybill number first.'); return; }
+    if (nextStep === 'dispatched' && !waybill.trim()) { setOpen(true); setErr(canBook ? 'Book a courier, or type the waybill yourself.' : 'Add the waybill number first.'); return; }
     setBusy(true); setErr(null);
     const { error } = await supabase.rpc('update_order_status', {
       p_order_id: o.id, p_status: nextStep, p_note: null,
@@ -114,20 +183,45 @@ function OrderRow({ o, onChange }: { o: OrderRowDb; onChange: () => void }) {
     setBusy(false);
     if (error) setErr(friendlyError(error.message)); else onChange();
   }
+  async function call(body: Record<string, unknown>) {
+    const { data, error } = await supabase!.functions.invoke('shipping', { body });
+    if (error) {
+      let m = 'The courier service did not answer. Try again.';
+      try { const b = await (error as { context?: Response }).context?.json(); if (b?.error) m = b.error; } catch { /* keep */ }
+      throw new Error(m);
+    }
+    return data;
+  }
+  async function getRates() {
+    setBusy(true); setErr(null); setOpen(true);
+    try {
+      const r = await call({ action: 'rates', order_id: o.id });
+      setRates({ token: r.request_token, list: r.couriers, cheapest: r.cheapest, fastest: r.fastest });
+    } catch (e) { setErr((e as Error).message); }
+    setBusy(false);
+  }
+  async function book(rate: Rate) {
+    if (!rates) return;
+    setBusy(true); setErr(null);
+    try { await call({ action: 'book', order_id: o.id, request_token: rates.token, courier_id: rate.courier_id, service_code: rate.service_code }); setRates(null); onChange(); }
+    catch (e) { setErr((e as Error).message); }
+    setBusy(false);
+  }
 
   const msg = `Hi ${o.customers?.name.split(' ')[0] ?? ''}, your order ${o.reference} is now "${steps[Math.max(at, 0)]?.label ?? o.status}". Track it here: ${trackUrl}`;
   return (
-    <li>
-      <div className="grid grid-cols-[1fr_auto] lg:grid-cols-[1.2fr_1fr_auto] gap-x-4 gap-y-2 items-center px-5 lg:px-8 py-4">
+    <li className={picked ? 'bg-paper' : ''}>
+      <div className="grid grid-cols-[auto_1fr_auto] lg:grid-cols-[auto_1.2fr_1fr_auto] gap-x-3 lg:gap-x-4 gap-y-2 items-center px-5 lg:px-8 py-4">
+        <input type="checkbox" checked={picked} onChange={onPick} aria-label={`Select ${o.reference}`} className="w-4 h-4 accent-[#FF3300] row-span-2 lg:row-span-1" />
         <button type="button" onClick={() => setOpen(!open)} className="text-left min-w-0" aria-expanded={open}>
           <span className="flex items-center gap-2 min-w-0">
             <span className="font-semibold truncate">{o.customers?.name ?? 'Buyer'}</span>
             {wholesale && <span className="font-tech text-[9px] uppercase border-2 border-signal text-signal px-1.5 shrink-0">Wholesale</span>}
             <ChevronDown className={`w-3.5 h-3.5 opacity-40 shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
           </span>
-          <span className="block font-tech text-[10px] uppercase opacity-60 truncate">{o.reference} · {when(o.created_at)} · {o.channel === 'whatsapp' ? 'WhatsApp' : 'Website'}</span>
+          <span className="block font-tech text-[10px] uppercase opacity-60 truncate">{o.reference} · {when(o.created_at)} · {o.channel === 'whatsapp' ? 'WhatsApp' : 'Website'}{place ? ` · ${place}` : ''}</span>
         </button>
-        <div className="text-right lg:text-left lg:order-none">
+        <div className="text-right lg:text-left">
           <p className="font-extrabold text-lg tracking-tight tabular-nums">{naira(o.subtotal_kobo)}</p>
           <p className="font-tech text-[10px] uppercase opacity-60">{pieces} piece{pieces === 1 ? '' : 's'}</p>
         </div>
@@ -138,18 +232,24 @@ function OrderRow({ o, onChange }: { o: OrderRowDb; onChange: () => void }) {
               <span className="font-tech text-[10px] uppercase whitespace-nowrap truncate">{steps[at].label}</span>
             </span>
           ) : <span className={`text-xs mr-auto lg:mr-0 ${o.status === 'pending_payment' ? 'opacity-60' : 'text-signal font-semibold'}`}>{OTHER[o.status] ?? o.status}</span>}
-          {nextStep && <button disabled={busy} onClick={advance} className="btn btn-dark py-1.5 px-3 whitespace-nowrap">{action[nextStep]}</button>}
+          {canBook && <button disabled={busy} onClick={getRates} className="btn btn-accent py-1.5 px-3 whitespace-nowrap"><Truck className="w-3.5 h-3.5" /> Book courier</button>}
+          {nextStep && !(canBook && nextStep === 'dispatched') && !o.courier_order_id && <button disabled={busy} onClick={advance} className="btn btn-dark py-1.5 px-3 whitespace-nowrap">{action[nextStep]}</button>}
+          {o.courier_order_id && o.status !== 'delivered' && <span className="font-tech text-[10px] uppercase opacity-70 whitespace-nowrap">Courier updates live</span>}
           {o.status === 'delivered' && <Check className="w-4 h-4 text-signal" aria-label="Done" />}
           <Menu label={`More for ${o.reference}`}>
             <button onClick={async () => { try { await navigator.clipboard.writeText(trackUrl); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { /* manual */ } }}>
               <Copy className="w-4 h-4" /> {copied ? 'Copied' : 'Copy tracking link'}
             </button>
             {o.customers?.phone && <a href={`https://wa.me/${waPhone(o.customers.phone)}?text=${encodeURIComponent(msg)}`} target="_blank" rel="noreferrer"><MessageCircle className="w-4 h-4" /> Tell buyer on WhatsApp</a>}
+            <a href={`/app/print?kind=packing&orders=${o.id}`} target="_blank" rel="noreferrer"><Printer className="w-4 h-4" /> Print packing slip</a>
+            <a href={`/app/print?kind=receipt&orders=${o.id}`} target="_blank" rel="noreferrer"><Printer className="w-4 h-4" /> Print receipt</a>
+            {canBook && nextStep === 'dispatched' && <button onClick={() => setOpen(true)}><Truck className="w-4 h-4" /> Type waybill myself</button>}
+            {o.tracking_url && <a href={o.tracking_url} target="_blank" rel="noreferrer"><Truck className="w-4 h-4" /> Courier tracking page</a>}
           </Menu>
         </div>
       </div>
-      {(open || nextStep === 'dispatched') && (
-        <div className="px-5 lg:px-8 pb-4 grid gap-3 text-sm">
+      {(open || (nextStep === 'dispatched' && !canBook && !o.courier_order_id) || rates) && (
+        <div className="px-5 lg:px-8 pb-4 grid gap-3 text-sm lg:pl-[60px]">
           {open && (
             <ul className="grid gap-1 opacity-80">
               {o.order_items.map((i, k) => (
@@ -157,13 +257,33 @@ function OrderRow({ o, onChange }: { o: OrderRowDb; onChange: () => void }) {
                   <span className="tabular-nums shrink-0">{naira(i.unit_price_kobo * i.quantity)}</span></li>
               ))}
               {o.customers?.phone && <li className="text-xs opacity-70 pt-1">{o.customers.phone}</li>}
+              {o.delivery && <li className="text-xs opacity-70">{o.delivery.method === 'pickup' ? `Collects from ${o.delivery.pickup}` : [o.delivery.address, o.delivery.city, o.delivery.state].filter(Boolean).join(', ')}{o.delivery.note ? ` · “${o.delivery.note}”` : ''}</li>}
               {lastWaybill && <li className="text-xs opacity-70">Waybill {lastWaybill.waybill_number}{lastWaybill.courier ? ` · ${lastWaybill.courier}` : ''}</li>}
             </ul>
           )}
-          {nextStep === 'dispatched' && (
-            <div className="grid sm:grid-cols-2 gap-2 max-w-lg">
+          {rates && (
+            <div className="grid gap-2 max-w-2xl">
+              <p className="label text-[10px]">Choose a courier · price you pay from your Shipbubble wallet</p>
+              {rates.list.length === 0 && <p className="muted">No courier can take this route today.</p>}
+              <ul className="border-2 border-ink divide-y-2 divide-ink bg-paper">
+                {rates.list.map((r) => (
+                  <li key={r.courier_id + r.service_code} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                    <span className="flex items-center gap-3 min-w-0">
+                      {r.image && <img src={r.image} alt="" className="w-8 h-8 object-contain bg-white" />}
+                      <span className="min-w-0"><b className="block truncate">{r.name}</b><span className="muted">{r.eta ?? ''}{r.courier_id === rates.cheapest ? ' · cheapest' : ''}{r.courier_id === rates.fastest ? ' · fastest' : ''}</span></span>
+                    </span>
+                    <span className="flex items-center gap-3"><b className="tabular-nums">{naira(r.fee_kobo)}</b><button disabled={busy} onClick={() => book(r)} className="btn btn-dark py-1.5 px-3">Book</button></span>
+                  </li>
+                ))}
+              </ul>
+              <button onClick={() => setRates(null)} className="justify-self-start label text-[10px] underline">Cancel</button>
+            </div>
+          )}
+          {nextStep === 'dispatched' && !o.courier_order_id && (open || !canBook) && !rates && (
+            <div className="grid sm:grid-cols-[1fr_1fr_auto] gap-2 max-w-2xl">
               <input value={courier} onChange={(e) => setCourier(e.target.value)} placeholder="Courier or park (GIG, Ojota…)" aria-label="Courier" className="field" />
               <input value={waybill} onChange={(e) => setWaybill(e.target.value)} placeholder="Waybill number" aria-label="Waybill number" className="field" />
+              {canBook && <button disabled={busy} onClick={advance} className="btn btn-dark">Mark sent</button>}
             </div>
           )}
           {err && <p role="alert" className="text-xs text-signal">{err}</p>}

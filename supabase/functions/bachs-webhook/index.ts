@@ -39,6 +39,14 @@ Deno.serve(async (req) => {
   }
 
   const payment = paymentFromEvent(event);
+  // A Woriki Pro payment (PRO-...) switches Pro on instead of filling an order.
+  if (payment && payment.orderReference.startsWith('PRO-')) {
+    const { data: r, error } = await admin.rpc('activate_pro', { p_reference: payment.orderReference, p_amount_kobo: Number(payment.amountKobo) });
+    if (error) { console.error('activate_pro failed', event.id, error); return new Response('Retry later', { status: 500 }); }
+    console.log('pro payment', payment.orderReference, r);
+    await admin.from('payment_events').insert({ id: event.id, type: event.type, order_ref: payment.orderReference, payload: event });
+    return new Response('ok', { status: 200 });
+  }
   if (payment) {
     const { error } = await admin.rpc('confirm_payment', {
       p_order_reference: payment.orderReference,

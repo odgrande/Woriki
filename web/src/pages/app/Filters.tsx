@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { MoreHorizontal, Search, X } from 'lucide-react';
@@ -80,31 +81,54 @@ export const NoMatch = ({ onClear }: { onClear: () => void }) => (
   <p className="px-5 lg:px-8 py-6 text-sm opacity-70">Nothing matches. <button onClick={onClear} className="underline">Clear filters</button></p>
 );
 
-/** A small "⋯" menu. Closes on outside click, Escape, or after choosing. */
+/**
+ * A small "⋯" menu. It opens in its own layer above the page, so cards,
+ * tables and scroll areas never cover it; it opens upwards near the bottom
+ * of the screen. Closes on outside click, Escape, scroll, or after choosing.
+ */
 export function Menu({ label, icon, wide = false, children }: { label: string; icon?: React.ReactNode; wide?: boolean; children: React.ReactNode }) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState<{ top: number; left: number; up: boolean } | null>(null);
+  const btn = useRef<HTMLButtonElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const width = wide ? 256 : 224;
+
+  const openMenu = () => {
+    const r = btn.current!.getBoundingClientRect();
+    const up = r.bottom + 260 > window.innerHeight && r.top > 260;
+    setPos({ top: up ? r.top - 4 : r.bottom + 4, left: Math.max(8, Math.min(r.right - width, window.innerWidth - width - 8)), up });
+  };
   useEffect(() => {
-    if (!open) return;
+    if (!pos) return;
+    const close = () => setPos(null);
     const off = (e: MouseEvent | KeyboardEvent) => {
-      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !ref.current?.contains(e.target as Node)) setOpen(false);
+      if (e instanceof KeyboardEvent) { if (e.key === 'Escape') close(); return; }
+      const t = e.target as Node;
+      if (!box.current?.contains(t) && !btn.current?.contains(t)) close();
     };
     document.addEventListener('mousedown', off); document.addEventListener('keydown', off);
-    return () => { document.removeEventListener('mousedown', off); document.removeEventListener('keydown', off); };
-  }, [open]);
+    window.addEventListener('scroll', close, true); window.addEventListener('resize', close);
+    return () => {
+      document.removeEventListener('mousedown', off); document.removeEventListener('keydown', off);
+      window.removeEventListener('scroll', close, true); window.removeEventListener('resize', close);
+    };
+  }, [pos]);
+
+  // Render inside the nearest themed root so dark mode still applies.
+  const host = btn.current?.closest('[data-theme]') ?? document.body;
   return (
-    <div ref={ref} className="relative">
-      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-haspopup="menu" aria-label={label} className={icon ? 'btn' : 'icon-btn'}>
+    <>
+      <button ref={btn} type="button" onClick={() => (pos ? setPos(null) : openMenu())} aria-expanded={!!pos} aria-haspopup="menu" aria-label={label} className={icon ? 'btn' : 'icon-btn'}>
         {icon ?? <MoreHorizontal className="w-4 h-4" />}
       </button>
-      {open && (
-        <div role="menu" onClick={() => setOpen(false)}
-          className={`absolute right-0 top-full mt-1 z-30 bg-paper border-2 border-ink shadow-lg py-1 ${wide ? 'w-64' : 'w-56'} text-sm
-            [&>*]:flex [&>*]:w-full [&>*]:items-center [&>*]:gap-3 [&>*]:px-3 [&>*]:py-2.5 [&>*]:text-left [&>*:hover]:bg-concrete [&>*:disabled]:opacity-40`}>
+      {pos && createPortal(
+        <div ref={box} role="menu" onClick={() => setPos(null)}
+          style={{ position: 'fixed', left: pos.left, width, ...(pos.up ? { bottom: window.innerHeight - pos.top } : { top: pos.top }) }}
+          className="z-[60] bg-paper text-rebar border-2 border-ink shadow-[6px_6px_0_rgb(var(--c-ink))] py-1 text-sm
+            [&>*]:flex [&>*]:w-full [&>*]:items-center [&>*]:gap-3 [&>*]:px-3 [&>*]:py-2.5 [&>*]:text-left [&>*:hover]:bg-concrete [&>*:disabled]:opacity-40">
           {children}
-        </div>
+        </div>,
+        host,
       )}
-    </div>
+    </>
   );
 }
-

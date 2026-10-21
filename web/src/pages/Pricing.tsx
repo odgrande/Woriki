@@ -1,80 +1,79 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Check } from 'lucide-react';
 import PageShell from '../components/PageShell';
+import { EmailLink } from '../components/SiteFooter';
+import { ENTERPRISE_FEATURES, FREE_FEATURES, FREE_LIMITS, PRO_FEATURES, PRO_LIMITS } from '../lib/plan';
 
-// Plan limits live in lib/plan.ts. They are announced, not enforced.
-import { FREE_LIMITS } from '../lib/plan';
-
-const everything = [
-  'Online store with your logo, colours and layout',
-  'One stock count for website, WhatsApp and stall',
-  'Retail and wholesale prices, wholesaler approvals',
-  'Card and bank transfer checkout, 15-minute stock holds',
-  'Delivery tracking links with waybill numbers',
-  'Stall sales without data, WhatsApp order links',
-  'Product import from Shopify, WooCommerce or any spreadsheet, and export',
-  'Light and dark dashboard, phone app for the shop',
-  'A free listing on Woriki Market, found by market and goods',
-  'Payments straight into your own account, withdrawn to your bank (opening soon)',
-  'Email for every paid order, wholesaler request and delivery step',
-];
-
-const proList = [
-  'Unlimited products and orders',
-  'More staff accounts',
-  'Your own web address (shop.yourname.com)',
-  'Instagram and Facebook shop that follows your stock',
-  'Low-stock alerts and a 7pm daily sales email',
-  'Up to 20 shops and pickup points',
-  'Featured spots on Woriki Market when you want them',
-  'No Woriki badge on your store',
-  'Priority help',
-];
-
+// Every line here comes from lib/plan.ts, the same list the dashboard locks
+// use, so what is sold is exactly what opens.
 export default function Pricing() {
+  const [yearly, setYearly] = useState(true);
+  const li = (t: string, k?: string) => <li key={k ?? t} className="flex gap-2"><Check className="w-4 h-4 shrink-0 mt-0.5 text-signal" />{t}</li>;
   return (
     <PageShell title="Free to start. Fair to grow." kicker="Pricing">
-      <div className="grid gap-12 max-w-5xl">
-        <p className="text-lg leading-relaxed max-w-[60ch] opacity-90">
-          Every Woriki feature is free while you try it. When your store outgrows the free limits, you choose whether to
-          upgrade. Woriki takes no cut of your sales during early access.
+      <div className="grid gap-12">
+        <p className="text-lg leading-relaxed max-w-[62ch] opacity-90">
+          Free runs a real store. Pro does the busy work for you and helps you sell more. Enterprise is set up with you.
+          Woriki takes no cut of your sales during early access; the payment provider charges its normal fee per payment.
         </p>
 
-        <div className="grid md:grid-cols-2 gap-0.5 bg-ink border-beam">
+        <div className="justify-self-start flex border-beam" role="radiogroup" aria-label="Billing">
+          <button role="radio" aria-checked={!yearly} onClick={() => setYearly(false)} className={`px-6 py-3 label ${!yearly ? 'bg-ink text-concrete' : 'hover:bg-paper'}`}>Monthly</button>
+          <button role="radio" aria-checked={yearly} onClick={() => setYearly(true)} className={`px-6 py-3 label border-l-2 border-ink flex items-center gap-2 ${yearly ? 'bg-ink text-concrete' : 'hover:bg-paper'}`}>Yearly <span className="bg-signal text-white px-1.5 py-0.5 text-[9px]">Save 20%</span></button>
+        </div>
+
+        <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-0.5 bg-ink border-beam">
           <section className="bg-concrete p-6 lg:p-8 grid gap-5 content-start">
             <div>
               <p className="label text-signal mb-2">Free</p>
               <p className="text-5xl font-extrabold tracking-tightest">₦0</p>
-              <p className="font-tech text-[10px] uppercase opacity-60 mt-1">Every feature included</p>
+              <p className="font-tech text-[10px] uppercase opacity-60 mt-1">Free, always · everything to run your store</p>
             </div>
             <ul className="grid gap-2 text-sm">
-              <li className="flex gap-2"><Check className="w-4 h-4 shrink-0 text-signal" /> Up to {FREE_LIMITS.products} products</li>
-              <li className="flex gap-2"><Check className="w-4 h-4 shrink-0 text-signal" /> Up to {FREE_LIMITS.ordersPerMonth} orders a month</li>
-              <li className="flex gap-2"><Check className="w-4 h-4 shrink-0 text-signal" /> You and {FREE_LIMITS.staff} staff member{FREE_LIMITS.staff === 1 ? '' : 's'}</li>
-              <li className="flex gap-2"><Check className="w-4 h-4 shrink-0 text-signal" /> One shop location</li>
-              <li className="flex gap-2"><Check className="w-4 h-4 shrink-0 text-signal" /> "Store by Woriki" badge on your store</li>
+              {li(`Up to ${FREE_LIMITS.products} products and ${FREE_LIMITS.ordersPerMonth} orders a month`)}
+              {li(`You and ${FREE_LIMITS.staff} staff member, ${FREE_LIMITS.locations} shop location`)}
+              {li('Delivery tracked by courier name and waybill you type')}
+              {li('"Store built with Woriki" line on your store')}
             </ul>
-            <Link to="/login?next=/app" className="justify-self-start bg-signal text-white px-6 py-3.5 font-bold uppercase">Open your store</Link>
+            <Link to="/login?next=/app" className="justify-self-start bg-signal text-white px-6 py-3.5 font-bold uppercase hover:bg-ink">Open your store</Link>
           </section>
+
           <section className="bg-ink text-concrete p-6 lg:p-8 grid gap-5 content-start">
             <div>
               <p className="label text-signal mb-2">Pro</p>
-              <p className="text-3xl font-extrabold tracking-tight">Price announced soon</p>
-              <p className="font-tech text-[10px] uppercase opacity-60 mt-1">Monthly or yearly</p>
+              <p className="flex items-baseline gap-3 flex-wrap">
+                {yearly && <s className="text-2xl font-bold opacity-50">₦25,000</s>}
+                <span className="text-5xl font-extrabold tracking-tightest">{yearly ? '₦20,000' : '₦25,000'}</span>
+                <span className="text-base font-bold opacity-70">/ month</span>
+              </p>
+              <p className="font-tech text-[10px] uppercase opacity-80 mt-1">{yearly ? 'Billed ₦240,000 once a year · you save ₦60,000' : 'Paid month by month · no contract'}</p>
             </div>
             <ul className="grid gap-2 text-sm">
-              {proList.map((p) => <li key={p} className="flex gap-2"><Check className="w-4 h-4 shrink-0 text-signal" /> {p}</li>)}
+              {li('Everything in Free')}
+              {li('Unlimited products and orders')}
+              {li(`Up to ${PRO_LIMITS.staff} staff`)}
+              {Object.entries(PRO_FEATURES).map(([k, t]) => li(t, k))}
             </ul>
-            <p className="text-sm opacity-80">We will tell every merchant at least 30 days before any limit applies to their store.</p>
+            <Link to="/login?next=/app/grow" className="justify-self-start bg-signal text-white px-6 py-3.5 font-bold uppercase hover:bg-concrete hover:text-ink">Get Pro</Link>
+            <p className="text-xs opacity-70">Pay by card or bank transfer. Pro switches on as soon as the payment lands.</p>
+          </section>
+
+          <section className="bg-concrete p-6 lg:p-8 grid gap-5 content-start">
+            <div>
+              <p className="label text-signal mb-2">Enterprise</p>
+              <p className="text-3xl font-extrabold tracking-tight">Let's talk</p>
+              <p className="font-tech text-[10px] uppercase opacity-60 mt-1">Big wholesalers, many shops, many brands</p>
+            </div>
+            <ul className="grid gap-2 text-sm">{ENTERPRISE_FEATURES.map((t) => li(t))}</ul>
+            <EmailLink className="justify-self-start border-beam px-6 py-3 label hover:bg-ink hover:text-concrete">Talk to us</EmailLink>
           </section>
         </div>
 
         <section className="grid gap-4">
-          <h2 className="text-2xl font-extrabold uppercase tracking-tight">Included on every plan</h2>
-          <ul className="grid sm:grid-cols-2 gap-x-8 gap-y-2">
-            {everything.map((e) => <li key={e} className="flex gap-2"><Check className="w-4 h-4 shrink-0 mt-1 text-signal" />{e}</li>)}
-          </ul>
-          <p className="text-sm opacity-70">Payment processing fees are charged by our payment provider on each payment, as on any platform.</p>
+          <h2 className="text-2xl font-extrabold uppercase tracking-tight">Free includes</h2>
+          <ul className="grid sm:grid-cols-2 gap-x-8 gap-y-2">{FREE_FEATURES.map((t) => li(t))}</ul>
+          <p className="text-sm opacity-70">We tell every merchant at least 30 days before any Free limit applies to their store.</p>
         </section>
       </div>
     </PageShell>

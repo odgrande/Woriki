@@ -49,7 +49,6 @@ export default function Me() {
         <div className="flex flex-wrap gap-3 items-center justify-between">
           <p className="opacity-70 max-w-[60ch]">Every order you place while signed in, from any store on Woriki. Tap an order to follow its delivery, or reorder the same items in one tap.</p>
           <div className="flex gap-2">
-            <Link to="/app" className="border-beam px-4 py-2.5 label hover:bg-ink hover:text-concrete">I sell: my store</Link>
             <button onClick={() => signOut()} className="border-beam px-4 py-2.5 label hover:bg-ink hover:text-concrete">Sign out</button>
           </div>
         </div>
