@@ -1,18 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { ArrowRight, Menu, Phone, X } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
-import { LogoA, Wordmark } from '../components/Logo';
+import { ArrowRight, Phone } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Wordmark } from '../components/Logo';
+import SiteHeader, { START_URL } from '../components/SiteHeader';
 import { naira } from '../lib/money';
 import SiteFooter from '../components/SiteFooter';
-import MarketClock from '../components/MarketClock';
 import RevealText from '../components/RevealText';
-
-const nav = [
-  { href: '/about', label: 'About' },
-  { href: '/market', label: 'Market' },
-  { href: '/pricing', label: 'Pricing' },
-  { href: '/login?next=/app', label: 'Sign in' },
-];
 
 const markets = ['Balogun', 'Trade Fair', 'Idumota', 'Oke-Arin', 'Computer Village', 'Onitsha Main', 'Ariaria, Aba', 'Kurmi, Kano', 'Wuse, Abuja', 'Dugbe, Ibadan'];
 
@@ -52,62 +45,16 @@ const waybill = [
   { at: 'Next day', step: 'Delivered', note: 'Signed by buyer' },
 ];
 
-const receipt = [
-  ['Stock count per item', '1'],
-  ['Channels on that count', '3'],
-  ['Unpaid cart hold', '15 MIN'],
-  ['Wholesale unlock', 'ACCOUNT / MOQ'],
-  ['Payments', 'CARD + TRANSFER'],
-  ['Same webhook twice', 'CHARGED ONCE'],
-  ['0803… vs +234803…', 'SAME BUYER'],
-];
-
-const people = [
-  { img: '/img/buyer-gold.webp', pass: 'Wholesale', name: 'The reseller', lines: ['Wholesale price, any quantity', 'Registers once, you approve'] },
-  { img: '/img/buyer-beads.webp', pass: 'Retail', name: 'The walk-in buyer', lines: ['Retail price, no account needed', 'Wholesale from your MOQ'] },
-  { img: '/img/stall-turquoise.webp', pass: 'Staff', name: 'Your shop staff', lines: ['Records stall sales offline', 'Ticks each delivery step'] },
-];
-
 function useReducedMotion() {
   const [reduced] = useState(() => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   return reduced;
 }
 
 export default function Landing() {
-  const [open, setOpen] = useState(false);
-
+  useEffect(() => { document.title = 'Woriki · Merchant Operating System'; }, []);
   return (
     <>
-      <header className="fixed top-0 inset-x-0 z-50 bg-concrete border-beam-b">
-        <div className="flex items-stretch justify-between h-[68px] lg:h-[76px]">
-          <a href="/" className="flex items-center px-4 lg:px-6 border-beam-r" aria-label="Woriki home">
-            <LogoA className="w-[92px] lg:w-[104px] text-[11px] lg:text-[12px]" />
-          </a>
-          <div className="hidden lg:flex items-center px-6 mr-auto min-w-0">
-            <MarketClock />
-          </div>
-          <nav aria-label="Main" className="hidden lg:flex items-stretch label">
-            {nav.map((n) => (
-              <a key={n.href} href={n.href} className="flex items-center px-6 border-l-2 border-black hover:bg-black hover:text-white">{n.label}</a>
-            ))}
-            <a href="#access" className="flex items-center gap-3 px-7 bg-signal text-white font-bold border-l-2 border-black hover:bg-black">
-              Get early access <ArrowRight className="w-4 h-4" />
-            </a>
-          </nav>
-          <button className="lg:hidden px-5 border-l-2 border-black" onClick={() => setOpen(!open)}
-            aria-expanded={open} aria-controls="mobile-nav" aria-label={open ? 'Close menu' : 'Open menu'}>
-            {open ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-          </button>
-        </div>
-        {open && (
-          <nav id="mobile-nav" aria-label="Main" className="lg:hidden grid label border-t-2 border-black bg-concrete">
-            {nav.map((n) => (
-              <a key={n.href} href={n.href} onClick={() => setOpen(false)} className="px-5 py-4 border-b-2 border-black">{n.label}</a>
-            ))}
-            <a href="#access" onClick={() => setOpen(false)} className="px-5 py-4 bg-signal text-white font-bold">Get early access</a>
-          </nav>
-        )}
-      </header>
+      <SiteHeader fixed />
 
       <main className="pt-[68px] lg:pt-[76px]">
         <Hero />
@@ -115,7 +62,7 @@ export default function Landing() {
         <Boxes />
         <Colours />
         <Waybill />
-        <People />
+        <SwitchTeaser />
         <Receipt />
       </main>
 
@@ -160,7 +107,6 @@ function Hero() {
   return (
     <section className="border-beam-b grid lg:grid-cols-[1.35fr_1fr]">
       <div className="p-5 sm:p-8 lg:p-12 lg:border-beam-r border-beam-b lg:border-b-0 flex flex-col gap-10 min-w-0">
-        <MarketClock className="lg:hidden -mb-4" />
         <RevealText className="text-[15vw] sm:text-[11vw] lg:text-[7.4vw] font-extrabold uppercase tracking-tightest leading-[0.84]" stagger={0.09}>
           One stock.<br /><span className="text-signal">Every</span> buyer.
         </RevealText>
@@ -168,6 +114,11 @@ function Hero() {
           Woriki runs your wholesale and retail store from one stock count. Wholesalers see their price, retailers see
           theirs, and WhatsApp, website and shop-floor sales all come off the same number.
         </p>
+        <div className="flex flex-wrap items-center gap-3 -mt-4">
+          <Link to={START_URL} className="flex items-center gap-3 bg-signal text-white px-7 py-4 font-bold uppercase hover:bg-black">Start free <ArrowRight className="w-4 h-4" /></Link>
+          <Link to="/switch" className="border-beam px-6 py-[14px] label hover:bg-black hover:text-white">Switch to Woriki</Link>
+          <p className="w-full font-tech text-[10px] uppercase opacity-60">Free plan · no card needed · your store is live in minutes</p>
+        </div>
 
         {/* The stock ledger: one number, every channel. */}
         <div className="border-beam bg-white grid sm:grid-cols-[auto_1fr] mt-auto">
@@ -347,45 +298,63 @@ function Waybill() {
   );
 }
 
-function People() {
+// Already selling somewhere else: what moves over, in one look.
+const sources = [
+  ['Shopify', 'Product export (CSV)'],
+  ['WooCommerce', 'Product export (CSV)'],
+  ['Excel or Google Sheets', 'Any price list'],
+  ['WhatsApp or Instagram', 'Photos on your phone'],
+  ['Notebook', 'Type or paste your price list'],
+];
+
+function SwitchTeaser() {
   return (
-    <section className="border-beam-b">
-      <div className="px-6 lg:px-12 py-5 border-beam-b flex justify-between items-center bg-white">
-        <h2 className="text-xl font-extrabold uppercase tracking-tight">Three passes, one store</h2>
-        <span className="label text-[10px] hidden sm:inline">Hover a pass</span>
+    <section className="border-beam-b grid lg:grid-cols-[1fr_1.2fr]">
+      <div className="p-6 lg:p-12 flex flex-col justify-center gap-6 lg:border-beam-r border-beam-b lg:border-b-0">
+        <p className="label text-signal">Switch to Woriki</p>
+        <h2 className="text-4xl lg:text-6xl font-extrabold uppercase tracking-tightest leading-[0.9] [text-wrap:balance]">Bring your shop. Keep your customers.</h2>
+        <p className="text-base lg:text-lg leading-relaxed max-w-md opacity-80">
+          Move your products, colours, prices and photos in an afternoon. Your buyers get one new link; your old orders stay where they are.
+        </p>
+        <Link to="/switch" className="self-start flex items-center gap-3 bg-black text-white px-7 py-4 font-bold uppercase hover:bg-signal">See how to switch <ArrowRight className="w-4 h-4" /></Link>
       </div>
-      <div className="grid md:grid-cols-3 gap-0.5 bg-black">
-        {people.map((p) => (
-          <div key={p.name} tabIndex={0} className="group relative h-[440px] overflow-hidden bg-gray-300 focus:outline-none">
-            <img src={p.img} alt="" loading="lazy" className="mono-img w-full h-full object-cover group-hover:scale-105" />
-            <div className="absolute top-4 left-4 bg-concrete border-beam px-3 py-2 flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full border-2 border-black" aria-hidden />
-              <span className="font-tech text-[10px] uppercase font-bold">Pass: {p.pass}</span>
-            </div>
-            <div className="absolute inset-0 bg-signal/90 opacity-0 group-hover:opacity-100 group-focus:opacity-100 transition-opacity duration-200 flex flex-col justify-end p-6 text-white">
-              <p className="text-3xl font-extrabold uppercase tracking-tightest leading-none mb-4">{p.name}</p>
-              <ul className="font-tech text-xs uppercase space-y-1 border-t-2 border-white pt-3">
-                {p.lines.map((l) => <li key={l}>{l}</li>)}
-              </ul>
-            </div>
-            <p className="absolute inset-x-0 bottom-0 bg-black text-white px-5 py-3 font-bold uppercase group-hover:opacity-0 group-focus:opacity-0">{p.name}</p>
-          </div>
+      <ul className="grid auto-rows-fr">
+        {sources.map(([from, how], i) => (
+          <li key={from} className="flex items-center justify-between gap-4 px-6 lg:px-12 py-5 border-b-2 border-black last:border-b-0 group hover:bg-black hover:text-white">
+            <span className="flex items-center gap-4 min-w-0">
+              <span className="font-tech text-[10px] opacity-50 w-6">{String(i + 1).padStart(2, '0')}</span>
+              <span className="font-extrabold uppercase text-lg lg:text-2xl tracking-tight truncate">{from}</span>
+            </span>
+            <span className="font-tech text-[10px] uppercase opacity-60 text-right shrink-0 flex items-center gap-2">{how} <ArrowRight className="w-3.5 h-3.5 text-signal" /></span>
+          </li>
         ))}
-      </div>
+      </ul>
     </section>
   );
 }
+
+// The rules Woriki runs on, stock and security, printed like a till receipt.
+const receipt = [
+  ['Stock count per item', '1'],
+  ['Unpaid cart hold', '15 MIN'],
+  ['Same payment message twice', 'CHARGED ONCE'],
+  ['Card details we store', 'NONE'],
+  ['Passwords to leak', 'NONE · CODES'],
+  ['Each store’s data', 'WALLED OFF'],
+  ['Ad trackers', 'NONE'],
+];
 
 function Receipt() {
   return (
     <section id="receipt" className="py-16 lg:py-24 px-4 scroll-mt-20 grid lg:grid-cols-2 gap-12 max-w-6xl mx-auto items-center">
       <div>
-        <p className="label text-signal mb-4">The facts</p>
+        <p className="label text-signal mb-4">Safe by design</p>
         <h2 className="text-4xl lg:text-5xl font-extrabold uppercase tracking-tightest leading-[0.9] mb-6">Printed, not promised.</h2>
-        <p className="text-base leading-relaxed max-w-md opacity-80">
-          These are the rules Woriki runs on. The stock rules are checked by automated tests that fire dozens of
-          orders at the same moment. The last line is the one that matters.
+        <p className="text-base leading-relaxed max-w-md opacity-80 mb-6">
+          These are the rules Woriki runs on. The stock rules are checked by automated tests that fire dozens of orders at
+          the same moment, and payments only count when the payment company’s signed message arrives.
         </p>
+        <Link to="/security" className="inline-flex items-center gap-2 label border-b-2 border-black pb-1 hover:text-signal hover:border-signal">How we keep stores safe <ArrowRight className="w-4 h-4" /></Link>
       </div>
       <div className="justify-self-center w-full max-w-sm bg-white torn pb-10 shadow-[8px_8px_0_#000] border-2 border-black border-b-0">
         <div className="px-6 pt-6 pb-4 text-center border-b-2 border-dashed border-black/40">

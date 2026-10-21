@@ -5,6 +5,7 @@
 // a second line of defence. Returning non-2xx makes Bachs retry.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { capabilityFromEvent, paymentFromEvent, verifyBachsSignature } from '../_shared/bachs.ts';
+import { autoBook, ORDER_FIELDS, type Ship } from '../_shared/courier.ts';
 
 const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
   auth: { persistSession: false },
@@ -12,6 +13,27 @@ const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE
 // The previous secret stays valid during a rotation.
 const SECRETS = [Deno.env.get('BACHS_WEBHOOK_SECRET'), Deno.env.get('BACHS_WEBHOOK_SECRET_PREVIOUS')]
   .filter((s): s is string => Boolean(s));
+
+/**
+ * Stores on Pro that switched on automatic booking: as soon as an order is
+ * paid, the cheapest courier is booked and the waybill and tracking follow
+ * by themselves. A failure never blocks the payment; it is noted on the
+ * order so the seller can book it from Orders.
+ */
+async function autoBookIfOn(reference: string) {
+  try {
+    const { data: order } = await admin.from('orders').select(ORDER_FIELDS).eq('reference', reference).maybeSingle();
+    if (!order || order.status !== 'paid' || (order.delivery as { method?: string } | null)?.method !== 'delivery') return;
+    const { data: ship } = await admin.from('merchant_shipping').select('*').eq('merchant_id', order.merchant_id).maybeSingle();
+    if (!ship?.auto_book) return;
+    const { data: m } = await admin.from('merchants').select('plan').eq('id', order.merchant_id).single();
+    if (m?.plan !== 'pro') return;
+    const b = await autoBook(admin, ship as Ship, order as Record<string, unknown>);
+    if (!b.ok) await admin.rpc('add_order_note', { p_order_reference: reference, p_note: `Automatic courier booking did not go through: ${b.error} Book it from Orders.` });
+  } catch (e) {
+    console.error('auto-book failed', reference, e);
+  }
+}
 
 Deno.serve(async (req) => {
   if (req.method !== 'POST') return new Response('Use POST', { status: 405 });
@@ -62,6 +84,7 @@ Deno.serve(async (req) => {
     // Keep the buyer's email (collected on the payment page) for delivery updates.
     const buyerEmail = (event.data?.customer as { email?: unknown } | undefined)?.email;
     if (typeof buyerEmail === 'string') await admin.rpc('set_buyer_email', { p_order_reference: payment.orderReference, p_email: buyerEmail });
+    if (!error) await autoBookIfOn(payment.orderReference);
   }
 
   await admin.from('payment_events').insert({

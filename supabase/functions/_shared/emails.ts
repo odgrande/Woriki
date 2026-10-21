@@ -10,6 +10,7 @@ export type EmailData = {
   business?: string; phone?: string; sells?: string | null; market?: string | null;
   product?: string; label?: string; sku?: string; left?: number; at?: number;
   until?: string; day?: string; orders?: number; sales_kobo?: number; to_send?: number; low?: number; waiting?: number; domain?: string;
+  joined?: string;
 };
 export type Email = { subject: string; html: string; text: string };
 
@@ -147,6 +148,20 @@ export function render(kind: string, d: EmailData, site: string, demoFor?: strin
         'Your Pro period ended, so your store is on Free. Your store, products and orders are all still here.',
         'Renew any time and every Pro feature comes back at once.',
       ], cta: { label: 'Renew Pro', url: `${site}/app/grow` } });
+      break;
+    case 'referral_joined':
+      subject = `${d.joined ?? 'A business'} opened a store with your link`;
+      html = layout({ kicker: store, title: 'Someone joined with your link', demoFor, lines: [
+        `<b>${esc(d.joined ?? 'A business')}</b> opened a Woriki store from your invite link. They get 20% off their first Pro payment.`,
+        'When they pay for Pro, you get a free month of Pro. Share your link with more sellers you know.',
+      ], cta: { label: 'See your invites', url: `${site}/app/grow#invite` } });
+      break;
+    case 'referral_reward':
+      subject = 'You earned a free month of Woriki Pro';
+      html = layout({ kicker: store, title: 'A free month of Pro', demoFor, lines: [
+        `<b>${esc(d.joined ?? 'A store you invited')}</b> just went Pro. Thank you for sharing Woriki.`,
+        'Your free month is waiting in your dashboard. Use it whenever you like within a year; it adds a month of Pro to your store.',
+      ], cta: { label: 'Use my free month', url: `${site}/app/grow#invite` } });
       break;
     default:
       return null;

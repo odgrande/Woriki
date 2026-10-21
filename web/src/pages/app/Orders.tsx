@@ -83,6 +83,22 @@ export default function Orders() {
     setBulk(`${ok} marked packed.`); setPicked(new Set()); reload();
     setTimeout(() => setBulk(null), 3000);
   }
+  // Book the cheapest courier for every selected paid delivery order, one after another.
+  const canShip = (o: OrderRowDb) => ['paid', 'packaged'].includes(o.status) && !o.courier_order_id && (o.delivery as { method?: string } | null)?.method === 'delivery';
+  async function shipAll() {
+    if (!supabase) return;
+    const todo = chosen.filter(canShip);
+    let ok = 0;
+    const failed: string[] = [];
+    for (const [i, o] of todo.entries()) {
+      setBulk(`Booking couriers ${i + 1} of ${todo.length}…`);
+      const { error: e } = await supabase.functions.invoke('shipping', { body: { action: 'auto', order_id: o.id } });
+      if (e) failed.push(o.reference); else ok++;
+    }
+    setBulk(`${ok} booked.${failed.length ? ` Not booked: ${failed.slice(0, 5).join(', ')}${failed.length > 5 ? '…' : ''}. Open them to see why.` : ''}`);
+    setPicked(new Set()); reload();
+    setTimeout(() => setBulk(null), 8000);
+  }
   function exportCsv() {
     const rows: (string | number)[][] = [['Order', 'Date', 'Status', 'Buyer', 'Phone', 'Channel', 'Delivery', 'Address', 'Items', 'Pieces', 'Total (NGN)', 'Courier', 'Waybill']];
     for (const o of (chosen.length ? chosen : list)) {
@@ -132,6 +148,7 @@ export default function Orders() {
           {chosen.length > 0 && pro && (
             <div className="flex flex-wrap gap-2">
               {chosen.some((o) => o.status === 'paid') && <button onClick={packAll} disabled={!!bulk} className="btn btn-dark py-1.5 px-3"><Package className="w-3.5 h-3.5" /> Mark packed</button>}
+              {shipping && chosen.some(canShip) && <button onClick={shipAll} disabled={!!bulk} className="btn btn-dark py-1.5 px-3"><Truck className="w-3.5 h-3.5" /> Book couriers ({chosen.filter(canShip).length})</button>}
               <button onClick={() => print('packing')} className="btn py-1.5 px-3"><Printer className="w-3.5 h-3.5" /> Packing slips</button>
               <button onClick={() => print('receipt')} className="btn py-1.5 px-3"><Printer className="w-3.5 h-3.5" /> Receipts</button>
               <button onClick={exportCsv} className="btn py-1.5 px-3"><Download className="w-3.5 h-3.5" /> CSV</button>

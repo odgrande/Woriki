@@ -1,0 +1,45 @@
+import type { ReactNode } from 'react';
+import { CreditCard, FileSignature, KeyRound, Lock, MapPinOff, PackageCheck, ServerCog, ShieldCheck, EyeOff } from 'lucide-react';
+import PageShell from '../components/PageShell';
+import { EmailLink } from '../components/SiteFooter';
+
+// Only what Woriki actually does. Nothing here is a promise we do not keep.
+const items: { icon: ReactNode; title: string; body: string }[] = [
+  { icon: <CreditCard className="w-6 h-6" />, title: 'Card details never touch Woriki', body: 'Buyers pay on the payment company’s own secure page, by card or bank transfer. Woriki never sees or stores card numbers or PINs.' },
+  { icon: <FileSignature className="w-6 h-6" />, title: 'A payment only counts when it is signed', body: 'An order is marked paid only when the payment company sends a confirmation signed with a secret key, and only if the amount matches the order. The same message twice is counted once.' },
+  { icon: <KeyRound className="w-6 h-6" />, title: 'No passwords to steal', body: 'Everyone signs in with a one-time code sent to their email. There is no password list that could leak, and old codes stop working.' },
+  { icon: <ShieldCheck className="w-6 h-6" />, title: 'Every store is walled off', body: 'Rules inside the database decide who sees what. A store’s team sees only that store. Staff cannot change the plan or payouts. Buyers see only their own orders.' },
+  { icon: <Lock className="w-6 h-6" />, title: 'Encrypted on every page', body: 'Every Woriki page and store loads over HTTPS, the padlock in your browser, so what you type cannot be read on the way.' },
+  { icon: <PackageCheck className="w-6 h-6" />, title: 'Stock that cannot be oversold', body: 'At checkout the pieces are held for the buyer while they pay. Two people cannot buy the last piece. We test this with dozens of orders at the same moment.' },
+  { icon: <MapPinOff className="w-6 h-6" />, title: 'Tracking that keeps addresses private', body: 'Tracking links are long random codes. With only an order number, anyone sees just the delivery step. Items and details need the last 4 digits of the buyer’s phone, and repeated wrong guesses are locked out.' },
+  { icon: <ServerCog className="w-6 h-6" />, title: 'Keys stay on our servers', body: 'Payment and courier keys are kept on the server and never sent to a browser. Delivery updates from couriers are checked for the courier’s signature before they change an order.' },
+  { icon: <EyeOff className="w-6 h-6" />, title: 'We collect little, and sell nothing', body: 'No advertising trackers, and we never sell data. Stores only keep what they need to work: your cart, your sign-in and your settings.' },
+];
+
+export default function Security() {
+  return (
+    <PageShell title="Safe by design." kicker="Security">
+      <div className="grid gap-10">
+        <p className="text-lg lg:text-xl leading-relaxed max-w-[60ch] opacity-90">
+          Sellers trust Woriki with their stock and their buyers’ money. Here is exactly how we protect both, in plain words.
+        </p>
+        <ul className="grid sm:grid-cols-2 lg:grid-cols-3 gap-0.5 bg-black border-beam">
+          {items.map((i) => (
+            <li key={i.title} className="bg-concrete p-6 lg:p-8 grid gap-3 content-start">
+              <span className="text-signal">{i.icon}</span>
+              <h2 className="font-extrabold uppercase tracking-tight text-lg leading-tight">{i.title}</h2>
+              <p className="text-sm leading-relaxed opacity-80">{i.body}</p>
+            </li>
+          ))}
+        </ul>
+        <div className="border-beam p-6 lg:p-8 grid sm:grid-cols-[1fr_auto] gap-4 items-center">
+          <div>
+            <p className="font-extrabold uppercase tracking-tight text-xl">Found a problem?</p>
+            <p className="opacity-80 mt-1">If you think you have found a security issue, tell us first and privately. We reply quickly and fix it.</p>
+          </div>
+          <EmailLink className="justify-self-start bg-black text-white px-7 py-4 font-bold uppercase hover:bg-signal">Email us</EmailLink>
+        </div>
+      </div>
+    </PageShell>
+  );
+}

@@ -26,6 +26,7 @@ const ProductPage = lazy(() => import('./pages/store/ProductPage'));
 const StoreAccount = lazy(() => import('./pages/store/StoreAccount'));
 const StoreWholesale = lazy(() => import('./pages/store/StoreWholesale'));
 const StorePolicies = lazy(() => import('./pages/store/StorePolicies'));
+const Checkout = lazy(() => import('./pages/store/Checkout'));
 const TrackByToken = lazy(() => import('./pages/store/StoreTrack').then((m) => ({ default: m.TrackByToken })));
 const TrackLookup = lazy(() => import('./pages/store/StoreTrack').then((m) => ({ default: m.TrackLookup })));
 const PrintPage = lazy(() => import('./pages/app/Print'));
@@ -39,6 +40,11 @@ const Market = lazy(() => import('./pages/Market'));
 const DomainStore = lazy(() => import('./pages/DomainStore'));
 const Grow = lazy(() => import('./pages/app/Grow'));
 const Payouts = lazy(() => import('./pages/app/Payouts'));
+const Switch = lazy(() => import('./pages/app/Switch'));
+const SwitchPage = lazy(() => import('./pages/Switch'));
+const Security = lazy(() => import('./pages/Security'));
+const Join = lazy(() => import('./pages/Join'));
+const TrackPage = lazy(() => import('./pages/TrackPage'));
 
 const ownHost = isWorikiHost(window.location.hostname);
 
@@ -51,6 +57,7 @@ const storePages = (
     <Route path="wholesale" element={<StoreWholesale />} />
     <Route path="track" element={<TrackLookup />} />
     <Route path="policies" element={<StorePolicies />} />
+    <Route path="checkout" element={<Checkout />} />
   </>
 );
 
@@ -79,6 +86,7 @@ createRoot(document.getElementById('root')!).render(
           <Route path="settings" element={<Settings />} />
           <Route path="design" element={<Design />} />
           <Route path="grow" element={<Grow />} />
+          <Route path="switch" element={<Switch />} />
           <Route path="payouts" element={<Payouts />} />
         </Route>
         <Route path="/login" element={<Login />} />
@@ -86,6 +94,11 @@ createRoot(document.getElementById('root')!).render(
         <Route path="/about" element={<About />} />
         <Route path="/s/:slug" element={<StoreRoute />}>{storePages}</Route>
         <Route path="/pricing" element={<Pricing />} />
+        {/* Woriki-only pages; on a store's own domain these paths belong to the store. */}
+        {ownHost && <Route path="/switch" element={<SwitchPage />} />}
+        {ownHost && <Route path="/security" element={<Security />} />}
+        {ownHost && <Route path="/join/:code" element={<Join />} />}
+        {ownHost && <Route path="/track" element={<TrackPage />} />}
         <Route path="/t/:token" element={<TrackByToken />} />
         <Route path="/app/print" element={<PrintPage />} />
         <Route path="/contact" element={<Contact />} />

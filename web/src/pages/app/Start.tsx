@@ -6,6 +6,7 @@ import { supabase } from '../../lib/supabase';
 import { friendlyError, signOut } from '../../lib/auth';
 import { useMerchant } from '../../lib/merchant';
 import ProductForm, { blankVariant } from './ProductForm';
+import { clearInvite, readInvite } from '../../lib/invite';
 
 // Three steps, one screen each: name the store, add one product, share the link.
 const STEPS = ['Your store', 'First product', 'Share'];
@@ -73,9 +74,10 @@ function StoreStep({ onDone }: { onDone: (merchantId: string) => void }) {
     e.preventDefault();
     if (!supabase) return;
     setBusy(true); setError(null);
-    const { data, error } = await supabase.rpc('create_merchant', { p_name: name, p_slug: slug, p_whatsapp: whatsapp || null, p_market: market || null });
+    const { data, error } = await supabase.rpc('create_merchant', { p_name: name, p_slug: slug, p_whatsapp: whatsapp || null, p_market: market || null, p_referral: readInvite() });
     setBusy(false);
     if (error) { setError(friendlyError(error.message)); return; }
+    clearInvite();
     onDone((data as { id: string }).id);
   }
 

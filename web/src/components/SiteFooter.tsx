@@ -3,29 +3,29 @@ import { Link } from 'react-router-dom';
 import { ArrowUpRight, Rss } from 'lucide-react';
 import { Wordmark } from './Logo';
 import { COMPANY } from '../lib/company';
+import MarketClock from './MarketClock';
 
 // One footer for every page. The email address is never printed, only linked.
 const groups: { title: string; links: { label: string; to: string }[] }[] = [
   {
-    title: 'Product',
+    title: 'Woriki',
     links: [
-      { label: 'The six boxes', to: '/#boxes' },
-      { label: 'Colour swatches', to: '/#colours' },
-      { label: 'Delivery tracking', to: '/#waybill' },
-      { label: 'The facts', to: '/#receipt' },
+      { label: 'Start free', to: '/login?next=/app/start' },
+      { label: 'Switch to Woriki', to: '/switch' },
+      { label: 'Pricing', to: '/pricing' },
       { label: 'Woriki Market', to: '/market' },
+      { label: 'Security', to: '/security' },
+      { label: 'Invite a seller, earn Pro', to: '/app/grow#invite' },
     ],
   },
   {
     title: 'Help',
     links: [
       { label: 'How Woriki works', to: '/faq' },
-      { label: 'About Woriki', to: '/about' },
-      { label: 'Pricing', to: '/pricing' },
-      { label: 'Sign in', to: '/login' },
+      { label: 'Track an order', to: '/track' },
       { label: 'My orders', to: '/me' },
+      { label: 'About Woriki', to: '/about' },
       { label: 'Contact', to: '/contact' },
-      { label: 'Get early access', to: '/#access' },
       { label: 'Updates', to: '/updates' },
     ],
   },
@@ -70,7 +70,7 @@ export default function SiteFooter({ children }: { children?: ReactNode }) {
             </EmailLink>
             <p className="text-sm opacity-60 mt-2">WhatsApp support is coming soon.</p>
           </div>
-          <p className="font-tech text-[10px] uppercase opacity-50">Built in Lagos, Nigeria</p>
+          <div className="grid gap-2"><MarketClock /><p className="font-tech text-[10px] uppercase opacity-50">Built in Lagos, Nigeria</p></div>
         </div>
       </div>
       <div className="px-4 sm:px-6 lg:px-10 pt-10 pb-6">

@@ -69,15 +69,15 @@ export default function Legal({ page }: { page: keyof typeof pages }) {
   const { title, sections } = pages[page];
   return (
     <PageShell title={title} kicker={`Legal · last updated ${COMPANY.legalUpdated}`}>
-      <div className="grid lg:grid-cols-[220px_1fr] gap-10 max-w-6xl">
+      <div className="grid lg:grid-cols-[220px_1fr] gap-10 lg:gap-16">
         <nav aria-label="Legal pages" className="lg:sticky lg:top-6 self-start flex lg:flex-col gap-2 label text-[10px]">
           {(Object.keys(pages) as (keyof typeof pages)[]).map((k) => (
-            <Link key={k} to={`/${k}`} className={`border-2 px-3 py-2 ${k === page ? 'bg-black text-white border-black' : 'border-black hover:bg-white'}`}>
+            <Link key={k} to={`/${k}`} className={`border-2 px-3 py-2 ${k === page ? 'bg-black text-white border-black' : 'border-black hover:bg-slab'}`}>
               {pages[k].title}
             </Link>
           ))}
         </nav>
-        <article className="max-w-[68ch]">
+        <article className="max-w-[72ch]">
           <ol className="grid gap-10">
             {sections.map((s, i) => (
               <li key={s.h}>
@@ -90,7 +90,7 @@ export default function Legal({ page }: { page: keyof typeof pages }) {
               </li>
             ))}
           </ol>
-          <div className="mt-14 border-beam bg-white p-5 font-tech text-xs uppercase leading-relaxed">
+          <div className="mt-14 border-beam bg-slab p-5 font-tech text-xs uppercase leading-relaxed">
             Operated by <b>{COMPANY.operator}</b> · {COMPANY.rc} · {COMPANY.country}<br />
             Contact: <EmailLink className="underline hover:text-signal">email us</EmailLink>
           </div>

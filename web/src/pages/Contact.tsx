@@ -19,7 +19,7 @@ export default function Contact() {
 
   return (
     <PageShell title="Talk to us." kicker="Contact">
-      <Link to="/faq" className="group max-w-5xl mb-8 border-beam bg-white hover:bg-black hover:text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 lg:p-6">
+      <Link to="/faq" className="group mb-8 border-beam bg-slab hover:bg-black hover:text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 lg:p-6">
         <span className="flex items-start gap-4">
           <HelpCircle className="w-8 h-8 shrink-0 text-signal" />
           <span>
@@ -29,7 +29,7 @@ export default function Contact() {
         </span>
         <span className="label flex items-center gap-2 shrink-0">Read the FAQ <ArrowRight className="w-4 h-4" /></span>
       </Link>
-      <div className="grid lg:grid-cols-2 gap-0.5 bg-black border-beam max-w-5xl">
+      <div className="grid lg:grid-cols-2 gap-0.5 bg-black border-beam">
         <section className="bg-concrete p-6 lg:p-10 flex flex-col gap-6">
           <Mail className="w-8 h-8" />
           <div>
@@ -57,7 +57,7 @@ export default function Contact() {
         </section>
       </div>
 
-      <section className="max-w-5xl mt-12">
+      <section className="mt-12">
         <h2 className="text-2xl font-extrabold uppercase tracking-tight mb-6">What to include</h2>
         <div className="border-beam-t">
           {reasons.map(([title, body]) => (

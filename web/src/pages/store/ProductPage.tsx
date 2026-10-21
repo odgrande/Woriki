@@ -5,7 +5,7 @@ import { naira } from '../../lib/money';
 import { unitPrice } from '../../components/StoreCard';
 import { useStore } from './context';
 import ProductTile from './ProductTile';
-import { Qty } from './StoreLayout';
+import { Qty } from './ui';
 
 /** One product, full size: photos, colours, price, wholesale rule, add to cart. */
 export default function ProductPage() {
@@ -30,9 +30,9 @@ export default function ProductPage() {
 
   if (!product) {
     return (
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-24 text-center grid gap-4">
-        <h1 className="text-2xl font-bold">This product is no longer available</h1>
-        <Link to={`${base}/`} className="justify-self-center underline">Back to the shop</Link>
+      <div className="max-w-xl mx-auto px-4 py-24 text-center grid gap-5 justify-items-center">
+        <h1 className="text-3xl font-extrabold uppercase tracking-tightest leading-[0.9]">This product is no longer available</h1>
+        <Link to={`${base}/`} className="bg-black text-white px-7 py-3.5 font-bold uppercase hover:bg-[var(--accent)]">Back to the shop</Link>
       </div>
     );
   }
@@ -42,26 +42,38 @@ export default function ProductPage() {
   const u = unitPrice(v, productQty(product.id) - inCart + qty, product.moq);
   const images = [...new Set(product.variants.map((x) => x.image_url).filter(Boolean) as string[])];
   const url = `${window.location.origin}${base}/p/${product.id}`;
+  const soldOut = v.available === 0;
+  const full = inCart >= v.available;
   const add = () => { setQty(v.variant_id, inCart + qty, v.available); setCartOpen(true); };
+  const cta = soldOut ? 'Sold out' : full ? 'All in your cart' : inCart > 0 ? `Add ${qty} more · ${inCart} in cart` : `Add to cart · ${naira(u.kobo * qty)}`;
+  const copy = async () => { try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { /* the address bar has it */ } };
 
   return (
-    <>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-6">
-        <Link to={`${base}/`} className="font-tech text-[10px] uppercase opacity-70 hover:opacity-100 inline-flex items-center gap-2"><ArrowLeft className="w-4 h-4" /> All products</Link>
+    <div>
+      <div className="border-beam-b px-4 lg:px-6 h-12 flex items-center justify-between gap-4 font-tech text-[10px] uppercase">
+        <Link to={`${base}/`} className="flex items-center gap-2 opacity-70 hover:opacity-100 shrink-0"><ArrowLeft className="w-4 h-4" /> All products</Link>
+        <div className="flex items-center gap-4">
+          <button onClick={copy} className="flex items-center gap-1.5 uppercase opacity-70 hover:opacity-100">{copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />} {copied ? 'Copied' : 'Copy link'}</button>
+          <a href={`https://wa.me/?text=${encodeURIComponent(`${product.name} · ${naira(v.retail_price_kobo)} at ${head?.name}: ${url}`)}`} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 opacity-70 hover:opacity-100"><MessageCircle className="w-3.5 h-3.5" /> Share</a>
+        </div>
       </div>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 grid lg:grid-cols-[1.15fr_1fr] gap-10 lg:gap-16">
-        <div className="grid gap-3 content-start">
-          <div className="relative aspect-square bg-white overflow-hidden transition-colors duration-300" style={{ backgroundColor: v.image_url ? undefined : v.swatch_hex ?? undefined }}>
-            {v.image_url && <img key={v.image_url} src={v.image_url} alt={`${product.name}, ${v.label}`} className="absolute inset-0 w-full h-full object-contain p-[5%] fade-in" />}
-            <span className="absolute inset-x-0 bottom-0 h-1.5 transition-colors duration-300" style={{ background: v.swatch_hex ?? 'transparent' }} aria-hidden />
+
+      <section className="grid lg:grid-cols-[1.1fr_1fr] border-beam-b">
+        {/* Gallery: the photo whole on the lighter grey; one thumbnail per colour photo. */}
+        <div className="bg-slab border-b-2 lg:border-b-0 lg:border-r-2 border-black">
+          <div className="relative aspect-square lg:aspect-auto lg:h-[min(76vh,720px)]" style={v.image_url ? undefined : { background: v.swatch_hex ?? undefined }}>
+            {v.image_url && <img key={v.image_url} src={v.image_url} alt={`${product.name}${v.label ? `, ${v.label}` : ''}`} className="absolute inset-0 w-full h-full object-contain p-[6%] fade-in" />}
+            {v.label && <span key={v.variant_id} className="absolute top-0 left-0 bg-black text-white font-tech text-[10px] uppercase px-2 py-1 fade-in">{v.label}</span>}
           </div>
           {images.length > 1 && (
-            <div className="grid grid-cols-5 gap-3">
+            <div className="flex flex-wrap border-t-2 border-black">
               {images.map((src) => {
                 const i = product.variants.findIndex((x) => x.image_url === src);
+                const on = v.image_url === src;
                 return (
-                  <button key={src} onClick={() => setPick(i)} className={`aspect-square bg-white overflow-hidden ${v.image_url === src ? 'ring-2 ring-black' : 'opacity-75 hover:opacity-100'}`} aria-label={product.variants[i]?.label}>
-                    <img src={src} alt="" className="w-full h-full object-contain p-1.5" />
+                  <button key={src} onClick={() => setPick(i)} aria-label={product.variants[i]?.label} aria-pressed={on}
+                    className={`relative w-[72px] h-[72px] sm:w-20 sm:h-20 bg-slab border-r-2 border-black ${on ? 'outline outline-4 outline-[var(--accent)] -outline-offset-4' : 'opacity-70 hover:opacity-100'}`}>
+                    <img src={src} alt="" className="absolute inset-0 w-full h-full object-contain p-1.5" />
                   </button>
                 );
               })}
@@ -69,28 +81,31 @@ export default function ProductPage() {
           )}
         </div>
 
-        <div className="grid gap-6 content-start lg:sticky lg:top-28 lg:self-start">
-          <div className="grid gap-3">
-            <h1 className="text-3xl sm:text-4xl font-extrabold uppercase tracking-tight leading-tight">{product.name}</h1>
-            <div className="flex items-baseline gap-3">
-              <span className="text-2xl font-bold tabular-nums">{naira(u.kobo)}</span>
-              {u.wholesale && <span className="text-black/45 line-through tabular-nums">{naira(v.retail_price_kobo)}</span>}
-              {u.wholesale && <span className="text-xs font-bold text-[var(--accent)] uppercase tracking-wide">Wholesale price</span>}
+        <div className="p-5 sm:p-8 lg:p-12 grid gap-7 content-start lg:sticky lg:top-16 lg:self-start">
+          <div className="grid gap-4">
+            {product.featured && <p className="label text-[11px] text-[var(--accent)]">Featured</p>}
+            <h1 className="text-4xl sm:text-5xl font-extrabold uppercase tracking-tightest leading-[0.9] [overflow-wrap:anywhere]">{product.name}</h1>
+            <div className="flex items-baseline gap-3 flex-wrap">
+              <span className="text-3xl font-extrabold tracking-tight tabular-nums">{naira(u.kobo)}</span>
+              {u.wholesale && <s className="font-tech text-sm opacity-50 tabular-nums">{naira(v.retail_price_kobo)}</s>}
+              {u.wholesale && <span className="bg-[var(--accent)] text-white font-tech text-[10px] uppercase px-2 py-1">Wholesale price</span>}
             </div>
             {!v.you_are_wholesaler && v.wholesale_price_kobo !== null && design.showWholesaleHint && (
-              <p className="text-sm text-black/70">{naira(v.wholesale_price_kobo)} each when you buy {product.moq} or more, any mix of colours.</p>
+              <p className="border-2 border-black px-4 py-3 font-tech text-[11px] uppercase leading-relaxed">
+                <b>{naira(v.wholesale_price_kobo)}</b> each from <b>{product.moq} pieces</b>, any mix of colours
+              </p>
             )}
           </div>
 
           {product.variants.length > 1 && (
             <div className="grid gap-3">
-              <p className="text-sm"><span className="text-black/60">Colour:</span> <b className="font-bold">{v.label}</b></p>
-              <div className="flex flex-wrap gap-2.5" role="radiogroup" aria-label="Colour">
+              <p className="label text-[11px]">Colour{v.label && <> · <b>{v.label}</b></>}</p>
+              <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Colour">
                 {product.variants.map((x, i) => (
                   <button key={x.variant_id} role="radio" aria-checked={pick === i} onClick={() => setPick(i)} title={x.label}
-                    className={`relative flex items-center gap-2 border-2 pl-1.5 pr-3 py-1.5 text-sm ${pick === i ? 'border-black' : 'border-black hover:border-black'} ${x.available === 0 ? 'opacity-40' : ''}`}>
-                    <span className="w-6 h-6 border-2 border-black/15" style={{ background: x.swatch_hex ?? '#ddd' }} />
-                    {x.label}{x.available === 0 && <span className="text-xs text-black/60"> · sold out</span>}
+                    className={`flex items-center gap-2 border-2 border-black pl-1 pr-3 h-10 font-tech text-[11px] uppercase ${pick === i ? 'bg-black text-white' : 'hover:bg-black/5'} ${x.available === 0 ? 'opacity-40' : ''}`}>
+                    <span className={`w-7 h-7 border-2 ${pick === i ? 'border-white' : 'border-black'}`} style={{ background: x.swatch_hex ?? '#BDBDBD' }} />
+                    {x.label}{x.available === 0 ? ' · sold out' : ''}
                   </button>
                 ))}
               </div>
@@ -98,41 +113,50 @@ export default function ProductPage() {
           )}
 
           <div className="grid gap-3">
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex items-center gap-4">
               <Qty value={qty} max={Math.max(0, v.available - inCart)} onChange={(n) => setQ(Math.max(1, n))} />
-              {design.showStock && <span className="text-sm text-black/60">{v.available === 0 ? 'Sold out' : v.available <= 10 ? `Only ${v.available} left` : 'In stock'}</span>}
+              <span className={`font-tech text-[11px] uppercase ${!soldOut && v.available <= 5 ? 'text-[var(--accent)]' : 'opacity-60'}`}>
+                {soldOut ? 'Sold out' : v.available <= 10 ? `Only ${v.available} left` : design.showStock ? `${v.available} in stock` : 'In stock'}
+              </span>
             </div>
-            <button onClick={add} disabled={v.available === 0 || inCart >= v.available}
-              className="bg-[var(--accent)] text-white py-4 label text-[11px] font-bold hover:brightness-110 disabled:opacity-40">
-              {v.available === 0 ? 'Sold out' : inCart > 0 ? `Add ${qty} more · ${inCart} in cart` : `Add to cart · ${naira(u.kobo * qty)}`}
-            </button>
-            {!wholesaler && <Link to={`${base}/wholesale`} className="text-sm text-center underline underline-offset-4 text-black/70">Buying to resell? Get wholesale prices on every order</Link>}
+            <button onClick={add} disabled={soldOut || full} className="hidden lg:flex bg-[var(--accent)] text-white h-14 items-center justify-center font-bold uppercase hover:bg-black disabled:opacity-40">{cta}</button>
+            {!wholesaler && <Link to={`${base}/wholesale`} className="font-tech text-[10px] uppercase underline opacity-70 hover:opacity-100">Buying to resell? Get wholesale prices on every order</Link>}
           </div>
 
-          {product.description && <p className="text-black/70 leading-relaxed whitespace-pre-line">{product.description}</p>}
+          {product.description && (
+            <div className="grid gap-2 border-t-2 border-black pt-6">
+              <p className="label text-[11px]">Details</p>
+              <p className="leading-relaxed whitespace-pre-line opacity-85">{product.description}</p>
+            </div>
+          )}
 
-          <ul className="grid gap-3 text-sm border-t-2 border-black pt-6">
-            <li className="flex gap-3"><ShieldCheck className="w-5 h-5 text-black/45 shrink-0" /> Pay securely by card or bank transfer</li>
-            <li className="flex gap-3"><Truck className="w-5 h-5 text-black/45 shrink-0" /> Delivery anywhere in Nigeria, tracked to your door</li>
-            {wholesaler && <li className="flex gap-3 text-[var(--accent)]"><BadgeCheck className="w-5 h-5 shrink-0" /> You get wholesale prices at any quantity</li>}
+          <ul className="grid sm:grid-cols-3 gap-0.5 bg-black border-2 border-black font-tech text-[10px] uppercase">
+            <li className="bg-concrete p-3 flex gap-2"><ShieldCheck className="w-4 h-4 shrink-0" /> Secure card or transfer</li>
+            <li className="bg-concrete p-3 flex gap-2"><Truck className="w-4 h-4 shrink-0" /> Tracked delivery, all Nigeria</li>
+            <li className="bg-concrete p-3 flex gap-2">{wholesaler ? <><BadgeCheck className="w-4 h-4 shrink-0 text-[var(--accent)]" /> Your wholesale price</> : <><Check className="w-4 h-4 shrink-0" /> Refund if it sells out</>}</li>
           </ul>
-          <div className="flex gap-4 text-sm">
-            <button onClick={async () => { try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { /* manual */ } }} className="flex items-center gap-1.5 text-black/70 hover:text-black">
-              {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />} {copied ? 'Link copied' : 'Copy link'}
-            </button>
-            <a href={`https://wa.me/?text=${encodeURIComponent(`${product.name} · ${naira(v.retail_price_kobo)} at ${head?.name}: ${url}`)}`} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 text-black/70 hover:text-black"><MessageCircle className="w-4 h-4" /> Share</a>
-          </div>
         </div>
-      </div>
+      </section>
 
       {related.length > 0 && (
-        <section className="max-w-7xl mx-auto px-4 sm:px-6 pt-10">
-          <h2 className="text-2xl font-extrabold uppercase tracking-tight mb-8">You may also like</h2>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-4 sm:gap-x-6 gap-y-10">
+        <section className="border-beam-b">
+          <h2 className="px-4 lg:px-6 py-4 border-beam-b text-2xl font-extrabold uppercase tracking-tight">You may also like</h2>
+          <div className="grid grid-cols-2 lg:grid-cols-4 border-l-2 border-black -mb-0.5">
             {related.map((p) => <ProductTile key={p.id} product={p} design={design} href={`${base}/p/${p.id}`} inCart={cart} qtyInCart={productQty(p.id)} onQty={setQty} />)}
           </div>
         </section>
       )}
-    </>
+
+      {/* Phones: price and the button stay in reach while scrolling. */}
+      <div className="pp-sticky lg:hidden fixed inset-x-0 bottom-0 z-40 bg-concrete border-beam-t flex items-stretch pb-[env(safe-area-inset-bottom,0px)]">
+        <div className="px-4 py-2 flex flex-col justify-center min-w-0">
+          <span className="font-extrabold tabular-nums text-lg leading-none">{naira(u.kobo * qty)}</span>
+          <span className="font-tech text-[10px] uppercase opacity-60 truncate">{qty} × {v.label || product.name}</span>
+        </div>
+        <button onClick={add} disabled={soldOut || full} className="flex-1 bg-[var(--accent)] text-white h-16 font-bold uppercase text-sm px-4 hover:bg-black disabled:opacity-40">
+          {soldOut ? 'Sold out' : full ? 'All in cart' : inCart > 0 ? 'Add more' : 'Add to cart'}
+        </button>
+      </div>
+    </div>
   );
 }

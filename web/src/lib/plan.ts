@@ -40,7 +40,9 @@ export const FREE_FEATURES = [
   'Receipts and packing slips: A4, PDF or POS thermal printer',
   'Buyer accounts inside your store, and order tracking by number',
   'Email for every order, wholesaler request and delivery step',
+  'Switch tools: bring products from Shopify, WooCommerce, a spreadsheet, a WhatsApp price list or your phone photos',
   'Import and export products, search and filters for big catalogues',
+  'Invite other sellers and earn free months of Pro',
   'Listing on Woriki Market, found by market and goods',
   'Payments straight into your own account (opening soon)',
 ];

@@ -54,3 +54,10 @@ test('Pro reminders and the Woriki line in every email', () => {
   assert.match(e.html, /Get a free store like this on Woriki/);
   assert.match(render('pro_ended', { store: { name: 'Ada', slug: 'ada' } }, site)!.subject, /back on Woriki Free/);
 });
+
+test('referral emails: the joined store name is escaped, links go to the invite page', () => {
+  const j = render('referral_joined', { store: { name: 'Ada', slug: 'ada' }, joined: '<b>Tunde</b> Ventures' }, site)!;
+  assert.match(j.html, /&lt;b&gt;Tunde&lt;\/b&gt; Ventures/);
+  assert.match(j.html, /\/app\/grow#invite/);
+  assert.match(render('referral_reward', { store: { name: 'Ada', slug: 'ada' }, joined: 'Tunde Ventures' }, site)!.subject, /free month of Woriki Pro/);
+});

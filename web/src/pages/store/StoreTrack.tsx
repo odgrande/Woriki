@@ -1,6 +1,6 @@
-import { lazy, Suspense, useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Download, ExternalLink, MapPin, Printer, RefreshCw, Truck } from 'lucide-react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { Clock, Download, ExternalLink, MapPin, Printer, RefreshCw, Truck } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { naira } from '../../lib/money';
 import { along, placeOf, PROGRESS } from '../../lib/places';
@@ -8,6 +8,9 @@ import StoreLayout, { Plain } from './StoreLayout';
 import { imageUrl, useStore } from './context';
 import { isWorikiHost } from '../../lib/domain';
 import Receipt, { type ReceiptData } from '../../components/Receipt';
+import { HEADLINE, STEPS, when } from '../../lib/tracking';
+import TrackForm from '../../components/TrackForm';
+import { mmss, useSecondsLeft } from '../../components/Countdown';
 
 const TrackMap = lazy(() => import('../../components/TrackMap'));
 
@@ -21,15 +24,6 @@ export type Tracking = ReceiptData & {
   events: { status: string; at: string; note: string | null; courier: string | null; waybill_number: string | null }[];
 };
 
-const STEPS = [
-  { key: 'paid', label: 'Paid' }, { key: 'packaged', label: 'Packaged' }, { key: 'dispatched', label: 'Waybill sent' },
-  { key: 'arrived', label: 'At the park' }, { key: 'delivered', label: 'Delivered' },
-];
-const HEADLINE: Record<string, string> = {
-  pending_payment: 'Waiting for your payment', paid: 'Paid. Packing soon.', packaged: 'Packed and ready', dispatched: 'On the way',
-  arrived: 'At the park', delivered: 'Delivered', expired: 'Payment time ran out', cancelled: 'Order cancelled', refund_due: 'Refund on the way', refunded: 'Refunded',
-};
-const when = (iso: string) => new Date(iso).toLocaleString('en-NG', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
 /** /t/:token — the buyer's tracking link, shown inside the store it came from. */
 export function TrackByToken() {
@@ -95,11 +89,7 @@ function TrackView({ t, updated }: { t: Tracking; updated: Date | null }) {
           {t.customer_first_name ? `${t.customer_first_name}, ` : ''}{(HEADLINE[t.status] ?? t.status).toLowerCase()}
         </h1>
 
-        {t.payment_url && (
-          <a href={t.payment_url} className="block bg-[var(--accent)] text-white text-center py-4 font-bold uppercase mb-6 hover:bg-black">
-            Pay {naira(t.subtotal_kobo)} now
-          </a>
-        )}
+        {t.payment_url && t.status === 'pending_payment' && <HoldCountdown until={t.hold_expires_at} url={t.payment_url} total={t.subtotal_kobo} />}
 
         <ol className="grid grid-cols-5 gap-1 mb-3" aria-label="Delivery progress">
           {STEPS.map((s, i) => (
@@ -115,7 +105,7 @@ function TrackView({ t, updated }: { t: Tracking; updated: Date | null }) {
         </p>
 
         {(t.delivery || waybill) && (
-          <div className="border-beam bg-white mb-6 font-tech text-xs uppercase divide-y-2 divide-black">
+          <div className="border-beam bg-concrete mb-6 font-tech text-xs uppercase divide-y-2 divide-black">
             {t.delivery && (
               <p className="p-4 flex items-center gap-2">
                 {pickup ? <MapPin className="w-4 h-4 shrink-0" /> : <Truck className="w-4 h-4 shrink-0" />}
@@ -134,13 +124,13 @@ function TrackView({ t, updated }: { t: Tracking; updated: Date | null }) {
           </div>
         )}
 
-        <section className="border-beam bg-white mb-6">
+        <section className="border-beam bg-concrete mb-6">
           <h2 className="label px-4 py-3 border-beam-b">Items</h2>
           <ul className="divide-y divide-black/10">
             {t.items.map((i, k) => (
               <li key={k} className="px-4 py-3 flex items-center justify-between gap-3 text-sm">
                 <span className="flex items-center gap-3 min-w-0">
-                  {i.image_path && <img src={imageUrl(i.image_path)!} alt="" className="w-10 h-10 object-contain border-2 border-black bg-white shrink-0" />}
+                  {i.image_path && <img src={imageUrl(i.image_path)!} alt="" className="w-10 h-10 object-contain border-2 border-black bg-concrete shrink-0" />}
                   <span className="min-w-0">{i.quantity} × {i.name}{i.label && <span className="opacity-60"> · {i.label}</span>}</span>
                 </span>
                 <span className="font-tech [font-variant-numeric:tabular-nums] shrink-0">{naira(i.quantity * i.unit_price_kobo)}</span>
@@ -153,7 +143,7 @@ function TrackView({ t, updated }: { t: Tracking; updated: Date | null }) {
         </section>
 
         {map && t.status !== 'pending_payment' && (
-          <section className="border-beam bg-white mb-6 overflow-hidden">
+          <section className="border-beam bg-concrete mb-6 overflow-hidden">
             <h2 className="label px-4 py-3 border-beam-b">Where it is</h2>
             <Suspense fallback={<div className="h-[320px] grid place-items-center font-tech text-xs uppercase opacity-60">Loading map…</div>}>
               <TrackMap from={map.from} to={map.to} now={map.now} exact={map.exact} accent={design.accent} />
@@ -163,8 +153,8 @@ function TrackView({ t, updated }: { t: Tracking; updated: Date | null }) {
 
         {t.status !== 'pending_payment' && (
           <div className="flex flex-wrap gap-2 mb-8">
-            <button onClick={() => setPrinting(true)} className="flex items-center gap-2 border-beam bg-white px-4 py-2.5 label text-[11px] hover:bg-black hover:text-white"><Download className="w-4 h-4" /> Receipt (PDF)</button>
-            <button onClick={() => setPrinting(true)} className="flex items-center gap-2 border-beam bg-white px-4 py-2.5 label text-[11px] hover:bg-black hover:text-white"><Printer className="w-4 h-4" /> Print</button>
+            <button onClick={() => setPrinting(true)} className="flex items-center gap-2 border-beam bg-concrete px-4 py-2.5 label text-[11px] hover:bg-black hover:text-white"><Download className="w-4 h-4" /> Receipt (PDF)</button>
+            <button onClick={() => setPrinting(true)} className="flex items-center gap-2 border-beam bg-concrete px-4 py-2.5 label text-[11px] hover:bg-black hover:text-white"><Printer className="w-4 h-4" /> Print</button>
           </div>
         )}
 
@@ -196,36 +186,31 @@ function TrackView({ t, updated }: { t: Tracking; updated: Date | null }) {
 /** /s/:slug/track — anyone with an order number can find their order. */
 export function TrackLookup() {
   const { head } = useStore();
-  const navigate = useNavigate();
-  const [err, setErr] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
   useEffect(() => { if (head) document.title = `Track an order · ${head.name}`; }, [head]);
-  async function find(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    if (!supabase) return;
-    const d = new FormData(e.currentTarget);
-    setBusy(true); setErr(null);
-    const { data, error } = await supabase.rpc('track_lookup', { p_reference: String(d.get('ref') ?? ''), p_phone_last4: String(d.get('last4') ?? '') });
-    setBusy(false);
-    if (error) setErr(error.message.includes('too_many') ? 'Too many tries. Wait an hour, or use the link in your message.' : 'Check the order number: it looks like WRK-1A2B3C4D.');
-    else if (!data) setErr('No order matches that number and phone. Check both and try again.');
-    else navigate(`/t/${data as string}`);
-  }
-  const field = 'w-full border-beam bg-white px-4 py-3 outline-none focus:border-[var(--accent)]';
   return (
     <div className="max-w-2xl mx-auto px-4 py-10">
       <p className="label text-[var(--accent)] mb-2">{head?.name} · Tracking</p>
       <h1 className="text-4xl sm:text-5xl font-extrabold uppercase tracking-tightest leading-[0.9] mb-4">Where is my order?</h1>
-      <p className="opacity-70 mb-8">Your order number is on your receipt, email or WhatsApp message.</p>
-      <form onSubmit={find} className="grid gap-3 max-w-md">
-        <label className="grid gap-1"><span className="label text-[11px]">Order number</span>
-          <input name="ref" required placeholder="WRK-1A2B3C4D" autoCapitalize="characters" className={`${field} uppercase font-tech`} /></label>
-        <label className="grid gap-1"><span className="label text-[11px]">Last 4 digits of your phone</span>
-          <input name="last4" required inputMode="numeric" maxLength={4} pattern="[0-9]{4}" placeholder="4567" className={`${field} font-tech`} /></label>
-        <button disabled={busy} className="bg-black text-white py-4 font-bold uppercase hover:bg-[var(--accent)] disabled:opacity-60 mt-1">{busy ? 'Looking…' : 'Track my order'}</button>
-        {err && <p role="alert" className="font-tech text-xs uppercase text-[var(--accent)]">{err}</p>}
-      </form>
-      <p className="font-tech text-[10px] uppercase opacity-60 mt-6">{head?.name} orders only. Your details stay private.</p>
+      <p className="opacity-70 mb-8">Your order number is on your receipt, email or WhatsApp message. It starts with WRK.</p>
+      <TrackForm />
+    </div>
+  );
+}
+
+/** The real stock hold, counting down: pay before it ends or the pieces go back on sale. */
+function HoldCountdown({ until, url, total }: { until: string | null; url: string; total: number }) {
+  const left = useSecondsLeft(until);
+  if (left <= 0) return <p className="border-beam p-4 mb-6 font-tech text-xs uppercase">The hold ended, so the pieces went back on sale. Order again from the store.</p>;
+  return (
+    <div className="border-beam mb-6 grid sm:grid-cols-[auto_1fr] items-stretch">
+      <div className="bg-black text-white px-5 py-4 grid content-center">
+        <span className="font-tech text-[10px] uppercase opacity-70 flex items-center gap-1.5"><Clock className="w-3.5 h-3.5" /> Held for you</span>
+        <span className="text-4xl font-extrabold tabular-nums leading-none mt-1">{mmss(left)}</span>
+      </div>
+      <a href={url} className="bg-[var(--accent)] text-white grid content-center px-5 py-4 hover:bg-black">
+        <span className="font-bold uppercase text-lg">Pay {naira(total)} now</span>
+        <span className="text-sm opacity-90">Pay before the time runs out, or the pieces go back on sale.</span>
+      </a>
     </div>
   );
 }

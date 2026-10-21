@@ -31,7 +31,7 @@ export default function StoreWholesale() {
     setState(error ? { kind: 'error', message: friendlyError(error.message) } : { kind: 'done' });
     if (!error) reload();
   }
-  const input = 'border-2 border-black bg-white px-4 py-3 font-tech text-sm w-full outline-none focus:border-[var(--accent)]';
+  const input = 'border-2 border-black bg-concrete px-4 py-3 font-tech text-sm w-full outline-none focus:border-[var(--accent)]';
 
   return (
     <div className="grid lg:grid-cols-2 min-h-[calc(100vh-4rem)]">

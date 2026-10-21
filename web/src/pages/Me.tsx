@@ -5,6 +5,9 @@ import PageShell from '../components/PageShell';
 import { supabase } from '../lib/supabase';
 import { signOut, useSession } from '../lib/auth';
 import { naira } from '../lib/money';
+import TrackForm from '../components/TrackForm';
+
+const REORDER = new Set(['paid', 'packaged', 'dispatched', 'arrived', 'delivered']);
 
 type MyOrder = {
   reference: string; tracking_token: string; status: string; subtotal_kobo: number; created_at: string;
@@ -45,7 +48,7 @@ export default function Me() {
 
   return (
     <PageShell title="My orders." kicker={`Signed in as ${session.user.email ?? 'buyer'}`}>
-      <div className="max-w-4xl grid gap-6">
+      <div className="grid gap-6">
         <div className="flex flex-wrap gap-3 items-center justify-between">
           <p className="opacity-70 max-w-[60ch]">Every order you place while signed in, from any store on Woriki. Tap an order to follow its delivery, or reorder the same items in one tap.</p>
           <div className="flex gap-2">
@@ -54,13 +57,13 @@ export default function Me() {
         </div>
         {orders === null && <p className="font-tech text-xs uppercase">Loading…</p>}
         {orders?.length === 0 && (
-          <div className="border-beam bg-paper p-6 grid gap-2">
+          <div className="border-beam bg-slab p-6 grid gap-2">
             <Package className="w-8 h-8 text-signal" />
             <p className="font-bold uppercase">No orders yet</p>
             <p className="opacity-70">When you buy from a Woriki store while signed in, your orders appear here.</p>
           </div>
         )}
-        <ul className="grid gap-0.5 bg-ink border-beam">
+        <ul className={`grid gap-0.5 bg-ink ${orders?.length ? "border-beam" : "hidden"}`}>
           {orders?.map((o) => (
             <li key={o.reference} className="bg-concrete p-5 grid sm:grid-cols-[1fr_auto] gap-4 sm:items-center">
               <Link to={`/t/${o.tracking_token}`} className="min-w-0 group">
@@ -68,12 +71,19 @@ export default function Me() {
                 <p className="font-bold uppercase group-hover:text-signal">{label[o.status] ?? o.status} · {naira(o.subtotal_kobo)}</p>
                 <p className="text-sm opacity-70 truncate">{o.items.map((i) => `${i.quantity} × ${i.name} (${i.label})`).join(', ')}</p>
               </Link>
-              <button onClick={() => reorder(o)} className="justify-self-start border-beam px-4 py-2.5 label flex items-center gap-2 hover:bg-ink hover:text-concrete">
-                <RotateCcw className="w-4 h-4" /> Reorder
-              </button>
+              {REORDER.has(o.status) && (
+                <button onClick={() => reorder(o)} className="justify-self-start border-beam px-4 py-2.5 label flex items-center gap-2 hover:bg-ink hover:text-concrete">
+                  <RotateCcw className="w-4 h-4" /> Order again
+                </button>
+              )}
             </li>
           ))}
         </ul>
+        <section className="grid gap-4 border-t-2 border-ink pt-8 mt-4">
+          <h2 className="text-2xl font-extrabold uppercase tracking-tight">Track an order number</h2>
+          <p className="opacity-70 -mt-2">Bought without signing in, or have a number from a receipt? Track any Woriki order here.</p>
+          <TrackForm />
+        </section>
       </div>
     </PageShell>
   );

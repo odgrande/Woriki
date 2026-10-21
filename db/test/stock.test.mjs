@@ -808,3 +808,103 @@ test('Pro billing: our price only, opens Pro, renewals add time, lapses to Free,
   assert.ok(await user(owner.id, (c) => c.query('select * from plan_payments where merchant_id = $1', [m.id])).then((r) => r.rowCount >= 3));
   assert.equal(await user(staff.id, (c) => c.query('select * from plan_payments where merchant_id = $1', [m.id])).then((r) => r.rowCount), 0);
 });
+
+test('referrals: invite link gives 20% off the first Pro payment, a real payment rewards the inviter once', async () => {
+  const { rows: [a] } = await admin.query(`insert into auth.users (email) values ('ref-a@example.com') returning id`);
+  const { rows: [b] } = await admin.query(`insert into auth.users (email) values ('ref-b@example.com') returning id`);
+  const inviter = await user(a.id, (c) => c.query(`select * from public.create_merchant('Inviter Shop', 'inviter-shop')`)).then((r) => r.rows[0]);
+  assert.match(inviter.referral_code, /^[A-HJ-NP-Z2-9]{6}$/);
+
+  // Anyone can see who invited them, nothing more.
+  const info = await anon((c) => c.query('select * from public.referral_info($1)', [inviter.referral_code.toLowerCase()])).then((r) => r.rows[0]);
+  assert.deepEqual(info, { name: 'Inviter Shop', slug: 'inviter-shop', percent: 20 });
+  assert.equal(await anon((c) => c.query(`select * from public.referral_info('NOPE99')`)).then((r) => r.rowCount), 0);
+
+  // Inviting yourself does nothing.
+  const own2 = await user(a.id, (c) => c.query(`select * from public.create_merchant('Inviter Two', 'inviter-two', null, null, $1)`, [inviter.referral_code])).then((r) => r.rows[0]);
+  assert.equal(own2.referred_by, null);
+
+  // A new business with the link: linked, welcome coupon, inviter told.
+  const joined = await user(b.id, (c) => c.query(`select * from public.create_merchant('Joined Shop', 'joined-shop', null, null, $1)`, [inviter.referral_code])).then((r) => r.rows[0]);
+  assert.equal(joined.referred_by, inviter.id);
+  assert.ok(await admin.query(`select 1 from notifications where kind = 'referral_joined' and merchant_id = $1`, [inviter.id]).then((r) => r.rowCount === 1));
+  const sum = await user(b.id, (c) => c.query('select public.referral_summary($1) s', [joined.id])).then((r) => r.rows[0].s);
+  assert.equal(sum.coupons.length, 1);
+  const welcome = sum.coupons[0];
+  assert.equal(welcome.percent, 20);
+  // Other people cannot read someone's referral page or coupons.
+  await assert.rejects(user(a.id, (c) => c.query('select public.referral_summary($1)', [joined.id])), /forbidden/);
+  assert.equal(await user(a.id, (c) => c.query('select * from coupons where merchant_id = $1', [joined.id])).then((r) => r.rowCount), 0);
+  await assert.rejects(anon((c) => c.query('select * from coupons')), /permission denied/);
+
+  // The coupon only works for its own store, and the price stays ours.
+  await assert.rejects(service((c) => c.query(`select * from public.start_pro_payment($1, 'month', $2, $3)`, [inviter.id, a.id, welcome.code])), /coupon_invalid/);
+  const pay = await service((c) => c.query(`select * from public.start_pro_payment($1, 'year', $2, $3)`, [joined.id, b.id, welcome.code])).then((r) => r.rows[0]);
+  assert.equal(Number(pay.amount_kobo), 19200000);
+  // Held while that checkout is open.
+  await assert.rejects(service((c) => c.query(`select * from public.start_pro_payment($1, 'month', $2, $3)`, [joined.id, b.id, welcome.code])), /coupon_in_use/);
+  assert.equal(await service((c) => c.query('select public.activate_pro($1, 19200000) r', [pay.reference])).then((r) => r.rows[0].r), 'paid');
+  // Spent: cannot be used again.
+  await assert.rejects(service((c) => c.query(`select * from public.start_pro_payment($1, 'month', $2, $3)`, [joined.id, b.id, welcome.code])), /coupon_invalid/);
+
+  // The inviter gets one free month, once, however often the new store renews.
+  const again = await service((c) => c.query(`select * from public.start_pro_payment($1, 'month', $2)`, [joined.id, b.id])).then((r) => r.rows[0]);
+  await service((c) => c.query('select public.activate_pro($1, 2500000)', [again.reference]));
+  const inv = await user(a.id, (c) => c.query('select public.referral_summary($1) s', [inviter.id])).then((r) => r.rows[0].s);
+  assert.equal(inv.joined, 1);
+  assert.equal(inv.paid, 1);
+  const reward = inv.coupons.find((x) => x.kind === 'free_month');
+  assert.ok(reward);
+  assert.ok(await admin.query(`select 1 from notifications where kind = 'referral_reward' and merchant_id = $1`, [inviter.id]).then((r) => r.rowCount === 1));
+  // A free month cannot be paid against; it is redeemed by the owner only.
+  await assert.rejects(service((c) => c.query(`select * from public.start_pro_payment($1, 'month', $2, $3)`, [inviter.id, a.id, reward.code])), /coupon_invalid/);
+  await assert.rejects(user(b.id, (c) => c.query('select public.redeem_free_month($1, $2)', [inviter.id, reward.code])), /forbidden/);
+  const until = await user(a.id, (c) => c.query('select public.redeem_free_month($1, $2) u', [inviter.id, reward.code])).then((r) => r.rows[0].u);
+  assert.ok((until - Date.now()) / 864e5 > 27);
+  assert.equal(await admin.query('select plan from merchants where id = $1', [inviter.id]).then((r) => r.rows[0].plan), 'pro');
+  await assert.rejects(user(a.id, (c) => c.query('select public.redeem_free_month($1, $2)', [inviter.id, reward.code])), /coupon_invalid/);
+  // Nobody can change who invited them or their code.
+  await assert.rejects(user(b.id, (c) => c.query('update merchants set referred_by = null where id = $1', [joined.id])), /permission denied/);
+  await assert.rejects(user(a.id, (c) => c.query(`update merchants set referral_code = 'AAAAAA' where id = $1`, [inviter.id])), /permission denied/);
+});
+
+test('tracking with just an order number shows the step, nothing personal; guessing is locked out', async () => {
+  const m = await makeMerchant('status-shop');
+  const { variants: [v] } = await makeProduct(m.id, { variants: [{ sku: 'ST-1', stock: 10 }] });
+  const o = await anon((c) => checkout(c, 'status-shop', 'Ngozi Okafor', nextPhone(), [{ variant_id: v.id, quantity: 2 }]));
+  await service((c) => c.query(`select public.set_order_delivery($1, $2::jsonb)`, [o.order_reference, JSON.stringify({ method: 'delivery', address: '9 Allen Ave', city: 'Ikeja', state: 'Lagos' })]));
+  const row = await order(o.order_reference);
+  await service((c) => c.query(`select * from public.confirm_payment($1, 'pay-status-1', $2)`, [o.order_reference, row.subtotal_kobo]));
+
+  // Works with or without "WRK-", any case.
+  const s = await anon((c) => c.query('select public.track_status($1) s', [o.order_reference.slice(4).toLowerCase()])).then((r) => r.rows[0].s);
+  assert.equal(s.reference, o.order_reference);
+  assert.equal(s.status, 'paid');
+  assert.equal(s.merchant, 'Shop status-shop');
+  assert.equal(s.events[0].status, 'paid');
+  const text = JSON.stringify(s);
+  for (const secret of ['Ngozi', 'Allen', 'Ikeja', row.tracking_token, 'Gold hoop', 'ST-1']) assert.ok(!text.includes(secret), secret);
+
+  // Unknown numbers return nothing; five misses on one number lock it.
+  assert.equal(await anon((c) => c.query(`select public.track_status('WRK-00000000') s`)).then((r) => r.rows[0].s), null);
+  for (let i = 0; i < 4; i++) await anon((c) => c.query(`select public.track_status('WRK-00000000')`));
+  await assert.rejects(anon((c) => c.query(`select public.track_status('WRK-00000000')`)), /too_many_attempts/);
+  await assert.rejects(anon((c) => c.query(`select public.track_status('hello')`)), /invalid_lookup/);
+
+  // One connection guessing many numbers is locked out too.
+  const asIp = (ip, fn) => api.connect().then(async (c) => {
+    try {
+      await c.query('begin');
+      await c.query('set local role anon');
+      await c.query(`select set_config('request.headers', $1, true)`, [JSON.stringify({ 'x-forwarded-for': `${ip}, 10.0.0.1` })]);
+      const out = await fn(c);
+      await c.query('commit');
+      return out;
+    } catch (e) { await c.query('rollback').catch(() => {}); throw e; } finally { c.release(); }
+  });
+  for (let i = 0; i < 30; i++) await asIp('203.0.113.7', (c) => c.query('select public.track_status($1)', [`WRK-${String(i).padStart(8, '1')}`]));
+  await assert.rejects(asIp('203.0.113.7', (c) => c.query('select public.track_status($1)', [o.order_reference])), /too_many_attempts/);
+  // Someone else is not affected, and no raw address is stored.
+  assert.equal(await asIp('198.51.100.2', (c) => c.query('select public.track_status($1) s', [o.order_reference])).then((r) => r.rows[0].s.status), 'paid');
+  assert.equal(await admin.query(`select count(*)::int n from track_lookups where ip_hash like '%203.0.113%'`).then((r) => r.rows[0].n), 0);
+});

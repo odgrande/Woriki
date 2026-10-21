@@ -7,8 +7,8 @@ const day = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString('en
 export default function Updates() {
   return (
     <PageShell title="What's new." kicker="Updates">
-      <div className="max-w-3xl">
-        <a href="/rss.xml" className="inline-flex items-center gap-2 border-beam bg-paper px-4 py-2 label hover:bg-ink hover:text-concrete mb-10">
+      <div>
+        <a href="/rss.xml" className="inline-flex items-center gap-2 border-beam bg-slab px-4 py-2 label hover:bg-ink hover:text-concrete mb-10">
           <Rss className="w-4 h-4 text-signal" /> Follow by RSS
         </a>
         <ol className="border-beam-t">

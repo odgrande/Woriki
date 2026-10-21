@@ -1,5 +1,5 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { Bell, Check, Copy, Globe, Instagram, Lock, MapPin, Store as StoreIcon } from 'lucide-react';
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { Bell, Check, Copy, Gift, Globe, Instagram, Lock, MapPin, Store as StoreIcon } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useMerchant, type Alerts } from '../../lib/merchant';
 import { friendlyError } from '../../lib/auth';
@@ -17,11 +17,12 @@ export default function Grow() {
   const pro = current.plan === 'pro';
   return (
     <>
-      <PageHead title="Market & Pro" sub="Get found by new buyers, and the tools for stores that are growing.">
+      <PageHead title="Market & Pro" sub="Get found by new buyers, invite other sellers, and the tools for stores that are growing.">
         <span className={`label text-[10px] border-2 px-2 py-1 ${pro ? 'border-signal text-signal' : 'border-ink'}`}>{pro ? 'Pro plan' : 'Free plan'}</span>
       </PageHead>
       <Listing owner={owner} />
       <Upgrade owner={owner} />
+      <Invite owner={owner} />
       <Domain owner={owner} pro={pro} />
       <Catalogue pro={pro} />
       <AlertsForm owner={owner} pro={pro} />
@@ -212,10 +213,31 @@ function AlertsForm({ owner, pro }: { owner: boolean; pro: boolean }) {
 }
 
 /** Pro: pay in naira for a month or a year. Paying switches Pro on by itself. */
+type Coupon = { code: string; kind: 'percent_off' | 'free_month'; percent: number | null; reason: string; expires_at: string; used_at: string | null };
+type Referral = { code: string; joined: number; paid: number; coupons: Coupon[] };
+
+/** The owner's invite link, counts and coupons. Staff see nothing here. */
+function useReferral(owner: boolean) {
+  const { current } = useMerchant();
+  const [r, setR] = useState<Referral | null>(null);
+  const load = useCallback(() => {
+    if (!owner || !current || !supabase) return;
+    supabase.rpc('referral_summary', { p_merchant: current.id }).then(({ data }) => setR((data as Referral) ?? null));
+  }, [owner, current]);
+  useEffect(() => { load(); }, [load]);
+  return { r, reload: load };
+}
+
+const PRICE = { month: 2500000, year: 24000000 };
+const fmt = (kobo: number) => `₦${Math.round(kobo / 100).toLocaleString('en-NG')}`;
+const usable = (c: Coupon) => !c.used_at && new Date(c.expires_at) > new Date();
+
 function Upgrade({ owner }: { owner: boolean }) {
   const { current, reload } = useMerchant();
+  const { r, reload: reloadRef } = useReferral(owner);
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+  const [useCoupon, setUseCoupon] = useState(true);
   // Back from the payment page: Pro switches on as soon as the payment lands.
   useEffect(() => {
     if (!new URLSearchParams(window.location.search).has('pro')) return;
@@ -227,10 +249,13 @@ function Upgrade({ owner }: { owner: boolean }) {
   if (!current) return null;
   const pro = current.plan === 'pro';
   const until = current.pro_until ? new Date(current.pro_until) : null;
+  const discount = r?.coupons.find((c) => c.kind === 'percent_off' && usable(c));
+  const off = discount && useCoupon ? discount.percent ?? 0 : 0;
+  const price = (p: 'month' | 'year') => (PRICE[p] * (100 - off)) / 100;
 
   async function pay(period: 'month' | 'year') {
     setBusy(period); setMsg(null);
-    const { data, error } = await supabase!.functions.invoke('billing', { body: { merchant_id: current!.id, period } });
+    const { data, error } = await supabase!.functions.invoke('billing', { body: { merchant_id: current!.id, period, coupon: off ? discount!.code : undefined } });
     if (error || !data?.checkout_url) {
       let m = 'Could not open the payment page. Try again.';
       try { const b = await (error as { context?: Response }).context?.json(); if (b?.error) m = b.error; } catch { /* keep */ }
@@ -246,20 +271,92 @@ function Upgrade({ owner }: { owner: boolean }) {
         {pro && <p className="font-tech text-[10px] uppercase opacity-80">{current.enterprise ? 'Enterprise' : until ? `Active until ${until.toLocaleDateString('en-NG', { day: 'numeric', month: 'long', year: 'numeric' })}` : 'Active'}</p>}
       </div>
       <p className="text-sm opacity-90">Courier booking with live tracking, bulk order tools, ad images and QR cards, Instagram shop, alerts, 5 shops, your own address and no Woriki line.</p>
+      {discount && owner && !current.enterprise && (
+        <label className="flex items-center gap-3 border-2 border-signal px-4 py-3 font-tech text-[11px] uppercase">
+          <input type="checkbox" checked={useCoupon} onChange={(e) => setUseCoupon(e.target.checked)} className="w-4 h-4 accent-[#FF3300]" />
+          <span>Invite discount: <b className="text-signal">{discount.percent}% off</b> this payment · until {new Date(discount.expires_at).toLocaleDateString('en-NG', { day: 'numeric', month: 'short' })}</span>
+        </label>
+      )}
       {owner && !current.enterprise ? (
         <div className="grid sm:grid-cols-2 gap-0.5 bg-concrete/20 border-2 border-concrete/30">
           <button disabled={!!busy} onClick={() => pay('month')} className="bg-ink p-4 text-left hover:bg-signal disabled:opacity-60">
             <span className="block font-tech text-[10px] uppercase opacity-70">{pro ? 'Add a month' : 'Monthly'}</span>
-            <span className="text-2xl font-extrabold">₦25,000</span><span className="opacity-70"> / month</span>
+            {off > 0 && <s className="font-tech text-xs opacity-60 mr-2">{fmt(PRICE.month)}</s>}
+            <span className="text-2xl font-extrabold">{fmt(price('month'))}</span><span className="opacity-70"> / month</span>
           </button>
           <button disabled={!!busy} onClick={() => pay('year')} className="bg-ink p-4 text-left hover:bg-signal disabled:opacity-60">
             <span className="block font-tech text-[10px] uppercase opacity-70">{pro ? 'Add a year' : 'Yearly'} · save ₦60,000</span>
-            <span className="text-2xl font-extrabold">₦20,000</span><span className="opacity-70"> / month · ₦240,000 a year</span>
+            {off > 0 && <s className="font-tech text-xs opacity-60 mr-2">{fmt(PRICE.year)}</s>}
+            <span className="text-2xl font-extrabold">{fmt(price('year'))}</span><span className="opacity-70"> a year</span>
           </button>
         </div>
       ) : !owner ? <p className="text-sm opacity-80">The store owner manages the plan.</p> : null}
       <p className="text-xs opacity-70">{busy ? 'Opening the payment page…' : 'Pay by card or bank transfer. Pro switches on as soon as the payment lands; renewing early adds to your end date.'}</p>
       {msg && <p role="status" className="font-tech text-xs">{msg}</p>}
+      {owner && <FreeMonths coupons={r?.coupons ?? []} onUsed={() => { reload(); reloadRef(); }} blocked={current.enterprise || (pro && !until)} />}
+    </section>
+  );
+}
+
+function FreeMonths({ coupons, onUsed, blocked }: { coupons: Coupon[]; onUsed: () => void; blocked: boolean }) {
+  const { current } = useMerchant();
+  const [msg, setMsg] = useState<string | null>(null);
+  const free = coupons.filter((c) => c.kind === 'free_month' && usable(c));
+  if (!free.length || !current) return null;
+  async function redeem(code: string) {
+    const { data, error } = await supabase!.rpc('redeem_free_month', { p_merchant: current!.id, p_code: code });
+    if (error) setMsg(error.message.includes('not_needed') ? 'Your Pro has no end date, so there is nothing to add.' : 'That free month could not be used. Refresh and try again.');
+    else { setMsg(`Done. Pro now runs until ${new Date(data as string).toLocaleDateString('en-NG', { day: 'numeric', month: 'long', year: 'numeric' })}.`); onUsed(); }
+  }
+  return (
+    <div className="grid gap-2 border-t-2 border-concrete/20 pt-4">
+      <p className="label text-[11px] flex items-center gap-2"><Gift className="w-4 h-4 text-signal" /> {free.length} free month{free.length === 1 ? '' : 's'} of Pro from invites</p>
+      <div className="flex flex-wrap gap-2">
+        {free.map((c) => (
+          <button key={c.code} disabled={blocked} onClick={() => redeem(c.code)} className="border-2 border-concrete/40 px-4 py-2 label text-[10px] hover:bg-signal hover:border-signal disabled:opacity-50">
+            Use free month · until {new Date(c.expires_at).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' })}
+          </button>
+        ))}
+      </div>
+      {msg && <p role="status" className="font-tech text-xs">{msg}</p>}
+    </div>
+  );
+}
+
+/** Invite other sellers: they get 20% off Pro, you get a free month when they go Pro. */
+function Invite({ owner }: { owner: boolean }) {
+  const { r } = useReferral(owner);
+  const [copied, setCopied] = useState(false);
+  // Arriving from an email link to #invite: scroll here once the link has loaded.
+  useEffect(() => { if (r && window.location.hash === '#invite') document.getElementById('invite')?.scrollIntoView({ block: 'start' }); }, [r]);
+  if (!owner) return null;
+  const link = r ? `${window.location.origin}/join/${r.code}` : '';
+  const message = `I run my shop on Woriki: one stock for WhatsApp, my website and the stall, wholesale prices and delivery tracking. Open your free store with my link and get 20% off Pro: ${link}`;
+  async function copy() {
+    try { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 1600); } catch { /* the link is on screen to copy by hand */ }
+  }
+  return (
+    <section id="invite" className="p-5 lg:p-8 max-w-3xl grid gap-5 border-beam-b scroll-mt-20">
+      <div>
+        <h2 className="text-xl font-extrabold uppercase tracking-tight flex items-center gap-2"><Gift className="w-5 h-5" /> Invite sellers, earn Pro</h2>
+        <p className="text-sm opacity-70 max-w-[62ch]">Share your link with other sellers. They open a free store and get <b>20% off</b> their first Pro payment. When they pay for Pro, you get <b>a free month of Pro</b>. Up to 12 free months a year.</p>
+      </div>
+      <div className="flex flex-wrap items-stretch border-beam bg-paper">
+        <span className="flex-1 min-w-[220px] px-4 py-3 font-tech text-sm break-all">{link || 'Loading your link…'}</span>
+        <button onClick={copy} disabled={!link} className="px-4 border-l-2 border-ink label text-[11px] flex items-center gap-2 hover:bg-ink hover:text-concrete">{copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />} {copied ? 'Copied' : 'Copy'}</button>
+        <a href={`https://wa.me/?text=${encodeURIComponent(message)}`} target="_blank" rel="noreferrer" aria-disabled={!link}
+          className="px-4 border-l-2 border-ink bg-[#25D366] text-black label text-[11px] flex items-center gap-2">Share on WhatsApp</a>
+      </div>
+      <dl className="grid grid-cols-3 gap-0.5 bg-ink border-beam">
+        {[['Your code', r?.code ?? '…'], ['Joined with your link', String(r?.joined ?? 0)], ['Went Pro · free months', String(r?.paid ?? 0)]].map(([k, v]) => (
+          <div key={k} className="bg-concrete p-4"><dt className="font-tech text-[10px] uppercase opacity-60">{k}</dt><dd className="text-2xl font-extrabold tracking-tight mt-1">{v}</dd></div>
+        ))}
+      </dl>
+      <ol className="grid sm:grid-cols-3 gap-3 text-sm">
+        {['Send your link to a seller you know, or post it in your traders’ group.', 'They open a free store from it and get 20% off their first Pro payment.', 'When they pay for Pro, a free month of Pro lands here for you.'].map((t, i) => (
+          <li key={t} className="border-beam p-4 grid gap-2 content-start"><span className="label text-[10px] text-signal">Step {i + 1}</span>{t}</li>
+        ))}
+      </ol>
     </section>
   );
 }

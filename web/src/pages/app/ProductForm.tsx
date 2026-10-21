@@ -321,7 +321,7 @@ function Field({ label, hint, children }: { label: string; hint?: string; small?
 }
 
 /** The main colour of a photo and its everyday name ("Turquoise"), read in the browser. */
-async function readColour(file: File): Promise<{ name: string; hex: string }> {
+export async function readColour(file: File): Promise<{ name: string; hex: string }> {
   const bitmap = await createImageBitmap(file);
   const size = 48;
   const canvas = document.createElement('canvas');

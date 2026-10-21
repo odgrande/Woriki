@@ -9,7 +9,8 @@ import { useSession } from '../lib/auth';
 const GOOGLE = import.meta.env.VITE_GOOGLE_SIGNIN === 'on';
 
 // Only same-site paths are allowed as the place to land after signing in.
-const safeNext = (n: string | null) => (n && n.startsWith('/') && !n.startsWith('//') ? n : '/app');
+// Only paths on this site: no other hosts, no backslash tricks.
+const safeNext = (n: string | null) => (n && n.startsWith('/') && !n.startsWith('//') && !n.includes('\\') ? n : '/app');
 
 export default function Login() {
   const [params] = useSearchParams();
@@ -23,7 +24,8 @@ export default function Login() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => { if (session) navigate(next, { replace: true }); }, [session, next, navigate]);
-  useEffect(() => { document.title = 'Sign in · Woriki'; }, []);
+  const starting = next.startsWith('/app/start');
+  useEffect(() => { document.title = `${starting ? 'Start free' : 'Sign in'} · Woriki`; }, [starting]);
 
   async function sendCode(e: FormEvent) {
     e.preventDefault();
@@ -75,8 +77,8 @@ export default function Login() {
         </div>
         <div className="w-full max-w-sm mx-auto my-auto grid gap-6">
           <div>
-            <h1 className="text-4xl font-extrabold uppercase tracking-tightest leading-[0.9] mb-3">Sign in</h1>
-            <p className="opacity-70">New here? The same steps create your account.</p>
+            <h1 className="text-4xl font-extrabold uppercase tracking-tightest leading-[0.9] mb-3">{starting ? 'Start free' : 'Sign in'}</h1>
+            <p className="opacity-70">{starting ? 'Enter your email and we send a 6-digit code. No password, no card. Then you name your store.' : 'New here? The same steps create your account.'}</p>
           </div>
 
           {GOOGLE && (<>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom';
-import {
+import { ArrowRightLeft,
   ArrowLeft, Banknote, Boxes, ClipboardList, ExternalLink, LayoutGrid, LogOut, Menu as MenuIcon, MessageCircle, Moon, Package, Palette,
   Rocket, Settings, Sun, Users, X,
 } from 'lucide-react';
@@ -21,6 +21,7 @@ const daily: Item[] = [
   { to: '/app/whatsapp', label: 'WhatsApp order', icon: MessageCircle },
 ];
 const setup: Item[] = [
+  { to: '/app/switch', label: 'Switch & import', icon: ArrowRightLeft },
   { to: '/app/design', label: 'Store design', icon: Palette },
   { to: '/app/grow', label: 'Market & Pro', icon: Rocket },
   { to: '/app/payouts', label: 'Get paid', icon: Banknote },
@@ -32,7 +33,7 @@ export default function AppLayout() {
   const session = useSession();
   const location = useLocation();
   if (session === undefined) return <Splash text="Opening your store…" />;
-  if (!session) return <Navigate to={`/login?next=${encodeURIComponent(location.pathname)}`} replace />;
+  if (!session) return <Navigate to={`/login?next=${encodeURIComponent(location.pathname + location.search + location.hash)}`} replace />;
   return (
     <MerchantProvider userId={session.user.id}>
       <Shell email={session.user.email ?? ''} />

@@ -102,3 +102,14 @@ body:has(.storefront) .noise { display: none; }
 }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 .fade-in { animation: fade-in .3s ease-out both; }
+
+/* Store hero: the bar under the current slide fills over its 5 seconds. */
+@keyframes hero-progress { from { width: 0; } to { width: 100%; } }
+.hero-progress { animation: hero-progress 5s linear both; }
+
+/* Store cart: slides in from the right. */
+@keyframes cart-in { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+.cart-in { animation: cart-in .25s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .cart-in, .hero-progress, .fade-in { animation: none; } }
+/* Product page on phones: the footer clears the sticky add-to-cart bar. */
+@media (max-width: 1023px) { body:has(.pp-sticky) footer { padding-bottom: 72px; } }

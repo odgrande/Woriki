@@ -251,7 +251,7 @@ const TEMPLATE = [
 
 const PLATFORM_NAME = { shopify: 'Shopify', woocommerce: 'WooCommerce', woriki: 'Woriki', other: 'your spreadsheet' } as const;
 
-function ImportPanel({ merchant, onDone }: { merchant: Merchant; onDone: () => void }) {
+export function ImportPanel({ merchant, onDone }: { merchant: Merchant; onDone: () => void }) {
   const [rows, setRows] = useState<string[][] | null>(null);
   const [mapping, setMapping] = useState<Mapping>({});
   const [busy, setBusy] = useState<string | null>(null);

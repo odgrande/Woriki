@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, BadgeCheck, Check, Clock, Lock, Store, Truck } from 'lucide-react';
 import PageShell from '../components/PageShell';
 import RevealText from '../components/RevealText';
+import { START_URL } from '../components/SiteHeader';
 
 // Six scenes of one order, played on a phone frame. Reduced-motion visitors
 // get all six side by side instead of an animation.
@@ -140,48 +141,96 @@ const beliefs: { icon: typeof Check; title: string; body: string }[] = [
   { icon: Lock, title: 'Your customers stay yours', body: 'We do not sell data or show ads. Buyers see only their own orders, and your stock and prices are visible only to your team.' },
 ];
 
+// What broke the day before, and what Woriki does instead.
+const fixes: [string, string, string][] = [
+  ['Wholesale prices on a second website', 'One link, two prices', 'Approved resellers see their price; everyone else sees retail, or wholesale from your minimum.'],
+  ['WhatsApp orders the stock never heard about', 'One count for every channel', 'Website, WhatsApp and stall sales all come off the same number, the moment they happen.'],
+  ['Colour choices nobody could see', 'Big swatches that change the photo', 'Buyers tap a colour and see that colour, so 50 pieces arrive in the right one.'],
+  ['Fifty calls asking “has it left?”', 'A tracking link for every order', 'Paid, packed, waybill sent, at the park, delivered. Buyers check the link instead of calling.'],
+];
+
+const facts: [string, string][] = [
+  ['1', 'stock count per item, shared by every channel'],
+  ['15 min', 'hold while a buyer pays, so nobody oversells'],
+  ['₦0', 'to open a store. No card needed'],
+  ['2', 'prices on one link: retail and wholesale'],
+];
+
 export default function About() {
   return (
     <PageShell title="Why Woriki exists." kicker="About">
       <div className="grid gap-16 lg:gap-24">
-        <section className="max-w-3xl grid gap-5">
-          <p className="text-xl lg:text-2xl leading-relaxed">
-            Ask a Lagos wholesaler about online store builders and you hear the same story: each one is missing a piece
-            that breaks the day. Wholesale prices that need a second website. WhatsApp orders the stock never heard about.
-            Colour choices nobody could see. Buyers calling fifty times to ask if their goods had left.
-          </p>
-          <p className="text-lg leading-relaxed opacity-80">
-            Woriki is one place for all of it. One stock count shared by your website, WhatsApp and stall. One link where
-            retail buyers and approved wholesalers each see their own price. And a tracking link for every order.
-          </p>
+        {/* The story, next to the place it comes from. */}
+        <section className="grid lg:grid-cols-[1.15fr_1fr] border-beam">
+          <div className="p-6 lg:p-12 grid gap-6 content-center lg:border-beam-r border-beam-b lg:border-b-0">
+            <p className="label text-signal">The story</p>
+            <p className="text-2xl lg:text-[2.1rem] font-bold leading-snug tracking-tight [text-wrap:pretty]">
+              Ask a Lagos wholesaler about online store builders and you hear the same story: each one is missing a piece that breaks the day.
+            </p>
+            <p className="text-lg leading-relaxed opacity-80 max-w-[54ch]">
+              Woriki is one place for all of it: one stock count shared by your website, WhatsApp and stall, one link where retail buyers and
+              approved wholesalers each see their own price, and a tracking link for every order.
+            </p>
+          </div>
+          <figure className="group relative min-h-[300px] lg:min-h-[460px] overflow-hidden bg-rebar">
+            <img src="/img/market-street.webp" alt="A busy Lagos market street" loading="lazy" className="mono-img absolute inset-0 w-full h-full object-cover" />
+            <figcaption className="absolute left-0 bottom-0 bg-concrete border-t-2 border-r-2 border-black px-4 py-2 font-tech text-[10px] uppercase">Lagos · market day</figcaption>
+          </figure>
+        </section>
+
+        {/* Before and after, one row per problem. */}
+        <section className="grid gap-6">
+          <h2 className="text-3xl lg:text-5xl font-extrabold uppercase tracking-tightest leading-[0.9]">What broke the day. What Woriki does.</h2>
+          <ol className="border-beam">
+            {fixes.map(([before, after, how], i) => (
+              <li key={after} className="grid md:grid-cols-[64px_1fr_1.2fr] border-b-2 border-black last:border-b-0">
+                <span className="hidden md:grid place-items-center border-r-2 border-black font-tech text-xs">{String(i + 1).padStart(2, '0')}</span>
+                <p className="p-5 lg:p-6 md:border-r-2 border-black font-tech text-[13px] uppercase opacity-70 line-through decoration-signal decoration-[1.5px] self-center">{before}</p>
+                <div className="px-5 pb-5 md:p-6 grid gap-1">
+                  <p className="font-extrabold uppercase text-lg leading-tight">{after}</p>
+                  <p className="text-sm opacity-75 leading-relaxed">{how}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <section aria-label="Woriki in numbers" className="grid grid-cols-2 lg:grid-cols-4 gap-0.5 bg-ink border-beam">
+          {facts.map(([n, d]) => (
+            <div key={d} className="bg-concrete p-6 lg:p-8 grid gap-2 content-start">
+              <p className="text-5xl lg:text-6xl font-extrabold tracking-tightest">{n}</p>
+              <p className="font-tech text-[11px] uppercase opacity-70 leading-relaxed">{d}</p>
+            </div>
+          ))}
         </section>
 
         <section className="grid gap-6">
-          <h2 className="text-2xl lg:text-3xl font-extrabold uppercase tracking-tight">One order, start to finish</h2>
-          <Film />
+          <h2 className="text-3xl lg:text-5xl font-extrabold uppercase tracking-tightest leading-[0.9]">One order, start to finish</h2>
+          <div className="border-beam p-6 lg:p-12"><Film /></div>
         </section>
 
         <section className="grid gap-6">
-          <h2 className="text-2xl lg:text-3xl font-extrabold uppercase tracking-tight">What we believe</h2>
+          <h2 className="text-3xl lg:text-5xl font-extrabold uppercase tracking-tightest leading-[0.9]">What we believe</h2>
           <ul className="grid sm:grid-cols-2 gap-0.5 bg-ink border-beam">
             {beliefs.map(({ icon: Icon, title, body }) => (
-              <li key={title} className="bg-concrete p-6 lg:p-8 grid gap-3 content-start">
+              <li key={title} className="bg-concrete p-6 lg:p-10 grid gap-3 content-start">
                 <Icon className="w-7 h-7 text-signal" />
-                <h3 className="font-extrabold uppercase text-lg leading-tight">{title}</h3>
+                <h3 className="font-extrabold uppercase text-xl leading-tight">{title}</h3>
                 <p className="leading-relaxed opacity-80">{body}</p>
               </li>
             ))}
           </ul>
         </section>
 
-        <section className="border-beam bg-ink text-concrete p-6 lg:p-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div>
-            <p className="label text-signal mb-2">Built in Lagos, for markets like Balogun, Idumota and Trade Fair</p>
-            <p className="text-3xl font-extrabold uppercase tracking-tight leading-tight">Ready to open your store?</p>
+        <section className="border-beam bg-ink text-concrete grid lg:grid-cols-[1.4fr_1fr]">
+          <div className="p-6 lg:p-12 grid gap-3 lg:border-r-2 border-concrete/20 border-b-2 lg:border-b-0">
+            <p className="label text-signal">Built in Lagos, for markets like Balogun, Idumota and Trade Fair</p>
+            <p className="text-4xl lg:text-6xl font-extrabold uppercase tracking-tightest leading-[0.88]">Open before the next market day.</p>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <Link to="/login?next=/app" className="bg-signal text-white px-6 py-3.5 font-bold uppercase flex items-center gap-2">Open your store <ArrowRight className="w-4 h-4" /></Link>
-            <Link to="/faq" className="border-2 border-concrete px-6 py-3.5 font-bold uppercase">How it works</Link>
+          <div className="p-6 lg:p-12 grid gap-3 content-center">
+            <Link to={START_URL} className="bg-signal text-white px-6 py-4 font-bold uppercase flex items-center justify-center gap-2 hover:bg-white hover:text-black">Start free <ArrowRight className="w-4 h-4" /></Link>
+            <Link to="/switch" className="border-2 border-concrete px-6 py-4 font-bold uppercase text-center hover:bg-concrete hover:text-black">Switch to Woriki</Link>
+            <Link to="/faq" className="font-tech text-[10px] uppercase underline text-center opacity-70 hover:opacity-100">How Woriki works</Link>
           </div>
         </section>
       </div>

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
-import { LayoutGrid, List, MessageCircle, Search, Star } from 'lucide-react';
+import { ChevronLeft, ChevronRight, LayoutGrid, List, MessageCircle, Search, Star } from 'lucide-react';
+import { naira } from '../../lib/money';
 import { filterShop, shopColours, type ShopFilters } from '../../lib/listFilter';
 import { GRID_COLS_DESKTOP, GRID_COLS_MOBILE, sortProducts, type SortOrder } from '../../lib/design';
 import { SOCIALS } from '../../components/Socials';
@@ -35,7 +36,11 @@ export default function StoreHome() {
   const banner = imageUrl(head.banner_path);
   const place = [head.market, head.city].filter(Boolean).join(', ');
   const kind = head.kind === 'wholesale' ? 'Wholesale' : head.kind === 'retail' ? 'Retail' : 'Wholesale & retail';
-  const collage = (featured.length >= 3 ? featured : products).map((p) => p.variants.find((v) => v.image_url)?.image_url).filter(Boolean).slice(0, 3) as string[];
+  // Hero slides: starred products first, then the rest, each with a photo.
+  const slides = [...featured, ...products.filter((p) => !p.featured)].flatMap((p) => {
+    const v = p.variants.find((x) => x.image_url);
+    return v ? [{ id: p.id, name: p.name, src: v.image_url!, price: v.you_are_wholesaler && v.wholesale_price_kobo !== null ? v.wholesale_price_kobo : v.retail_price_kobo }] : [];
+  }).slice(0, 6);
   const grid = view === 'list' ? 'grid-cols-1' : `${GRID_COLS_MOBILE[design.colsMobile]} ${GRID_COLS_DESKTOP[design.colsDesktop]}`;
   const tile = (p: (typeof products)[number], listMode = false) => (
     <ProductTile key={p.id} product={p} design={design} href={`${base}/p/${p.id}`} inCart={cart} qtyInCart={productQty(p.id)} onQty={setQty} preferColour={sf.colour} list={listMode} />
@@ -45,7 +50,7 @@ export default function StoreHome() {
   return (
     <>
       {/* Opening section: who this store is, in its own words and pictures. */}
-      <section id="top" className="grid lg:grid-cols-[1.05fr_1fr] lg:h-[480px] border-beam-b">
+      <section id="top" className="grid lg:grid-cols-[1fr_1.05fr] lg:h-[540px] border-beam-b">
         <div className="p-6 lg:p-12 flex flex-col justify-center gap-5 lg:border-r-2 border-black order-2 lg:order-1">
           <p className="label text-[11px] text-[var(--accent)]">{kind}{place ? ` · ${place}` : ''}</p>
           <h1 className="text-5xl sm:text-6xl lg:text-7xl font-extrabold uppercase tracking-tightest leading-[0.88] [overflow-wrap:anywhere]">{head.name}</h1>
@@ -60,19 +65,10 @@ export default function StoreHome() {
             ))}
           </ul>
         </div>
-        <div className="order-1 lg:order-2 relative h-[220px] sm:h-[320px] lg:h-full border-b-2 lg:border-b-0 border-black bg-black overflow-hidden">
+        <div className="order-1 lg:order-2 relative h-[320px] sm:h-[420px] lg:h-full border-b-2 lg:border-b-0 border-black overflow-hidden">
           {banner
             ? <img src={banner} alt="" className="absolute inset-0 w-full h-full object-cover" />
-            : collage.length > 0 && (
-              <div className={`absolute inset-0 grid gap-0.5 ${collage.length >= 3 ? 'grid-cols-2 grid-rows-2' : collage.length === 2 ? 'grid-cols-2' : ''}`}>
-                {/* Product photos sit whole on white, never cropped. */}
-                {collage.map((src, i) => (
-                  <div key={src + i} className={`bg-white min-h-0 ${collage.length >= 3 && i === 0 ? 'row-span-2' : ''}`}>
-                    <img src={src} alt="" className="w-full h-full object-contain p-3" />
-                  </div>
-                ))}
-              </div>
-            )}
+            : slides.length > 0 && <HeroShow slides={slides} base={base} />}
         </div>
       </section>
 
@@ -89,8 +85,8 @@ export default function StoreHome() {
         <div className="flex items-center justify-between gap-3 px-4 lg:px-6 py-4 border-beam-b">
           <h2 className="text-2xl lg:text-3xl font-extrabold uppercase tracking-tight">Shop <span className="font-tech text-xs align-middle opacity-60">{filtering ? `${shown.length} of ${products.length}` : products.length}</span></h2>
           <div className="flex border-2 border-black" role="group" aria-label="View">
-            <button onClick={() => chooseView('grid')} aria-pressed={view === 'grid'} aria-label="Show as grid" className={`p-2 ${view === 'grid' ? 'bg-black text-white' : 'hover:bg-white'}`}><LayoutGrid className="w-4 h-4" /></button>
-            <button onClick={() => chooseView('list')} aria-pressed={view === 'list'} aria-label="Show as list" className={`p-2 border-l-2 border-black ${view === 'list' ? 'bg-black text-white' : 'hover:bg-white'}`}><List className="w-4 h-4" /></button>
+            <button onClick={() => chooseView('grid')} aria-pressed={view === 'grid'} aria-label="Show as grid" className={`p-2 ${view === 'grid' ? 'bg-black text-white' : 'hover:bg-black/10'}`}><LayoutGrid className="w-4 h-4" /></button>
+            <button onClick={() => chooseView('list')} aria-pressed={view === 'list'} aria-label="Show as list" className={`p-2 border-l-2 border-black ${view === 'list' ? 'bg-black text-white' : 'hover:bg-black/10'}`}><List className="w-4 h-4" /></button>
           </div>
         </div>
         {products.length >= 6 && <Filters f={sf} sort={sort ?? design.sort} colours={colours} set={set} total={products.length} />}
@@ -121,7 +117,7 @@ function Filters({ f, sort, colours, set, total }: { f: ShopFilters; sort: SortO
   return (
     <div className="border-beam-b">
       <div className="flex flex-wrap items-stretch border-b-2 border-black">
-        <label className="flex items-center flex-1 min-w-[220px] bg-white border-r-2 border-black">
+        <label className="flex items-center flex-1 min-w-[220px] bg-concrete border-r-2 border-black">
           <Search className="w-4 h-4 mx-3 opacity-50 shrink-0" aria-hidden />
           <input type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder={`Search ${total} products`} aria-label="Search this store" className="py-3 pr-3 font-tech text-xs uppercase w-full min-w-0 outline-none bg-transparent" />
         </label>
@@ -136,7 +132,7 @@ function Filters({ f, sort, colours, set, total }: { f: ShopFilters; sort: SortO
             const on = f.colour.toLowerCase() === c.label.toLowerCase();
             return (
               <button key={c.label} type="button" onClick={() => set('colour', on ? '' : c.label)} aria-pressed={on}
-                className={`shrink-0 flex items-center gap-2 border-2 border-black pl-1 pr-3 py-1 font-tech text-[10px] uppercase ${on ? 'bg-black text-white' : 'bg-white hover:bg-black hover:text-white'}`}>
+                className={`shrink-0 flex items-center gap-2 border-2 border-black pl-1 pr-3 py-1 font-tech text-[10px] uppercase ${on ? 'bg-black text-white' : 'bg-concrete hover:bg-black hover:text-white'}`}>
                 <span className="w-5 h-5 border-2 border-black" style={{ background: c.hex ?? '#ddd' }} aria-hidden /> {c.label}
               </button>
             );
@@ -165,7 +161,7 @@ function About() {
           {about || `${kind}${place ? ` from ${place}` : ''}. Order online, pay securely by card or bank transfer, and follow your delivery from shop to door.`}
         </p>
       </div>
-      <div className="p-6 lg:p-12 grid gap-6 content-start bg-white">
+      <div className="p-6 lg:p-12 grid gap-6 content-start bg-concrete">
         <dl className="grid grid-cols-2 gap-4 font-tech text-[11px] uppercase">
           <div><dt className="opacity-60">We sell</dt><dd className="font-bold mt-1">{kind}</dd></div>
           {place && <div><dt className="opacity-60">Based in</dt><dd className="font-bold mt-1">{place}</dd></div>}
@@ -204,5 +200,60 @@ function Visit() {
         ))}
       </ul>
     </section>
+  );
+}
+
+type Slide = { id: string; name: string; src: string; price: number };
+
+/**
+ * The store's own products, one at a time and large, fading from one to the
+ * next. Photos sit whole, never cropped. Pauses while the buyer hovers or
+ * focuses it; does not move at all for people who turn motion off.
+ */
+function HeroShow({ slides, base }: { slides: Slide[]; base: string }) {
+  const [at, setAt] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const still = useMemo(() => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches, []);
+  const n = slides.length;
+  useEffect(() => {
+    if (n < 2 || paused || still) return;
+    const t = window.setTimeout(() => setAt((i) => (i + 1) % n), 5000);
+    return () => window.clearTimeout(t);
+  }, [at, n, paused, still]);
+  const go = (d: number) => setAt((i) => (i + d + n) % n);
+  const s = slides[at];
+  return (
+    <div className="absolute inset-0" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}
+      role="region" aria-roledescription="carousel" aria-label="Featured products">
+      {slides.map((x, i) => (
+        <img key={x.id} src={x.src} alt={i === at ? x.name : ''} aria-hidden={i !== at}
+          className={`absolute inset-0 w-full h-full object-contain p-5 pb-20 lg:p-8 lg:pb-24 transition-[opacity,transform] duration-700 ease-out ${i === at ? 'opacity-100 scale-100' : 'opacity-0 scale-[0.97]'}`} />
+      ))}
+      {n > 1 && (
+        <ol className="absolute top-4 left-4 right-4 grid gap-1" style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }} aria-label="Choose a product">
+          {slides.map((x, i) => (
+            <li key={x.id}>
+              <button onClick={() => setAt(i)} aria-label={`Show ${x.name}`} aria-current={i === at} className="block w-full py-1.5">
+                <span className="block h-1 bg-black/15 overflow-hidden">
+                  <span key={`${at}-${paused}`} className={`block h-full bg-black ${i < at ? 'w-full' : i === at ? (paused || still ? 'w-full' : 'hero-progress') : 'w-0'}`} />
+                </span>
+              </button>
+            </li>
+          ))}
+        </ol>
+      )}
+      <div className="absolute inset-x-0 bottom-0 flex items-stretch border-t-2 border-black bg-concrete">
+        <Link to={`${base}/p/${s.id}`} key={s.id} className="flex-1 min-w-0 px-4 lg:px-6 py-3 group fade-in">
+          <span className="block font-extrabold uppercase tracking-tight truncate group-hover:text-[var(--accent)]">{s.name}</span>
+          <span className="block font-tech text-xs tabular-nums">{naira(s.price)} · <span className="underline">View</span></span>
+        </Link>
+        {n > 1 && (
+          <>
+            <button onClick={() => go(-1)} aria-label="Previous product" className="px-4 border-l-2 border-black hover:bg-black hover:text-white"><ChevronLeft className="w-5 h-5" /></button>
+            <button onClick={() => go(1)} aria-label="Next product" className="px-4 border-l-2 border-black hover:bg-black hover:text-white"><ChevronRight className="w-5 h-5" /></button>
+          </>
+        )}
+      </div>
+    </div>
   );
 }

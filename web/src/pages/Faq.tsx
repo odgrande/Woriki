@@ -11,7 +11,7 @@ import { EmailLink } from '../components/SiteFooter';
 function Panel({ n, title, children, art, wide = false }: { n: number; title: string; children: ReactNode; art: ReactNode; wide?: boolean }) {
   return (
     <li className={`bg-concrete flex flex-col ${wide ? 'sm:col-span-2 lg:col-span-1' : ''}`}>
-      <div className="aspect-[4/3] bg-white border-b-2 border-black grid place-items-center p-4 relative overflow-hidden">
+      <div className="aspect-[4/3] bg-slab border-b-2 border-black grid place-items-center p-4 relative overflow-hidden">
         <span className="absolute top-3 left-3 font-tech text-[10px] uppercase bg-black text-white px-2 py-0.5">Step {n}</span>
         {art}
       </div>
@@ -108,7 +108,7 @@ const groups: { title: string; icon: typeof Users; items: QA[] }[] = [
       { q: 'Can my staff use it too?', a: 'Yes. Staff can record stall sales, log WhatsApp orders and tick delivery steps. Only the owner changes the store name, logo, wholesale rules and other settings.', example: 'Your sales girl records sales on the shop phone while you approve wholesalers from home.' },
       { q: 'Can I add my logo and social media?', a: 'Yes. In Settings, upload your logo and add your Instagram, TikTok, Facebook and X. They show on your store page with a WhatsApp button that opens a chat with you.' },
       { q: 'How do I get paid?', a: 'Buyers pay through our payment provider, Bachs, by card or bank transfer in naira. In Get paid on your dashboard you open your own payment account on Bachs\'s secure page and add your ID details and bank. From then on each payment lands in your own balance and you withdraw to your bank. Until then, Woriki receives the payment and pays it out to you. Woriki takes no cut during early access; Bachs charges its normal processing fee on each payment.', example: 'A buyer pays ₦9,000 for 2 bracelets. The ₦9,000, minus the provider\'s fee, goes into your own balance, and you move it to your bank account.' },
-      { q: 'What does Woriki cost?', a: 'Free to start: up to 20 products, 50 orders a month, you plus 1 staff member and one shop location. Pro is for growing stores and its price is announced soon. We tell every merchant at least 30 days before any limit applies.', example: 'You start with your 15 best sellers. By month three you have 60 orders a month. That is when Pro makes sense, and you will have been told well before.' },
+      { q: 'What does Woriki cost?', a: 'Free to start: up to 20 products, 50 orders a month, you plus 1 staff member and one shop location. Pro is ₦25,000 a month, or ₦20,000 a month when you pay for a year (₦240,000). Sellers who open their store from another seller’s invite link get 20% off their first Pro payment.', example: 'You start with your 15 best sellers. By month three you have 60 orders a month and want couriers booked for you. That is when Pro makes sense.' },
       { q: 'What is Woriki Market?', a: 'A free page where buyers find stores by market and by what they sell. Switch it on in Market & Pro. "Top" stores are ranked by real paid orders and deliveries on Woriki in the last 90 days, so nobody can buy the top spot. Featured spots are paid adverts and are always labelled.', example: 'A reseller in Onitsha opens Woriki Market, picks Balogun and Jewellery, and sees your store with "34 paid orders · 90 days". She taps it and asks for wholesale prices.' },
       { q: 'What does Pro add?', a: 'Your own web address, an Instagram and Facebook shop that follows your stock, an email the moment an item runs low, a 7pm daily sales email, courier booking with live tracking, bulk order tools, ad images, up to 5 shops and pickup points, no Woriki line, and unlimited products and orders.', example: 'You set "tell me at 3". Your last turquoise sets sell, two on WhatsApp and one at the stall, and you get "Running low: Turquoise set (3 left)" before anyone sees "sold out".' },
       { q: 'Can my store have its own web address?', a: 'Yes, on Pro. Buy a domain, add one CNAME record that points to woriki.pages.dev, type the address in Market & Pro, and we connect it with a padlock within a day. Same stock, checkout and tracking.', example: 'Ada buys adabeads.com and points shop.adabeads.com to Woriki. Her buyers type shop.adabeads.com and see her store.' },
@@ -140,7 +140,7 @@ export default function Faq() {
         {story}
       </section>
 
-      <div className="grid gap-14 max-w-4xl">
+      <div className="grid lg:grid-cols-2 gap-x-12 gap-y-14 items-start">
         {groups.map(({ title, icon: Icon, items }) => (
           <section key={title}>
             <h2 className="text-2xl font-extrabold uppercase tracking-tight mb-6 flex items-center gap-3">
@@ -149,7 +149,7 @@ export default function Faq() {
             <div className="border-beam-t">
               {items.map((it) => (
                 <details key={it.q} className="group border-b-2 border-black">
-                  <summary className="flex justify-between items-center gap-4 py-4 px-2 cursor-pointer list-none font-bold uppercase hover:bg-white">
+                  <summary className="flex justify-between items-center gap-4 py-4 px-2 cursor-pointer list-none font-bold uppercase hover:bg-slab">
                     <span className="flex flex-wrap items-center gap-2">
                       {it.q}
                       {it.soon && <span className="font-tech text-[9px] border-2 border-black px-1.5 py-0.5 normal-case">Partly built</span>}
@@ -159,7 +159,7 @@ export default function Faq() {
                   <div className="px-2 pb-5 grid gap-3 max-w-[68ch]">
                     <p className="leading-relaxed opacity-90">{it.a}</p>
                     {it.example && (
-                      <p className="border-l-4 border-signal bg-white px-4 py-3 text-sm leading-relaxed">
+                      <p className="border-l-4 border-signal bg-slab px-4 py-3 text-sm leading-relaxed">
                         <span className="label text-[10px] text-signal block mb-1">Example</span>{it.example}
                       </p>
                     )}
@@ -170,7 +170,7 @@ export default function Faq() {
           </section>
         ))}
 
-        <div className="border-beam bg-white p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="lg:col-span-2 border-beam bg-slab p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <p className="font-semibold flex items-center gap-3"><Smartphone className="w-5 h-5" /> Still have a question?</p>
           <div className="flex flex-wrap gap-2">
             <EmailLink className="bg-signal text-white px-5 py-3 label font-bold hover:bg-black">Email us</EmailLink>

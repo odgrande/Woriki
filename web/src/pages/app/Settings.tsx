@@ -226,7 +226,7 @@ function Team({ merchantId, owner }: { merchantId: string; owner: boolean }) {
   );
 }
 
-type ShipStatus = { connected: boolean; sender: { name?: string; phone?: string; address?: string } | null };
+type ShipStatus = { connected: boolean; sender: { name?: string; phone?: string; address?: string } | null; auto_book?: boolean };
 
 /**
  * Delivery: connect the store's own Shipbubble account once. After that,
@@ -276,6 +276,11 @@ function Delivery({ merchantId, owner, name, whatsapp, pro }: { merchantId: stri
         <div className="border-beam bg-paper p-4 grid gap-2 text-sm">
           <p className="label text-[10px] text-signal">Shipbubble connected</p>
           <p>Pickup: {status.sender?.address}</p>
+          <label className="flex items-start gap-3 border-2 border-ink p-3 my-1">
+            <input type="checkbox" disabled={!owner || busy} checked={!!status.auto_book} className="mt-0.5 w-5 h-5 accent-[#FF3300]"
+              onChange={async (e) => { const on = e.target.checked; setBusy(true); const { error } = await supabase!.rpc('set_auto_book', { p_merchant: merchantId, p_on: on }); setBusy(false); if (error) setMsg('Could not save. Try again.'); else { setMsg(on ? 'On: every paid delivery order gets the cheapest courier booked by itself.' : 'Off: book couriers from Orders.'); load(); } }} />
+            <span><b className="block">Book couriers by themselves</b><span className="opacity-70">When an order is paid, Woriki books the cheapest courier, and the waybill and tracking follow. Thousands of orders, no typing.</span></span>
+          </label>
           <p className="opacity-70">Set this webhook in Shipbubble (Settings, Webhooks) so updates arrive live:</p>
           <code className="font-tech text-xs break-all bg-concrete px-2 py-1">{(import.meta.env.VITE_SUPABASE_URL as string) + '/functions/v1/shipbubble-webhook'}</code>
           {owner && <button disabled={busy} onClick={async () => { if ((await call({ action: 'disconnect' }))?.ok) load(); }} className="justify-self-start label text-[10px] underline mt-1">Disconnect</button>}
