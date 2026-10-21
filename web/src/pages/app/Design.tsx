@@ -151,7 +151,7 @@ export default function Design() {
             {banner && <img src={photoUrl(banner)!} alt="" className="w-full h-32 object-cover" />}
             {sorted.length === 0
               ? <p className="p-6 text-sm text-neutral-500">Add a product to see the preview.</p>
-              : <div className={`grid ${d.layout === 'list' ? 'grid-cols-1 gap-6' : `${layoutCls} gap-x-4 gap-y-8`} p-4 sm:p-6`}>
+              : <div className={`grid ${d.layout === 'list' ? 'grid-cols-1' : layoutCls} border-l-2 border-t-2 border-black m-4 sm:m-6`}>
                   {sorted.map((p) => <ProductTile key={p.id} product={p} design={d} href="#" inCart={{}} qtyInCart={0} onQty={() => {}} list={d.layout === 'list'} />)}
                 </div>}
           </div>

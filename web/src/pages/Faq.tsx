@@ -47,7 +47,7 @@ const story = (
         </div>
         <ArrowRight className="w-6 h-6" />
         <div className="border-[3px] border-black px-3 py-2 text-center bg-concrete">
-          <p className="text-3xl font-extrabold leading-none">240</p><p className="font-tech text-[9px] uppercase">pieces</p>
+          <p className="text-3xl font-extrabold leading-none">240</p><p className="font-tech text-[10px] uppercase">pieces</p>
         </div>
       </div>}>
       She puts her beads on Woriki and shares one link. Website, WhatsApp and stall sales all come off the same count,
@@ -76,7 +76,7 @@ const story = (
       <div className="w-full max-w-[180px] grid gap-3" aria-hidden>
         <Truck className="w-10 h-10 mx-auto" />
         <div className="grid grid-cols-4 gap-1">{[1, 1, 1, 0].map((on, i) => <span key={i} className={`h-2 ${on ? 'bg-signal' : 'bg-black/15'}`} />)}</div>
-        <p className="font-tech text-[9px] uppercase text-center">At the park</p>
+        <p className="font-tech text-[10px] uppercase text-center">At the park</p>
       </div>}>
       Her staff tick packaged, waybill sent, at the park. Tunde checks his tracking link instead of calling her fifty
       times.

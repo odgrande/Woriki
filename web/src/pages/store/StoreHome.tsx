@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
-import { BadgeCheck, LayoutGrid, List, MapPin, MessageCircle, Search, ShieldCheck, Truck, Zap } from 'lucide-react';
+import { LayoutGrid, List, MessageCircle, Search, Star } from 'lucide-react';
 import { filterShop, shopColours, type ShopFilters } from '../../lib/listFilter';
 import { GRID_COLS_DESKTOP, GRID_COLS_MOBILE, sortProducts, type SortOrder } from '../../lib/design';
 import { SOCIALS } from '../../components/Socials';
@@ -16,6 +16,7 @@ export default function StoreHome() {
   const sort = (['featured', 'newest', 'price_asc', 'price_desc', 'name'] as const).find((x) => x === sortParam) as SortOrder | undefined;
   const set = (k: string, v: string) => { const n = new URLSearchParams(sp); if (v) n.set(k, v); else n.delete(k); setSp(n, { replace: true }); };
   const [view, setView] = useState<'grid' | 'list'>(() => { try { return localStorage.getItem('woriki-buyer-layout') === 'list' ? 'list' : design.layout; } catch { return design.layout; } });
+  const chooseView = (l: 'grid' | 'list') => { setView(l); try { localStorage.setItem('woriki-buyer-layout', l); } catch { /* ignore */ } };
   const [limit, setLimit] = useState(24);
   useEffect(() => { setLimit(24); }, [sf, sort]);
   useEffect(() => { if (head) document.title = `${head.name} · Shop online`; }, [head]);
@@ -34,8 +35,8 @@ export default function StoreHome() {
   const banner = imageUrl(head.banner_path);
   const place = [head.market, head.city].filter(Boolean).join(', ');
   const kind = head.kind === 'wholesale' ? 'Wholesale' : head.kind === 'retail' ? 'Retail' : 'Wholesale & retail';
-  const heroImages = (featured.length >= 3 ? featured : products).map((p) => p.variants.find((v) => v.image_url)?.image_url).filter(Boolean).slice(0, 3) as string[];
-  const grid = view === 'list' ? 'grid-cols-1 gap-6' : `${GRID_COLS_MOBILE[design.colsMobile]} ${GRID_COLS_DESKTOP[design.colsDesktop]} gap-x-4 sm:gap-x-6 gap-y-10`;
+  const collage = (featured.length >= 3 ? featured : products).map((p) => p.variants.find((v) => v.image_url)?.image_url).filter(Boolean).slice(0, 3) as string[];
+  const grid = view === 'list' ? 'grid-cols-1' : `${GRID_COLS_MOBILE[design.colsMobile]} ${GRID_COLS_DESKTOP[design.colsDesktop]}`;
   const tile = (p: (typeof products)[number], listMode = false) => (
     <ProductTile key={p.id} product={p} design={design} href={`${base}/p/${p.id}`} inCart={cart} qtyInCart={productQty(p.id)} onQty={setQty} preferColour={sf.colour} list={listMode} />
   );
@@ -43,77 +44,63 @@ export default function StoreHome() {
 
   return (
     <>
-      {/* Hero: the store's banner, or its own products. */}
-      {banner ? (
-        <section className="relative h-[52vh] min-h-[340px] max-h-[620px] bg-neutral-900 text-white overflow-hidden">
-          <img src={banner} alt="" className="absolute inset-0 w-full h-full object-cover opacity-80" />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
-          <div className="relative h-full max-w-7xl mx-auto px-4 sm:px-6 flex flex-col justify-end pb-12 gap-4">
-            <p className="text-xs uppercase tracking-[0.2em] text-white/80">{kind}{place ? ` · ${place}` : ''}</p>
-            <h1 className="text-4xl sm:text-6xl font-bold tracking-tight max-w-[18ch]">{head.name}</h1>
-            {head.tagline && <p className="text-lg text-white/85 max-w-[46ch]">{head.tagline}</p>}
-            <div className="flex flex-wrap gap-3 pt-2">
-              <button onClick={scrollShop} className="bg-white text-neutral-900 px-7 py-3.5 text-sm font-semibold hover:bg-[var(--accent)] hover:text-white">Shop now</button>
-              {!wholesaler && <Link to={`${base}/wholesale`} className="border border-white/70 px-6 py-3.5 text-sm font-medium hover:bg-white hover:text-neutral-900">Wholesale prices</Link>}
-            </div>
+      {/* Opening section: who this store is, in its own words and pictures. */}
+      <section id="top" className="grid lg:grid-cols-[1.05fr_1fr] lg:h-[480px] border-beam-b">
+        <div className="p-6 lg:p-12 flex flex-col justify-center gap-5 lg:border-r-2 border-black order-2 lg:order-1">
+          <p className="label text-[11px] text-[var(--accent)]">{kind}{place ? ` · ${place}` : ''}</p>
+          <h1 className="text-5xl sm:text-6xl lg:text-7xl font-extrabold uppercase tracking-tightest leading-[0.88] [overflow-wrap:anywhere]">{head.name}</h1>
+          {head.tagline && <p className="text-lg leading-relaxed max-w-[44ch] opacity-90">{head.tagline}</p>}
+          <div className="flex flex-wrap gap-2">
+            <button onClick={scrollShop} className="bg-[var(--accent)] text-white px-7 py-3.5 font-bold uppercase hover:bg-black">Shop now</button>
+            {!wholesaler && <Link to={`${base}/wholesale`} className="border-2 border-black px-6 py-3 label hover:bg-black hover:text-white">Reseller? Wholesale prices</Link>}
           </div>
-        </section>
-      ) : (
-        <section className="bg-neutral-50 border-b border-neutral-200">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12 lg:py-20 grid lg:grid-cols-2 gap-10 items-center">
-            <div className="grid gap-5 content-center">
-              <p className="text-xs uppercase tracking-[0.2em] text-[var(--accent)] font-semibold">{kind}{place ? ` · ${place}` : ''}</p>
-              <h1 className="text-4xl sm:text-6xl font-bold tracking-tight leading-[1.02]">{head.name}</h1>
-              {head.tagline && <p className="text-lg text-neutral-600 max-w-[44ch]">{head.tagline}</p>}
-              <div className="flex flex-wrap gap-3 pt-1">
-                <button onClick={scrollShop} className="bg-neutral-900 text-white px-7 py-3.5 text-sm font-semibold hover:bg-[var(--accent)]">Shop now</button>
-                {!wholesaler && <Link to={`${base}/wholesale`} className="border border-neutral-900 px-6 py-3.5 text-sm font-medium hover:bg-neutral-900 hover:text-white">Reseller? Wholesale prices</Link>}
-              </div>
-            </div>
-            {heroImages.length > 0 && (
-              <div className={`grid gap-3 h-[300px] sm:h-[420px] ${heroImages.length >= 3 ? 'grid-cols-2 grid-rows-2' : heroImages.length === 2 ? 'grid-cols-2' : ''}`}>
-                {heroImages.map((src, i) => (
-                  <div key={src + i} className={`bg-white overflow-hidden ${heroImages.length >= 3 && i === 0 ? 'row-span-2' : ''}`}>
+          <ul className="grid sm:grid-cols-3 gap-0.5 bg-black border-2 border-black mt-2 font-tech text-[10px] uppercase">
+            {[['Live stock', 'What you see is on the shelf'], ['Card or transfer', 'Secure payment page'], ['Tracked', 'Follow every step']].map(([t, d]) => (
+              <li key={t} className="bg-concrete p-3"><b className="block">{t}</b><span className="opacity-60">{d}</span></li>
+            ))}
+          </ul>
+        </div>
+        <div className="order-1 lg:order-2 relative h-[220px] sm:h-[320px] lg:h-full border-b-2 lg:border-b-0 border-black bg-black overflow-hidden">
+          {banner
+            ? <img src={banner} alt="" className="absolute inset-0 w-full h-full object-cover" />
+            : collage.length > 0 && (
+              <div className={`absolute inset-0 grid gap-0.5 ${collage.length >= 3 ? 'grid-cols-2 grid-rows-2' : collage.length === 2 ? 'grid-cols-2' : ''}`}>
+                {/* Product photos sit whole on white, never cropped. */}
+                {collage.map((src, i) => (
+                  <div key={src + i} className={`bg-white min-h-0 ${collage.length >= 3 && i === 0 ? 'row-span-2' : ''}`}>
                     <img src={src} alt="" className="w-full h-full object-contain p-3" />
                   </div>
                 ))}
               </div>
             )}
-          </div>
-        </section>
-      )}
-
-      {/* Why buy here: the same three promises on every Woriki store. */}
-      <section className="border-b border-neutral-200">
-        <ul className="max-w-7xl mx-auto px-4 sm:px-6 py-6 grid sm:grid-cols-3 gap-5 text-sm">
-          {[[Zap, 'Live stock', 'What you see is on the shelf right now'], [ShieldCheck, 'Secure payment', 'Card or bank transfer, on a protected page'], [Truck, 'Tracked delivery', 'Follow your order from shop to door']].map(([I, t, d]) => {
-            const Icon = I as typeof Zap;
-            return <li key={t as string} className="flex items-start gap-3"><Icon className="w-5 h-5 text-[var(--accent)] shrink-0 mt-0.5" /><span><b className="font-semibold block">{t as string}</b><span className="text-neutral-500">{d as string}</span></span></li>;
-          })}
-        </ul>
+        </div>
       </section>
 
+      {/* Featured pieces, when the store has starred some. */}
       {featured.length > 0 && !filtering && (
-        <section className="max-w-7xl mx-auto px-4 sm:px-6 pt-14">
-          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight mb-8">Featured</h2>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-4 sm:gap-x-6 gap-y-10">{featured.map((p) => tile(p))}</div>
+        <section aria-labelledby="featured" className="border-beam-b">
+          <h2 id="featured" className="px-4 lg:px-6 py-4 border-beam-b label text-[11px] flex items-center gap-2"><Star className="w-3.5 h-3.5 text-[var(--accent)]" /> Featured</h2>
+          <div className={`grid ${GRID_COLS_MOBILE[design.colsMobile]} md:grid-cols-2 lg:grid-cols-4 border-l-2 border-black -mb-0.5`}>{featured.map((p) => tile(p))}</div>
         </section>
       )}
 
-      <section id="shop" className="max-w-7xl mx-auto px-4 sm:px-6 pt-14 scroll-mt-24">
-        <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
-          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">Shop all <span className="text-base font-normal text-neutral-400 tabular-nums">{filtering ? `${shown.length} of ${products.length}` : products.length}</span></h2>
-          <div className="flex border border-neutral-300" role="group" aria-label="View">
-            <button onClick={() => { setView('grid'); try { localStorage.setItem('woriki-buyer-layout', 'grid'); } catch { /* */ } }} aria-pressed={view === 'grid'} aria-label="Grid" className={`p-2 ${view === 'grid' ? 'bg-neutral-900 text-white' : ''}`}><LayoutGrid className="w-4 h-4" /></button>
-            <button onClick={() => { setView('list'); try { localStorage.setItem('woriki-buyer-layout', 'list'); } catch { /* */ } }} aria-pressed={view === 'list'} aria-label="List" className={`p-2 ${view === 'list' ? 'bg-neutral-900 text-white' : ''}`}><List className="w-4 h-4" /></button>
+      {/* The shop: everything, with search and filters. */}
+      <section id="shop" className="scroll-mt-16">
+        <div className="flex items-center justify-between gap-3 px-4 lg:px-6 py-4 border-beam-b">
+          <h2 className="text-2xl lg:text-3xl font-extrabold uppercase tracking-tight">Shop <span className="font-tech text-xs align-middle opacity-60">{filtering ? `${shown.length} of ${products.length}` : products.length}</span></h2>
+          <div className="flex border-2 border-black" role="group" aria-label="View">
+            <button onClick={() => chooseView('grid')} aria-pressed={view === 'grid'} aria-label="Show as grid" className={`p-2 ${view === 'grid' ? 'bg-black text-white' : 'hover:bg-white'}`}><LayoutGrid className="w-4 h-4" /></button>
+            <button onClick={() => chooseView('list')} aria-pressed={view === 'list'} aria-label="Show as list" className={`p-2 border-l-2 border-black ${view === 'list' ? 'bg-black text-white' : 'hover:bg-white'}`}><List className="w-4 h-4" /></button>
           </div>
         </div>
         {products.length >= 6 && <Filters f={sf} sort={sort ?? design.sort} colours={colours} set={set} total={products.length} />}
         {shown.length === 0
-          ? <p className="py-16 text-center text-neutral-500">Nothing matches. <button onClick={() => setSp(new URLSearchParams(), { replace: true })} className="underline text-neutral-900">Show everything</button></p>
-          : <div className={`grid ${grid}`}>{shown.slice(0, limit).map((p) => tile(p, view === 'list'))}</div>}
+          ? <p className="px-4 lg:px-6 py-10 font-tech text-xs uppercase border-beam-b">Nothing matches. <button onClick={() => setSp(new URLSearchParams(), { replace: true })} className="underline">Show everything</button></p>
+          : <div className={`grid ${grid} border-l-2 border-black`}>{shown.slice(0, limit).map((p) => tile(p, view === 'list'))}</div>}
         {shown.length > limit && (
-          <div className="flex justify-center pt-12"><button onClick={() => setLimit(limit + 48)} className="border border-neutral-900 px-8 py-3 text-sm font-medium hover:bg-neutral-900 hover:text-white">Load more · {shown.length - limit} left</button></div>
+          <div className="p-6 flex justify-center border-beam-b">
+            <button onClick={() => setLimit(limit + 48)} className="border-2 border-black px-6 py-3 label hover:bg-black hover:text-white">Show more ({shown.length - limit} more)</button>
+          </div>
         )}
       </section>
 
@@ -132,27 +119,25 @@ function Filters({ f, sort, colours, set, total }: { f: ShopFilters; sort: SortO
     return () => window.clearTimeout(t);
   }, [text]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <div className="grid gap-3 mb-10">
-      <div className="flex flex-wrap gap-2">
-        <label className="flex items-center border border-neutral-300 bg-white w-full sm:w-auto sm:flex-1 focus-within:border-neutral-900">
-          <Search className="w-4 h-4 mx-3 text-neutral-400 shrink-0" aria-hidden />
-          <input type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder={`Search ${total} products`} aria-label="Search this store" className="py-2.5 pr-3 text-sm w-full min-w-0 outline-none" />
+    <div className="border-beam-b">
+      <div className="flex flex-wrap items-stretch border-b-2 border-black">
+        <label className="flex items-center flex-1 min-w-[220px] bg-white border-r-2 border-black">
+          <Search className="w-4 h-4 mx-3 opacity-50 shrink-0" aria-hidden />
+          <input type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder={`Search ${total} products`} aria-label="Search this store" className="py-3 pr-3 font-tech text-xs uppercase w-full min-w-0 outline-none bg-transparent" />
         </label>
-        <div className="flex gap-2 w-full sm:w-auto">
-          <select aria-label="Sort" value={sort} onChange={(e) => set('sort', e.target.value)} className="border border-neutral-300 bg-white px-3 py-2.5 text-sm flex-1 sm:flex-none min-w-0">
-            <option value="featured">Featured</option><option value="newest">Newest</option><option value="price_asc">Price, low to high</option><option value="price_desc">Price, high to low</option><option value="name">A to Z</option>
-          </select>
-          <button type="button" onClick={() => set('instock', f.instock ? '' : '1')} aria-pressed={!!f.instock} className={`border px-4 py-2.5 text-sm ${f.instock ? 'bg-neutral-900 text-white border-neutral-900' : 'border-neutral-300 hover:border-neutral-900'}`}>In stock</button>
-        </div>
+        <select aria-label="Sort" value={sort} onChange={(e) => set('sort', e.target.value)} className="bg-concrete px-3 py-3 font-tech text-[11px] uppercase border-r-2 border-black min-w-0 flex-1 sm:flex-none">
+          <option value="featured">Featured</option><option value="newest">Newest</option><option value="price_asc">Price, low to high</option><option value="price_desc">Price, high to low</option><option value="name">A to Z</option>
+        </select>
+        <button type="button" onClick={() => set('instock', f.instock ? '' : '1')} aria-pressed={!!f.instock} className={`px-5 py-3 label text-[11px] ${f.instock ? 'bg-black text-white' : 'hover:bg-black hover:text-white'}`}>In stock</button>
       </div>
       {colours.length > 1 && (
-        <div className="flex gap-2 overflow-x-auto no-scrollbar" role="group" aria-label="Colour">
+        <div className="flex gap-2 overflow-x-auto no-scrollbar px-4 lg:px-6 py-3" role="group" aria-label="Colour">
           {colours.map((c) => {
             const on = f.colour.toLowerCase() === c.label.toLowerCase();
             return (
               <button key={c.label} type="button" onClick={() => set('colour', on ? '' : c.label)} aria-pressed={on}
-                className={`shrink-0 flex items-center gap-2 rounded-full border pl-1.5 pr-3.5 py-1 text-sm ${on ? 'border-neutral-900 bg-neutral-900 text-white' : 'border-neutral-300 hover:border-neutral-900'}`}>
-                <span className="w-5 h-5 rounded-full border border-black/15" style={{ background: c.hex ?? '#ddd' }} aria-hidden /> {c.label}
+                className={`shrink-0 flex items-center gap-2 border-2 border-black pl-1 pr-3 py-1 font-tech text-[10px] uppercase ${on ? 'bg-black text-white' : 'bg-white hover:bg-black hover:text-white'}`}>
+                <span className="w-5 h-5 border-2 border-black" style={{ background: c.hex ?? '#ddd' }} aria-hidden /> {c.label}
               </button>
             );
           })}
@@ -162,34 +147,37 @@ function Filters({ f, sort, colours, set, total }: { f: ShopFilters; sort: SortO
   );
 }
 
+/** About: the store in its own words, and how to reach it. */
 function About() {
   const { head, design, base, wholesaler } = useStore();
   if (!head) return null;
   const place = [head.market, head.city].filter(Boolean).join(', ');
+  const kind = head.kind === 'wholesale' ? 'Wholesale' : head.kind === 'retail' ? 'Retail' : 'Wholesale & retail';
   const socials = SOCIALS.filter((s) => head.socials?.[s.key]);
   const wa = head.whatsapp_phone?.replace(/\D/g, '').replace(/^0/, '234');
+  const about = design.about || head.tagline || '';
   return (
-    <section id="about" className="max-w-7xl mx-auto px-4 sm:px-6 pt-20 scroll-mt-24">
-      <div className="grid lg:grid-cols-[1.3fr_1fr] gap-10 bg-neutral-50 p-8 sm:p-12">
-        <div className="grid gap-4 content-start">
-          <p className="text-xs uppercase tracking-[0.2em] text-[var(--accent)] font-semibold">About us</p>
-          <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">{head.name}</h2>
-          <p className="text-neutral-600 leading-relaxed whitespace-pre-line max-w-[60ch]">
-            {design.about || head.tagline || `We sell ${head.kind === 'retail' ? 'to everyone' : 'to resellers and to everyone'}${place ? ` from ${place}` : ''}. Order here, pay securely and follow your delivery.`}
-          </p>
-        </div>
-        <div className="grid gap-5 content-start text-sm">
-          {place && <p className="flex items-center gap-2"><MapPin className="w-4 h-4 text-neutral-400" /> {place}</p>}
-          {!wholesaler
-            ? <Link to={`${base}/wholesale`} className="flex items-center gap-2 underline underline-offset-4"><BadgeCheck className="w-4 h-4 text-neutral-400" /> Resellers: apply for wholesale prices</Link>
-            : <p className="flex items-center gap-2 text-[var(--accent)] font-medium"><BadgeCheck className="w-4 h-4" /> You get wholesale prices here</p>}
-          {(wa || socials.length > 0) && (
-            <div className="flex flex-wrap gap-2 pt-2">
-              {wa && <a href={`https://wa.me/${wa}?text=${encodeURIComponent(`Hello ${head.name}, I'm on your store.`)}`} target="_blank" rel="noreferrer" className="bg-[#25D366] text-neutral-900 px-4 py-2.5 font-medium flex items-center gap-2"><MessageCircle className="w-4 h-4" /> Chat on WhatsApp</a>}
-              {socials.map((s) => <a key={s.key} href={s.url(head.socials![s.key]!)} target="_blank" rel="noreferrer" className="border border-neutral-300 px-4 py-2.5 hover:border-neutral-900">{s.label}</a>)}
-            </div>
-          )}
-        </div>
+    <section id="about" className="scroll-mt-16 grid lg:grid-cols-[1.2fr_1fr] border-beam-b">
+      <div className="p-6 lg:p-12 grid gap-4 content-start lg:border-r-2 border-black border-b-2 lg:border-b-0">
+        <p className="label text-[11px] text-[var(--accent)]">About</p>
+        <h2 className="text-3xl lg:text-5xl font-extrabold uppercase tracking-tightest leading-[0.92] [overflow-wrap:anywhere]">{head.name}</h2>
+        <p className="text-lg leading-relaxed max-w-[56ch] whitespace-pre-line opacity-90">
+          {about || `${kind}${place ? ` from ${place}` : ''}. Order online, pay securely by card or bank transfer, and follow your delivery from shop to door.`}
+        </p>
+      </div>
+      <div className="p-6 lg:p-12 grid gap-6 content-start bg-white">
+        <dl className="grid grid-cols-2 gap-4 font-tech text-[11px] uppercase">
+          <div><dt className="opacity-60">We sell</dt><dd className="font-bold mt-1">{kind}</dd></div>
+          {place && <div><dt className="opacity-60">Based in</dt><dd className="font-bold mt-1">{place}</dd></div>}
+          <div><dt className="opacity-60">Payment</dt><dd className="font-bold mt-1">Card · bank transfer</dd></div>
+          <div><dt className="opacity-60">Resellers</dt><dd className="font-bold mt-1">{wholesaler ? 'You have wholesale prices' : <Link to={`${base}/wholesale`} className="underline">Apply for wholesale</Link>}</dd></div>
+        </dl>
+        {(wa || socials.length > 0) && (
+          <div className="flex flex-wrap gap-2">
+            {wa && <a href={`https://wa.me/${wa}?text=${encodeURIComponent(`Hello ${head.name}, I'm on your store.`)}`} target="_blank" rel="noreferrer" className="bg-[#25D366] text-black border-2 border-black px-4 py-2.5 font-tech text-[11px] uppercase font-bold flex items-center gap-2"><MessageCircle className="w-4 h-4" /> WhatsApp</a>}
+            {socials.map((s) => <a key={s.key} href={s.url(head.socials![s.key]!)} target="_blank" rel="noreferrer" className="border-2 border-black px-4 py-2.5 font-tech text-[11px] uppercase hover:bg-black hover:text-white">{s.label}</a>)}
+          </div>
+        )}
       </div>
     </section>
   );
@@ -199,18 +187,18 @@ function Visit() {
   const { head } = useStore();
   const list = head?.locations ?? [];
   return (
-    <section id="visit" className="max-w-7xl mx-auto px-4 sm:px-6 pt-20 scroll-mt-24">
-      <h2 className="text-2xl sm:text-3xl font-bold tracking-tight mb-8">{list.length > 1 ? 'Our shops' : 'Visit our shop'}</h2>
-      <ul className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+    <section id="visit" className="scroll-mt-16 border-beam-b">
+      <h2 className="px-4 lg:px-6 py-4 border-beam-b text-2xl lg:text-3xl font-extrabold uppercase tracking-tight">{list.length > 1 ? 'Our shops' : 'Visit our shop'}</h2>
+      <ul className="grid sm:grid-cols-2 lg:grid-cols-3 border-l-2 border-black -mb-0.5">
         {list.map((b) => (
-          <li key={b.name + b.area} className="border border-neutral-200 p-6 grid gap-2 content-start">
-            <p className="font-semibold">{b.name}</p>
-            <p className="text-sm text-neutral-600">{b.area}{b.address ? ` · ${b.address}` : ''}</p>
-            {b.hours && <p className="text-sm text-neutral-500">{b.hours}</p>}
-            <div className="flex flex-wrap gap-4 text-sm pt-2">
-              {b.pickup && <span className="text-[var(--accent)] font-medium">Collect orders here</span>}
-              {b.phone && <a href={`tel:${b.phone}`} className="underline underline-offset-4">Call</a>}
-              <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([b.address, b.area].filter(Boolean).join(', '))}`} target="_blank" rel="noreferrer" className="underline underline-offset-4">Directions</a>
+          <li key={b.name + b.area} className="border-r-2 border-b-2 border-black p-6 grid gap-2 content-start">
+            <p className="font-extrabold uppercase">{b.name}</p>
+            <p className="font-tech text-[11px] uppercase opacity-70">{b.area}{b.address ? ` · ${b.address}` : ''}</p>
+            {b.hours && <p className="font-tech text-[11px] uppercase opacity-60">{b.hours}</p>}
+            <div className="flex flex-wrap gap-4 font-tech text-[11px] uppercase pt-2">
+              {b.pickup && <span className="text-[var(--accent)] font-bold">Collect orders here</span>}
+              {b.phone && <a href={`tel:${b.phone}`} className="underline">Call</a>}
+              <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([b.address, b.area].filter(Boolean).join(', '))}`} target="_blank" rel="noreferrer" className="underline">Directions</a>
             </div>
           </li>
         ))}

@@ -6,8 +6,8 @@ export type MapPoint = { lat: number; lng: number; label: string; detail?: strin
 
 /**
  * The trip on a map: the shop, where the parcel is now, and where it is
- * going. Hover or tap a marker for details. OpenStreetMap tiles: free and
- * no account needed.
+ * going. Hover or tap a marker for details. Esri light grey tiles: free, no account,
+ * and reachable where the main OpenStreetMap tile server is not.
  */
 export default function TrackMap({ from, to, now, exact, accent = '#FF3300' }: {
   from: MapPoint | null; to: MapPoint | null; now: MapPoint | null; exact: boolean; accent?: string;
@@ -18,9 +18,17 @@ export default function TrackMap({ from, to, now, exact, accent = '#FF3300' }: {
   useEffect(() => {
     if (!box.current) return;
     const m = L.map(box.current, { zoomControl: true, attributionControl: true, scrollWheelZoom: false });
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 18, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    // Light grey base, no key needed; falls back to an OpenStreetMap mirror if it fails.
+    const base = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+      maxZoom: 16, attribution: 'Esri, HERE, Garmin, © OpenStreetMap contributors',
     }).addTo(m);
+    let swapped = false;
+    base.on('tileerror', () => {
+      if (swapped) return;
+      swapped = true;
+      m.removeLayer(base);
+      L.tileLayer('https://tile.openstreetmap.de/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '© OpenStreetMap contributors' }).addTo(m);
+    });
     map.current = m;
     return () => { m.remove(); map.current = null; };
   }, []);
