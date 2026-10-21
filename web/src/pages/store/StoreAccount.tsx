@@ -7,6 +7,7 @@ import { naira } from '../../lib/money';
 import TrackForm from '../../components/TrackForm';
 import { useStore } from './context';
 import { useT } from '../../lib/i18n';
+import { rememberReturn } from '../../components/AuthReturn';
 
 type MyOrder = {
   reference: string; tracking_token: string; status: string; subtotal_kobo: number; created_at: string; merchant_slug: string;
@@ -62,6 +63,7 @@ export default function StoreAccount() {
             <h1 className="text-4xl sm:text-5xl font-extrabold uppercase tracking-tightest leading-[0.9] mb-3">{t('Sign in')}</h1>
             <p className="opacity-70">{t('See your orders, order again in one tap and, if you resell, your wholesale prices. No password.')}</p>
           </div>
+          {new URLSearchParams(window.location.search).get('link') === 'expired' && <p role="alert" className="font-tech text-xs uppercase text-[var(--accent)] border-l-4 border-[var(--accent)] pl-3">{t('That sign-in link has expired or was already used. Send a new one below.')}</p>}
           <div className="max-w-md"><StoreSignIn /></div>
         </div>
         <section className="grid gap-4 border-t-2 border-black pt-8">
@@ -127,7 +129,7 @@ export default function StoreAccount() {
 
 /** Sign in with a 6-digit code sent by email. Stays inside the store the whole time. */
 export function StoreSignIn() {
-  const { base } = useStore();
+  useStore(); // inside a store only
   const { t } = useT();
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);
@@ -140,7 +142,8 @@ export function StoreSignIn() {
     e.preventDefault();
     if (!supabase) return;
     setBusy(true); setErr(null);
-    const { error } = await supabase.auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: true, emailRedirectTo: `${window.location.origin}${base}/account` } });
+    rememberReturn(window.location.pathname);
+    const { error } = await supabase.auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: true, emailRedirectTo: `${window.location.origin}${window.location.pathname}` } });
     setBusy(false);
     if (error) setErr(friendlyError(error.message)); else setSent(true);
   }
@@ -156,13 +159,13 @@ export function StoreSignIn() {
   return !sent ? (
     <form onSubmit={send} className="grid gap-3">
       <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t('Email address')} autoComplete="email" className={field} />
-      <button disabled={busy} className="bg-black text-white py-4 font-bold uppercase hover:bg-[var(--accent)] disabled:opacity-60">{busy ? t('Sending…') : t('Email me a sign-in code')}</button>
+      <button disabled={busy} className="bg-black text-white py-4 font-bold uppercase hover:bg-[var(--accent)] disabled:opacity-60">{busy ? t('Sending…') : t('Email me a sign-in link')}</button>
       {err && <p role="alert" className="font-tech text-xs uppercase text-[var(--accent)]">{err}</p>}
     </form>
   ) : (
     <form onSubmit={verify} className="grid gap-3">
-      <p className="text-sm opacity-80">{t('We sent a code to {email}. Type it here, or tap the link in the email.', { email })}</p>
-      <input required inputMode="numeric" autoComplete="one-time-code" maxLength={10} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} placeholder={t('6-digit code')} className={`${field} tracking-[0.4em] text-center text-lg`} />
+      <p className="text-sm opacity-80">{t('We sent a sign-in link to {email}. Open it on this phone, in this browser: it brings you straight back here, signed in.', { email })}</p>
+      <input required inputMode="numeric" autoComplete="one-time-code" maxLength={10} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} placeholder={t('6-digit code (if your email shows one)')} className={`${field} tracking-[0.4em] text-center text-lg`} />
       <button disabled={busy} className="bg-black text-white py-4 font-bold uppercase hover:bg-[var(--accent)] disabled:opacity-60">{busy ? t('Checking…') : t('Sign in')}</button>
       <button type="button" onClick={() => { setSent(false); setCode(''); }} className="font-tech text-[10px] uppercase underline opacity-70">{t('Use a different email')}</button>
       {err && <p role="alert" className="font-tech text-xs uppercase text-[var(--accent)]">{err}</p>}

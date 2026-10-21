@@ -81,6 +81,10 @@ const yo: Dict = {
   'Your order number is on your receipt, email or WhatsApp message. It starts with WRK.': 'Nọ́ńbà ọjà rẹ wà lórí rìsíìtì, í-meèlì tàbí ọ̀rọ̀ WhatsApp rẹ. Ó bẹ̀rẹ̀ pẹ̀lú WRK.',
   'Tracking': 'Ìtọpa',
   'Contact': 'Kàn sí wa',
+  'We sent a sign-in link to {email}. Open it on this phone, in this browser: it brings you straight back here, signed in.': 'A ti fi ìjápọ̀ ìwọlé ránṣẹ́ sí {email}. Ṣí i lórí fóònù yìí, nínú aṣàwákiri yìí: yóò mú ọ padà síbí, o ti wọlé.',
+  '6-digit code (if your email shows one)': 'Kóòdù oní-nọ́ńbà mẹ́fà (tí í-meèlì rẹ bá fi hàn)',
+  'That sign-in link has expired or was already used. Send a new one below.': 'Ìjápọ̀ ìwọlé yẹn ti kọjá àkókò tàbí a ti lò ó. Béèrè tuntun ní ìsàlẹ̀.',
+  'Email me a sign-in link': 'Fi ìjápọ̀ ìwọlé ránṣẹ́ sí í-meèlì mi',
 };
 
 const ha: Dict = {
@@ -152,6 +156,10 @@ const ha: Dict = {
   'Your order number is on your receipt, email or WhatsApp message. It starts with WRK.': 'Lambar odarka tana kan rasiti, imel ko saƙon WhatsApp. Tana farawa da WRK.',
   'Tracking': 'Bibiya',
   'Contact': 'Tuntuɓe mu',
+  'We sent a sign-in link to {email}. Open it on this phone, in this browser: it brings you straight back here, signed in.': 'Mun aika hanyar shiga zuwa {email}. Buɗe ta a wannan waya, a wannan burauza: za ta dawo da kai nan kai tsaye, ka shiga.',
+  '6-digit code (if your email shows one)': 'Lamba mai lambobi 6 (idan imel ɗinka ya nuna)',
+  'That sign-in link has expired or was already used. Send a new one below.': 'Wannan hanyar shiga ta ƙare ko an riga an yi amfani da ita. Nemi sabuwa a ƙasa.',
+  'Email me a sign-in link': 'Aika min hanyar shiga ta imel',
 };
 
 const ig: Dict = {
@@ -223,6 +231,10 @@ const ig: Dict = {
   'Your order number is on your receipt, email or WhatsApp message. It starts with WRK.': 'Nọmba ọda gị dị n’akwụkwọ ụgwọ, email ma ọ bụ ozi WhatsApp gị. Ọ na-amalite na WRK.',
   'Tracking': 'Nsochi',
   'Contact': 'Kpọtụrụ anyị',
+  'We sent a sign-in link to {email}. Open it on this phone, in this browser: it brings you straight back here, signed in.': 'Anyị zigara njikọ ịbanye na {email}. Mepee ya na ekwentị a, n’ihe nchọgharị a: ọ ga-eweghachi gị ebe a, ị banyela.',
+  '6-digit code (if your email shows one)': 'Koodu ọnụọgụ isii (ma email gị gosiri ya)',
+  'That sign-in link has expired or was already used. Send a new one below.': 'Njikọ ịbanye ahụ agwụla ma ọ bụ ejirila ya. Rịọ nke ọhụrụ n’okpuru.',
+  'Email me a sign-in link': 'Zitere m njikọ ịbanye n’email',
 };
 
 export const DICTS: Record<Lang, Dict> = { en: {}, yo, ha, ig };

@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { rememberReturn } from '../components/AuthReturn';
 import { ArrowLeft, Mail } from 'lucide-react';
 import { LogoA } from '../components/Logo';
 import { supabase } from '../lib/supabase';
@@ -31,6 +32,7 @@ export default function Login() {
     e.preventDefault();
     if (!supabase) return;
     setBusy(true); setError(null);
+    rememberReturn(`/login?next=${encodeURIComponent(next)}`);
     const { error } = await supabase.auth.signInWithOtp({
       email: email.trim(),
       options: { shouldCreateUser: true, emailRedirectTo: `${window.location.origin}/login?next=${encodeURIComponent(next)}` },
@@ -116,6 +118,7 @@ export default function Login() {
             </form>
           )}
 
+          {!error && params.get('link') === 'expired' && <p role="alert" className="font-tech text-xs text-signal">That sign-in link has expired or was already used. Send a new one.</p>}
           {error && <p role="alert" className="font-tech text-xs text-signal">{error}</p>}
           <p className="text-xs opacity-60">By continuing you agree to the <Link to="/terms" className="underline">Terms</Link> and <Link to="/privacy" className="underline">Privacy policy</Link>.</p>
         </div>

@@ -4,6 +4,7 @@ import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import './index.css';
 import Landing from './pages/Landing';
 import CookieNotice from './components/CookieNotice';
+import AuthReturn from './components/AuthReturn';
 import { isWorikiHost } from './lib/domain';
 
 // Pages load on demand, so a buyer opening a store link never downloads the dashboard.
@@ -66,6 +67,7 @@ const Loading = () => <div className="min-h-screen grid place-items-center font-
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
+      <AuthReturn />
       <div className="noise" aria-hidden />
       <Suspense fallback={<Loading />}>
       <Routes>
