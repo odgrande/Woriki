@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, LayoutGrid, List, MessageCircle, Search, Star } from 'lucide-react';
 import { naira } from '../../lib/money';
@@ -78,7 +78,7 @@ export default function StoreHome() {
       {featured.length > 0 && !filtering && (
         <section aria-labelledby="featured" className="border-beam-b">
           <h2 id="featured" className="px-4 lg:px-6 py-4 border-beam-b label text-[11px] flex items-center gap-2"><Star className="w-3.5 h-3.5 text-[var(--accent)]" /> {t('Featured')}</h2>
-          <div className={`grid ${GRID_COLS_MOBILE[design.colsMobile]} ${GRID_COLS_DESKTOP[design.colsDesktop]} border-l-2 border-black -mb-0.5`}>{featured.map((p) => tile(p))}</div>
+          <BeamGrid count={featured.length} className={`grid ${GRID_COLS_MOBILE[design.colsMobile]} ${GRID_COLS_DESKTOP[design.colsDesktop]} border-l-2 border-black -mb-0.5`}>{featured.map((p) => tile(p))}</BeamGrid>
         </section>
       )}
 
@@ -94,7 +94,7 @@ export default function StoreHome() {
         {products.length >= 6 && <Filters f={sf} sort={sort ?? design.sort} colours={colours} set={set} total={products.length} />}
         {shown.length === 0
           ? <p className="px-4 lg:px-6 py-10 font-tech text-xs uppercase border-beam-b">{t('Nothing matches.')} <button onClick={() => setSp(new URLSearchParams(), { replace: true })} className="underline">{t('Show everything')}</button></p>
-          : <div className={`grid ${grid} border-l-2 border-black`}>{shown.slice(0, limit).map((p) => tile(p, view === 'list'))}</div>}
+          : <BeamGrid count={Math.min(shown.length, limit)} className={`grid ${grid} border-l-2 border-black`}>{shown.slice(0, limit).map((p) => tile(p, view === 'list'))}</BeamGrid>}
         {shown.length > limit && (
           <div className="p-6 flex justify-center border-beam-b">
             <button onClick={() => setLimit(limit + 48)} className="border-2 border-black px-6 py-3 label hover:bg-black hover:text-white">{t('Show more ({n} more)', { n: shown.length - limit })}</button>
@@ -157,7 +157,7 @@ function About() {
   const wa = head.whatsapp_phone?.replace(/\D/g, '').replace(/^0/, '234');
   const about = design.about || head.tagline || '';
   return (
-    <section id="about" className={`relative -mt-[2px] scroll-mt-16 grid grid-cols-1 ${SECTION_COLS[design.colsDesktop]} border-l-2 border-t-2 border-black border-beam-b`}>
+    <section id="about" className={`scroll-mt-16 grid grid-cols-1 ${SECTION_COLS[design.colsDesktop]} border-l-2 border-black border-beam-b`}>
       <div className={`p-6 lg:p-12 grid gap-4 content-start md:border-r-2 border-black border-b-2 md:border-b-0 ${SPAN_BUT_LAST[design.colsDesktop]}`}>
         <p className="label text-[11px] text-[var(--accent)]">{t('About')}</p>
         <h2 className="text-3xl lg:text-5xl font-extrabold uppercase tracking-tightest leading-[0.92] [overflow-wrap:anywhere]">{head.name}</h2>
@@ -260,6 +260,32 @@ function HeroShow({ slides, base }: { slides: Slide[]; base: string }) {
           </>
         )}
       </div>
+    </div>
+  );
+}
+
+/**
+ * A beamed grid whose last row is always complete: empty spots get blank
+ * cells with the same lines as the cards, so the line under the products is
+ * one continuous beam whatever the number of columns.
+ */
+function BeamGrid({ className, count, children }: { className: string; count: number; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [cols, setCols] = useState(1);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = () => setCols(getComputedStyle(el).gridTemplateColumns.split(' ').filter(Boolean).length || 1);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const fill = count > 0 ? (cols - (count % cols)) % cols : 0;
+  return (
+    <div ref={ref} className={className}>
+      {children}
+      {Array.from({ length: fill }, (_, i) => <div key={`fill-${i}`} aria-hidden className="border-r-2 border-b-2 border-black" />)}
     </div>
   );
 }
