@@ -10,6 +10,7 @@ import { isWorikiHost } from '../../lib/domain';
 import Receipt, { type ReceiptData } from '../../components/Receipt';
 import { HEADLINE, STEPS, when } from '../../lib/tracking';
 import TrackForm from '../../components/TrackForm';
+import { useT } from '../../lib/i18n';
 import { mmss, useSecondsLeft } from '../../components/Countdown';
 
 const TrackMap = lazy(() => import('../../components/TrackMap'));
@@ -52,6 +53,7 @@ export function TrackByToken() {
 
 function TrackView({ t, updated }: { t: Tracking; updated: Date | null }) {
   const { design, base } = useStore();
+  const { t: tr } = useT();
   const [printing, setPrinting] = useState(false);
   useEffect(() => { document.title = `${HEADLINE[t.status] ?? 'Your order'} · ${t.reference}`; }, [t.status, t.reference]);
   useEffect(() => {
@@ -87,7 +89,7 @@ function TrackView({ t, updated }: { t: Tracking; updated: Date | null }) {
       <div className="no-print">
         <p className="label text-[var(--accent)] mb-2">{t.merchant} · {t.reference}</p>
         <h1 className="text-4xl sm:text-5xl font-extrabold uppercase tracking-tightest leading-[0.9] mb-6">
-          {t.customer_first_name ? `${t.customer_first_name}, ` : ''}{(HEADLINE[t.status] ?? t.status).toLowerCase()}
+          {t.customer_first_name ? `${t.customer_first_name}, ` : ''}{tr(HEADLINE[t.status] ?? t.status).toLowerCase()}
         </h1>
 
         {t.payment_url && t.status === 'pending_payment' && <HoldCountdown until={t.hold_expires_at} url={t.payment_url} total={t.subtotal_kobo} />}
@@ -96,28 +98,28 @@ function TrackView({ t, updated }: { t: Tracking; updated: Date | null }) {
           {STEPS.map((s, i) => (
             <li key={s.key} className="grid gap-1">
               <span className={`h-3 ${at >= 0 && i <= at ? 'bg-[var(--accent)]' : 'bg-black/15'}`} />
-              <span className={`font-tech text-[9px] sm:text-[10px] uppercase ${i === at ? 'font-bold' : 'opacity-60'}`}>{s.label}</span>
+              <span className={`font-tech text-[9px] sm:text-[10px] uppercase ${i === at ? 'font-bold' : 'opacity-60'}`}>{tr(s.label)}</span>
             </li>
           ))}
         </ol>
         <p className="font-tech text-[10px] uppercase opacity-60 flex items-center gap-1.5 mb-8">
-          <RefreshCw className="w-3 h-3" /> Updates by itself{updated ? ` · checked ${updated.toLocaleTimeString('en-NG', { hour: '2-digit', minute: '2-digit' })}` : ''}
-          {t.eta && t.status !== 'delivered' && <> · expected {new Date(t.eta).toLocaleDateString('en-NG', { weekday: 'short', day: 'numeric', month: 'short' })}</>}
+          <RefreshCw className="w-3 h-3" /> {tr('Updates by itself')}{updated ? ` · ${tr('checked {time}', { time: updated.toLocaleTimeString('en-NG', { hour: '2-digit', minute: '2-digit' }) })}` : ''}
+          {t.eta && t.status !== 'delivered' && <> · {tr('expected {date}', { date: new Date(t.eta).toLocaleDateString('en-NG', { weekday: 'short', day: 'numeric', month: 'short' }) })}</>}
         </p>
 
         {/* Digital items: the links, once paid. */}
         {t.items.some((i) => i.download_url) && (
           <section className="border-beam mb-6">
-            <h2 className="label px-4 py-3 border-beam-b">Your downloads</h2>
+            <h2 className="label px-4 py-3 border-beam-b">{tr('Your downloads')}</h2>
             <ul className="divide-y-2 divide-black">
               {t.items.filter((i) => i.download_url).map((i, k) => (
                 <li key={k} className="px-4 py-3 flex items-center justify-between gap-3">
                   <span className="font-bold uppercase text-sm min-w-0 truncate">{i.name}{i.label ? ` · ${i.label}` : ''}</span>
-                  <a href={i.download_url!} target="_blank" rel="noreferrer noopener" className="shrink-0 bg-[var(--accent)] text-white px-4 h-10 grid place-items-center label text-[11px] hover:bg-black">Download</a>
+                  <a href={i.download_url!} target="_blank" rel="noreferrer noopener" className="shrink-0 bg-[var(--accent)] text-white px-4 h-10 grid place-items-center label text-[11px] hover:bg-black">{tr('Download')}</a>
                 </li>
               ))}
             </ul>
-            <p className="px-4 py-2 border-beam-t font-tech text-[10px] uppercase opacity-60">Keep this page: the link stays here.</p>
+            <p className="px-4 py-2 border-beam-t font-tech text-[10px] uppercase opacity-60">{tr('Keep this page: the link stays here.')}</p>
           </section>
         )}
         {!t.digital_only && (t.delivery || waybill) && (
@@ -125,15 +127,15 @@ function TrackView({ t, updated }: { t: Tracking; updated: Date | null }) {
             {t.delivery && (
               <p className="p-4 flex items-center gap-2">
                 {pickup ? <MapPin className="w-4 h-4 shrink-0" /> : <Truck className="w-4 h-4 shrink-0" />}
-                {pickup ? <>Collect from <b>{t.delivery.pickup ?? t.merchant}</b></> : <>Delivery to <b>{where || 'you'}</b></>}
+                {pickup ? <>{tr('Collect from')} <b>{t.delivery.pickup ?? t.merchant}</b></> : <>{tr('Delivery to')} <b>{where || '—'}</b></>}
               </p>
             )}
             {waybill && (
               <p className="p-4 flex justify-between gap-3 flex-wrap">
-                <span>Waybill <b>{waybill.waybill_number}</b></span>
+                <span>{tr('Waybill')} <b>{waybill.waybill_number}</b></span>
                 <span className="flex items-center gap-3">
                   {waybill.courier && <span>{waybill.courier}</span>}
-                  {t.tracking_url && <a href={t.tracking_url} target="_blank" rel="noreferrer" className="flex items-center gap-1 underline">Courier page <ExternalLink className="w-3 h-3" /></a>}
+                  {t.tracking_url && <a href={t.tracking_url} target="_blank" rel="noreferrer" className="flex items-center gap-1 underline">{tr('Courier page')} <ExternalLink className="w-3 h-3" /></a>}
                 </span>
               </p>
             )}
@@ -141,7 +143,7 @@ function TrackView({ t, updated }: { t: Tracking; updated: Date | null }) {
         )}
 
         <section className="border-beam bg-concrete mb-6">
-          <h2 className="label px-4 py-3 border-beam-b">Items</h2>
+          <h2 className="label px-4 py-3 border-beam-b">{tr('Items')}</h2>
           <ul className="divide-y divide-black/10">
             {t.items.map((i, k) => (
               <li key={k} className="px-4 py-3 flex items-center justify-between gap-3 text-sm">
@@ -154,13 +156,13 @@ function TrackView({ t, updated }: { t: Tracking; updated: Date | null }) {
             ))}
           </ul>
           <div className="px-4 py-3 border-beam-t flex justify-between font-bold uppercase">
-            <span>Total</span><span className="[font-variant-numeric:tabular-nums]">{naira(t.subtotal_kobo)}</span>
+            <span>{tr('Total')}</span><span className="[font-variant-numeric:tabular-nums]">{naira(t.subtotal_kobo)}</span>
           </div>
         </section>
 
         {map && !t.digital_only && t.status !== 'pending_payment' && (
           <section className="border-beam bg-concrete mb-6 overflow-hidden">
-            <h2 className="label px-4 py-3 border-beam-b">Where it is</h2>
+            <h2 className="label px-4 py-3 border-beam-b">{tr('Where it is')}</h2>
             <Suspense fallback={<div className="h-[320px] grid place-items-center font-tech text-xs uppercase opacity-60">Loading map…</div>}>
               <TrackMap from={map.from} to={map.to} now={map.now} exact={map.exact} accent={design.accent} />
             </Suspense>
@@ -169,26 +171,26 @@ function TrackView({ t, updated }: { t: Tracking; updated: Date | null }) {
 
         {t.status !== 'pending_payment' && (
           <div className="flex flex-wrap gap-2 mb-8">
-            <button onClick={() => setPrinting(true)} className="flex items-center gap-2 border-beam bg-concrete px-4 py-2.5 label text-[11px] hover:bg-black hover:text-white"><Download className="w-4 h-4" /> Receipt (PDF)</button>
-            <button onClick={() => setPrinting(true)} className="flex items-center gap-2 border-beam bg-concrete px-4 py-2.5 label text-[11px] hover:bg-black hover:text-white"><Printer className="w-4 h-4" /> Print</button>
+            <button onClick={() => setPrinting(true)} className="flex items-center gap-2 border-beam bg-concrete px-4 py-2.5 label text-[11px] hover:bg-black hover:text-white"><Download className="w-4 h-4" /> {tr('Receipt (PDF)')}</button>
+            <button onClick={() => setPrinting(true)} className="flex items-center gap-2 border-beam bg-concrete px-4 py-2.5 label text-[11px] hover:bg-black hover:text-white"><Printer className="w-4 h-4" /> {tr('Print')}</button>
           </div>
         )}
 
         <section>
-          <h2 className="label mb-3">History</h2>
+          <h2 className="label mb-3">{tr('History')}</h2>
           <ul className="font-tech text-xs uppercase space-y-2">
             {[...t.events].sort((x, y) => Date.parse(y.at) - Date.parse(x.at)).map((e, i) => (
               <li key={i} className="flex gap-4">
                 <span className="opacity-60 w-24 sm:w-28 shrink-0">{when(e.at)}</span>
-                <span className="min-w-0 [overflow-wrap:anywhere]">{HEADLINE[e.status] ?? e.status}{e.note ? ` · ${e.note}` : ''}{e.waybill_number && !e.note?.includes(e.waybill_number) ? ` · waybill ${e.waybill_number}` : ''}</span>
+                <span className="min-w-0 [overflow-wrap:anywhere]">{tr(HEADLINE[e.status] ?? e.status)}{e.note ? ` · ${e.note}` : ''}{e.waybill_number && !e.note?.includes(e.waybill_number) ? ` · waybill ${e.waybill_number}` : ''}</span>
               </li>
             ))}
           </ul>
         </section>
 
         <div className="mt-8 flex flex-wrap gap-x-6 gap-y-2 label">
-          <Link to={`${base}/`} className="underline">Back to {t.merchant}</Link>
-          <Link to={`${base}/policies#returns`} className="underline">Problem with your order? Returns & refunds</Link>
+          <Link to={`${base}/`} className="underline">{tr('Back to {store}', { store: t.merchant })}</Link>
+          <Link to={`${base}/policies#returns`} className="underline">{tr('Problem with your order? Returns & refunds')}</Link>
         </div>
 
         {/* A quiet invitation: every buyer could be a seller. */}
@@ -205,12 +207,13 @@ function TrackView({ t, updated }: { t: Tracking; updated: Date | null }) {
 /** /s/:slug/track — anyone with an order number can find their order. */
 export function TrackLookup() {
   const { head } = useStore();
+  const { t } = useT();
   useEffect(() => { if (head) document.title = `Track an order · ${head.name}`; }, [head]);
   return (
     <div className="max-w-2xl mx-auto px-4 py-10">
-      <p className="label text-[var(--accent)] mb-2">{head?.name} · Tracking</p>
-      <h1 className="text-4xl sm:text-5xl font-extrabold uppercase tracking-tightest leading-[0.9] mb-4">Where is my order?</h1>
-      <p className="opacity-70 mb-8">Your order number is on your receipt, email or WhatsApp message. It starts with WRK.</p>
+      <p className="label text-[var(--accent)] mb-2">{head?.name} · {t('Tracking')}</p>
+      <h1 className="text-4xl sm:text-5xl font-extrabold uppercase tracking-tightest leading-[0.9] mb-4">{t('Where is my order?')}</h1>
+      <p className="opacity-70 mb-8">{t('Your order number is on your receipt, email or WhatsApp message. It starts with WRK.')}</p>
       <TrackForm />
     </div>
   );
@@ -219,16 +222,17 @@ export function TrackLookup() {
 /** The real stock hold, counting down: pay before it ends or the pieces go back on sale. */
 function HoldCountdown({ until, url, total }: { until: string | null; url: string; total: number }) {
   const left = useSecondsLeft(until);
-  if (left <= 0) return <p className="border-beam p-4 mb-6 font-tech text-xs uppercase">The hold ended, so the pieces went back on sale. Order again from the store.</p>;
+  const { t } = useT();
+  if (left <= 0) return <p className="border-beam p-4 mb-6 font-tech text-xs uppercase">{t('The hold ended, so the pieces went back on sale. Order again from the store.')}</p>;
   return (
     <div className="border-beam mb-6 grid sm:grid-cols-[auto_1fr] items-stretch">
       <div className="bg-black text-white px-5 py-4 grid content-center">
-        <span className="font-tech text-[10px] uppercase opacity-70 flex items-center gap-1.5"><Clock className="w-3.5 h-3.5" /> Held for you</span>
+        <span className="font-tech text-[10px] uppercase opacity-70 flex items-center gap-1.5"><Clock className="w-3.5 h-3.5" /> {t('Held for you')}</span>
         <span className="text-4xl font-extrabold tabular-nums leading-none mt-1">{mmss(left)}</span>
       </div>
       <a href={url} className="bg-[var(--accent)] text-white grid content-center px-5 py-4 hover:bg-black">
-        <span className="font-bold uppercase text-lg">Pay {naira(total)} now</span>
-        <span className="text-sm opacity-90">Pay before the time runs out, or the pieces go back on sale.</span>
+        <span className="font-bold uppercase text-lg">{t('Pay {price} now', { price: naira(total) })}</span>
+        <span className="text-sm opacity-90">{t('Pay before the time runs out, or the pieces go back on sale.')}</span>
       </a>
     </div>
   );

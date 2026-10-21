@@ -54,7 +54,11 @@ function Shell({ email }: { email: string }) {
   useEffect(() => { setDrawer(false); }, [location.pathname]);
   // First visit to the dashboard: the tour opens by itself, once.
   const [tour, setTour] = useState(false);
-  useEffect(() => { if (merchants && merchants.length > 0 && location.pathname !== '/app/start' && !tourDone()) setTour(true); }, [merchants]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!merchants || merchants.length === 0 || location.pathname === '/app/start' || tourDone()) return;
+    const newest = Math.max(...merchants.map((m) => Date.parse(m.created_at ?? '') || 0));
+    if (Date.now() - newest < 14 * 864e5) setTour(true);
+  }, [merchants, location.pathname]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!current) return;
     const go = () => { if (navigator.onLine) flush(current.id); };

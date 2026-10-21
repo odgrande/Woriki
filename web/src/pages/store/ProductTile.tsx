@@ -6,6 +6,7 @@ import { IMAGE_ASPECT, type StoreDesign } from '../../lib/design';
 import { unitPrice } from '../../components/StoreCard';
 import type { Product } from './context';
 import { Qty } from './ui';
+import { useT } from '../../lib/i18n';
 
 /**
  * A product in the beamed grid. The photo sits whole on the lighter grey,
@@ -21,6 +22,7 @@ export default function ProductTile({ product, design, href, qtyInCart, inCart, 
     const c = preferColour.toLowerCase();
     return Math.max(0, c ? product.variants.findIndex((x) => x.label.split('/')[0].trim().toLowerCase() === c) : 0);
   };
+  const { t } = useT();
   const [pick, setPick] = useState(start);
   useEffect(() => { setPick(start()); }, [preferColour]); // eslint-disable-line react-hooks/exhaustive-deps
   const v = product.variants[Math.min(pick, product.variants.length - 1)];
@@ -41,12 +43,12 @@ export default function ProductTile({ product, design, href, qtyInCart, inCart, 
         {v.image_url && <img key={v.variant_id} src={v.image_url} alt={`${product.name}${v.label ? `, ${v.label}` : ''}`} loading="lazy"
           className="absolute inset-0 w-full h-full object-contain p-[7%] fade-in transition-transform duration-500 group-hover:scale-[1.04]" />}
         <span className="absolute top-0 left-0 flex">
-          {soldOut && <span className="bg-black text-white font-tech text-[10px] uppercase px-2 py-1">Sold out</span>}
-          {!soldOut && v.you_are_wholesaler && <span className="bg-[var(--accent)] text-white font-tech text-[10px] uppercase px-2 py-1">Wholesale</span>}
-          {!soldOut && product.digital && <span className="bg-concrete border-r-2 border-b-2 border-black font-tech text-[10px] uppercase px-2 py-1">Digital</span>}
-          {!soldOut && !v.you_are_wholesaler && product.featured && <span className="bg-black text-white font-tech text-[10px] uppercase px-2 py-1 flex items-center gap-1"><Star className="w-3 h-3" /> Featured</span>}
+          {soldOut && <span className="bg-black text-white font-tech text-[10px] uppercase px-2 py-1">{t('Sold out')}</span>}
+          {!soldOut && v.you_are_wholesaler && <span className="bg-[var(--accent)] text-white font-tech text-[10px] uppercase px-2 py-1">{t('Wholesale')}</span>}
+          {!soldOut && product.digital && <span className="bg-concrete border-r-2 border-b-2 border-black font-tech text-[10px] uppercase px-2 py-1">{t('Digital')}</span>}
+          {!soldOut && !v.you_are_wholesaler && product.featured && <span className="bg-black text-white font-tech text-[10px] uppercase px-2 py-1 flex items-center gap-1"><Star className="w-3 h-3" /> {t('Featured')}</span>}
         </span>
-        {many && !list && <span className="absolute bottom-0 right-0 bg-concrete border-t-2 border-l-2 border-black font-tech text-[10px] uppercase px-2 py-1">{product.variants.length} colours</span>}
+        {many && !list && <span className="absolute bottom-0 right-0 bg-concrete border-t-2 border-l-2 border-black font-tech text-[10px] uppercase px-2 py-1">{t('{n} colours', { n: product.variants.length })}</span>}
       </Link>
 
       <div className={`${list ? 'p-3 sm:p-5' : 'p-3 sm:p-4'} flex flex-col gap-3 flex-1 min-w-0`}>
@@ -75,17 +77,17 @@ export default function ProductTile({ product, design, href, qtyInCart, inCart, 
               {u.wholesale && !v.you_are_wholesaler && <s className="font-tech text-[10px] opacity-50 tabular-nums">{naira(v.retail_price_kobo)}</s>}
             </p>
             {design.showWholesaleHint && v.wholesale_price_kobo !== null && !v.you_are_wholesaler && !u.wholesale && (
-              <p className="font-tech text-[10px] uppercase opacity-70 truncate">{naira(v.wholesale_price_kobo)} from {product.moq} pcs</p>
+              <p className="font-tech text-[10px] uppercase opacity-70 truncate">{t('{price} from {n} pcs', { price: naira(v.wholesale_price_kobo), n: product.moq })}</p>
             )}
             {(low || (design.showStock && !soldOut)) && (
-              <p className={`font-tech text-[10px] uppercase ${low ? 'text-[var(--accent)]' : 'opacity-50'}`}>{product.digital ? 'Instant download' : low ? `Only ${v.available} left` : `${v.available} in stock`}</p>
+              <p className={`font-tech text-[10px] uppercase ${low ? 'text-[var(--accent)]' : 'opacity-50'}`}>{product.digital ? t('Instant download') : low ? t('Only {n} left', { n: v.available }) : t('{n} in stock', { n: v.available })}</p>
             )}
           </div>
           {q > 0
             ? <Qty size="sm" block value={q} max={v.available} onChange={(n) => onQty(v.variant_id, n, v.available)} />
             : <button type="button" disabled={soldOut} onClick={() => onQty(v.variant_id, 1, v.available)}
                 className="w-full h-10 bg-black text-white label text-[11px] hover:bg-[var(--accent)] disabled:bg-transparent disabled:text-current disabled:border-2 disabled:border-black disabled:opacity-40">
-                {soldOut ? 'Sold out' : 'Add to cart'}
+                {soldOut ? t('Sold out') : t('Add to cart')}
               </button>}
         </div>
       </div>

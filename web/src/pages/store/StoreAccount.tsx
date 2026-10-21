@@ -6,6 +6,7 @@ import { friendlyError, signOut, useSession } from '../../lib/auth';
 import { naira } from '../../lib/money';
 import TrackForm from '../../components/TrackForm';
 import { useStore } from './context';
+import { useT } from '../../lib/i18n';
 
 type MyOrder = {
   reference: string; tracking_token: string; status: string; subtotal_kobo: number; created_at: string; merchant_slug: string;
@@ -26,6 +27,7 @@ const REORDER = new Set(['paid', 'packaged', 'dispatched', 'arrived', 'delivered
 export default function StoreAccount() {
   const session = useSession();
   const { head, slug, base, wholesaler, products, cart, setQty, setCartOpen } = useStore();
+  const { t } = useT();
   const [orders, setOrders] = useState<MyOrder[] | null>(null);
   const [note, setNote] = useState<string | null>(null);
   useEffect(() => { if (head) document.title = `My account · ${head.name}`; }, [head]);
@@ -56,14 +58,14 @@ export default function StoreAccount() {
       <div className="max-w-2xl mx-auto px-4 py-10 grid gap-12">
         <div className="grid gap-6">
           <div>
-            <p className="label text-[var(--accent)] mb-2">{head?.name} · My account</p>
-            <h1 className="text-4xl sm:text-5xl font-extrabold uppercase tracking-tightest leading-[0.9] mb-3">Sign in</h1>
-            <p className="opacity-70">See your orders, order again in one tap and, if you resell, your wholesale prices. No password.</p>
+            <p className="label text-[var(--accent)] mb-2">{head?.name} · {t('My account')}</p>
+            <h1 className="text-4xl sm:text-5xl font-extrabold uppercase tracking-tightest leading-[0.9] mb-3">{t('Sign in')}</h1>
+            <p className="opacity-70">{t('See your orders, order again in one tap and, if you resell, your wholesale prices. No password.')}</p>
           </div>
           <div className="max-w-md"><StoreSignIn /></div>
         </div>
         <section className="grid gap-4 border-t-2 border-black pt-8">
-          <h2 className="text-2xl font-extrabold uppercase tracking-tight">Bought without an account?</h2>
+          <h2 className="text-2xl font-extrabold uppercase tracking-tight">{t('Bought without an account?')}</h2>
           <TrackForm />
         </section>
       </div>
@@ -74,23 +76,23 @@ export default function StoreAccount() {
     <div className="max-w-3xl mx-auto px-4 py-10 grid gap-10">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="label text-[var(--accent)] mb-2">{head?.name} · My account</p>
-          <h1 className="text-4xl sm:text-5xl font-extrabold uppercase tracking-tightest leading-[0.9]">My orders</h1>
+          <p className="label text-[var(--accent)] mb-2">{head?.name} · {t('My account')}</p>
+          <h1 className="text-4xl sm:text-5xl font-extrabold uppercase tracking-tightest leading-[0.9]">{t('My orders')}</h1>
           <p className="font-tech text-[10px] uppercase opacity-60 mt-2">{session.user.email}</p>
         </div>
-        <button onClick={() => signOut()} className="border-beam px-4 py-2.5 label text-[11px] flex items-center gap-2 hover:bg-black hover:text-white"><LogOut className="w-4 h-4" /> Sign out</button>
+        <button onClick={() => signOut()} className="border-beam px-4 py-2.5 label text-[11px] flex items-center gap-2 hover:bg-black hover:text-white"><LogOut className="w-4 h-4" /> {t('Sign out')}</button>
       </div>
 
       <div className="border-beam p-5 flex flex-wrap items-center justify-between gap-3">
         {wholesaler
-          ? <p className="flex items-center gap-2 font-bold"><BadgeCheck className="w-5 h-5 text-[var(--accent)]" /> You get wholesale prices at {head?.name}, at any quantity.</p>
-          : <><p>Buying to resell? Ask {head?.name} for wholesale prices.</p><Link to={`${base}/wholesale`} className="bg-black text-white px-5 py-2.5 label text-[11px] hover:bg-[var(--accent)]">Apply</Link></>}
+          ? <p className="flex items-center gap-2 font-bold"><BadgeCheck className="w-5 h-5 text-[var(--accent)]" /> {t('You get wholesale prices at {store}, at any quantity.', { store: head?.name ?? '' })}</p>
+          : <><p>{t('Buying to resell? Ask {store} for wholesale prices.', { store: head?.name ?? '' })}</p><Link to={`${base}/wholesale`} className="bg-black text-white px-5 py-2.5 label text-[11px] hover:bg-[var(--accent)]">{t('Apply')}</Link></>}
       </div>
 
       <section className="grid gap-4">
         {note && <p role="status" className="font-tech text-xs uppercase border-l-4 border-[var(--accent)] pl-3">{note}</p>}
         {orders === null && <p className="font-tech text-xs uppercase opacity-60">Loading…</p>}
-        {orders?.length === 0 && <p className="opacity-70">No orders with this account yet. <Link to={`${base}/`} className="underline">Start shopping</Link></p>}
+        {orders?.length === 0 && <p className="opacity-70">{t('No orders with this account yet.')} <Link to={`${base}/`} className="underline">{t('Start shopping')}</Link></p>}
         {!!orders?.length && (
           <ul className="border-beam divide-y-2 divide-black">
             {orders.map((o) => (
@@ -99,13 +101,13 @@ export default function StoreAccount() {
                   <Package className="w-5 h-5 shrink-0 mt-0.5 opacity-50" />
                   <span className="min-w-0">
                     <span className="block font-tech text-[10px] uppercase opacity-60">{o.reference} · {new Date(o.created_at).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
-                    <span className="block font-bold uppercase group-hover:text-[var(--accent)]">{STATUS[o.status] ?? o.status} · {naira(o.subtotal_kobo)}</span>
+                    <span className="block font-bold uppercase group-hover:text-[var(--accent)]">{t(STATUS[o.status] ?? o.status)} · {naira(o.subtotal_kobo)}</span>
                     <span className="block text-sm opacity-70 truncate">{o.items.map((i) => `${i.quantity} × ${i.name}${i.label ? ` (${i.label})` : ''}`).join(', ')}</span>
                   </span>
                 </Link>
                 {REORDER.has(o.status) && (
                   <button onClick={() => reorder(o)} className="justify-self-start border-beam px-4 py-2.5 label text-[11px] flex items-center gap-2 hover:bg-black hover:text-white">
-                    <RotateCcw className="w-4 h-4" /> Order again
+                    <RotateCcw className="w-4 h-4" /> {t('Order again')}
                   </button>
                 )}
               </li>
@@ -115,8 +117,8 @@ export default function StoreAccount() {
       </section>
 
       <section className="grid gap-4 border-t-2 border-black pt-8">
-        <h2 className="text-2xl font-extrabold uppercase tracking-tight">Track another order</h2>
-        <p className="opacity-70 -mt-2">Have an order number from a receipt or a message? Track it here.</p>
+        <h2 className="text-2xl font-extrabold uppercase tracking-tight">{t('Track another order')}</h2>
+        <p className="opacity-70 -mt-2">{t('Have an order number from a receipt or a message? Track it here.')}</p>
         <TrackForm />
       </section>
     </div>
@@ -126,6 +128,7 @@ export default function StoreAccount() {
 /** Sign in with a 6-digit code sent by email. Stays inside the store the whole time. */
 export function StoreSignIn() {
   const { base } = useStore();
+  const { t } = useT();
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);
   const [code, setCode] = useState('');
@@ -152,16 +155,16 @@ export function StoreSignIn() {
 
   return !sent ? (
     <form onSubmit={send} className="grid gap-3">
-      <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email address" autoComplete="email" className={field} />
-      <button disabled={busy} className="bg-black text-white py-4 font-bold uppercase hover:bg-[var(--accent)] disabled:opacity-60">{busy ? 'Sending…' : 'Email me a sign-in code'}</button>
+      <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t('Email address')} autoComplete="email" className={field} />
+      <button disabled={busy} className="bg-black text-white py-4 font-bold uppercase hover:bg-[var(--accent)] disabled:opacity-60">{busy ? t('Sending…') : t('Email me a sign-in code')}</button>
       {err && <p role="alert" className="font-tech text-xs uppercase text-[var(--accent)]">{err}</p>}
     </form>
   ) : (
     <form onSubmit={verify} className="grid gap-3">
-      <p className="text-sm opacity-80">We sent a code to <b>{email}</b>. Type it here, or tap the link in the email.</p>
-      <input required inputMode="numeric" autoComplete="one-time-code" maxLength={10} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} placeholder="6-digit code" className={`${field} tracking-[0.4em] text-center text-lg`} />
-      <button disabled={busy} className="bg-black text-white py-4 font-bold uppercase hover:bg-[var(--accent)] disabled:opacity-60">{busy ? 'Checking…' : 'Sign in'}</button>
-      <button type="button" onClick={() => { setSent(false); setCode(''); }} className="font-tech text-[10px] uppercase underline opacity-70">Use a different email</button>
+      <p className="text-sm opacity-80">{t('We sent a code to {email}. Type it here, or tap the link in the email.', { email })}</p>
+      <input required inputMode="numeric" autoComplete="one-time-code" maxLength={10} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} placeholder={t('6-digit code')} className={`${field} tracking-[0.4em] text-center text-lg`} />
+      <button disabled={busy} className="bg-black text-white py-4 font-bold uppercase hover:bg-[var(--accent)] disabled:opacity-60">{busy ? t('Checking…') : t('Sign in')}</button>
+      <button type="button" onClick={() => { setSent(false); setCode(''); }} className="font-tech text-[10px] uppercase underline opacity-70">{t('Use a different email')}</button>
       {err && <p role="alert" className="font-tech text-xs uppercase text-[var(--accent)]">{err}</p>}
     </form>
   );

@@ -7,9 +7,11 @@ import { GRID_COLS_DESKTOP, GRID_COLS_MOBILE, SECTION_COLS, SPAN_BUT_LAST, sortP
 import { SOCIALS } from '../../components/Socials';
 import { imageUrl, useStore } from './context';
 import ProductTile from './ProductTile';
+import { useT } from '../../lib/i18n';
 
 export default function StoreHome() {
   const { head, base, design, products, cart, setQty, productQty, wholesaler } = useStore();
+  const { t } = useT();
   const location = useLocation();
   const [sp, setSp] = useSearchParams();
   const sf: ShopFilters = useMemo(() => ({ q: sp.get('q') ?? '', colour: sp.get('colour') ?? '', instock: sp.get('instock') === '1' ? '1' : '' }), [sp]);
@@ -35,7 +37,7 @@ export default function StoreHome() {
 
   const banner = imageUrl(head.banner_path);
   const place = [head.market, head.city].filter(Boolean).join(', ');
-  const kind = head.kind === 'wholesale' ? 'Wholesale' : head.kind === 'retail' ? 'Retail' : 'Wholesale & retail';
+  const kind = t(head.kind === 'wholesale' ? 'Wholesale' : head.kind === 'retail' ? 'Retail' : 'Wholesale & retail');
   // Hero slides: starred products first, then the rest, each with a photo.
   const slides = [...featured, ...products.filter((p) => !p.featured)].flatMap((p) => {
     const v = p.variants.find((x) => x.image_url);
@@ -56,12 +58,12 @@ export default function StoreHome() {
           <h1 className="text-5xl sm:text-6xl lg:text-7xl font-extrabold uppercase tracking-tightest leading-[0.88] [overflow-wrap:anywhere]">{head.name}</h1>
           {head.tagline && <p className="text-lg leading-relaxed max-w-[44ch] opacity-90">{head.tagline}</p>}
           <div className="flex flex-wrap gap-2">
-            <button onClick={scrollShop} className="bg-[var(--accent)] text-white px-7 py-3.5 font-bold uppercase hover:bg-black">Shop now</button>
-            {!wholesaler && <Link to={`${base}/wholesale`} className="border-2 border-black px-6 py-3 label hover:bg-black hover:text-white">Reseller? Wholesale prices</Link>}
+            <button onClick={scrollShop} className="bg-[var(--accent)] text-white px-7 py-3.5 font-bold uppercase hover:bg-black">{t('Shop now')}</button>
+            {!wholesaler && <Link to={`${base}/wholesale`} className="border-2 border-black px-6 py-3 label hover:bg-black hover:text-white">{t('Reseller? Wholesale prices')}</Link>}
           </div>
           <ul className="grid sm:grid-cols-3 gap-0.5 bg-black border-2 border-black mt-2 font-tech text-[10px] uppercase">
-            {[['Live stock', 'What you see is on the shelf'], ['Card or transfer', 'Secure payment page'], ['Tracked', 'Follow every step']].map(([t, d]) => (
-              <li key={t} className="bg-concrete p-3"><b className="block">{t}</b><span className="opacity-60">{d}</span></li>
+            {[['Live stock', 'What you see is on the shelf'], ['Card or transfer', 'Secure payment page'], ['Tracked', 'Follow every step']].map(([k, d]) => (
+              <li key={k} className="bg-concrete p-3"><b className="block">{t(k)}</b><span className="opacity-60">{t(d)}</span></li>
             ))}
           </ul>
         </div>
@@ -75,7 +77,7 @@ export default function StoreHome() {
       {/* Featured pieces, when the store has starred some. */}
       {featured.length > 0 && !filtering && (
         <section aria-labelledby="featured" className="border-beam-b">
-          <h2 id="featured" className="px-4 lg:px-6 py-4 border-beam-b label text-[11px] flex items-center gap-2"><Star className="w-3.5 h-3.5 text-[var(--accent)]" /> Featured</h2>
+          <h2 id="featured" className="px-4 lg:px-6 py-4 border-beam-b label text-[11px] flex items-center gap-2"><Star className="w-3.5 h-3.5 text-[var(--accent)]" /> {t('Featured')}</h2>
           <div className={`grid ${GRID_COLS_MOBILE[design.colsMobile]} ${GRID_COLS_DESKTOP[design.colsDesktop]} border-l-2 border-black -mb-0.5`}>{featured.map((p) => tile(p))}</div>
         </section>
       )}
@@ -83,7 +85,7 @@ export default function StoreHome() {
       {/* The shop: everything, with search and filters. */}
       <section id="shop" className="scroll-mt-16">
         <div className="flex items-center justify-between gap-3 px-4 lg:px-6 py-4 border-beam-b">
-          <h2 className="text-2xl lg:text-3xl font-extrabold uppercase tracking-tight">Shop <span className="font-tech text-xs align-middle opacity-60">{filtering ? `${shown.length} of ${products.length}` : products.length}</span></h2>
+          <h2 className="text-2xl lg:text-3xl font-extrabold uppercase tracking-tight">{t('Shop')} <span className="font-tech text-xs align-middle opacity-60">{filtering ? t('{n} of {m}', { n: shown.length, m: products.length }) : products.length}</span></h2>
           <div className="flex border-2 border-black" role="group" aria-label="View">
             <button onClick={() => chooseView('grid')} aria-pressed={view === 'grid'} aria-label="Show as grid" className={`p-2 ${view === 'grid' ? 'bg-black text-white' : 'hover:bg-black/10'}`}><LayoutGrid className="w-4 h-4" /></button>
             <button onClick={() => chooseView('list')} aria-pressed={view === 'list'} aria-label="Show as list" className={`p-2 border-l-2 border-black ${view === 'list' ? 'bg-black text-white' : 'hover:bg-black/10'}`}><List className="w-4 h-4" /></button>
@@ -91,11 +93,11 @@ export default function StoreHome() {
         </div>
         {products.length >= 6 && <Filters f={sf} sort={sort ?? design.sort} colours={colours} set={set} total={products.length} />}
         {shown.length === 0
-          ? <p className="px-4 lg:px-6 py-10 font-tech text-xs uppercase border-beam-b">Nothing matches. <button onClick={() => setSp(new URLSearchParams(), { replace: true })} className="underline">Show everything</button></p>
+          ? <p className="px-4 lg:px-6 py-10 font-tech text-xs uppercase border-beam-b">{t('Nothing matches.')} <button onClick={() => setSp(new URLSearchParams(), { replace: true })} className="underline">{t('Show everything')}</button></p>
           : <div className={`grid ${grid} border-l-2 border-black`}>{shown.slice(0, limit).map((p) => tile(p, view === 'list'))}</div>}
         {shown.length > limit && (
           <div className="p-6 flex justify-center border-beam-b">
-            <button onClick={() => setLimit(limit + 48)} className="border-2 border-black px-6 py-3 label hover:bg-black hover:text-white">Show more ({shown.length - limit} more)</button>
+            <button onClick={() => setLimit(limit + 48)} className="border-2 border-black px-6 py-3 label hover:bg-black hover:text-white">{t('Show more ({n} more)', { n: shown.length - limit })}</button>
           </div>
         )}
       </section>
@@ -107,6 +109,7 @@ export default function StoreHome() {
 }
 
 function Filters({ f, sort, colours, set, total }: { f: ShopFilters; sort: SortOrder; colours: { label: string; hex: string | null }[]; set: (k: string, v: string) => void; total: number }) {
+  const { t } = useT();
   const [text, setText] = useState(f.q);
   useEffect(() => { setText(f.q); }, [f.q]);
   useEffect(() => {
@@ -119,12 +122,12 @@ function Filters({ f, sort, colours, set, total }: { f: ShopFilters; sort: SortO
       <div className="flex flex-wrap items-stretch border-b-2 border-black">
         <label className="flex items-center flex-1 min-w-[220px] bg-concrete border-r-2 border-black">
           <Search className="w-4 h-4 mx-3 opacity-50 shrink-0" aria-hidden />
-          <input type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder={`Search ${total} products`} aria-label="Search this store" className="py-3 pr-3 font-tech text-xs uppercase w-full min-w-0 outline-none bg-transparent" />
+          <input type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder={t('Search {n} products', { n: total })} aria-label="Search this store" className="py-3 pr-3 font-tech text-xs uppercase w-full min-w-0 outline-none bg-transparent" />
         </label>
         <select aria-label="Sort" value={sort} onChange={(e) => set('sort', e.target.value)} className="bg-concrete px-3 py-3 font-tech text-[11px] uppercase border-r-2 border-black min-w-0 flex-1 sm:flex-none">
-          <option value="featured">Featured</option><option value="newest">Newest</option><option value="price_asc">Price, low to high</option><option value="price_desc">Price, high to low</option><option value="name">A to Z</option>
+          <option value="featured">{t('Featured')}</option><option value="newest">{t('Newest')}</option><option value="price_asc">{t('Price, low to high')}</option><option value="price_desc">{t('Price, high to low')}</option><option value="name">{t('A to Z')}</option>
         </select>
-        <button type="button" onClick={() => set('instock', f.instock ? '' : '1')} aria-pressed={!!f.instock} className={`px-5 py-3 label text-[11px] ${f.instock ? 'bg-black text-white' : 'hover:bg-black hover:text-white'}`}>In stock</button>
+        <button type="button" onClick={() => set('instock', f.instock ? '' : '1')} aria-pressed={!!f.instock} className={`px-5 py-3 label text-[11px] ${f.instock ? 'bg-black text-white' : 'hover:bg-black hover:text-white'}`}>{t('In stock')}</button>
       </div>
       {colours.length > 1 && (
         <div className="flex gap-2 overflow-x-auto no-scrollbar px-4 lg:px-6 py-3" role="group" aria-label="Colour">
@@ -146,16 +149,17 @@ function Filters({ f, sort, colours, set, total }: { f: ShopFilters; sort: SortO
 /** About: the store in its own words, and how to reach it. */
 function About() {
   const { head, design, base, wholesaler } = useStore();
+  const { t } = useT();
   if (!head) return null;
   const place = [head.market, head.city].filter(Boolean).join(', ');
-  const kind = head.kind === 'wholesale' ? 'Wholesale' : head.kind === 'retail' ? 'Retail' : 'Wholesale & retail';
+  const kind = t(head.kind === 'wholesale' ? 'Wholesale' : head.kind === 'retail' ? 'Retail' : 'Wholesale & retail');
   const socials = SOCIALS.filter((s) => head.socials?.[s.key]);
   const wa = head.whatsapp_phone?.replace(/\D/g, '').replace(/^0/, '234');
   const about = design.about || head.tagline || '';
   return (
     <section id="about" className={`scroll-mt-16 grid grid-cols-1 ${SECTION_COLS[design.colsDesktop]} border-l-2 border-black border-beam-b`}>
       <div className={`p-6 lg:p-12 grid gap-4 content-start md:border-r-2 border-black border-b-2 md:border-b-0 ${SPAN_BUT_LAST[design.colsDesktop]}`}>
-        <p className="label text-[11px] text-[var(--accent)]">About</p>
+        <p className="label text-[11px] text-[var(--accent)]">{t('About')}</p>
         <h2 className="text-3xl lg:text-5xl font-extrabold uppercase tracking-tightest leading-[0.92] [overflow-wrap:anywhere]">{head.name}</h2>
         <p className="text-lg leading-relaxed max-w-[56ch] whitespace-pre-line opacity-90">
           {about || `${kind}${place ? ` from ${place}` : ''}. Order online, pay securely by card or bank transfer, and follow your delivery from shop to door.`}
@@ -163,10 +167,10 @@ function About() {
       </div>
       <div className="p-6 lg:p-12 grid gap-6 content-start bg-concrete">
         <dl className="grid grid-cols-2 gap-4 font-tech text-[11px] uppercase [overflow-wrap:anywhere]">
-          <div><dt className="opacity-60">We sell</dt><dd className="font-bold mt-1">{kind}</dd></div>
-          {place && <div><dt className="opacity-60">Based in</dt><dd className="font-bold mt-1">{place}</dd></div>}
-          <div><dt className="opacity-60">Payment</dt><dd className="font-bold mt-1">Card · bank transfer</dd></div>
-          <div><dt className="opacity-60">Resellers</dt><dd className="font-bold mt-1">{wholesaler ? 'You have wholesale prices' : <Link to={`${base}/wholesale`} className="underline">Apply for wholesale</Link>}</dd></div>
+          <div><dt className="opacity-60">{t('We sell')}</dt><dd className="font-bold mt-1">{kind}</dd></div>
+          {place && <div><dt className="opacity-60">{t('Based in')}</dt><dd className="font-bold mt-1">{place}</dd></div>}
+          <div><dt className="opacity-60">{t('Payment')}</dt><dd className="font-bold mt-1">{t('Card · bank transfer')}</dd></div>
+          <div><dt className="opacity-60">{t('Resellers')}</dt><dd className="font-bold mt-1">{wholesaler ? t('You have wholesale prices') : <Link to={`${base}/wholesale`} className="underline">{t('Apply for wholesale')}</Link>}</dd></div>
         </dl>
         {(wa || socials.length > 0) && (
           <div className="flex flex-wrap gap-2">
@@ -181,10 +185,11 @@ function About() {
 
 function Visit() {
   const { head, design } = useStore();
+  const { t } = useT();
   const list = head?.locations ?? [];
   return (
     <section id="visit" className="scroll-mt-16 border-beam-b">
-      <h2 className="px-4 lg:px-6 py-4 border-beam-b text-2xl lg:text-3xl font-extrabold uppercase tracking-tight">{list.length > 1 ? 'Our shops' : 'Visit our shop'}</h2>
+      <h2 className="px-4 lg:px-6 py-4 border-beam-b text-2xl lg:text-3xl font-extrabold uppercase tracking-tight">{t(list.length > 1 ? 'Our shops' : 'Visit our shop')}</h2>
       <ul className={`grid grid-cols-1 ${SECTION_COLS[design.colsDesktop]} border-l-2 border-black -mb-0.5`}>
         {list.map((b) => (
           <li key={b.name + b.area} className="border-r-2 border-b-2 border-black p-6 grid gap-2 content-start">
@@ -192,9 +197,9 @@ function Visit() {
             <p className="font-tech text-[11px] uppercase opacity-70">{b.area}{b.address ? ` · ${b.address}` : ''}</p>
             {b.hours && <p className="font-tech text-[11px] uppercase opacity-60">{b.hours}</p>}
             <div className="flex flex-wrap gap-4 font-tech text-[11px] uppercase pt-2">
-              {b.pickup && <span className="text-[var(--accent)] font-bold">Collect orders here</span>}
-              {b.phone && <a href={`tel:${b.phone}`} className="underline">Call</a>}
-              <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([b.address, b.area].filter(Boolean).join(', '))}`} target="_blank" rel="noreferrer" className="underline">Directions</a>
+              {b.pickup && <span className="text-[var(--accent)] font-bold">{t('Collect orders here')}</span>}
+              {b.phone && <a href={`tel:${b.phone}`} className="underline">{t('Call')}</a>}
+              <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([b.address, b.area].filter(Boolean).join(', '))}`} target="_blank" rel="noreferrer" className="underline">{t('Directions')}</a>
             </div>
           </li>
         ))}
@@ -211,6 +216,7 @@ type Slide = { id: string; name: string; src: string; price: number };
  * focuses it; does not move at all for people who turn motion off.
  */
 function HeroShow({ slides, base }: { slides: Slide[]; base: string }) {
+  const { t } = useT();
   const [at, setAt] = useState(0);
   const [paused, setPaused] = useState(false);
   const still = useMemo(() => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches, []);
@@ -245,7 +251,7 @@ function HeroShow({ slides, base }: { slides: Slide[]; base: string }) {
       <div className="absolute inset-x-0 bottom-0 flex items-stretch border-t-2 border-black bg-concrete">
         <Link to={`${base}/p/${s.id}`} key={s.id} className="flex-1 min-w-0 px-4 lg:px-6 py-3 group fade-in">
           <span className="block font-extrabold uppercase tracking-tight truncate group-hover:text-[var(--accent)]">{s.name}</span>
-          <span className="block font-tech text-xs tabular-nums">{naira(s.price)} · <span className="underline">View</span></span>
+          <span className="block font-tech text-xs tabular-nums">{naira(s.price)} · <span className="underline">{t('View')}</span></span>
         </Link>
         {n > 1 && (
           <>

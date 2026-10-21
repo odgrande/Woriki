@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { Check, Copy, MessageCircle } from 'lucide-react';
 import { LogoC } from '../../components/Logo';
 import { supabase } from '../../lib/supabase';
@@ -15,7 +15,10 @@ const STEPS = ['Your store', 'First 3 products', 'Share'];
 export default function Start() {
   const { merchants, current, reload, choose } = useMerchant();
   const navigate = useNavigate();
-  const [step, setStep] = useState(merchants && merchants.length > 0 ? 1 : 0);
+  const [params] = useSearchParams();
+  const [hadStore] = useState(() => (merchants?.length ?? 0) > 0);
+  const [step, setStep] = useState(0);
+  if (hadStore && params.get('new') !== '1') return <Navigate to="/app" replace />;
 
   return (
     <div className="min-h-screen flex flex-col">

@@ -4,6 +4,7 @@ import { Clock, X } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { mmss, useSecondsLeft } from '../../components/Countdown';
 import { useStore } from './context';
+import { useT } from '../../lib/i18n';
 
 // After "Pay", the store remembers the order on this device, so the buyer
 // sees the real hold counting down on every page until they pay or it ends.
@@ -17,6 +18,7 @@ type Held = { reference: string; status: string; hold_expires_at: string | null;
 
 export default function HeldBar() {
   const { slug, base, clearCart } = useStore();
+  const { t } = useT();
   const { pathname } = useLocation();
   const [token, setToken] = useState<string | null>(null);
   const [o, setO] = useState<Held | null>(null);
@@ -47,27 +49,27 @@ export default function HeldBar() {
   if (o.status === 'pending_payment' && left > 0) {
     return (
       <div role="status" className={`${bar} bg-[var(--accent)] text-white`}>
-        <span className="flex items-center gap-2 font-tech text-xs uppercase"><Clock className="w-4 h-4" /> Held for you</span>
+        <span className="flex items-center gap-2 font-tech text-xs uppercase"><Clock className="w-4 h-4" /> {t('Held for you')}</span>
         <span className="font-extrabold text-2xl tabular-nums leading-none">{mmss(left)}</span>
-        <span className="text-sm flex-1 min-w-[200px]">Your {pieces} piece{pieces === 1 ? ' is' : 's are'} held. Pay before the time runs out or {pieces === 1 ? 'it goes' : 'they go'} back on sale.</span>
-        {o.payment_url && <a href={o.payment_url} className="bg-black text-white px-5 h-10 grid place-items-center label text-[11px] hover:bg-white hover:text-black">Pay now</a>}
-        <Link to={`/t/${token}`} className="font-tech text-[10px] uppercase underline">Order {o.reference}</Link>
+        <span className="text-sm flex-1 min-w-[200px]">{t('Your {n} pieces are held. Pay before the time runs out or they go back on sale.', { n: pieces })}</span>
+        {o.payment_url && <a href={o.payment_url} className="bg-black text-white px-5 h-10 grid place-items-center label text-[11px] hover:bg-white hover:text-black">{t('Pay now')}</a>}
+        <Link to={`/t/${token}`} className="font-tech text-[10px] uppercase underline">{t('Order {ref}', { ref: o.reference })}</Link>
       </div>
     );
   }
   if (o.status === 'pending_payment' || o.status === 'expired') {
     return (
       <div role="status" className={`${bar} bg-black text-white`}>
-        <span className="flex-1 text-sm">The hold on order {o.reference} ended, so the pieces went back on sale. Your cart is still here: check out again to hold them.</span>
-        <Link to={`${base}/`} onClick={close} className="label text-[11px] underline">Shop again</Link>
+        <span className="flex-1 text-sm">{t('The hold on order {ref} ended, so the pieces went back on sale. Your cart is still here: check out again to hold them.', { ref: o.reference })}</span>
+        <Link to={`${base}/`} onClick={close} className="label text-[11px] underline">{t('Shop again')}</Link>
         <button onClick={close} aria-label="Close" className="p-1"><X className="w-4 h-4" /></button>
       </div>
     );
   }
   return (
     <div role="status" className={`${bar} bg-black text-white`}>
-      <span className="flex-1 text-sm">Payment received for order {o.reference}. Thank you!</span>
-      <Link to={`/t/${token}`} onClick={close} className="label text-[11px] underline">Track your order</Link>
+      <span className="flex-1 text-sm">{t('Payment received for order {ref}. Thank you!', { ref: o.reference })}</span>
+      <Link to={`/t/${token}`} onClick={close} className="label text-[11px] underline">{t('Track your order')}</Link>
       <button onClick={close} aria-label="Close" className="p-1"><X className="w-4 h-4" /></button>
     </div>
   );

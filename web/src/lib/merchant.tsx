@@ -6,7 +6,7 @@ export type Merchant = {
   qty_unlocks_wholesale: boolean; hold_minutes: number; role: 'owner' | 'staff';
   plan: 'free' | 'pro'; listed: boolean; kind: 'wholesale' | 'retail' | 'both'; category: string | null; city: string | null;
   tagline: string | null; custom_domain: string | null; domain_status: 'none' | 'pending' | 'active'; alerts: Alerts; logo_path: string | null;
-  pro_until: string | null; enterprise: boolean;
+  pro_until: string | null; enterprise: boolean; created_at?: string;
 };
 export type Alerts = { low_stock?: boolean; low_stock_at?: number; daily_summary?: boolean };
 
@@ -29,7 +29,7 @@ export function MerchantProvider({ userId, children }: { userId: string; childre
     await supabase.rpc('accept_invites'); // joins any store this email was invited to
     const { data, error } = await supabase
       .from('merchant_members')
-      .select('role, merchants(id, slug, name, whatsapp_phone, market, qty_unlocks_wholesale, hold_minutes, plan, listed, kind, category, city, tagline, custom_domain, domain_status, alerts, logo_path, pro_until, enterprise)')
+      .select('role, merchants(id, slug, name, whatsapp_phone, market, qty_unlocks_wholesale, hold_minutes, plan, listed, kind, category, city, tagline, custom_domain, domain_status, alerts, logo_path, pro_until, enterprise, created_at)')
       .eq('user_id', userId);
     if (error) { setMerchants([]); return; }
     type Row = { role: 'owner' | 'staff'; merchants: Omit<Merchant, 'role'> | null };

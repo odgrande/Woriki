@@ -59,8 +59,8 @@ export default function Tour({ open, onClose }: { open: boolean; onClose: () => 
       {box ? (
         // The highlighted item stays bright; everything else dims.
         <div className="absolute border-[3px] border-signal pointer-events-none transition-all duration-200"
-          style={{ left: box.left - pad, top: box.top - pad, width: box.width + pad * 2, height: box.height + pad * 2, boxShadow: '0 0 0 9999px rgba(0,0,0,.55)' }} />
-      ) : <div className="absolute inset-0 bg-black/55" />}
+          style={{ left: box.left - pad, top: box.top - pad, width: box.width + pad * 2, height: box.height + pad * 2, boxShadow: '0 0 0 9999px rgba(0,0,0,.38)' }} />
+      ) : <div className="absolute inset-0 bg-black/40" />}
       <div className="absolute w-auto lg:w-[360px] max-w-[calc(100vw-32px)] bg-concrete text-rebar border-2 border-ink shadow-[6px_6px_0_#000] fade-in" style={card}>
         <div className="flex items-center justify-between border-b-2 border-ink">
           <span className="px-4 font-tech text-[10px] uppercase">Tour · {i + 1} of {STEPS.length}</span>

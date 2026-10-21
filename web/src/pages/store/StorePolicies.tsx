@@ -1,10 +1,12 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useStore } from './context';
+import { useT } from '../../lib/i18n';
 
 /** The store's shipping, returns and privacy, in plain words: its own text where it wrote one. */
 export default function StorePolicies() {
   const { head, design } = useStore();
+  const { t } = useT();
   const { hash } = useLocation();
   const name = head?.name ?? 'This store';
   const pickups = (head?.locations ?? []).filter((l) => l.pickup);
@@ -30,16 +32,16 @@ export default function StorePolicies() {
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 lg:py-14 grid lg:grid-cols-[220px_1fr] gap-8 lg:gap-14">
       <nav aria-label="On this page" className="lg:sticky lg:top-24 self-start flex lg:flex-col flex-wrap gap-2">
-        {sections.map((s) => <a key={s.id} href={`#${s.id}`} className="border-2 border-black px-3 py-2 font-tech text-[10px] uppercase hover:bg-black hover:text-white">{s.h}</a>)}
+        {sections.map((s) => <a key={s.id} href={`#${s.id}`} className="border-2 border-black px-3 py-2 font-tech text-[10px] uppercase hover:bg-black hover:text-white">{t(s.h)}</a>)}
       </nav>
       <div className="grid gap-10 min-w-0">
         <div>
           <p className="label text-[11px] text-[var(--accent)] mb-2">{name}</p>
-          <h1 className="text-4xl sm:text-5xl font-extrabold uppercase tracking-tightest leading-[0.9]">Shipping, returns & privacy</h1>
+          <h1 className="text-4xl sm:text-5xl font-extrabold uppercase tracking-tightest leading-[0.9]">{t('Shipping, returns & privacy')}</h1>
         </div>
         {sections.map((s) => (
           <section key={s.id} id={s.id} className="grid gap-3 scroll-mt-24 border-t-2 border-black pt-6 max-w-[72ch]">
-            <h2 className="text-xl font-extrabold uppercase tracking-tight">{s.h}</h2>
+            <h2 className="text-xl font-extrabold uppercase tracking-tight">{t(s.h)}</h2>
             {s.p.map((t, i) => <p key={i} className="leading-relaxed opacity-90 whitespace-pre-line">{t}</p>)}
           </section>
         ))}

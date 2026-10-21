@@ -6,6 +6,7 @@ import { friendlyError, useSession } from '../../lib/auth';
 import { naira } from '../../lib/money';
 import { useStore } from './context';
 import { StoreSignIn } from './StoreAccount';
+import { useT } from '../../lib/i18n';
 
 /**
  * The link merchants share with resellers: the reason the reseller came is the
@@ -13,6 +14,7 @@ import { StoreSignIn } from './StoreAccount';
  */
 export default function StoreWholesale() {
   const session = useSession();
+  const { t } = useT();
   const { head, slug, base, wholesaler, products, reload } = useStore();
   const [state, setState] = useState<{ kind: 'idle' | 'sending' | 'done' } | { kind: 'error'; message: string }>({ kind: 'idle' });
   useEffect(() => { if (head) document.title = `Wholesale prices · ${head.name}`; }, [head]);
@@ -37,8 +39,8 @@ export default function StoreWholesale() {
     <div className="grid lg:grid-cols-2 min-h-[calc(100vh-4rem)]">
       <section className="bg-black text-[#E6E6E6] p-6 sm:p-10 lg:p-14 flex flex-col gap-10">
         <div>
-          <p className="font-tech text-[11px] uppercase tracking-widest opacity-60 mb-3">For resellers</p>
-          <h1 className="text-5xl lg:text-6xl font-extrabold uppercase tracking-tightest leading-[0.9]">Buy at wholesale prices.</h1>
+          <p className="font-tech text-[11px] uppercase tracking-widest opacity-60 mb-3">{t('For resellers')}</p>
+          <h1 className="text-5xl lg:text-6xl font-extrabold uppercase tracking-tightest leading-[0.9]">{t('Buy at wholesale prices.')}</h1>
         </div>
         <ul className="grid gap-4 text-base">
           {[
@@ -60,7 +62,7 @@ export default function StoreWholesale() {
           {wholesaler ? (
             <div className="grid gap-4">
               <BadgeCheck className="w-10 h-10 text-[var(--accent)]" />
-              <h2 className="text-3xl font-extrabold uppercase tracking-tight leading-tight">You have wholesale prices</h2>
+              <h2 className="text-3xl font-extrabold uppercase tracking-tight leading-tight">{t('You have wholesale prices')}</h2>
               <p className="opacity-80">Every item already shows your price while you are signed in.</p>
               <Link to={`${base}/`} className="justify-self-start bg-black text-white px-6 py-3.5 font-bold uppercase hover:bg-[var(--accent)]">Shop now</Link>
             </div>
@@ -74,17 +76,17 @@ export default function StoreWholesale() {
             ) : state.kind === 'done' ? (
               <div className="grid gap-4">
                 <BadgeCheck className="w-10 h-10 text-[var(--accent)]" />
-                <h2 className="text-3xl font-extrabold uppercase tracking-tight leading-tight">Request sent</h2>
+                <h2 className="text-3xl font-extrabold uppercase tracking-tight leading-tight">{t('Request sent')}</h2>
                 <p>{head?.name} will review your details. Once approved, you see wholesale prices whenever you are signed in, and we email you.</p>
                 <Link to={`${base}/`} className="justify-self-start bg-black text-white px-6 py-3.5 font-bold uppercase hover:bg-[var(--accent)]">Back to the shop</Link>
               </div>
             ) : (
               <form onSubmit={submit} className="grid gap-3">
                 <h2 className="text-3xl font-extrabold uppercase tracking-tight leading-tight mb-2">Step 2: your details</h2>
-                <label className="grid gap-1"><span className="font-tech text-[10px] uppercase">Your name</span><input name="name" required maxLength={80} autoComplete="name" className={input} /></label>
+                <label className="grid gap-1"><span className="font-tech text-[10px] uppercase">{t('Your name')}</span><input name="name" required maxLength={80} autoComplete="name" className={input} /></label>
                 <label className="grid gap-1"><span className="font-tech text-[10px] uppercase">Business name (optional)</span><input name="business" maxLength={120} autoComplete="organization" className={input} /></label>
-                <label className="grid gap-1"><span className="font-tech text-[10px] uppercase">Phone</span><input name="phone" required inputMode="tel" placeholder="0803 123 4567" autoComplete="tel" className={input} /></label>
-                <button disabled={state.kind === 'sending'} className="bg-[var(--accent)] text-white py-4 font-bold uppercase disabled:opacity-60 mt-2">{state.kind === 'sending' ? 'Sending…' : 'Ask for wholesale prices'}</button>
+                <label className="grid gap-1"><span className="font-tech text-[10px] uppercase">{t('Phone')}</span><input name="phone" required inputMode="tel" placeholder="0803 123 4567" autoComplete="tel" className={input} /></label>
+                <button disabled={state.kind === 'sending'} className="bg-[var(--accent)] text-white py-4 font-bold uppercase disabled:opacity-60 mt-2">{state.kind === 'sending' ? t('Sending…') : t('Ask for wholesale prices')}</button>
                 {state.kind === 'error' && <p role="alert" className="font-tech text-xs text-[var(--accent)]">{state.message}</p>}
                 <p className="text-xs opacity-60">Signed in as {session.user.email}. {head?.name} sees your name, business and phone.</p>
               </form>

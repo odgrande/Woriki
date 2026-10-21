@@ -6,6 +6,7 @@ import { imageUrl, StoreProvider, useStore } from './context';
 import CartDrawer from './Cart';
 import { SECTION_COLS, SPAN_BUT_LAST } from '../../lib/design';
 import HeldBar from './Held';
+import { LANGS, LangProvider, useT, type Lang } from '../../lib/i18n';
 
 /**
  * A merchant's store as its own website. Every buyer page (home, product,
@@ -16,13 +17,14 @@ import HeldBar from './Held';
 export default function StoreLayout({ slug, base, children, allowClosed = false }: { slug: string; base: string; children?: React.ReactNode; allowClosed?: boolean }) {
   return (
     <StoreProvider slug={slug} base={base}>
-      <Frame allowClosed={allowClosed}>{children ?? <Outlet />}</Frame>
+      <LangProvider><Frame allowClosed={allowClosed}>{children ?? <Outlet />}</Frame></LangProvider>
     </StoreProvider>
   );
 }
 
 function Frame({ children, allowClosed }: { children: React.ReactNode; allowClosed: boolean }) {
   const { head, base, design, count, setCartOpen, cartOpen, wholesaler, rows, failed } = useStore();
+  const { t } = useT();
   const [menu, setMenu] = useState(false);
   const location = useLocation();
   useEffect(() => { setMenu(false); window.scrollTo(0, 0); }, [location.pathname]);
@@ -41,7 +43,7 @@ function Frame({ children, allowClosed }: { children: React.ReactNode; allowClos
   if (!rows || !head) return <div className="storefront min-h-screen grid place-items-center text-sm text-black/60">Loading…</div>;
   // A tracking link still works after a store closes.
   // New stores open to buyers at 3 products; until then only the team sees them.
-  if (head.ready === false && !head.is_member && !allowClosed) return <Plain title="Opening soon" body={`${head.name} is getting its store ready. Check back soon.`} />;
+  if (head.ready === false && !head.is_member && !allowClosed) return <Plain title={t('Opening soon')} body={t('{store} is getting its store ready. Check back soon.', { store: head.name })} />;
   if (rows.length === 0 && !allowClosed && !head.is_member) return <Plain title="This store is closed" body="There is nothing for sale here right now. Check the link you were sent." />;
 
   return (
@@ -57,22 +59,24 @@ function Frame({ children, allowClosed }: { children: React.ReactNode; allowClos
         <nav aria-label={`${name} menu`} className="hidden lg:flex items-stretch mr-auto">
           {nav.map((n) => (
             <NavLink key={n.label} to={n.to} end={n.end}
-              className={({ isActive }) => `px-5 flex items-center border-r-2 border-black label text-[11px] ${isActive && n.end ? 'bg-black text-white' : 'hover:bg-black hover:text-white'}`}>{n.label}</NavLink>
+              className={({ isActive }) => `px-5 flex items-center border-r-2 border-black label text-[11px] ${isActive && n.end ? 'bg-black text-white' : 'hover:bg-black hover:text-white'}`}>{t(n.label)}</NavLink>
           ))}
-          {wholesaler && <span className="px-5 flex items-center gap-1.5 border-r-2 border-black label text-[11px] text-[var(--accent)]"><BadgeCheck className="w-4 h-4" /> Wholesale prices on</span>}
+          {wholesaler && <span className="px-5 flex items-center gap-1.5 border-r-2 border-black label text-[11px] text-[var(--accent)]"><BadgeCheck className="w-4 h-4" /> {t('Wholesale prices on')}</span>}
         </nav>
         <div className="flex items-stretch">
+          <LangSwitch className="hidden md:flex" />
           <Link to={`${base}/account`} className="hidden sm:flex px-4 items-center border-l-2 border-black hover:bg-black hover:text-white" aria-label="Your account and orders"><User className="w-5 h-5" /></Link>
           <button onClick={() => setMenu(!menu)} className="lg:hidden px-4 border-l-2 border-black" aria-label="Menu" aria-expanded={menu}>{menu ? <X className="w-5 h-5" /> : <MenuIcon className="w-5 h-5" />}</button>
           <button onClick={() => setCartOpen(true)} className="flex items-center gap-3 px-5 border-l-2 border-black bg-black text-white hover:bg-[var(--accent)] label" aria-label={`Open cart, ${count} pieces`}>
-            <ShoppingBag className="w-4 h-4" /> <span className="hidden sm:inline">Cart</span> <span className="bg-[var(--accent)] px-1.5 tabular-nums">{count}</span>
+            <ShoppingBag className="w-4 h-4" /> <span className="hidden sm:inline">{t('Cart')}</span> <span className="bg-[var(--accent)] px-1.5 tabular-nums">{count}</span>
           </button>
         </div>
       </header>
       {menu && (
         <nav className="lg:hidden sticky top-16 z-30 bg-concrete border-beam-b grid" aria-label={`${name} menu`}>
-          {nav.map((n) => <Link key={n.label} to={n.to} className="px-5 py-4 border-b-2 border-black label text-xs">{n.label}</Link>)}
-          <Link to={`${base}/account`} className="px-5 py-4 label text-xs">My account</Link>
+          {nav.map((n) => <Link key={n.label} to={n.to} className="px-5 py-4 border-b-2 border-black label text-xs">{t(n.label)}</Link>)}
+          <Link to={`${base}/account`} className="px-5 py-4 border-b-2 border-black label text-xs">{t('My account')}</Link>
+          <LangSwitch className="flex md:hidden" />
         </nav>
       )}
 
@@ -92,14 +96,14 @@ function Frame({ children, allowClosed }: { children: React.ReactNode; allowClos
             {head.tagline && <p className="text-sm opacity-70 max-w-[40ch]">{head.tagline}</p>}
           </div>
           <div className="px-4 lg:px-6 py-10 grid grid-cols-2 gap-6 md:border-l-2 border-white/20">
-          <FooterList title="Store" links={nav.filter((n) => n.label !== 'Track order')} />
-          <FooterList title="Help" links={[{ to: `${base}/track`, label: 'Track an order' }, { to: `${base}/account`, label: 'My account' }, { to: `${base}/wholesale`, label: 'Wholesale prices' }, { to: `${base}/policies#shipping`, label: 'Shipping & delivery' }, { to: `${base}/policies#returns`, label: 'Returns & refunds' }, { to: `${base}/policies#privacy`, label: 'Privacy' }]} />
+          <FooterList title={t('Store')} links={nav.filter((n) => n.label !== 'Track order').map((n) => ({ ...n, label: t(n.label) }))} />
+          <FooterList title={t('Help')} links={[{ to: `${base}/track`, label: t('Track an order') }, { to: `${base}/account`, label: t('My account') }, { to: `${base}/wholesale`, label: t('Wholesale prices') }, { to: `${base}/policies#shipping`, label: t('Shipping & delivery') }, { to: `${base}/policies#returns`, label: t('Returns & refunds') }, { to: `${base}/policies#privacy`, label: t('Privacy') }]} />
           </div>
         </div>
         <div className="px-4 lg:px-6 py-4 border-t-2 border-white/20 flex flex-wrap items-center justify-between gap-3 font-tech text-[10px] uppercase">
-          <span className="opacity-70">© {new Date().getFullYear()} {name} · Prices in naira · stock updates live</span>
+          <span className="opacity-70">© {new Date().getFullYear()} {name} · {t('Prices in naira · stock updates live')}</span>
           {head.plan !== 'pro' && (
-            <a href="https://woriki.pages.dev/?ref=store" target="_blank" rel="noreferrer" className="flex items-center gap-2 opacity-70 hover:opacity-100">Store built with <Wordmark className="h-5 w-auto" /></a>
+            <a href="https://woriki.pages.dev/?ref=store" target="_blank" rel="noreferrer" className="flex items-center gap-2 opacity-70 hover:opacity-100">{t('Store built with')} <Wordmark className="h-5 w-auto" /></a>
           )}
         </div>
       </footer>
@@ -135,12 +139,27 @@ const COOKIE_KEY = 'woriki-store-cookie-notice';
 /** The store's own small notice: only the storage the shop needs (cart, sign-in). */
 function StoreCookieNotice({ storeName, base }: { storeName: string; base: string }) {
   const [open, setOpen] = useState(() => { try { return localStorage.getItem(COOKIE_KEY) !== '1'; } catch { return true; } });
+  const { t } = useT();
   if (!open) return null;
   const ok = () => { try { localStorage.setItem(COOKIE_KEY, '1'); } catch { /* hide for this visit */ } setOpen(false); };
   return (
     <div role="region" aria-label="Cookie notice" className="fixed z-[45] left-0 right-0 sm:left-5 sm:right-auto sm:max-w-sm bottom-0 sm:bottom-5 bg-black text-white sm:border-2 sm:border-black flex items-center gap-3 px-4 py-3 pb-[calc(12px+env(safe-area-inset-bottom,0px))] sm:pb-3">
-      <p className="flex-1 font-tech text-[10px] uppercase leading-relaxed opacity-90">Only your cart and sign-in are stored. No ads, no tracking. <Link to={`${base}/policies#privacy`} className="underline">More</Link></p>
-      <button onClick={ok} aria-label={`OK, close ${storeName} cookie notice`} className="shrink-0 bg-[var(--accent)] text-white px-4 py-2 label text-[11px]">OK</button>
+      <p className="flex-1 font-tech text-[10px] uppercase leading-relaxed opacity-90">{t('Only your cart and sign-in are stored. No ads, no tracking.')} <Link to={`${base}/policies#privacy`} className="underline">{t('More')}</Link></p>
+      <button onClick={ok} aria-label={`OK, close ${storeName} cookie notice`} className="shrink-0 bg-[var(--accent)] text-white px-4 py-2 label text-[11px]">{t('OK')}</button>
     </div>
+  );
+}
+
+/** Pick the store's language: English, Yorùbá, Hausa or Igbo. Remembered on this device. */
+function LangSwitch({ className = '' }: { className?: string }) {
+  const { lang, setLang, t } = useT();
+  return (
+    <label className={`${className} items-center gap-2 px-4 border-l-2 border-black md:border-l-2 border-b-2 md:border-b-0 py-3 md:py-0 font-tech text-[11px] uppercase cursor-pointer`}>
+      <span className="md:sr-only">{t('Language')}</span>
+      <select value={lang} onChange={(e) => setLang(e.target.value as Lang)} aria-label={t('Language')}
+        className="bg-transparent font-tech text-[11px] uppercase outline-none cursor-pointer ml-auto md:ml-0">
+        {LANGS.map((l) => <option key={l.code} value={l.code}>{l.short} · {l.label}</option>)}
+      </select>
+    </label>
   );
 }

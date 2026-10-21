@@ -4,6 +4,7 @@ import { ArrowRight, Lock, Plus, ShoppingBag, X } from 'lucide-react';
 import { naira } from '../../lib/money';
 import { useStore, type Product } from './context';
 import { Qty, Thumb } from './ui';
+import { useT } from '../../lib/i18n';
 
 /**
  * The cart: what is in it, what would make it cheaper, a few things that go
@@ -12,6 +13,7 @@ import { Qty, Thumb } from './ui';
  */
 export default function CartDrawer() {
   const { base, head, lines, total, count, setQty, setCartOpen } = useStore();
+  const { t } = useT();
   const navigate = useNavigate();
   useEffect(() => {
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setCartOpen(false); };
@@ -26,7 +28,7 @@ export default function CartDrawer() {
       <div className="w-full sm:max-w-[440px] bg-concrete h-full sm:border-l-2 border-black flex flex-col cart-in" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-stretch justify-between border-beam-b h-16 shrink-0">
           <h2 className="flex items-center gap-3 px-5 text-xl font-extrabold uppercase tracking-tight">
-            Cart <span className="font-tech text-xs bg-black text-white px-1.5 py-0.5 tabular-nums">{count}</span>
+            {t('Cart')} <span className="font-tech text-xs bg-black text-white px-1.5 py-0.5 tabular-nums">{count}</span>
           </h2>
           <button onClick={() => setCartOpen(false)} className="px-5 border-l-2 border-black hover:bg-black hover:text-white" aria-label="Close cart"><X className="w-5 h-5" /></button>
         </div>
@@ -35,9 +37,9 @@ export default function CartDrawer() {
           <div className="flex-1 grid place-items-center p-8 text-center">
             <div className="grid gap-4 justify-items-center">
               <ShoppingBag className="w-10 h-10 opacity-40" />
-              <p className="text-xl font-extrabold uppercase tracking-tight">Your cart is empty</p>
-              <p className="font-tech text-[11px] uppercase opacity-60">Tap Add on any item to start.</p>
-              <button onClick={() => go(`${base}/`)} className="bg-black text-white px-7 py-3.5 font-bold uppercase hover:bg-[var(--accent)]">Shop now</button>
+              <p className="text-xl font-extrabold uppercase tracking-tight">{t('Your cart is empty')}</p>
+              <p className="font-tech text-[11px] uppercase opacity-60">{t('Tap Add on any item to start.')}</p>
+              <button onClick={() => go(`${base}/`)} className="bg-black text-white px-7 py-3.5 font-bold uppercase hover:bg-[var(--accent)]">{t('Shop now')}</button>
             </div>
           </div>
         ) : (
@@ -52,14 +54,14 @@ export default function CartDrawer() {
                         <div className="min-w-0">
                           <p className="font-bold uppercase text-sm leading-tight line-clamp-2">{l.product.name}</p>
                           <p className="font-tech text-[10px] uppercase opacity-60 mt-0.5">
-                            {[l.v.label, `${naira(l.unit)} each`, l.wholesale ? 'wholesale' : null].filter(Boolean).join(' · ')}
+                            {[l.v.label, t('{price} each', { price: naira(l.unit) }), l.wholesale ? t('wholesale') : null].filter(Boolean).join(' · ')}
                           </p>
                         </div>
                         <p className="font-extrabold tabular-nums shrink-0">{naira(l.unit * l.q)}</p>
                       </div>
                       <div className="flex items-center justify-between gap-3">
                         <Qty size="sm" value={l.q} max={l.v.available} onChange={(q) => setQty(l.v.variant_id, q, l.v.available)} />
-                        <button onClick={() => setQty(l.v.variant_id, 0, 0)} className="font-tech text-[10px] uppercase underline opacity-60 hover:opacity-100" aria-label={`Remove ${l.product.name}`}>Remove</button>
+                        <button onClick={() => setQty(l.v.variant_id, 0, 0)} className="font-tech text-[10px] uppercase underline opacity-60 hover:opacity-100" aria-label={`${t('Remove')} ${l.product.name}`}>{t('Remove')}</button>
                       </div>
                     </div>
                   </li>
@@ -72,16 +74,16 @@ export default function CartDrawer() {
             {/* Always in reach: the total and the way forward. */}
             <div className="shrink-0 border-beam-t bg-concrete p-5 pb-[calc(20px+env(safe-area-inset-bottom,0px))] grid gap-3">
               <div className="flex items-baseline justify-between">
-                <span className="label text-[11px]">Subtotal</span>
+                <span className="label text-[11px]">{t('Subtotal')}</span>
                 <span className="text-2xl font-extrabold tracking-tightest tabular-nums">{naira(total)}</span>
               </div>
-              <p className="font-tech text-[10px] uppercase opacity-60 -mt-1">Not held yet · checking out holds your pieces for {head?.hold_minutes ?? 15} minutes{lines.every((l) => l.product.digital) ? ' · download link the moment you pay' : ' · delivery arranged at checkout'}</p>
+              <p className="font-tech text-[10px] uppercase opacity-60 -mt-1">{t('Not held yet · checking out holds your pieces for {n} minutes', { n: head?.hold_minutes ?? 15 })}{t(lines.every((l) => l.product.digital) ? ' · download link the moment you pay' : ' · delivery arranged at checkout')}</p>
               <button onClick={() => go(`${base}/checkout`)} className="bg-[var(--accent)] text-white h-14 font-bold uppercase flex items-center justify-center gap-3 hover:bg-black">
-                Checkout <ArrowRight className="w-4 h-4" />
+                {t('Checkout')} <ArrowRight className="w-4 h-4" />
               </button>
               <div className="flex items-center justify-between gap-3">
-                <button onClick={() => setCartOpen(false)} className="font-tech text-[10px] uppercase underline">Continue shopping</button>
-                <span className="flex items-center gap-3 font-tech text-[10px] uppercase opacity-70"><button onClick={() => go(`${base}/policies#returns`)} className="underline">Returns</button><span className="flex items-center gap-1.5"><Lock className="w-3 h-3" /> Secure checkout</span></span>
+                <button onClick={() => setCartOpen(false)} className="font-tech text-[10px] uppercase underline">{t('Continue shopping')}</button>
+                <span className="flex items-center gap-3 font-tech text-[10px] uppercase opacity-70"><button onClick={() => go(`${base}/policies#returns`)} className="underline">{t('Returns')}</button><span className="flex items-center gap-1.5"><Lock className="w-3 h-3" /> {t('Secure checkout')}</span></span>
               </div>
             </div>
           </>
@@ -94,6 +96,7 @@ export default function CartDrawer() {
 /** "Add 3 more for the wholesale price", per product, counted across its colours. */
 function Nudges() {
   const { lines, cart, setQty, productQty } = useStore();
+  const { t } = useT();
   const nudges = [...new Map(lines.map((l) => [l.product.id, l.product])).values()].map((p) => {
     const have = productQty(p.id);
     const v = p.variants.find((x) => x.wholesale_price_kobo !== null && !x.you_are_wholesaler && x.available > 0);
@@ -109,9 +112,9 @@ function Nudges() {
         return (
           <div key={p.id} className="border-2 border-black p-3 grid gap-2.5">
             <div className="flex items-center justify-between gap-3">
-              <p className="font-tech text-[11px] uppercase leading-snug">Add <b>{missing} more</b> {p.name} and pay <b>{naira(v.wholesale_price_kobo!)}</b> each</p>
+              <p className="font-tech text-[11px] uppercase leading-snug">{t('Add {n} more {name} and pay {price} each', { n: missing, name: p.name, price: naira(v.wholesale_price_kobo!) })}</p>
               <button onClick={() => setQty(v.variant_id, (cart[v.variant_id] ?? 0) + missing, v.available)} disabled={!enough}
-                className="shrink-0 bg-black text-white px-3 h-9 label text-[10px] hover:bg-[var(--accent)] disabled:opacity-40">Add {missing}</button>
+                className="shrink-0 bg-black text-white px-3 h-9 label text-[10px] hover:bg-[var(--accent)] disabled:opacity-40">{t('Add {n}', { n: missing })}</button>
             </div>
             <span className="block h-1.5 bg-black/10" aria-hidden><span className="block h-full bg-[var(--accent)]" style={{ width: `${Math.min(100, (have / p.moq) * 100)}%` }} /></span>
           </div>
@@ -124,12 +127,13 @@ function Nudges() {
 /** A few more things from this store: starred first, never what is already in the cart. */
 function GoesWith() {
   const { lines, products, cart, setQty } = useStore();
+  const { t } = useT();
   const extras = products.filter((p) => !lines.some((l) => l.product.id === p.id) && p.variants.some((v) => v.available > 0))
     .sort((a, b) => Number(b.featured) - Number(a.featured)).slice(0, 3);
   if (!extras.length) return null;
   return (
     <section className="border-beam-t px-5 py-5 grid gap-3" aria-label="You may also like">
-      <p className="label text-[11px]">You may also like</p>
+      <p className="label text-[11px]">{t('You may also like')}</p>
       <ul className="grid gap-2">
         {extras.map((p) => {
           const v = p.variants.find((x) => x.available > 0)!;
@@ -138,10 +142,10 @@ function GoesWith() {
               <Thumb src={v.image_url} swatch={v.swatch_hex} size="w-14 h-14" />
               <span className="flex-1 min-w-0">
                 <span className="block font-bold uppercase text-xs leading-tight truncate">{p.name}</span>
-                <span className="block font-tech text-[11px] tabular-nums mt-0.5">{naira(v.you_are_wholesaler && v.wholesale_price_kobo !== null ? v.wholesale_price_kobo : v.retail_price_kobo)}{p.variants.length > 1 ? ` · ${p.variants.length} colours` : ''}</span>
+                <span className="block font-tech text-[11px] tabular-nums mt-0.5">{naira(v.you_are_wholesaler && v.wholesale_price_kobo !== null ? v.wholesale_price_kobo : v.retail_price_kobo)}{p.variants.length > 1 ? ` · ${t('{n} colours', { n: p.variants.length })}` : ''}</span>
               </span>
               <button onClick={() => setQty(v.variant_id, (cart[v.variant_id] ?? 0) + 1, v.available)} aria-label={`Add ${p.name}`}
-                className="shrink-0 h-10 px-3 bg-black text-white label text-[10px] flex items-center gap-1.5 hover:bg-[var(--accent)]"><Plus className="w-3.5 h-3.5" /> Add</button>
+                className="shrink-0 h-10 px-3 bg-black text-white label text-[10px] flex items-center gap-1.5 hover:bg-[var(--accent)]"><Plus className="w-3.5 h-3.5" /> {t('Add')}</button>
             </li>
           );
         })}
