@@ -55,13 +55,13 @@ export default function Orders() {
   return (
     <>
       <PageHead title="Orders" sub="Every step you mark shows on the buyer's tracking link." />
-      <div className="px-5 lg:px-8 pb-4">
-        <div className="inline-flex max-w-full overflow-x-auto no-scrollbar border border-ink/15 bg-paper p-1 gap-1" role="tablist">
+      <div>
+        <div className="flex overflow-x-auto no-scrollbar border-b-2 border-ink" role="tablist">
           {filters.map((t) => {
             const n = found.filter((o) => t.match(o.status)).length;
             return (
               <button key={t.key} role="tab" aria-selected={tab === t.key} onClick={() => setTab(t.key)}
-                className={`px-3.5 py-1.5 text-sm whitespace-nowrap ${tab === t.key ? 'bg-ink text-concrete font-semibold' : 'opacity-70 hover:opacity-100'}`}>
+                className={`px-5 py-3 border-r-2 border-ink label text-[10px] whitespace-nowrap ${tab === t.key ? 'bg-ink text-concrete' : 'hover:bg-paper'}`}>
                 {t.label} <span className="tabular-nums opacity-60 ml-0.5">{n}</span>
               </button>
             );
@@ -78,8 +78,8 @@ export default function Orders() {
       )}
       {data && list.length === 0 && (filtered ? <NoMatch onClear={clearF} /> : <p className="px-5 lg:px-8 py-6 muted">Nothing here.</p>)}
       {page.length > 0 && (
-        <div className="px-5 lg:px-8 pb-6">
-          <ul className="panel divide-y divide-ink/10">{page.map((o) => <OrderRow key={o.id} o={o} onChange={reload} />)}</ul>
+        <div>
+          <ul className="divide-y-2 divide-ink border-b-2 border-ink">{page.map((o) => <OrderRow key={o.id} o={o} onChange={reload} />)}</ul>
         </div>
       )}
       {more}
@@ -118,24 +118,24 @@ function OrderRow({ o, onChange }: { o: OrderRowDb; onChange: () => void }) {
   const msg = `Hi ${o.customers?.name.split(' ')[0] ?? ''}, your order ${o.reference} is now "${steps[Math.max(at, 0)]?.label ?? o.status}". Track it here: ${trackUrl}`;
   return (
     <li>
-      <div className="grid grid-cols-[1fr_auto] lg:grid-cols-[1.2fr_1fr_auto] gap-x-4 gap-y-2 items-center px-4 py-3">
+      <div className="grid grid-cols-[1fr_auto] lg:grid-cols-[1.2fr_1fr_auto] gap-x-4 gap-y-2 items-center px-5 lg:px-8 py-4">
         <button type="button" onClick={() => setOpen(!open)} className="text-left min-w-0" aria-expanded={open}>
           <span className="flex items-center gap-2 min-w-0">
             <span className="font-semibold truncate">{o.customers?.name ?? 'Buyer'}</span>
-            {wholesale && <span className="text-[10px] uppercase tracking-wide border border-signal text-signal px-1.5 shrink-0">Wholesale</span>}
+            {wholesale && <span className="font-tech text-[9px] uppercase border-2 border-signal text-signal px-1.5 shrink-0">Wholesale</span>}
             <ChevronDown className={`w-3.5 h-3.5 opacity-40 shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
           </span>
-          <span className="block text-xs opacity-60 truncate">{o.reference} · {when(o.created_at)} · {o.channel === 'whatsapp' ? 'WhatsApp' : 'Website'}</span>
+          <span className="block font-tech text-[10px] uppercase opacity-60 truncate">{o.reference} · {when(o.created_at)} · {o.channel === 'whatsapp' ? 'WhatsApp' : 'Website'}</span>
         </button>
         <div className="text-right lg:text-left lg:order-none">
-          <p className="font-semibold tabular-nums">{naira(o.subtotal_kobo)}</p>
-          <p className="text-xs opacity-60">{pieces} piece{pieces === 1 ? '' : 's'}</p>
+          <p className="font-extrabold text-lg tracking-tight tabular-nums">{naira(o.subtotal_kobo)}</p>
+          <p className="font-tech text-[10px] uppercase opacity-60">{pieces} piece{pieces === 1 ? '' : 's'}</p>
         </div>
         <div className="col-span-2 lg:col-span-1 flex items-center gap-2 sm:gap-3 lg:justify-end min-w-0">
           {at >= 0 ? (
             <span className="flex items-center gap-2 mr-auto lg:mr-0 min-w-0">
               <span className="flex gap-0.5" aria-hidden>{steps.map((s, i) => <span key={s.key} className={`w-2.5 sm:w-4 h-1 ${i <= at ? 'bg-signal' : 'bg-ink/15'}`} />)}</span>
-              <span className="text-xs whitespace-nowrap truncate">{steps[at].label}</span>
+              <span className="font-tech text-[10px] uppercase whitespace-nowrap truncate">{steps[at].label}</span>
             </span>
           ) : <span className={`text-xs mr-auto lg:mr-0 ${o.status === 'pending_payment' ? 'opacity-60' : 'text-signal font-semibold'}`}>{OTHER[o.status] ?? o.status}</span>}
           {nextStep && <button disabled={busy} onClick={advance} className="btn btn-dark py-1.5 px-3 whitespace-nowrap">{action[nextStep]}</button>}
@@ -149,7 +149,7 @@ function OrderRow({ o, onChange }: { o: OrderRowDb; onChange: () => void }) {
         </div>
       </div>
       {(open || nextStep === 'dispatched') && (
-        <div className="px-4 pb-4 grid gap-3 text-sm">
+        <div className="px-5 lg:px-8 pb-4 grid gap-3 text-sm">
           {open && (
             <ul className="grid gap-1 opacity-80">
               {o.order_items.map((i, k) => (
@@ -201,16 +201,16 @@ export function Wholesalers() {
       </PageHead>
       {error && <p className="px-5 lg:px-8 text-signal text-sm">{error}</p>}
       {all.length > 0 && <FilterBar q={f.q} onQ={(q) => setF({ q })} placeholder="Search name, business or phone" shown={found.length} total={all.length} active={filtered} onClear={clearF} />}
-      <div className="px-5 lg:px-8 pb-8 grid gap-6">
+      <div className="grid">
         <section className="grid gap-2">
-          <h2 className="text-sm font-semibold">Waiting for you <span className="opacity-50 tabular-nums">{pending.length}</span></h2>
+          <h2 className="px-5 lg:px-8 pt-6 pb-2 label text-[11px] border-b-2 border-ink">Waiting for you <span className="opacity-50 tabular-nums">{pending.length}</span></h2>
           {pending.length === 0
             ? <p className="muted">{filtered ? 'No request matches.' : 'No requests. Share the sign-up link with your resellers.'}</p>
             : (
-              <ul className="panel divide-y divide-ink/10">
+              <ul className="divide-y-2 divide-ink border-b-2 border-ink">
                 {pending.map((c) => (
-                  <li key={c.id} className="flex flex-wrap justify-between items-center gap-3 px-4 py-3">
-                    <div className="min-w-0"><p className="font-semibold truncate">{c.business_name ?? c.name}</p><p className="text-xs opacity-60">{c.name} · {c.phone}</p></div>
+                  <li key={c.id} className="flex flex-wrap justify-between items-center gap-3 px-5 lg:px-8 py-4">
+                    <div className="min-w-0"><p className="font-semibold truncate">{c.business_name ?? c.name}</p><p className="font-tech text-[10px] uppercase opacity-60">{c.name} · {c.phone}</p></div>
                     <div className="flex gap-2">
                       <button disabled={busy === c.id} onClick={() => decide(c.id, true)} className="btn btn-accent py-1.5 px-3"><Check className="w-3.5 h-3.5" /> Approve</button>
                       <button disabled={busy === c.id} onClick={() => decide(c.id, false)} className="btn py-1.5 px-3"><X className="w-3.5 h-3.5" /> Decline</button>
@@ -221,13 +221,13 @@ export function Wholesalers() {
             )}
         </section>
         <section className="grid gap-2">
-          <h2 className="text-sm font-semibold">Approved <span className="opacity-50 tabular-nums">{approved.length}</span></h2>
+          <h2 className="px-5 lg:px-8 pt-8 pb-2 label text-[11px] border-b-2 border-ink">Approved <span className="opacity-50 tabular-nums">{approved.length}</span></h2>
           {approved.length > 0 && (
-            <ul className="panel divide-y divide-ink/10">
+            <ul className="divide-y-2 divide-ink border-b-2 border-ink">
               {approvedPage.map((c) => (
-                <li key={c.id} className="flex flex-wrap justify-between items-center gap-3 px-4 py-3">
-                  <div className="min-w-0"><p className="font-semibold truncate">{c.business_name ?? c.name}</p><p className="text-xs opacity-60">{c.name} · {c.phone}</p></div>
-                  <button disabled={busy === c.id} onClick={() => decide(c.id, false)} className="text-xs opacity-60 hover:opacity-100 hover:text-signal">Remove wholesale</button>
+                <li key={c.id} className="flex flex-wrap justify-between items-center gap-3 px-5 lg:px-8 py-4">
+                  <div className="min-w-0"><p className="font-semibold truncate">{c.business_name ?? c.name}</p><p className="font-tech text-[10px] uppercase opacity-60">{c.name} · {c.phone}</p></div>
+                  <button disabled={busy === c.id} onClick={() => decide(c.id, false)} className="font-tech text-[10px] uppercase opacity-60 hover:opacity-100 hover:text-signal">Remove wholesale</button>
                 </li>
               ))}
             </ul>

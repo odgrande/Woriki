@@ -61,7 +61,7 @@ export default function Design() {
     finally { setBusy(null); }
   }
 
-  const seg = (on: boolean) => `px-3 py-2 text-sm border border-ink/20 -ml-px first:ml-0 capitalize ${on ? 'bg-ink text-concrete border-ink relative z-10' : 'bg-paper hover:border-ink'}`;
+  const seg = (on: boolean) => `px-3 py-2 font-tech text-[10px] uppercase border-2 border-ink ${on ? 'bg-ink text-concrete' : 'hover:bg-paper'}`;
   const layoutCls = d.layout === 'list'
     ? 'grid-cols-1'
     : device === 'phone' ? GRID_COLS_MOBILE[d.colsMobile] : `${GRID_COLS_MOBILE[d.colsMobile]} ${GRID_COLS_DESKTOP[d.colsDesktop]}`;
@@ -69,10 +69,10 @@ export default function Design() {
   return (
     <>
       <PageHead title="Store design" sub="Choose how your store looks. The preview uses your real products; buyers see exactly this.">
-        <a href={`/s/${current.slug}`} target="_blank" rel="noreferrer" className="border border-ink/20 px-4 py-2.5 text-sm font-medium flex items-center gap-2 hover:bg-ink hover:text-concrete"><ExternalLink className="w-4 h-4" /> Open my store</a>
+        <a href={`/s/${current.slug}`} target="_blank" rel="noreferrer" className="border-beam px-4 py-2.5 label flex items-center gap-2 hover:bg-ink hover:text-concrete"><ExternalLink className="w-4 h-4" /> Open my store</a>
       </PageHead>
       <div className="grid xl:grid-cols-[340px_1fr] min-h-0">
-        <div className="p-5 grid gap-6 content-start border-b border-ink/10 xl:border-b-0 xl:border-r xl:border-ink/10">
+        <div className="p-5 grid gap-6 content-start border-beam-b xl:border-b-0 xl:border-beam-r">
           <Field label="Layout">
             <div className="flex">{(['grid', 'list'] as const).map((v) => <button key={v} onClick={() => set('layout', v)} className={seg(d.layout === v)}>{v === 'grid' ? 'Cards' : 'List'}</button>)}</div>
           </Field>
@@ -90,7 +90,7 @@ export default function Design() {
             </>
           )}
           <Field label="Order products by">
-            <select value={d.sort} onChange={(e) => set('sort', e.target.value as StoreDesign['sort'])} className="border border-ink/20 bg-paper px-3 py-2.5 text-xs w-full">
+            <select value={d.sort} onChange={(e) => set('sort', e.target.value as StoreDesign['sort'])} className="border-beam bg-paper px-3 py-2.5 font-tech text-xs w-full">
               <option value="featured">Featured first, then my order</option>
               <option value="newest">Newest first</option>
               <option value="price_asc">Price: low to high</option>
@@ -105,43 +105,49 @@ export default function Design() {
           <Field label="Accent colour">
             <div className="flex flex-wrap gap-2">
               {ACCENTS.map((c) => <button key={c} onClick={() => set('accent', c)} aria-label={`Accent ${c}`} aria-pressed={d.accent === c}
-                className={`w-9 h-9 border border-ink ${d.accent === c ? 'outline outline-2 outline-offset-2 outline-ink' : ''}`} style={{ background: c }} />)}
+                className={`w-9 h-9 border-2 border-ink ${d.accent === c ? 'outline outline-2 outline-offset-2 outline-ink' : ''}`} style={{ background: c }} />)}
             </div>
           </Field>
           <Field label="Announcement bar (optional)">
             <input value={d.announcement} maxLength={140} onChange={(e) => set('announcement', e.target.value)} placeholder="Free delivery within Lagos this week"
-              className="border border-ink/20 bg-paper px-3 py-2.5 text-xs w-full" />
+              className="border-beam bg-paper px-3 py-2.5 font-tech text-xs w-full" />
+          </Field>
+          <Field label="About your store (optional)">
+            <textarea value={d.about} maxLength={800} rows={4} onChange={(e) => set('about', e.target.value)}
+              placeholder="Family business at Balogun since 2012. Hoops, beads and charm sets by the dozen, sent nationwide."
+              className="border-beam bg-paper px-3 py-2.5 text-sm w-full" />
+            <span className="font-tech text-[10px] uppercase opacity-60">Shown in the About section of your store</span>
           </Field>
           <Field label="Cover banner (optional)">
-            <label className="relative h-20 border border-ink/20 bg-paper grid place-items-center cursor-pointer overflow-hidden">
-              {banner ? <img src={photoUrl(banner)!} alt="" className="absolute inset-0 w-full h-full object-cover" /> : <span className="text-xs flex items-center gap-2"><ImagePlus className="w-4 h-4" /> Upload a wide photo</span>}
+            <label className="relative h-20 border-beam bg-paper grid place-items-center cursor-pointer overflow-hidden">
+              {banner ? <img src={photoUrl(banner)!} alt="" className="absolute inset-0 w-full h-full object-cover" /> : <span className="font-tech text-[10px] uppercase flex items-center gap-2"><ImagePlus className="w-4 h-4" /> Upload a wide photo</span>}
               <input type="file" accept="image/*" className="sr-only" disabled={!owner} onChange={(e) => pickBanner(e.target.files?.[0])} />
             </label>
-            {banner && owner && <button onClick={async () => { await supabase?.from('merchants').update({ banner_path: null }).eq('id', current.id); setBanner(null); }} className="text-sm font-medium text-xs underline justify-self-start">Remove banner</button>}
+            {banner && owner && <button onClick={async () => { await supabase?.from('merchants').update({ banner_path: null }).eq('id', current.id); setBanner(null); }} className="label text-[10px] underline justify-self-start">Remove banner</button>}
           </Field>
-          {msg && <p role="status" className="text-xs">{msg}</p>}
+          {msg && <p role="status" className="font-tech text-xs">{msg}</p>}
           {owner
-            ? <button onClick={save} disabled={!!busy} className="bg-signal text-white px-6 py-3 font-bold hover:bg-ink hover:text-concrete disabled:opacity-60">{busy ?? 'Save design'}</button>
-            : <p className="text-xs opacity-70">Only the store owner can save design changes.</p>}
+            ? <button onClick={save} disabled={!!busy} className="bg-signal text-white px-6 py-3.5 font-bold uppercase hover:bg-ink hover:text-concrete disabled:opacity-60">{busy ?? 'Save design'}</button>
+            : <p className="font-tech text-xs opacity-70">Only the store owner can save design changes.</p>}
         </div>
 
         <div className="p-4 lg:p-6 bg-slab min-w-0 grid gap-3 content-start">
           <div className="flex items-center justify-between gap-3">
-            <p className="text-sm font-medium text-xs flex items-center gap-2"><span className="w-2 h-2 bg-signal animate-pulse" aria-hidden /> Live preview</p>
+            <p className="label text-[10px] flex items-center gap-2"><span className="w-2 h-2 bg-signal animate-pulse" aria-hidden /> Live preview</p>
             <div className="flex" role="group" aria-label="Preview device">
               <button onClick={() => setDevice('desktop')} className={seg(device === 'desktop')} aria-label="Computer"><Monitor className="w-4 h-4" /></button>
               <button onClick={() => setDevice('phone')} className={seg(device === 'phone')} aria-label="Phone"><Smartphone className="w-4 h-4" /></button>
             </div>
           </div>
-          <div data-theme="light" className={`bg-concrete text-black border border-black/20 shadow-sm mx-auto w-full ${device === 'phone' ? 'max-w-[390px]' : ''}`} style={{ '--accent': d.accent } as CSSProperties}>
-            {d.announcement && <p className="bg-[var(--accent)] text-white text-center text-xs px-3 py-1.5">{d.announcement}</p>}
+          <div data-theme="light" className={`bg-concrete text-black border-2 border-black mx-auto w-full ${device === 'phone' ? 'max-w-[390px]' : ''}`} style={{ '--accent': d.accent } as CSSProperties}>
+            {d.announcement && <p className="bg-[var(--accent)] text-white text-center font-tech text-[10px] uppercase px-3 py-1.5">{d.announcement}</p>}
             <div className="h-12 border-b-2 border-black flex items-center justify-between px-3">
-              <span className="font-bold truncate">{current.name}</span>
-              <span className="bg-black text-white text-xs px-3 py-1.5">Cart <span className="bg-[var(--accent)] px-1">0</span></span>
+              <span className="font-extrabold uppercase truncate">{current.name}</span>
+              <span className="bg-black text-white font-tech text-[10px] uppercase px-3 py-1.5">Cart <span className="bg-[var(--accent)] px-1">0</span></span>
             </div>
             {banner && <img src={photoUrl(banner)!} alt="" className="w-full h-28 object-cover border-b-2 border-black" />}
             {sorted.length === 0
-              ? <p className="p-6 text-xs opacity-60">Add a product to see the preview.</p>
+              ? <p className="p-6 font-tech text-xs uppercase opacity-60">Add a product to see the preview.</p>
               : <div className={`grid ${layoutCls} border-l-2 border-black`}>
                   {sorted.map((p) => <StoreCard key={p.id} product={p} design={d} layout={d.layout} />)}
                 </div>}
@@ -153,5 +159,5 @@ export default function Design() {
 }
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return <div className="grid gap-2"><span className="text-sm font-medium text-xs">{label}</span>{children}</div>;
+  return <div className="grid gap-2"><span className="label text-[10px]">{label}</span>{children}</div>;
 }

@@ -35,14 +35,14 @@
   .border-beam-t { border-top: 2px solid rgb(var(--c-ink)); }
   .label { @apply font-tech text-xs uppercase tracking-widest; }
 
-  /* Dashboard kit: quiet by default, one strong action per screen. */
-  .btn        { @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold border border-ink/20 transition-colors hover:border-ink disabled:opacity-40 disabled:pointer-events-none; }
-  .btn-dark   { @apply bg-ink text-concrete border-ink hover:bg-signal hover:border-signal hover:text-white; }
-  .btn-accent { @apply bg-signal text-white border-signal hover:bg-ink hover:border-ink hover:text-concrete; }
-  .icon-btn   { @apply w-9 h-9 shrink-0 grid place-items-center border border-ink/20 transition-colors hover:border-ink disabled:opacity-30 disabled:pointer-events-none; }
-  .field      { @apply border border-ink/20 bg-paper px-3 py-2.5 text-sm w-full min-w-0 outline-none transition-colors focus:border-ink; }
-  .panel      { @apply border border-ink/10 bg-paper; }
-  .muted      { @apply text-xs opacity-60; }
+  /* Dashboard kit, in the brand's materials: 2px beams, mono labels, instant inverts. */
+  .btn        { @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 font-tech text-[11px] uppercase tracking-wider border-2 border-ink hover:bg-ink hover:text-concrete disabled:opacity-40 disabled:pointer-events-none; }
+  .btn-dark   { @apply bg-ink text-concrete hover:bg-signal hover:border-signal hover:text-white; }
+  .btn-accent { @apply bg-signal text-white border-signal font-bold hover:bg-ink hover:border-ink hover:text-concrete; }
+  .icon-btn   { @apply w-9 h-9 shrink-0 grid place-items-center border-2 border-ink hover:bg-ink hover:text-concrete disabled:opacity-30 disabled:pointer-events-none; }
+  .field      { @apply border-2 border-ink bg-paper px-3 py-2.5 font-tech text-sm w-full min-w-0 outline-none focus:border-signal; }
+  .panel      { @apply border-2 border-ink bg-paper; }
+  .muted      { @apply font-tech text-[10px] uppercase tracking-wide opacity-60; }
   .no-scrollbar { scrollbar-width: none; }
   .no-scrollbar::-webkit-scrollbar { display: none; }
   .tag   { @apply font-tech text-xs uppercase border border-current px-2 py-1 inline-block; }

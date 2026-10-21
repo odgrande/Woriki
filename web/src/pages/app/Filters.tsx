@@ -42,15 +42,15 @@ export function FilterBar({ q, onQ, placeholder, shown, total, active, onClear, 
   }, [text]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <div className="px-5 lg:px-8 pb-4 flex flex-wrap items-center gap-2">
-      <label className="flex items-center border border-ink/20 bg-paper flex-1 min-w-[200px] focus-within:border-ink">
+    <div className="px-5 lg:px-8 py-3 border-b-2 border-ink flex flex-wrap items-center gap-2">
+      <label className="flex items-center border-2 border-ink bg-paper flex-1 min-w-[200px] focus-within:border-ink">
         <Search className="w-4 h-4 mx-3 shrink-0 opacity-60" aria-hidden />
         <input type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder={placeholder} aria-label="Search"
-          className="py-2.5 pr-3 text-sm w-full min-w-0 bg-paper outline-none" />
+          className="py-2.5 pr-3 font-tech text-sm w-full min-w-0 bg-paper outline-none" />
       </label>
       {children}
-      <span className="text-xs opacity-60 whitespace-nowrap tabular-nums" role="status">{shown === total ? `${total}` : `${shown} of ${total}`}</span>
-      {active && <button type="button" onClick={() => { setText(''); onClear(); }} className="text-xs font-semibold flex items-center gap-1 hover:text-signal"><X className="w-3 h-3" /> Clear</button>}
+      <span className="font-tech text-[10px] uppercase opacity-60 whitespace-nowrap tabular-nums" role="status">{shown === total ? `${total}` : `${shown} of ${total}`}</span>
+      {active && <button type="button" onClick={() => { setText(''); onClear(); }} className="label text-[10px] flex items-center gap-1 underline hover:text-signal"><X className="w-3 h-3" /> Clear</button>}
     </div>
   );
 }
@@ -60,7 +60,7 @@ export function Pick<T extends string>({ label, value, onChange, options }: {
 }) {
   return (
     <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value as T)}
-      className={`border px-3 py-2.5 text-sm max-w-[48%] sm:max-w-none outline-none ${value ? 'bg-ink text-concrete border-ink' : 'bg-paper border-ink/20'}`}>
+      className={`border-2 border-ink px-3 py-2.5 font-tech text-xs uppercase max-w-[48%] sm:max-w-none outline-none ${value ? 'bg-ink text-concrete' : 'bg-paper'}`}>
       {options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
     </select>
   );
@@ -99,7 +99,7 @@ export function Menu({ label, icon, wide = false, children }: { label: string; i
       </button>
       {open && (
         <div role="menu" onClick={() => setOpen(false)}
-          className={`absolute right-0 top-full mt-1 z-30 bg-paper border border-ink/15 shadow-lg py-1 ${wide ? 'w-64' : 'w-56'} text-sm
+          className={`absolute right-0 top-full mt-1 z-30 bg-paper border-2 border-ink shadow-lg py-1 ${wide ? 'w-64' : 'w-56'} text-sm
             [&>*]:flex [&>*]:w-full [&>*]:items-center [&>*]:gap-3 [&>*]:px-3 [&>*]:py-2.5 [&>*]:text-left [&>*:hover]:bg-concrete [&>*:disabled]:opacity-40`}>
           {children}
         </div>

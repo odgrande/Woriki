@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react';
-import { appPath } from '../../lib/demo';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowDown, ArrowUp, Check, Copy, Download, Eye, EyeOff, FileUp, LayoutGrid, List, MessageCircle, Pencil, Plus, Star, Trash2,
@@ -70,7 +69,7 @@ export default function Products() {
     const share = `${p.name}${first ? ` from ${naira(first.retail_price_kobo)}` : ''}. Pick yours and pay here: ${url}`;
     return (
       <div className="flex items-center gap-1.5">
-        <Link to={appPath(`/app/products/${p.id}`)} className="btn py-1.5 px-3 flex-1 sm:flex-none"><Pencil className="w-3.5 h-3.5" /> Edit</Link>
+        <Link to={`/app/products/${p.id}`} className="btn py-1.5 px-3 flex-1 sm:flex-none"><Pencil className="w-3.5 h-3.5" /> Edit</Link>
         <button onClick={() => copy(p.id, url)} className="btn py-1.5 px-2.5 sm:px-3" aria-live="polite" aria-label="Copy product link" title="Copy link">
           {copied === p.id ? <><Check className="w-3.5 h-3.5" /><span className="hidden sm:inline"> Copied</span></> : <><Copy className="w-3.5 h-3.5" /><span className="hidden sm:inline"> Link</span></>}
         </button>
@@ -88,9 +87,9 @@ export default function Products() {
   const status = (p: ProductRowDb) => {
     if (!p.is_active) return <span className="muted">Hidden</span>;
     const states = p.product_variants.map(stockState);
-    if (states.includes('recount')) return <span className="text-xs text-signal font-semibold">Recount</span>;
-    if (states.every((s) => s === 'out')) return <span className="text-xs text-signal font-semibold">Sold out</span>;
-    if (states.includes('low') || states.includes('out')) return <span className="text-xs font-semibold">Low</span>;
+    if (states.includes('recount')) return <span className="font-tech text-[10px] uppercase text-signal font-bold">Recount</span>;
+    if (states.every((s) => s === 'out')) return <span className="font-tech text-[10px] uppercase text-signal font-bold">Sold out</span>;
+    if (states.includes('low') || states.includes('out')) return <span className="font-tech text-[10px] uppercase font-bold">Low</span>;
     return null;
   };
 
@@ -98,7 +97,7 @@ export default function Products() {
     <>
       <PageHead title="Products">
         <div className="flex flex-wrap gap-2">
-          <div className="flex border border-ink/20" role="group" aria-label="View">
+          <div className="flex border-2 border-ink" role="group" aria-label="View">
             <button onClick={() => setV('cards')} aria-pressed={view === 'cards'} aria-label="Cards" className={`p-2.5 ${view === 'cards' ? 'bg-ink text-concrete' : ''}`}><LayoutGrid className="w-4 h-4" /></button>
             <button onClick={() => setV('list')} aria-pressed={view === 'list'} aria-label="List" className={`p-2.5 ${view === 'list' ? 'bg-ink text-concrete' : ''}`}><List className="w-4 h-4" /></button>
           </div>
@@ -106,7 +105,7 @@ export default function Products() {
             <button onClick={() => setPanel(panel ? null : 'import')}><FileUp className="w-4 h-4" /> Import from a spreadsheet</button>
             <button onClick={exportCsv} disabled={list.length === 0}><Download className="w-4 h-4" /> Export all products</button>
           </Menu>
-          <Link to={appPath('/app/products/new')} className="btn btn-accent"><Plus className="w-4 h-4" /> Add product</Link>
+          <Link to={'/app/products/new'} className="btn btn-accent"><Plus className="w-4 h-4" /> Add product</Link>
         </div>
       </PageHead>
       {panel === 'import' && <ImportPanel merchant={current} onDone={() => { setPanel(null); reload(); }} />}
@@ -127,25 +126,25 @@ export default function Products() {
       )}
       {list.length > 0 && shown.length === 0 && <NoMatch onClear={clearF} />}
       {view === 'cards' ? (
-        <ul className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4 p-4 lg:p-6">
+        <ul className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-0.5 bg-ink border-b-2 border-ink">
           {page.map((p) => {
             const first = p.product_variants[0];
             const img = photoUrl(first?.image_path ?? null);
             return (
-              <li key={p.id} className={`panel flex flex-col min-w-0 ${p.is_active ? '' : 'opacity-60'}`}>
-                <Link to={appPath(`/app/products/${p.id}`)} className="relative aspect-square overflow-hidden block" style={{ background: first?.swatch_hex ?? '#1A1A1A' }} aria-label={`Edit ${p.name}`}>
+              <li key={p.id} className={`bg-concrete flex flex-col min-w-0 ${p.is_active ? '' : 'opacity-60'}`}>
+                <Link to={`/app/products/${p.id}`} className="relative aspect-square overflow-hidden block border-b-2 border-ink" style={{ background: first?.swatch_hex ?? '#1A1A1A' }} aria-label={`Edit ${p.name}`}>
                   {img && <img src={img} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover" />}
                   {p.featured && <span className="absolute top-2 left-2 bg-paper text-rebar p-1" title="Featured"><Star className="w-3.5 h-3.5 fill-current text-signal" /></span>}
                 </Link>
                 <div className="p-3 grid gap-2 flex-1 content-start">
                   <div className="min-w-0">
-                    <p className="font-semibold leading-snug truncate" title={p.name}>{p.name}</p>
-                    <p className="text-xs opacity-60 flex items-center gap-2">
+                    <p className="font-bold uppercase leading-tight truncate" title={p.name}>{p.name}</p>
+                    <p className="font-tech text-[10px] uppercase opacity-60 flex items-center gap-2">
                       <span>{Number.isFinite(fromPrice(p)) ? naira(fromPrice(p)) : '—'}</span><span>·</span><span>{available(p)} left</span>
                     </p>
                   </div>
                   <div className="flex items-center gap-1.5 min-h-[14px]">
-                    {p.product_variants.slice(0, 6).map((v) => <span key={v.id} title={v.label} className="w-3.5 h-3.5 rounded-full border border-ink/20" style={{ background: v.swatch_hex ?? '#999' }} />)}
+                    {p.product_variants.slice(0, 6).map((v) => <span key={v.id} title={v.label} className="w-3.5 h-3.5 border-2 border-ink" style={{ background: v.swatch_hex ?? '#999' }} />)}
                     {p.product_variants.length > 6 && <span className="muted">+{p.product_variants.length - 6}</span>}
                     <span className="ml-auto">{status(p)}</span>
                   </div>
@@ -158,7 +157,7 @@ export default function Products() {
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm min-w-[720px]">
-            <thead className="text-xs text-left opacity-60"><tr className="border-b border-ink/10">
+            <thead className="text-xs text-left opacity-60"><tr className="border-b-2 border-ink">
               <th className="px-5 py-3 font-medium">Product</th><th className="px-4 py-3 font-medium">Options</th>
               <th className="px-4 py-3 font-medium text-right">Left</th><th className="px-4 py-3 font-medium text-right">From</th><th className="px-4 py-3" />
             </tr></thead>
@@ -166,7 +165,7 @@ export default function Products() {
               {page.map((p) => {
                 const img = photoUrl(p.product_variants[0]?.image_path ?? null);
                 return (
-                  <tr key={p.id} className={`border-b border-ink/10 hover:bg-paper ${p.is_active ? '' : 'opacity-60'}`}>
+                  <tr key={p.id} className={`border-b-2 border-ink hover:bg-paper ${p.is_active ? '' : 'opacity-60'}`}>
                     <td className="px-5 py-2.5">
                       <span className="flex items-center gap-3">
                         <span className="w-10 h-10 shrink-0 bg-cover bg-center" style={{ backgroundColor: p.product_variants[0]?.swatch_hex ?? undefined, backgroundImage: img ? `url(${img})` : undefined }} aria-hidden />
@@ -174,7 +173,7 @@ export default function Products() {
                           <span className="block">{status(p)}</span></span>
                       </span>
                     </td>
-                    <td className="px-4 py-2.5"><span className="flex gap-1">{p.product_variants.slice(0, 8).map((v) => <span key={v.id} title={v.label} className="w-4 h-4 rounded-full border border-ink/20" style={{ background: v.swatch_hex ?? '#999' }} />)}</span></td>
+                    <td className="px-4 py-2.5"><span className="flex gap-1">{p.product_variants.slice(0, 8).map((v) => <span key={v.id} title={v.label} className="w-4 h-4 border-2 border-ink" style={{ background: v.swatch_hex ?? '#999' }} />)}</span></td>
                     <td className="px-4 py-2.5 text-right tabular-nums">{available(p)}</td>
                     <td className="px-4 py-2.5 text-right tabular-nums">{Number.isFinite(fromPrice(p)) ? naira(fromPrice(p)) : '—'}</td>
                     <td className="px-4 py-2.5"><div className="flex justify-end">{actions(p)}</div></td>
@@ -201,19 +200,19 @@ export function ProductEdit() {
   const isNew = !id || id === 'new';
   const product = data?.find((p) => p.id === id);
   if (!isNew && !data) return <p className="p-5 muted">Loading…</p>;
-  if (!isNew && !product) return <p className="p-5">That product was not found. <Link to={appPath('/app/products')} className="underline">Back to products</Link></p>;
+  if (!isNew && !product) return <p className="p-5">That product was not found. <Link to={'/app/products'} className="underline">Back to products</Link></p>;
   const initial: ProductDraft = isNew ? { name: '', description: '', moq: '12', variants: [blankVariant('')] } : draftFromProduct(product!);
 
   // Orders keep naming what was sold, so a deleted product is archived, not erased.
   async function remove() {
     const { error } = await supabase!.from('products').update({ archived_at: new Date().toISOString() }).eq('id', id!);
     if (error) { setErr(friendlyError(error.message)); return; }
-    navigate(appPath('/app/products'));
+    navigate('/app/products');
   }
 
   return (
     <>
-      <PageHead title={isNew ? 'Add product' : 'Edit product'} back={appPath('/app/products')}>
+      <PageHead title={isNew ? 'Add product' : 'Edit product'} back={'/app/products'}>
         {!isNew && (confirm
           ? <div className="flex items-center gap-2 text-sm"><span>Delete {product!.name}?</span>
               <button onClick={remove} className="btn btn-accent py-2">Delete</button>
@@ -222,7 +221,7 @@ export function ProductEdit() {
       </PageHead>
       {err && <p role="alert" className="px-5 pt-4 text-sm text-signal">{err}</p>}
       <div className="px-5 lg:px-8 pt-2 pb-8 max-w-6xl">
-        <ProductForm key={id} merchant={current} initial={initial} onSaved={() => navigate(appPath('/app/products'))} />
+        <ProductForm key={id} merchant={current} initial={initial} onSaved={() => navigate('/app/products')} />
       </div>
     </>
   );
@@ -273,7 +272,7 @@ function ImportPanel({ merchant, onDone }: { merchant: Merchant; onDone: () => v
   }
 
   return (
-    <section className="p-5 border-b border-ink/10 bg-paper grid gap-5">
+    <section className="p-5 border-b-2 border-ink bg-paper grid gap-5">
       <div className="grid gap-2">
         <h2 className="text-xl font-bold tracking-tight">Import products</h2>
         <p className="text-sm opacity-80 max-w-[70ch]">Moving from another platform? Export your products as CSV there (Shopify: Products → Export; WooCommerce: Products → Export; Bumpa and others: any spreadsheet), then choose the file here. You will match the columns before anything is saved.</p>
@@ -282,7 +281,7 @@ function ImportPanel({ merchant, onDone }: { merchant: Merchant; onDone: () => v
             <FileUp className="w-4 h-4" /> Choose CSV file
             <input type="file" accept=".csv,text/csv" className="sr-only" onChange={(e) => read(e.target.files?.[0])} />
           </label>
-          <a href={`data:text/csv;charset=utf-8,${encodeURIComponent(TEMPLATE)}`} download="woriki-products-template.csv" className="border border-ink/20 px-4 py-2.5 text-sm font-medium flex items-center gap-2 hover:bg-ink hover:text-concrete"><Download className="w-4 h-4" /> Woriki template</a>
+          <a href={`data:text/csv;charset=utf-8,${encodeURIComponent(TEMPLATE)}`} download="woriki-products-template.csv" className="border-2 border-ink px-4 py-2.5 text-sm font-medium flex items-center gap-2 hover:bg-ink hover:text-concrete"><Download className="w-4 h-4" /> Woriki template</a>
         </div>
       </div>
 
@@ -294,7 +293,7 @@ function ImportPanel({ merchant, onDone }: { merchant: Merchant; onDone: () => v
               <label key={f.key} className="grid gap-1">
                 <span className="text-sm font-medium text-xs">{f.label}{f.required ? ' *' : ''}</span>
                 <select value={mapping[f.key] ?? ''} onChange={(e) => setMapping({ ...mapping, [f.key]: e.target.value === '' ? undefined : Number(e.target.value) })}
-                  className={`border border-ink/20 bg-concrete px-3 py-2 text-xs ${f.required && mapping[f.key] === undefined ? 'border-signal' : ''}`}>
+                  className={`border-2 border-ink bg-concrete px-3 py-2 text-xs ${f.required && mapping[f.key] === undefined ? 'border-signal' : ''}`}>
                   <option value="">— not in my file —</option>
                   {headers.map((h, i) => <option key={i} value={i}>{h || `Column ${i + 1}`}</option>)}
                 </select>
@@ -304,9 +303,9 @@ function ImportPanel({ merchant, onDone }: { merchant: Merchant; onDone: () => v
           </div>
 
           {missing.length === 0 && (
-            <div className="overflow-x-auto border border-ink/20 bg-concrete">
+            <div className="overflow-x-auto border-2 border-ink bg-concrete">
               <table className="w-full text-sm min-w-[560px]">
-                <thead className="text-sm font-medium text-xs text-left"><tr className="border-b border-ink/10"><th className="p-2">Product</th><th className="p-2">Colours</th><th className="p-2 text-right">Stock</th><th className="p-2 text-right">Price</th></tr></thead>
+                <thead className="text-sm font-medium text-xs text-left"><tr className="border-b-2 border-ink"><th className="p-2">Product</th><th className="p-2">Colours</th><th className="p-2 text-right">Stock</th><th className="p-2 text-right">Price</th></tr></thead>
                 <tbody>
                   {built!.products.slice(0, 50).map((p) => (
                     <tr key={p.name} className="border-b border-ink/20">
@@ -318,7 +317,7 @@ function ImportPanel({ merchant, onDone }: { merchant: Merchant; onDone: () => v
                   ))}
                 </tbody>
               </table>
-              {built!.products.length > 50 && <p className="p-2 text-xs opacity-60">…and {built!.products.length - 50} more</p>}
+              {built!.products.length > 50 && <p className="p-2 font-tech text-[10px] uppercase opacity-60">…and {built!.products.length - 50} more</p>}
             </div>
           )}
           {missing.length > 0 && <p className="text-xs text-signal">Match the starred columns to continue: {missing.map((m) => m.label).join(', ')}.</p>}

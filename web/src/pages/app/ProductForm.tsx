@@ -139,7 +139,7 @@ export default function ProductForm({ merchant, initial, onSaved, submitLabel = 
     finally { setBusy(null); }
   }
 
-  const input = 'border border-ink/25 bg-paper px-3 py-2.5 text-sm w-full min-w-0 focus:border-ink';
+  const input = 'field';
   const live = d.variants.filter((v) => !v.removed).length;
   // New rows are simply dropped; saved rows are marked and can be undone until you save.
   const remove = (i: number) => {
@@ -158,44 +158,44 @@ export default function ProductForm({ merchant, initial, onSaved, submitLabel = 
 
       <section className="grid gap-3">
         <div className="flex items-baseline justify-between gap-3">
-          <h2 className="font-bold">Colours and sizes</h2>
-          <span className="text-xs opacity-60">{live} {live === 1 ? 'option' : 'options'}</span>
+          <h2 className="label text-[11px]">Colours and sizes</h2>
+          <span className="font-tech text-[10px] uppercase opacity-60">{live} {live === 1 ? 'option' : 'options'}</span>
         </div>
         <ul className="grid gap-2">
           {d.variants.map((v, i) => {
             const img = v.preview ?? photoUrl(v.image_path);
             if (v.removed) {
               return (
-                <li key={v.id ?? i} className="flex items-center justify-between gap-3 border border-dashed border-ink/30 px-4 py-3 text-sm">
+                <li key={v.id ?? i} className="flex items-center justify-between gap-3 border-2 border-dashed border-ink px-4 py-3 text-sm">
                   <span className="opacity-70"><s>{v.label || `Option ${i + 1}`}</s> will be removed when you save</span>
                   <button type="button" onClick={() => setVariant(i, { removed: false })} className="underline font-semibold">Undo</button>
                 </li>
               );
             }
             return (
-              <li key={v.id ?? i} className={`border bg-paper p-3 grid gap-3 sm:grid-cols-[72px_1fr] ${problems.some((p) => p.row === i) ? 'border-signal' : 'border-ink/15'}`}>
-                <label className="relative w-full sm:w-[72px] h-[72px] grid place-items-center cursor-pointer overflow-hidden border border-ink/15" style={{ background: img ? undefined : v.swatch }} title="Add or change the photo">
+              <li key={v.id ?? i} className={`border-2 bg-paper p-3 grid gap-3 sm:grid-cols-[72px_1fr] ${problems.some((p) => p.row === i) ? 'border-signal' : 'border-ink'}`}>
+                <label className="relative w-full sm:w-[72px] h-[72px] grid place-items-center cursor-pointer overflow-hidden border-2 border-ink" style={{ background: img ? undefined : v.swatch }} title="Add or change the photo">
                   {img ? <img src={img} alt="" className="absolute inset-0 w-full h-full object-cover" /> : <ImagePlus className="w-5 h-5 mix-blend-difference text-white" />}
                   <span className="sr-only">Photo for {v.label || `option ${i + 1}`}</span>
                   <input type="file" accept="image/*" className="sr-only" onChange={(e) => pickPhoto(i, e.target.files?.[0])} />
                 </label>
                 <div className="grid grid-cols-2 sm:grid-cols-[1.5fr_48px_1fr_1fr_0.8fr_auto] gap-2 items-end min-w-0">
                   <div className="col-span-2 sm:col-span-1"><Field label="Colour / size" small><input value={v.label} onChange={(e) => setVariant(i, { label: e.target.value })} placeholder="Gold" className={input} /></Field></div>
-                  <Field label="Swatch" small><input type="color" value={v.swatch} onChange={(e) => setVariant(i, { swatch: e.target.value })} className="h-[42px] w-full border border-ink/25 bg-paper p-1" /></Field>
+                  <Field label="Swatch" small><input type="color" value={v.swatch} onChange={(e) => setVariant(i, { swatch: e.target.value })} className="h-[42px] w-full border-2 border-ink bg-paper p-1" /></Field>
                   <Field label="Price ₦" small><input inputMode="decimal" value={v.retail} onChange={(e) => setVariant(i, { retail: e.target.value })} placeholder="4500" className={input} /></Field>
                   <Field label="Wholesale ₦" small><input inputMode="decimal" value={v.wholesale} onChange={(e) => setVariant(i, { wholesale: e.target.value })} placeholder="3000" className={input} /></Field>
                   <Field label={v.id ? 'In stock' : 'Stock'} small>
                     <input inputMode="numeric" disabled={!!v.id} value={v.stock} onChange={(e) => setVariant(i, { stock: e.target.value.replace(/\D/g, '') })} className={`${input} disabled:opacity-50`} title={v.id ? 'Change stock on the Stock page' : undefined} />
                   </Field>
                   <button type="button" onClick={() => remove(i)} disabled={live <= 1} aria-label={`Remove ${v.label || `option ${i + 1}`}`} title={live <= 1 ? 'A product needs at least one option' : 'Remove'}
-                    className="h-[42px] w-[42px] grid place-items-center border border-ink/25 hover:bg-signal hover:text-white hover:border-signal disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-current justify-self-end"><Trash2 className="w-4 h-4" /></button>
+                    className="h-[42px] w-[42px] grid place-items-center border-2 border-ink hover:bg-signal hover:text-white hover:border-signal disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-current justify-self-end"><Trash2 className="w-4 h-4" /></button>
                 </div>
               </li>
             );
           })}
         </ul>
         <button type="button" onClick={() => setD({ ...d, variants: [...d.variants, { ...blankVariant(), retail: d.variants.filter((x) => !x.removed).at(-1)?.retail ?? '', wholesale: d.variants.filter((x) => !x.removed).at(-1)?.wholesale ?? '' }] })}
-          className="justify-self-start text-sm font-semibold flex items-center gap-2 hover:text-signal">
+          className="btn justify-self-start">
           <Plus className="w-4 h-4" /> Add a colour or size
         </button>
       </section>
@@ -207,11 +207,11 @@ export default function ProductForm({ merchant, initial, onSaved, submitLabel = 
       )}
       {error && <p role="alert" className="text-xs text-signal">{error}</p>}
       <div className="flex flex-wrap items-center gap-4">
-        <button disabled={!!busy} className="bg-ink text-concrete px-7 py-3 font-semibold hover:bg-signal hover:text-white disabled:opacity-60">
+        <button disabled={!!busy} className="bg-signal text-white px-8 py-3.5 font-bold uppercase hover:bg-ink hover:text-concrete disabled:opacity-60">
           {busy ?? submitLabel}
         </button>
         {d.variants[0] && parseNaira(d.variants[0].retail) && (
-          <span className="text-xs opacity-60">
+          <span className="font-tech text-[10px] uppercase opacity-60">
             Buyers see {naira(parseNaira(d.variants[0].retail)!)}{parseNaira(d.variants[0].wholesale) ? `, or ${naira(parseNaira(d.variants[0].wholesale)!)} from ${d.moq || '?'} pcs` : ''}
           </span>
         )}
@@ -233,8 +233,8 @@ function LivePreview({ d }: { d: ProductDraft }) {
   const stock = v ? Number(v.stock) || 0 : 0;
   return (
     <aside className="xl:sticky xl:top-4 grid gap-2" aria-label="Live preview">
-      <p className="text-xs opacity-60">Preview</p>
-      <article className="border border-ink/20 bg-white text-black">
+      <p className="font-tech text-[10px] uppercase opacity-60">Preview</p>
+      <article className="border-2 border-ink bg-white text-black">
         <div className="relative aspect-[4/3] overflow-hidden transition-colors duration-300" style={{ background: v?.swatch ?? '#1A1A1A' }}>
           {img && <img src={img} alt="" className="absolute inset-0 w-full h-full object-cover" />}
           {v?.label && <span key={i + v.label} className="absolute top-3 left-3 bg-black text-white text-xs px-2 py-1 feed-in">{v.label}</span>}
@@ -278,10 +278,10 @@ export const draftFromProduct = (p: {
   })),
 });
 
-function Field({ label, hint, small = false, children }: { label: string; hint?: string; small?: boolean; children: React.ReactNode }) {
+function Field({ label, hint, children }: { label: string; hint?: string; small?: boolean; children: React.ReactNode }) {
   return (
     <label className="grid gap-1.5 min-w-0">
-      <span className={`${small ? 'text-[11px]' : 'text-xs'} font-medium opacity-70`}>{label}{hint && <span className="opacity-60 font-normal"> · {hint}</span>}</span>
+      <span className="label text-[10px]">{label}{hint && <span className="opacity-50"> · {hint}</span>}</span>
       {children}
     </label>
   );

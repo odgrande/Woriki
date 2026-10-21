@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /app
+Disallow: /me
+Disallow: /t/
+Sitemap: https://woriki.pages.dev/sitemap.xml

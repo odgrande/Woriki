@@ -14,8 +14,6 @@ const groups: { title: string; links: { label: string; to: string }[] }[] = [
       { label: 'Delivery tracking', to: '/#waybill' },
       { label: 'The facts', to: '/#receipt' },
       { label: 'Woriki Market', to: '/market' },
-      { label: 'Demo store', to: '/s/woriki-demo' },
-      { label: 'Demo dashboard', to: '/app/demo' },
     ],
   },
   {

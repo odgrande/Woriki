@@ -6,8 +6,10 @@ test('readDesign fills defaults and drops invalid values', () => {
   assert.deepEqual(readDesign(null), DEFAULT_DESIGN);
   const d = readDesign({ layout: 'list', colsDesktop: 9, colsMobile: 2, accent: '#123456', announcement: 'x'.repeat(500), showStock: 'yes' });
   assert.equal(d.layout, 'list');
-  assert.equal(d.colsDesktop, 4);       // 9 is not allowed: the default
+  assert.equal(d.colsDesktop, 3);       // 9 is not allowed
   assert.equal(d.colsMobile, 2);
+  assert.equal(readDesign({ about: 'y'.repeat(2000) }).about.length, 800);
+  assert.equal(readDesign({}).about, '');
   assert.equal(d.accent, '#FF3300');    // not in the palette
   assert.equal(d.announcement.length, 140);
   assert.equal(d.showStock, true);      // not a boolean

@@ -17,14 +17,16 @@ export type StoreDesign = {
   showWholesaleHint: boolean;
   announcement: string;
   accent: string;
+  /** A few lines about the store, shown in its About section. */
+  about: string;
 };
 
 // Accents that keep text readable on both the concrete ground and white buttons.
 export const ACCENTS = ['#FF3300', '#0E3470', '#1F7A4D', '#7A2E8E', '#B8860B', '#000000'];
 
 export const DEFAULT_DESIGN: StoreDesign = {
-  layout: 'grid', colsDesktop: 4, colsMobile: 2, imageShape: 'square', sort: 'featured',
-  showStock: true, showWholesaleHint: true, announcement: '', accent: '#FF3300',
+  layout: 'grid', colsDesktop: 3, colsMobile: 1, imageShape: 'landscape', sort: 'featured',
+  showStock: true, showWholesaleHint: true, announcement: '', accent: '#FF3300', about: '',
 };
 
 const pick = <T,>(v: unknown, allowed: readonly T[], fallback: T): T => (allowed.includes(v as T) ? (v as T) : fallback);
@@ -42,6 +44,7 @@ export function readDesign(raw: unknown): StoreDesign {
     showWholesaleHint: typeof r.showWholesaleHint === 'boolean' ? r.showWholesaleHint : d.showWholesaleHint,
     announcement: typeof r.announcement === 'string' ? r.announcement.slice(0, 140) : d.announcement,
     accent: pick(r.accent, ACCENTS, d.accent),
+    about: typeof r.about === 'string' ? r.about.slice(0, 800) : d.about,
   };
 }
 

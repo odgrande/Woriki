@@ -4,12 +4,11 @@ import {
   ArrowLeft, Banknote, Boxes, ClipboardList, ExternalLink, LayoutGrid, LogOut, Menu as MenuIcon, MessageCircle, Moon, Package, Palette,
   Rocket, Settings, Sun, Users, X,
 } from 'lucide-react';
-import { Glyph } from '../../components/Logo';
+import { LogoC } from '../../components/Logo';
 import { signOut, useSession } from '../../lib/auth';
 import { MerchantProvider, useMerchant } from '../../lib/merchant';
 import { flush, readQueue } from '../../lib/offline';
 import { useTheme } from '../../lib/theme';
-import { appPath, isDemo, resetDemo } from '../../lib/demo';
 
 type Item = { to: string; label: string; icon: typeof LayoutGrid; end?: boolean };
 // Daily work first; store set-up below.
@@ -32,14 +31,6 @@ const tabs = daily.slice(0, 4); // phone bottom bar
 export default function AppLayout() {
   const session = useSession();
   const location = useLocation();
-  // The demo runs the real screens on sample data; no sign-in needed.
-  if (isDemo()) {
-    return (
-      <MerchantProvider userId="owner-demo">
-        <Shell email="demo" />
-      </MerchantProvider>
-    );
-  }
   if (session === undefined) return <Splash text="Opening your store…" />;
   if (!session) return <Navigate to={`/login?next=${encodeURIComponent(location.pathname)}`} replace />;
   return (
@@ -56,7 +47,6 @@ function Shell({ email }: { email: string }) {
   const online = useOnline();
   const pending = usePending(current?.id);
   const [drawer, setDrawer] = useState(false);
-  const demo = isDemo();
 
   useEffect(() => { setDrawer(false); }, [location.pathname]);
   useEffect(() => {
@@ -69,98 +59,83 @@ function Shell({ email }: { email: string }) {
   }, [current]);
 
   if (merchants === undefined) return <Splash text="Loading your store…" theme={theme} />;
-  if (merchants.length === 0 && location.pathname !== '/app/start' && !demo) return <Navigate to="/app/start" replace />;
+  if (merchants.length === 0 && location.pathname !== '/app/start') return <Navigate to="/app/start" replace />;
   if (location.pathname === '/app/start') {
     return <div data-theme={theme} className="min-h-screen bg-concrete text-rebar"><Outlet /></div>;
   }
 
   const sync = !online
-    ? { dot: 'bg-signal', text: pending ? `Offline · ${pending} saved on this phone` : 'Offline' }
-    : pending ? { dot: 'bg-amber-400 animate-pulse', text: `Sending ${pending}…` } : { dot: 'bg-emerald-500', text: 'Up to date' };
+    ? { dot: 'bg-signal', text: pending ? `Offline · ${pending} saved on this phone` : 'Offline · changes save on this phone' }
+    : pending ? { dot: 'bg-amber-400 animate-pulse', text: `Sending ${pending} change${pending > 1 ? 's' : ''}…` } : { dot: 'bg-emerald-500', text: 'Online · stock is up to date' };
 
   const navList = (items: Item[]) => items.map(({ to, label, icon: Icon, end }) => (
-    <NavLink key={to} to={appPath(to)} end={end}
-      className={({ isActive }) => `flex items-center gap-3 px-3 py-2 text-sm rounded-sm transition-colors ${isActive ? 'bg-ink text-concrete font-semibold' : 'opacity-75 hover:opacity-100 hover:bg-paper'}`}>
+    <NavLink key={to} to={to} end={end}
+      className={({ isActive }) => `flex items-center gap-3 px-5 py-3.5 border-b-2 border-ink label text-[11px] ${isActive ? 'bg-ink text-concrete' : 'hover:bg-paper'}`}>
       <Icon className="w-4 h-4" /> {label}
     </NavLink>
   ));
 
   const sidebar = (
     <div className="flex flex-col h-full">
-      <div className="p-4 flex items-center gap-3">
-        <span className="w-9 h-9 bg-signal text-white grid place-items-center shrink-0"><Glyph className="w-6 h-auto" /></span>
-        <div className="min-w-0">
-          <p className="font-semibold leading-tight truncate">{current?.name ?? 'Woriki'}</p>
-          <p className="text-[11px] opacity-60 flex items-center gap-1.5"><span className={`w-1.5 h-1.5 rounded-full ${sync.dot}`} aria-hidden />{sync.text}</p>
-        </div>
+      <div className="p-4 border-b-2 border-ink">
+        <LogoC merchant={current?.name} />
       </div>
       {merchants.length > 1 && (
-        <div className="px-4 pb-3">
-          <select value={current?.id} onChange={(e) => choose(e.target.value)} aria-label="Store" className="field py-2 text-xs">
+        <label className="px-4 py-3 border-b-2 border-ink grid gap-1">
+          <span className="label text-[10px]">Store</span>
+          <select value={current?.id} onChange={(e) => choose(e.target.value)} className="field py-2 text-xs">
             {merchants.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
           </select>
-        </div>
+        </label>
       )}
-      <nav aria-label="Dashboard" className="px-2 grid gap-0.5">{navList(daily)}</nav>
-      <p className="px-5 pt-5 pb-1.5 text-[11px] uppercase tracking-wider opacity-50">Your store</p>
-      <nav aria-label="Store set-up" className="px-2 grid gap-0.5">{navList(setup)}</nav>
-      <div className="mt-auto p-2 grid gap-0.5 text-sm border-t border-ink/10">
-        {current && <a href={`/s/${current.slug}`} target="_blank" rel="noreferrer" className="flex items-center gap-3 px-3 py-2 opacity-75 hover:opacity-100 hover:bg-paper"><ExternalLink className="w-4 h-4" /> View store</a>}
-        <button onClick={toggleTheme} className="flex items-center gap-3 px-3 py-2 opacity-75 hover:opacity-100 hover:bg-paper text-left">
+      <nav aria-label="Dashboard">{navList(daily)}</nav>
+      <p className="px-5 pt-5 pb-2 label text-[10px] opacity-50 border-b-2 border-ink">Your store</p>
+      <nav aria-label="Store set-up">{navList(setup)}</nav>
+      <div className="mt-auto border-t-2 border-ink label text-[11px]">
+        {current && <a href={`/s/${current.slug}`} target="_blank" rel="noreferrer" className="flex items-center gap-3 px-5 py-3.5 border-b-2 border-ink hover:bg-paper"><ExternalLink className="w-4 h-4" /> View my store</a>}
+        <button onClick={toggleTheme} className="w-full flex items-center gap-3 px-5 py-3.5 border-b-2 border-ink hover:bg-paper text-left">
           {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />} {theme === 'dark' ? 'Light mode' : 'Dark mode'}
         </button>
-        {demo
-          ? <a href="/" className="flex items-center gap-3 px-3 py-2 opacity-75 hover:opacity-100 hover:bg-paper"><LogOut className="w-4 h-4" /> Leave the demo</a>
-          : <button onClick={() => signOut()} title={email} className="flex items-center gap-3 px-3 py-2 opacity-75 hover:opacity-100 hover:bg-paper text-left"><LogOut className="w-4 h-4" /> Sign out</button>}
+        <button onClick={() => signOut()} title={email} className="w-full flex items-center gap-3 px-5 py-3.5 hover:bg-paper text-left"><LogOut className="w-4 h-4" /> Sign out</button>
       </div>
     </div>
   );
 
   return (
-    <div data-theme={theme} className="min-h-screen bg-concrete text-rebar lg:grid lg:grid-cols-[232px_1fr]">
-      <aside className="hidden lg:block sticky top-0 h-screen border-r border-ink/10 overflow-y-auto">{sidebar}</aside>
+    <div data-theme={theme} className="min-h-screen bg-concrete text-rebar lg:grid lg:grid-cols-[248px_1fr]">
+      <aside className="hidden lg:block sticky top-0 h-screen border-r-2 border-ink overflow-y-auto">{sidebar}</aside>
 
-      {/* Phone: slim header, bottom tabs, everything else in a drawer. */}
-      <header className="lg:hidden sticky top-0 z-30 bg-concrete/95 backdrop-blur border-b border-ink/10 flex items-center justify-between h-14 px-4">
-        <span className="flex items-center gap-2.5 min-w-0">
-          <span className="w-8 h-8 bg-signal text-white grid place-items-center shrink-0"><Glyph className="w-5 h-auto" /></span>
-          <span className="min-w-0">
-            <span className="block font-semibold text-sm truncate leading-tight">{current?.name}</span>
-            <span className="text-[11px] opacity-60 flex items-center gap-1.5"><span className={`w-1.5 h-1.5 rounded-full ${sync.dot}`} aria-hidden />{sync.text}</span>
-          </span>
-        </span>
+      {/* Phone: logo bar, bottom tabs, everything else in a drawer. */}
+      <header className="lg:hidden sticky top-0 z-30 bg-concrete border-b-2 border-ink flex items-center justify-between gap-3 px-4 py-3">
+        <LogoC merchant={current?.name} />
         <button onClick={() => setDrawer(true)} className="icon-btn" aria-label="Menu"><MenuIcon className="w-4 h-4" /></button>
       </header>
       {drawer && (
-        <div className="lg:hidden fixed inset-0 z-50 bg-black/40" onClick={() => setDrawer(false)}>
-          <div className="absolute right-0 top-0 h-full w-[280px] max-w-[85vw] bg-concrete overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-            <button onClick={() => setDrawer(false)} className="icon-btn absolute right-3 top-3" aria-label="Close menu"><X className="w-4 h-4" /></button>
+        <div className="lg:hidden fixed inset-0 z-50 bg-black/50" onClick={() => setDrawer(false)}>
+          <div className="absolute right-0 top-0 h-full w-[280px] max-w-[85vw] bg-concrete border-l-2 border-ink overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+            <button onClick={() => setDrawer(false)} className="icon-btn absolute right-3 top-5 bg-concrete" aria-label="Close menu"><X className="w-4 h-4" /></button>
             {sidebar}
           </div>
         </div>
       )}
 
       <main className="min-w-0 flex flex-col pb-16 lg:pb-0">
-        {demo && (
-          <div className="px-5 py-2 bg-signal text-white text-xs flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-            <span><b>Demo store.</b> <span className="hidden sm:inline">Try anything; changes</span><span className="sm:hidden">Changes</span> reset when you leave.</span>
-            <span className="flex gap-4">
-              <button onClick={() => { resetDemo(); window.location.reload(); }} className="underline">Start again</button>
-              <a href="/login?next=/app" className="underline font-semibold">Open my own store</a>
-            </span>
-          </div>
-        )}
+        {/* Whether the shop phone is in sync, and the store's link. */}
+        <div className={`px-5 py-2 label text-[10px] flex flex-wrap items-center justify-between gap-x-4 gap-y-1 ${online ? 'bg-ink text-concrete' : 'bg-signal text-white'}`}>
+          <span className="flex items-center gap-2"><span className={`w-1.5 h-1.5 ${sync.dot}`} aria-hidden />{sync.text}</span>
+          {current && <span className="truncate opacity-80">woriki.pages.dev/s/{current.slug}</span>}
+        </div>
         <div className="flex-1"><Outlet /></div>
       </main>
 
-      <nav aria-label="Main" className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-concrete border-t border-ink/10 grid grid-cols-5 h-16">
+      <nav aria-label="Main" className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-concrete border-t-2 border-ink grid grid-cols-5 h-16">
         {tabs.map(({ to, label, icon: Icon, end }) => (
-          <NavLink key={to} to={appPath(to)} end={end}
-            className={({ isActive }) => `flex flex-col items-center justify-center gap-1 text-[11px] ${isActive ? 'font-semibold text-signal' : 'opacity-70'}`}>
+          <NavLink key={to} to={to} end={end}
+            className={({ isActive }) => `flex flex-col items-center justify-center gap-1 font-tech text-[9px] uppercase ${isActive ? 'bg-ink text-concrete' : ''}`}>
             <Icon className="w-5 h-5" /> {label}
           </NavLink>
         ))}
-        <button onClick={() => setDrawer(true)} className="flex flex-col items-center justify-center gap-1 text-[11px] opacity-70"><MenuIcon className="w-5 h-5" /> More</button>
+        <button onClick={() => setDrawer(true)} className="flex flex-col items-center justify-center gap-1 font-tech text-[9px] uppercase"><MenuIcon className="w-5 h-5" /> More</button>
       </nav>
     </div>
   );
@@ -191,7 +166,7 @@ function usePending(merchantId: string | undefined) {
 export function Splash({ text, theme }: { text: string; theme?: string }) {
   return (
     <div data-theme={theme} className="min-h-screen grid place-items-center bg-concrete text-rebar">
-      <p className="text-sm opacity-60">{text}</p>
+      <p className="font-tech text-xs uppercase">{text}</p>
     </div>
   );
 }
@@ -199,11 +174,11 @@ export function Splash({ text, theme }: { text: string; theme?: string }) {
 /** Page heading used by every dashboard screen: a title, an optional short line, actions on the right. */
 export function PageHead({ title, sub, back, children }: { title: string; sub?: string; back?: string; children?: React.ReactNode }) {
   return (
-    <div className="px-5 lg:px-8 pt-6 pb-4 flex flex-wrap justify-between items-end gap-4">
+    <div className="p-5 lg:px-8 border-beam-b flex flex-wrap justify-between items-end gap-4">
       <div className="min-w-0">
-        {back && <Link to={back} className="text-xs opacity-60 hover:opacity-100 inline-flex items-center gap-1 mb-1"><ArrowLeft className="w-3 h-3" /> Back</Link>}
-        <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
-        {sub && <p className="text-sm opacity-60 mt-1 max-w-[60ch]">{sub}</p>}
+        {back && <Link to={back} className="label text-[10px] opacity-60 hover:opacity-100 inline-flex items-center gap-1 mb-2"><ArrowLeft className="w-3 h-3" /> Back</Link>}
+        <h1 className="text-3xl font-extrabold uppercase tracking-tight">{title}</h1>
+        {sub && <p className="text-sm opacity-70 mt-1 max-w-[60ch]">{sub}</p>}
       </div>
       {children}
     </div>

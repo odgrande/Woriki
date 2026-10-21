@@ -24,7 +24,7 @@ const boxes = [
   ['Delivery they can see', 'Packaged, waybill sent, at the park, delivered. Customers check a link instead of calling you fifty times.'],
 ];
 
-// Example colours for the swatch demo. The filters stand in for the
+// Example colours for the swatch display. The filters stand in for the
 // per-colour photos a merchant uploads.
 const swatches = [
   { name: 'Gold', hex: '#D4AF37', filter: 'none' },

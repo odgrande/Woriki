@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, Plus } from 'lucide-react';
-import { appPath } from '../../lib/demo';
 import { useMerchant } from '../../lib/merchant';
 import { naira } from '../../lib/money';
 import { FREE_LIMITS } from '../../lib/plan';
@@ -36,9 +35,9 @@ export default function Today() {
     return (
       <>
         <PageHead title="Today" />
-        <div className="px-5 lg:px-8 pb-10 max-w-xl grid gap-4">
-          <p className="text-xl font-bold">Add your first product to start selling.</p>
-          <Link to={appPath('/app/products/new')} className="btn btn-accent justify-self-start"><Plus className="w-4 h-4" /> Add a product</Link>
+        <div className="p-5 lg:p-8 max-w-xl grid gap-4">
+          <p className="text-2xl font-extrabold uppercase tracking-tight">Add your first product to start selling.</p>
+          <Link to={'/app/products/new'} className="btn btn-accent justify-self-start"><Plus className="w-4 h-4" /> Add a product</Link>
         </div>
       </>
     );
@@ -48,67 +47,65 @@ export default function Today() {
   return (
     <>
       <PageHead title="Today" sub={`${naira(today)} paid today`} />
-      <div className="px-5 lg:px-8 pb-10 grid gap-6">
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <Stat label="To pack" value={toPack} to="/app/orders" hot={toPack > 0} />
-          <Stat label="Waiting for payment" value={awaiting} to="/app/orders" />
-          <Stat label="Wholesaler requests" value={requests} to="/app/wholesalers" hot={requests > 0} />
-          <Stat label="Low or sold out" value={low} to="/app/stock?stock=low" />
-        </div>
-
-        <div className="grid xl:grid-cols-[1.6fr_1fr] gap-3">
-          <Card title="Sales, last 14 days" note={change === null ? undefined : `${change >= 0 ? '+' : ''}${change}% on last week`}>
-            <DayBars days={days} />
-          </Card>
-          <Card title="Who buys from you" note="Last 30 days">
-            <Donut parts={[
-              { label: 'Wholesale buyers', value: tiers.wholesale, color: '#FF3300' },
-              { label: 'Retail buyers', value: tiers.retail, color: 'rgb(var(--c-ink))' },
-            ]} />
-          </Card>
-        </div>
-
-        <div className="grid xl:grid-cols-2 gap-3">
-          <Card title="Top sellers" note="Last 30 days" action={{ to: '/app/products', label: 'Products' }}>
-            {top.length ? <RankBars rows={top} /> : <p className="muted">Your best sellers show here after your first paid orders.</p>}
-          </Card>
-          <Card title="Where orders come from" note="Last 30 days">
-            <Meter label="Website" used={channels.web.orders} max={Math.max(channels.web.orders + channels.whatsapp.orders, 1)} unit={naira(channels.web.kobo)} />
-            <Meter label="WhatsApp" used={channels.whatsapp.orders} max={Math.max(channels.web.orders + channels.whatsapp.orders, 1)} unit={naira(channels.whatsapp.kobo)} />
-            <p className="muted">Stall sales come off the same stock count on the Stock page.</p>
-          </Card>
-        </div>
-
-        {current?.plan !== 'pro' && (
-          <Card title="Free plan" action={{ to: '/pricing', label: 'Plans', external: true }}>
-            <div className="grid sm:grid-cols-2 gap-4">
+      {/* Beamed cells, like the rest of Woriki: one 2px grid, no floating cards. */}
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-0.5 bg-ink border-beam-b">
+        <Stat label="Orders to pack" value={toPack} to="/app/orders" hot={toPack > 0} />
+        <Stat label="Waiting for payment" value={awaiting} to="/app/orders" />
+        <Stat label="Wholesaler requests" value={requests} to="/app/wholesalers" hot={requests > 0} />
+        <Stat label="Low or sold out" value={low} to="/app/stock?stock=low" />
+      </div>
+      <div className="grid xl:grid-cols-[1.6fr_1fr] gap-0.5 bg-ink border-beam-b">
+        <Card title="Sales · last 14 days" note={change === null ? undefined : `${change >= 0 ? '+' : ''}${change}% on last week`}>
+          <DayBars days={days} />
+        </Card>
+        <Card title="Who buys from you" note="30 days">
+          <Donut parts={[
+            { label: 'Wholesale', value: tiers.wholesale, color: '#FF3300' },
+            { label: 'Retail', value: tiers.retail, color: 'rgb(var(--c-ink))' },
+          ]} />
+        </Card>
+      </div>
+      <div className="grid xl:grid-cols-2 gap-0.5 bg-ink border-beam-b">
+        <Card title="Top sellers" note="30 days" action={{ to: '/app/products', label: 'Products' }}>
+          {top.length ? <RankBars rows={top} /> : <p className="muted">Best sellers show here after your first paid orders.</p>}
+        </Card>
+        <Card title="Where orders come from" note="30 days">
+          <Meter label="Website" used={channels.web.orders} max={Math.max(channels.web.orders + channels.whatsapp.orders, 1)} unit={naira(channels.web.kobo)} />
+          <Meter label="WhatsApp" used={channels.whatsapp.orders} max={Math.max(channels.web.orders + channels.whatsapp.orders, 1)} unit={naira(channels.whatsapp.kobo)} />
+          <p className="muted">Stall sales come off the same stock count.</p>
+        </Card>
+      </div>
+      {current?.plan !== 'pro' && (
+        <div className="border-beam-b">
+          <Card title="Free plan" action={{ to: '/pricing', label: 'See plans', external: true }}>
+            <div className="grid sm:grid-cols-2 gap-6 max-w-3xl">
               <Meter label="Products" used={(products.data ?? []).length} max={FREE_LIMITS.products} />
               <Meter label="Paid orders this month" used={thisMonth} max={FREE_LIMITS.ordersPerMonth} />
             </div>
-            <p className="muted">Free while in early access. Limits come with 30 days' notice.</p>
+            <p className="muted">Free in early access · 30 days' notice before any limit</p>
           </Card>
-        )}
-      </div>
+        </div>
+      )}
     </>
   );
 }
 
 function Stat({ label, value, to, hot = false }: { label: string; value: number; to: string; hot?: boolean }) {
   return (
-    <Link to={appPath(to)} className="panel p-4 grid gap-3 hover:border-ink/40 transition-colors">
-      <span className="text-xs opacity-60">{label}</span>
-      <span className={`text-3xl font-bold tabular-nums ${hot && value > 0 ? 'text-signal' : ''}`}>{value}</span>
+    <Link to={to} className={`group p-5 flex flex-col gap-6 bg-concrete ${hot ? 'hover:bg-signal hover:text-white' : 'hover:bg-paper'}`}>
+      <span className="label text-[10px]">{label}</span>
+      <span className={`text-5xl font-extrabold tracking-tightest tabular-nums ${hot && value > 0 ? 'text-signal group-hover:text-white' : ''}`}>{value}</span>
     </Link>
   );
 }
 
 function Card({ title, note, action, children }: { title: string; note?: string; action?: { to: string; label: string; external?: boolean }; children: React.ReactNode }) {
   return (
-    <section className="panel p-5 grid gap-4 content-start min-w-0">
+    <section className="bg-concrete p-5 lg:p-6 grid gap-5 content-start min-w-0">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="font-semibold">{title}</h2>
+        <h2 className="label text-[11px]">{title}</h2>
         {action
-          ? <Link to={action.external ? action.to : appPath(action.to)} className="text-xs opacity-60 hover:opacity-100 inline-flex items-center gap-1">{action.label} <ArrowUpRight className="w-3 h-3" /></Link>
+          ? <Link to={action.external ? action.to : action.to} className="label text-[10px] opacity-60 hover:opacity-100 hover:text-signal inline-flex items-center gap-1">{action.label} <ArrowUpRight className="w-3 h-3" /></Link>
           : note && <span className="muted">{note}</span>}
       </div>
       {children}
@@ -120,8 +117,8 @@ function Meter({ label, used, max, unit }: { label: string; used: number; max: n
   const pct = Math.min(100, Math.round((used / max) * 100));
   return (
     <div className="grid gap-1.5">
-      <div className="flex justify-between text-sm"><span>{label}</span><span className="tabular-nums opacity-70">{unit ? `${used} orders · ${unit}` : `${used} / ${max}`}</span></div>
-      <div className="h-1.5 bg-ink/10"><div className={`h-full ${pct >= 90 ? 'bg-signal' : 'bg-ink'}`} style={{ width: `${pct}%` }} /></div>
+      <div className="flex justify-between gap-3 font-tech text-[11px] uppercase"><span>{label}</span><span className="tabular-nums opacity-70">{unit ? `${used} orders · ${unit}` : `${used} of ${max}`}</span></div>
+      <div className="h-2 bg-ink/15"><div className={`h-full ${pct >= 90 ? 'bg-signal' : 'bg-ink'}`} style={{ width: `${pct}%` }} /></div>
     </div>
   );
 }

@@ -49,27 +49,27 @@ export default function Me() {
         <div className="flex flex-wrap gap-3 items-center justify-between">
           <p className="opacity-70 max-w-[60ch]">Every order you place while signed in, from any store on Woriki. Tap an order to follow its delivery, or reorder the same items in one tap.</p>
           <div className="flex gap-2">
-            <Link to="/app" className="border border-ink/20 px-4 py-2.5 text-sm font-medium hover:bg-ink hover:text-concrete">I sell: my store</Link>
-            <button onClick={() => signOut()} className="border border-ink/20 px-4 py-2.5 text-sm font-medium hover:bg-ink hover:text-concrete">Sign out</button>
+            <Link to="/app" className="border-beam px-4 py-2.5 label hover:bg-ink hover:text-concrete">I sell: my store</Link>
+            <button onClick={() => signOut()} className="border-beam px-4 py-2.5 label hover:bg-ink hover:text-concrete">Sign out</button>
           </div>
         </div>
-        {orders === null && <p className="text-xs">Loading…</p>}
+        {orders === null && <p className="font-tech text-xs uppercase">Loading…</p>}
         {orders?.length === 0 && (
-          <div className="border border-ink/20 bg-paper p-6 grid gap-2">
+          <div className="border-beam bg-paper p-6 grid gap-2">
             <Package className="w-8 h-8 text-signal" />
-            <p className="font-bold">No orders yet</p>
+            <p className="font-bold uppercase">No orders yet</p>
             <p className="opacity-70">When you buy from a Woriki store while signed in, your orders appear here.</p>
           </div>
         )}
-        <ul className="grid gap-0.5 bg-ink border border-ink/20">
+        <ul className="grid gap-0.5 bg-ink border-beam">
           {orders?.map((o) => (
             <li key={o.reference} className="bg-concrete p-5 grid sm:grid-cols-[1fr_auto] gap-4 sm:items-center">
               <Link to={`/t/${o.tracking_token}`} className="min-w-0 group">
-                <p className="text-xs opacity-60">{o.merchant} · {o.reference} · {new Date(o.created_at).toLocaleDateString('en-NG', { day: 'numeric', month: 'short' })}</p>
-                <p className="font-bold group-hover:text-signal">{label[o.status] ?? o.status} · {naira(o.subtotal_kobo)}</p>
+                <p className="font-tech text-[10px] uppercase opacity-60">{o.merchant} · {o.reference} · {new Date(o.created_at).toLocaleDateString('en-NG', { day: 'numeric', month: 'short' })}</p>
+                <p className="font-bold uppercase group-hover:text-signal">{label[o.status] ?? o.status} · {naira(o.subtotal_kobo)}</p>
                 <p className="text-sm opacity-70 truncate">{o.items.map((i) => `${i.quantity} × ${i.name} (${i.label})`).join(', ')}</p>
               </Link>
-              <button onClick={() => reorder(o)} className="justify-self-start border border-ink/20 px-4 py-2.5 text-sm font-medium flex items-center gap-2 hover:bg-ink hover:text-concrete">
+              <button onClick={() => reorder(o)} className="justify-self-start border-beam px-4 py-2.5 label flex items-center gap-2 hover:bg-ink hover:text-concrete">
                 <RotateCcw className="w-4 h-4" /> Reorder
               </button>
             </li>

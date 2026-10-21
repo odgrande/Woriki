@@ -12,8 +12,8 @@ export function DayBars({ days }: { days: DayTotal[] }) {
   return (
     <div className="grid gap-3">
       <div className="flex items-baseline justify-between gap-3">
-        <p className="text-2xl font-bold tabular-nums">{naira(sel?.kobo ?? 0)}</p>
-        <p className="text-xs opacity-60">{sel?.label} · {sel?.orders ?? 0} order{sel?.orders === 1 ? '' : 's'}</p>
+        <p className="text-4xl font-extrabold tracking-tightest tabular-nums">{naira(sel?.kobo ?? 0)}</p>
+        <p className="font-tech text-[10px] uppercase opacity-60">{sel?.label} · {sel?.orders ?? 0} order{sel?.orders === 1 ? '' : 's'}</p>
       </div>
       <div className="flex items-end gap-1 h-36" role="list" aria-label="Paid sales per day">
         {days.map((d, i) => (
@@ -24,7 +24,7 @@ export function DayBars({ days }: { days: DayTotal[] }) {
           </button>
         ))}
       </div>
-      <div className="flex justify-between text-[11px] opacity-50"><span>{days[0]?.label}</span><span>Today</span></div>
+      <div className="flex justify-between font-tech text-[10px] uppercase opacity-50"><span>{days[0]?.label}</span><span>Today</span></div>
     </div>
   );
 }
@@ -37,23 +37,23 @@ export function Donut({ parts }: { parts: { label: string; value: number; color:
   return (
     <div className="flex items-center gap-6">
       <svg viewBox="0 0 100 100" className="w-28 h-28 shrink-0 -rotate-90" aria-hidden>
-        <circle cx="50" cy="50" r={r} fill="none" stroke="currentColor" strokeOpacity={0.1} strokeWidth="14" />
+        <circle cx="50" cy="50" r={r} fill="none" stroke="currentColor" strokeOpacity={0.15} strokeWidth="16" />
         {total > 0 && parts.map((p) => {
           const len = (p.value / total) * c;
-          const el = <circle key={p.label} cx="50" cy="50" r={r} fill="none" stroke={p.color} strokeWidth="14" strokeDasharray={`${len} ${c - len}`} strokeDashoffset={-offset} />;
+          const el = <circle key={p.label} cx="50" cy="50" r={r} fill="none" stroke={p.color} strokeWidth="16" strokeDasharray={`${len} ${c - len}`} strokeDashoffset={-offset} />;
           offset += len;
           return el;
         })}
       </svg>
-      <ul className="grid gap-2 text-sm min-w-0">
+      <ul className="grid gap-2 font-tech text-[11px] uppercase min-w-0">
         {parts.map((p) => (
           <li key={p.label} className="flex items-center gap-2 min-w-0">
-            <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: p.color }} aria-hidden />
+            <span className="w-3 h-3 shrink-0" style={{ background: p.color }} aria-hidden />
             <span className="truncate">{p.label}</span>
-            <span className="ml-auto pl-3 font-semibold tabular-nums">{total ? Math.round((p.value / total) * 100) : 0}%</span>
+            <span className="ml-auto pl-3 font-bold tabular-nums">{total ? Math.round((p.value / total) * 100) : 0}%</span>
           </li>
         ))}
-        <li className="text-xs opacity-60">{naira(total)} in 30 days</li>
+        <li className="opacity-60 pt-1">{naira(total)} sold</li>
       </ul>
     </div>
   );
@@ -66,8 +66,8 @@ export function RankBars({ rows }: { rows: { name: string; pieces: number }[] })
     <ol className="grid gap-3">
       {rows.map((r) => (
         <li key={r.name} className="grid gap-1">
-          <div className="flex justify-between gap-3 text-sm"><span className="truncate">{r.name}</span><span className="tabular-nums opacity-70 shrink-0">{r.pieces} pcs</span></div>
-          <div className="h-1.5 bg-ink/10"><div className="h-full bg-ink" style={{ width: `${(r.pieces / max) * 100}%` }} /></div>
+          <div className="flex justify-between gap-3 text-sm"><span className="truncate font-semibold">{r.name}</span><span className="font-tech text-[11px] tabular-nums opacity-70 shrink-0">{r.pieces} PCS</span></div>
+          <div className="h-2 bg-ink/15"><div className="h-full bg-ink" style={{ width: `${(r.pieces / max) * 100}%` }} /></div>
         </li>
       ))}
     </ol>

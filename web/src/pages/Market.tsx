@@ -96,7 +96,9 @@ export default function Market() {
               <span className="font-tech text-xs align-middle opacity-60 ml-3">{shown.length}</span>
             </h2>
             {shown.length === 0
-              ? <p className="border-beam bg-paper p-6">No store matches that yet. Try another place or clear the search.</p>
+              ? <p className="border-beam bg-paper p-6">{all.length === 0
+                  ? 'No stores are listed yet. Open yours and be the first buyers find here.'
+                  : 'No store matches that yet. Try another place or clear the search.'}</p>
               : rest.length > 0 && <Cards stores={rest} />}
           </section>
         )}
@@ -113,7 +115,6 @@ export default function Market() {
             <ul className="grid gap-2 text-sm">
               <li><b>Top</b> means the most paid orders and deliveries on Woriki in the last 90 days. Nobody can pay to be top.</li>
               <li><b>Featured</b> spots are paid adverts, always labelled.</li>
-              <li><b>Example</b> stores are demos so you can try Woriki. They are not real sellers.</li>
             </ul>
             <Link to="/faq" className="label text-[11px] underline justify-self-start">How Woriki works</Link>
           </div>
@@ -143,7 +144,6 @@ function Card({ s }: { s: DirectoryStore }) {
         <div className="min-w-0 grid gap-1">
           <div className="flex flex-wrap gap-1">
             {s.featured && <Tag className="bg-signal text-white border-signal">Featured</Tag>}
-            {s.is_example && <Tag className="border-ink">Example</Tag>}
             <Tag className="border-ink">{KINDS[s.kind]}</Tag>
           </div>
           <h3 className="font-extrabold uppercase tracking-tight text-lg leading-tight [overflow-wrap:anywhere]">{s.name}</h3>
@@ -154,7 +154,7 @@ function Card({ s }: { s: DirectoryStore }) {
       <div className="flex flex-wrap justify-between items-end gap-2 mt-auto font-tech text-[10px] uppercase">
         <span className="opacity-70">{s.category ?? 'General goods'} · {s.products} product{s.products === 1 ? '' : 's'}</span>
         <span className={s.paid_orders_90d > 0 ? 'text-signal font-bold' : 'opacity-60'}>
-          {s.is_example ? 'Demo store' : s.paid_orders_90d > 0 ? `${s.paid_orders_90d} paid orders · 90 days` : 'New on Woriki'}
+          {s.paid_orders_90d > 0 ? `${s.paid_orders_90d} paid orders · 90 days` : 'New on Woriki'}
         </span>
       </div>
       <span className="label text-[11px] inline-flex items-center gap-2 group-hover:text-signal">Visit store <ArrowRight className="w-3.5 h-3.5" /></span>
