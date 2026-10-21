@@ -157,7 +157,7 @@ function About() {
   const wa = head.whatsapp_phone?.replace(/\D/g, '').replace(/^0/, '234');
   const about = design.about || head.tagline || '';
   return (
-    <section id="about" className={`scroll-mt-16 grid grid-cols-1 ${SECTION_COLS[design.colsDesktop]} border-l-2 border-black border-beam-b`}>
+    <section id="about" className={`relative -mt-[2px] scroll-mt-16 grid grid-cols-1 ${SECTION_COLS[design.colsDesktop]} border-l-2 border-t-2 border-black border-beam-b`}>
       <div className={`p-6 lg:p-12 grid gap-4 content-start md:border-r-2 border-black border-b-2 md:border-b-0 ${SPAN_BUT_LAST[design.colsDesktop]}`}>
         <p className="label text-[11px] text-[var(--accent)]">{t('About')}</p>
         <h2 className="text-3xl lg:text-5xl font-extrabold uppercase tracking-tightest leading-[0.92] [overflow-wrap:anywhere]">{head.name}</h2>
