@@ -81,7 +81,7 @@ export default function CartDrawer() {
               </button>
               <div className="flex items-center justify-between gap-3">
                 <button onClick={() => setCartOpen(false)} className="font-tech text-[10px] uppercase underline">Continue shopping</button>
-                <span className="flex items-center gap-1.5 font-tech text-[10px] uppercase opacity-70"><Lock className="w-3 h-3" /> Secure checkout</span>
+                <span className="flex items-center gap-3 font-tech text-[10px] uppercase opacity-70"><button onClick={() => go(`${base}/policies#returns`)} className="underline">Returns</button><span className="flex items-center gap-1.5"><Lock className="w-3 h-3" /> Secure checkout</span></span>
               </div>
             </div>
           </>

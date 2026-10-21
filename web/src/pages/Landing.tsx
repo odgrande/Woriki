@@ -309,8 +309,8 @@ const sources = [
 
 function SwitchTeaser() {
   return (
-    <section className="border-beam-b grid lg:grid-cols-[1fr_1.2fr]">
-      <div className="p-6 lg:p-12 flex flex-col justify-center gap-6 lg:border-beam-r border-beam-b lg:border-b-0">
+    <section className="border-beam-b grid grid-cols-1 lg:grid-cols-[1fr_1.2fr]">
+      <div className="p-6 lg:p-12 flex flex-col justify-center gap-6 lg:border-beam-r border-beam-b lg:border-b-0 min-w-0">
         <p className="label text-signal">Switch to Woriki</p>
         <h2 className="text-4xl lg:text-6xl font-extrabold uppercase tracking-tightest leading-[0.9] [text-wrap:balance]">Bring your shop. Keep your customers.</h2>
         <p className="text-base lg:text-lg leading-relaxed max-w-md opacity-80">
@@ -318,14 +318,14 @@ function SwitchTeaser() {
         </p>
         <Link to="/switch" className="self-start flex items-center gap-3 bg-black text-white px-7 py-4 font-bold uppercase hover:bg-signal">See how to switch <ArrowRight className="w-4 h-4" /></Link>
       </div>
-      <ul className="grid auto-rows-fr">
+      <ul className="grid auto-rows-fr min-w-0">
         {sources.map(([from, how], i) => (
-          <li key={from} className="flex items-center justify-between gap-4 px-6 lg:px-12 py-5 border-b-2 border-black last:border-b-0 group hover:bg-black hover:text-white">
+          <li key={from} className="flex items-center justify-between gap-4 px-5 lg:px-12 py-5 border-b-2 border-black last:border-b-0 group hover:bg-black hover:text-white min-w-0">
             <span className="flex items-center gap-4 min-w-0">
               <span className="font-tech text-[10px] opacity-50 w-6">{String(i + 1).padStart(2, '0')}</span>
               <span className="font-extrabold uppercase text-lg lg:text-2xl tracking-tight truncate">{from}</span>
             </span>
-            <span className="font-tech text-[10px] uppercase opacity-60 text-right shrink-0 flex items-center gap-2">{how} <ArrowRight className="w-3.5 h-3.5 text-signal" /></span>
+            <span className="font-tech text-[10px] uppercase opacity-60 text-right flex items-center gap-2 max-w-[45%]">{how} <ArrowRight className="w-3.5 h-3.5 text-signal" /></span>
           </li>
         ))}
       </ul>

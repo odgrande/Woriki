@@ -16,7 +16,7 @@ const terms: Section[] = [
   { h: 'What Woriki does', p: ['Woriki gives merchants an online store, stock management and order tracking. When you buy from a store on Woriki, you are buying from that merchant. The merchant is responsible for the goods, their description, delivery and after-sales service. We provide the technology that takes the order and the payment.'] },
   { h: 'Prices and stock', p: ['Prices are set by each merchant and shown in naira. Retail and wholesale prices can differ; the price you pay is calculated when you check out and shown before you pay. When you check out, the pieces in your cart are held for you for a limited time (15 minutes unless the merchant sets another time). If you do not pay within that time the hold ends and the pieces may be sold to someone else.'] },
   { h: 'Payments', p: ['Payments are processed by our payment provider, Bachs. You pay on their secure page and we do not see or store your card details. An order is confirmed only when the payment provider confirms the payment to us. If a payment arrives after the hold has ended and the stock is no longer available, or the amount paid is not the amount due, the order is marked for refund and the money is returned through the payment provider.'] },
-  { h: 'Refunds and returns', p: ['Refunds for payments that could not be matched to an order are handled by us through the payment provider. Returns and refunds for goods you received are handled by the merchant under their own policy and Nigerian consumer law, including the Federal Competition and Consumer Protection Act 2018.'] },
+  { h: 'Refunds and returns', p: ['Refunds for payments that could not be matched to an order are handled by us through the payment provider. Returns and refunds for goods you received are handled by the merchant under their own policy and Nigerian consumer law, including the Federal Competition and Consumer Protection Act 2018. The full rules are in our Refunds & returns policy.'] },
   { h: 'Merchants', p: ['Merchants must describe goods honestly, keep their stock counts accurate, and only sell goods they are allowed to sell. We may suspend a store that sells prohibited, counterfeit or dangerous goods, or that does not deliver what it was paid for. Separate merchant terms will apply when stores are opened to the public.'] },
   { h: 'Acceptable use', p: ['Do not use Woriki to break the law, to place orders you do not intend to pay for, to hold stock repeatedly to stop others buying, to impersonate anyone, or to interfere with the service. We may limit or block accounts or devices that do.'] },
   { h: 'Liability', p: ['We work to keep Woriki available and accurate but cannot promise it will always be uninterrupted or error-free. To the extent the law allows, we are not liable for indirect or consequential loss, and our total liability to you is limited to the fees you paid us in the three months before the claim. Nothing in these terms limits liability that cannot be limited under Nigerian law.'] },
@@ -59,10 +59,36 @@ const cookies: Section[] = [
   { h: 'Changes', p: ['If we ever add analytics or other optional cookies, we will ask for your consent first and update this page.'] },
 ];
 
+const shipping: Section[] = [
+  { h: 'Who delivers', p: ['Every store on Woriki is run by its own merchant. The merchant packs your order and sends it, with a courier of their choice or by park waybill, or lets you collect it from their shop. Woriki provides the tracking page and, for stores that use it, books the courier for the merchant.'] },
+  { h: 'Delivery fees', p: ['At checkout you choose delivery or, where the store offers it, pickup. Pickup is free. For delivery, the store confirms the courier and the fee with you before it sends the order, unless the fee was shown and paid at checkout. You never pay a delivery fee you were not told about.'] },
+  { h: 'How long it takes', p: ['Most stores pack paid orders within one working day. Delivery inside Lagos usually takes 1 to 3 working days; to other states, 2 to 7 working days, depending on the courier and the route. Your tracking page shows each step (paid, packaged, waybill sent, at the park, delivered) and, when the courier shares it, the expected day.'] },
+  { h: 'Tracking', p: ['Every paid order has a tracking link, sent by email and shown after payment. Anyone with the order number can see the delivery step; your name, address and items are shown only on your own link or with the last 4 digits of your phone.'] },
+  { h: 'Digital products', p: ['E-books, courses, templates and other files have no delivery. The download link appears on your tracking page the moment your payment is confirmed, and the order is marked delivered.'] },
+  { h: 'If something goes wrong', p: ['If your order is late, damaged or not what you ordered, contact the store first; its details are on your tracking page. If the store does not respond within 3 working days, email us with your order number and we will step in.'] },
+];
+
+const refunds: Section[] = [
+  { h: 'Refunds Woriki makes for you', p: [
+    'If an item sells out before your payment lands, you get a full refund.',
+    'If you pay more or less than the amount due, or pay after your hold ended and the stock is gone, the order is marked for refund and the money goes back through the payment provider.',
+    'These refunds start automatically. Card refunds usually reach you in 5 to 10 working days; bank transfers in 1 to 5 working days, depending on your bank.',
+  ] },
+  { h: 'Returns of goods you received', p: [
+    'Returns are handled by the store you bought from, under its own policy, which you can read on the store’s Shipping & returns page. Every store must at least accept the return of goods that are faulty, damaged on arrival, or not what was described, as the Federal Competition and Consumer Protection Act 2018 requires.',
+    'Tell the store within 7 days of delivery, with photos if the item is damaged. Keep the item and its packaging until the store answers.',
+  ] },
+  { h: 'Digital products', p: ['Because a download cannot be returned, digital products are refunded only if the file does not work or is not what was described. Tell the store within 7 days.'] },
+  { h: 'Delivery fees on returns', p: ['If the item was faulty, wrong or damaged, the store pays to get it back. If you simply changed your mind and the store accepts the return, you may pay the delivery back.'] },
+  { h: 'If the store does not help', p: ['Email us with your order number and what happened. We look at the order, the tracking steps and the payment, and we can pause a store that does not deliver what it was paid for.'] },
+];
+
 const pages = {
   terms: { title: 'Terms of use', sections: terms },
   privacy: { title: 'Privacy policy', sections: privacy },
   cookies: { title: 'Cookie policy', sections: cookies },
+  shipping: { title: 'Shipping & delivery', sections: shipping },
+  refunds: { title: 'Refunds & returns', sections: refunds },
 } as const;
 
 export default function Legal({ page }: { page: keyof typeof pages }) {
@@ -70,7 +96,7 @@ export default function Legal({ page }: { page: keyof typeof pages }) {
   return (
     <PageShell title={title} kicker={`Legal · last updated ${COMPANY.legalUpdated}`}>
       <div className="grid lg:grid-cols-[220px_1fr] gap-10 lg:gap-16">
-        <nav aria-label="Legal pages" className="lg:sticky lg:top-6 self-start flex lg:flex-col gap-2 label text-[10px]">
+        <nav aria-label="Legal pages" className="lg:sticky lg:top-24 self-start flex flex-wrap lg:flex-col gap-2 label text-[10px]">
           {(Object.keys(pages) as (keyof typeof pages)[]).map((k) => (
             <Link key={k} to={`/${k}`} className={`border-2 px-3 py-2 ${k === page ? 'bg-black text-white border-black' : 'border-black hover:bg-slab'}`}>
               {pages[k].title}

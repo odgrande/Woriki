@@ -186,7 +186,10 @@ function TrackView({ t, updated }: { t: Tracking; updated: Date | null }) {
           </ul>
         </section>
 
-        <Link to={`${base}/`} className="inline-block mt-8 label underline">Back to {t.merchant}</Link>
+        <div className="mt-8 flex flex-wrap gap-x-6 gap-y-2 label">
+          <Link to={`${base}/`} className="underline">Back to {t.merchant}</Link>
+          <Link to={`${base}/policies#returns`} className="underline">Problem with your order? Returns & refunds</Link>
+        </div>
 
         {/* A quiet invitation: every buyer could be a seller. */}
         <a href="https://woriki.pages.dev/?ref=track" target="_blank" rel="noreferrer" className="mt-10 flex items-center justify-between gap-3 border-beam px-4 py-3 font-tech text-[10px] uppercase opacity-70 hover:opacity-100">

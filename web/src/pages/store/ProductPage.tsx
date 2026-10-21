@@ -149,6 +149,7 @@ export default function ProductPage() {
             <li className="bg-concrete p-3 flex gap-2"><Truck className="w-4 h-4 shrink-0" /> {product.digital ? 'Download link the moment you pay' : 'Tracked delivery, all Nigeria'}</li>
             <li className="bg-concrete p-3 flex gap-2">{wholesaler ? <><BadgeCheck className="w-4 h-4 shrink-0 text-[var(--accent)]" /> Your wholesale price</> : <><Check className="w-4 h-4 shrink-0" /> Refund if it sells out</>}</li>
           </ul>
+          <p className="font-tech text-[10px] uppercase opacity-70 -mt-4"><Link to={`${base}/policies#shipping`} className="underline">Shipping</Link> · <Link to={`${base}/policies#returns`} className="underline">Returns & refunds</Link></p>
         </div>
       </section>
 

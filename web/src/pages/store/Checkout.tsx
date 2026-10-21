@@ -26,6 +26,7 @@ export default function Checkout() {
   const pickups = (head?.locations ?? []).filter((l) => l.pickup);
   const [d, setD] = useState<Details>(loadSaved);
   const [remember, setRemember] = useState(true);
+  const [agreed, setAgreed] = useState(false);
   const [method, setMethod] = useState<'delivery' | 'pickup'>('delivery');
   const [pickup, setPickup] = useState('');
   const [note, setNote] = useState('');
@@ -52,6 +53,7 @@ export default function Checkout() {
     e.preventDefault();
     if (!supabase || lines.length === 0) return;
     const phone = d.phone.replace(/[\s().-]/g, '');
+    if (!agreed) return setState({ kind: 'error', message: 'Tick the box to agree to the terms before paying.' });
     if (d.name.trim().length < 2) return setState({ kind: 'error', message: 'Enter your full name.' });
     if (!/^\+?\d{10,14}$/.test(phone)) return setState({ kind: 'error', message: 'Enter a phone number like 0803 123 4567.' });
     if (!digitalOnly && method === 'delivery' && (!d.address.trim() || !d.city.trim())) return setState({ kind: 'error', message: 'Add your delivery address and city or area.' });
@@ -147,13 +149,15 @@ export default function Checkout() {
           </Step>
 
           <div className="grid gap-3">
+            <label className="flex items-start gap-3 border-2 border-black p-3 cursor-pointer">
+              <input type="checkbox" required checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-0.5 w-5 h-5 shrink-0 accent-black" />
+              <span className="text-sm leading-snug">I agree to {head?.name}’s <Link to={`${base}/policies#shipping`} className="underline">shipping</Link>, <Link to={`${base}/policies#returns`} className="underline">returns & refunds</Link> and <Link to={`${base}/policies#privacy`} className="underline">privacy</Link> terms, and to Woriki’s <a href="https://woriki.pages.dev/terms" target="_blank" rel="noreferrer" className="underline">terms of use</a>.</span>
+            </label>
             <button disabled={busy} className="bg-[var(--accent)] text-white h-14 font-bold uppercase text-base flex items-center justify-center gap-3 hover:bg-black disabled:opacity-60">
               <Lock className="w-4 h-4" /> {busy ? 'Holding your items…' : `Pay ${naira(total)}`}
             </button>
             {state.kind === 'error' && <p role="alert" className="font-tech text-xs uppercase text-[var(--accent)] border-l-4 border-[var(--accent)] pl-3">{state.message}</p>}
-            <p className="font-tech text-[10px] uppercase opacity-60 leading-relaxed">
-              By paying you agree to {head?.name}’s <Link to={`${base}/policies`} className="underline">terms and privacy</Link>. If an item sells out before your payment lands, you get a full refund.
-            </p>
+            <p className="font-tech text-[10px] uppercase opacity-60 leading-relaxed">If an item sells out before your payment lands, you get a full refund.</p>
           </div>
         </form>
 

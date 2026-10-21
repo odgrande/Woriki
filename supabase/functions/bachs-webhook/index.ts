@@ -10,8 +10,10 @@ import { autoBook, ORDER_FIELDS, type Ship } from '../_shared/courier.ts';
 const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
   auth: { persistSession: false },
 });
-// The previous secret stays valid during a rotation.
-const SECRETS = [Deno.env.get('BACHS_WEBHOOK_SECRET'), Deno.env.get('BACHS_WEBHOOK_SECRET_PREVIOUS')]
+// Two Bachs endpoints post here: our own account's events and the stores'
+// connected-account events, each with its own signing secret. The previous
+// secret stays valid during a rotation.
+const SECRETS = [Deno.env.get('BACHS_WEBHOOK_SECRET'), Deno.env.get('BACHS_CONNECT_WEBHOOK_SECRET'), Deno.env.get('BACHS_WEBHOOK_SECRET_PREVIOUS')]
   .filter((s): s is string => Boolean(s));
 
 /**

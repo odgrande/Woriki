@@ -93,7 +93,7 @@ function Frame({ children, allowClosed }: { children: React.ReactNode; allowClos
           </div>
           <div className="px-4 lg:px-6 py-10 grid grid-cols-2 gap-6 md:border-l-2 border-white/20">
           <FooterList title="Store" links={nav.filter((n) => n.label !== 'Track order')} />
-          <FooterList title="Help" links={[{ to: `${base}/track`, label: 'Track an order' }, { to: `${base}/account`, label: 'My account' }, { to: `${base}/wholesale`, label: 'Wholesale prices' }, { to: `${base}/policies`, label: 'Privacy & terms' }]} />
+          <FooterList title="Help" links={[{ to: `${base}/track`, label: 'Track an order' }, { to: `${base}/account`, label: 'My account' }, { to: `${base}/wholesale`, label: 'Wholesale prices' }, { to: `${base}/policies#shipping`, label: 'Shipping & delivery' }, { to: `${base}/policies#returns`, label: 'Returns & refunds' }, { to: `${base}/policies#privacy`, label: 'Privacy' }]} />
           </div>
         </div>
         <div className="px-4 lg:px-6 py-4 border-t-2 border-white/20 flex flex-wrap items-center justify-between gap-3 font-tech text-[10px] uppercase">
@@ -139,7 +139,7 @@ function StoreCookieNotice({ storeName, base }: { storeName: string; base: strin
   const ok = () => { try { localStorage.setItem(COOKIE_KEY, '1'); } catch { /* hide for this visit */ } setOpen(false); };
   return (
     <div role="region" aria-label="Cookie notice" className="fixed z-[45] left-0 right-0 sm:left-5 sm:right-auto sm:max-w-sm bottom-0 sm:bottom-5 bg-black text-white sm:border-2 sm:border-black flex items-center gap-3 px-4 py-3 pb-[calc(12px+env(safe-area-inset-bottom,0px))] sm:pb-3">
-      <p className="flex-1 font-tech text-[10px] uppercase leading-relaxed opacity-90">Only your cart and sign-in are stored. No ads, no tracking. <Link to={`${base}/policies`} className="underline">More</Link></p>
+      <p className="flex-1 font-tech text-[10px] uppercase leading-relaxed opacity-90">Only your cart and sign-in are stored. No ads, no tracking. <Link to={`${base}/policies#privacy`} className="underline">More</Link></p>
       <button onClick={ok} aria-label={`OK, close ${storeName} cookie notice`} className="shrink-0 bg-[var(--accent)] text-white px-4 py-2 label text-[11px]">OK</button>
     </div>
   );

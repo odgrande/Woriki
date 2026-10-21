@@ -8,5 +8,5 @@ export const COMPANY = {
   email: 'odgrandeng@gmail.com',
   futureEmail: 'help@woriki.com',
   whatsapp: null as string | null, // add the number once it is registered
-  legalUpdated: '20 October 2026',
+  legalUpdated: '21 October 2026',
 };

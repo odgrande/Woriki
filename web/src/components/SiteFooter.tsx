@@ -27,6 +27,7 @@ const groups: { title: string; links: { label: string; to: string }[] }[] = [
       { label: 'About Woriki', to: '/about' },
       { label: 'Contact', to: '/contact' },
       { label: 'Updates', to: '/updates' },
+      { label: 'Sign in', to: '/login?next=/app' },
     ],
   },
   {
@@ -35,6 +36,8 @@ const groups: { title: string; links: { label: string; to: string }[] }[] = [
       { label: 'Terms of use', to: '/terms' },
       { label: 'Privacy policy', to: '/privacy' },
       { label: 'Cookie policy', to: '/cookies' },
+      { label: 'Shipping & delivery', to: '/shipping' },
+      { label: 'Refunds & returns', to: '/refunds' },
     ],
   },
 ];

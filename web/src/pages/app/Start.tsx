@@ -51,6 +51,7 @@ function StoreStep({ onDone }: { onDone: (merchantId: string) => void }) {
   const [market, setMarket] = useState(pre.market ?? '');
   const [whatsapp, setWhatsapp] = useState(pre.phone ?? '');
   const [busy, setBusy] = useState(false);
+  const [agreed, setAgreed] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const timer = useRef<number>();
 
@@ -67,6 +68,7 @@ function StoreStep({ onDone }: { onDone: (merchantId: string) => void }) {
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (!supabase) return;
+    if (!agreed) { setError('Tick the box to agree to the seller terms first.'); return; }
     setBusy(true); setError(null);
     const { data, error } = await supabase.rpc('create_merchant', { p_name: name, p_slug: slug, p_whatsapp: whatsapp || null, p_market: market || null, p_referral: readInvite() });
     setBusy(false);
@@ -100,6 +102,10 @@ function StoreStep({ onDone }: { onDone: (merchantId: string) => void }) {
           <input id="s-wa" inputMode="tel" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="0803 123 4567" className={input} />
         </label>
       </div>
+      <label className="flex items-start gap-3 border-2 border-ink p-3 cursor-pointer">
+        <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-0.5 w-5 h-5 shrink-0 accent-[#FF3300]" />
+        <span className="text-sm leading-snug">I agree to Woriki’s <a href="/terms" target="_blank" className="underline">terms of use</a>, <a href="/privacy" target="_blank" className="underline">privacy policy</a> and <a href="/refunds" target="_blank" className="underline">refunds & returns</a> rules, and to describe my goods honestly and deliver what buyers pay for.</span>
+      </label>
       {error && <p role="alert" className="font-tech text-xs text-signal">{error}</p>}
       <button disabled={busy} className="justify-self-start bg-signal text-white px-8 py-3.5 font-bold uppercase hover:bg-ink hover:text-concrete disabled:opacity-60">
         {busy ? 'Creating…' : 'Create my store'}

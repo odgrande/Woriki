@@ -106,6 +106,8 @@ createRoot(document.getElementById('root')!).render(
         <Route path="/terms" element={<Legal page="terms" />} />
         <Route path="/privacy" element={<Legal page="privacy" />} />
         <Route path="/cookies" element={<Legal page="cookies" />} />
+        <Route path="/shipping" element={<Legal page="shipping" />} />
+        <Route path="/refunds" element={<Legal page="refunds" />} />
         <Route path="/updates" element={<Updates />} />
       </Routes>
       </Suspense>

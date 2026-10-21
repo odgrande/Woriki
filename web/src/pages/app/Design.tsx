@@ -119,6 +119,18 @@ export default function Design() {
               className="border-beam bg-paper px-3 py-2.5 text-sm w-full" />
             <span className="font-tech text-[10px] uppercase opacity-60">Shown in the About section of your store</span>
           </Field>
+          <Field label="Your shipping policy (optional)">
+            <textarea value={d.shipping} maxLength={900} rows={3} onChange={(e) => set('shipping', e.target.value)}
+              placeholder="We pack paid orders the same day. Lagos 1 to 2 days, other states 2 to 5 days by GIG or park waybill. Free pickup at Balogun."
+              className="border-beam bg-paper px-3 py-2.5 text-sm w-full" />
+            <span className="font-tech text-[10px] uppercase opacity-60">Empty = Woriki's standard shipping words</span>
+          </Field>
+          <Field label="Your returns and refunds policy (optional)">
+            <textarea value={d.returns} maxLength={900} rows={3} onChange={(e) => set('returns', e.target.value)}
+              placeholder="Faulty or wrong items: tell us within 7 days and we replace or refund. Change of mind: unused items within 3 days, you pay the delivery back."
+              className="border-beam bg-paper px-3 py-2.5 text-sm w-full" />
+            <span className="font-tech text-[10px] uppercase opacity-60">Faulty, damaged or wrong items must always be returnable</span>
+          </Field>
           <Field label="Cover banner (optional)">
             <label className="relative h-20 border-beam bg-paper grid place-items-center cursor-pointer overflow-hidden">
               {banner ? <img src={photoUrl(banner)!} alt="" className="absolute inset-0 w-full h-full object-cover" /> : <span className="font-tech text-[10px] uppercase flex items-center gap-2"><ImagePlus className="w-4 h-4" /> Upload a wide photo</span>}

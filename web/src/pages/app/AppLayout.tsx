@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom';
-import { ArrowRightLeft,
+import { ArrowRightLeft, Compass,
   ArrowLeft, Banknote, Boxes, ClipboardList, ExternalLink, LayoutGrid, LogOut, Menu as MenuIcon, MessageCircle, Moon, Package, Palette,
   Rocket, Settings, Sun, Users, X,
 } from 'lucide-react';
@@ -9,6 +9,7 @@ import { signOut, useSession } from '../../lib/auth';
 import { MerchantProvider, useMerchant } from '../../lib/merchant';
 import { flush, readQueue } from '../../lib/offline';
 import { useTheme } from '../../lib/theme';
+import Tour, { tourDone } from './Tour';
 import { supabase } from '../../lib/supabase';
 
 type Item = { to: string; label: string; icon: typeof LayoutGrid; end?: boolean };
@@ -51,6 +52,9 @@ function Shell({ email }: { email: string }) {
   const [drawer, setDrawer] = useState(false);
 
   useEffect(() => { setDrawer(false); }, [location.pathname]);
+  // First visit to the dashboard: the tour opens by itself, once.
+  const [tour, setTour] = useState(false);
+  useEffect(() => { if (merchants && merchants.length > 0 && location.pathname !== '/app/start' && !tourDone()) setTour(true); }, [merchants]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!current) return;
     const go = () => { if (navigator.onLine) flush(current.id); };
@@ -71,7 +75,7 @@ function Shell({ email }: { email: string }) {
     : pending ? { dot: 'bg-amber-400 animate-pulse', text: `Sending ${pending} change${pending > 1 ? 's' : ''}…` } : { dot: 'bg-emerald-500', text: 'Online · stock is up to date' };
 
   const navList = (items: Item[]) => items.map(({ to, label, icon: Icon, end }) => (
-    <NavLink key={to} to={to} end={end}
+    <NavLink key={to} to={to} end={end} data-tour={to}
       className={({ isActive }) => `flex items-center gap-3 px-5 py-3.5 border-b-2 border-ink label text-[11px] ${isActive ? 'bg-ink text-concrete' : 'hover:bg-paper'}`}>
       <Icon className="w-4 h-4" /> {label}
     </NavLink>
@@ -95,6 +99,7 @@ function Shell({ email }: { email: string }) {
       <nav aria-label="Store set-up">{navList(setup)}</nav>
       <div className="mt-auto border-t-2 border-ink label text-[11px]">
         {current && <a href={`/s/${current.slug}`} target="_blank" rel="noreferrer" className="flex items-center gap-3 px-5 py-3.5 border-b-2 border-ink hover:bg-paper"><ExternalLink className="w-4 h-4" /> View my store</a>}
+        <button onClick={() => { setDrawer(false); setTour(true); }} className="w-full flex items-center gap-3 px-5 py-3.5 border-b-2 border-ink hover:bg-paper text-left"><Compass className="w-4 h-4" /> Take the tour</button>
         <button onClick={toggleTheme} className="w-full flex items-center gap-3 px-5 py-3.5 border-b-2 border-ink hover:bg-paper text-left">
           {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />} {theme === 'dark' ? 'Light mode' : 'Dark mode'}
         </button>
@@ -128,12 +133,13 @@ function Shell({ email }: { email: string }) {
           {current && <span className="truncate opacity-80">woriki.pages.dev/s/{current.slug}</span>}
         </div>
         <OpensAt3 />
+        <Tour open={tour} onClose={() => setTour(false)} />
         <div className="flex-1"><Outlet /></div>
       </main>
 
       <nav aria-label="Main" className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-concrete border-t-2 border-ink grid grid-cols-5 h-16">
         {tabs.map(({ to, label, icon: Icon, end }) => (
-          <NavLink key={to} to={to} end={end}
+          <NavLink key={to} to={to} end={end} data-tour={to}
             className={({ isActive }) => `flex flex-col items-center justify-center gap-1 font-tech text-[9px] uppercase ${isActive ? 'bg-ink text-concrete' : ''}`}>
             <Icon className="w-5 h-5" /> {label}
           </NavLink>

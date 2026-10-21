@@ -19,6 +19,9 @@ export type StoreDesign = {
   accent: string;
   /** A few lines about the store, shown in its About section. */
   about: string;
+  /** The store's own shipping and returns words; Woriki's defaults when empty. */
+  shipping: string;
+  returns: string;
 };
 
 // Accents that keep text readable on both the concrete ground and white buttons.
@@ -26,7 +29,7 @@ export const ACCENTS = ['#FF3300', '#0E3470', '#1F7A4D', '#7A2E8E', '#B8860B', '
 
 export const DEFAULT_DESIGN: StoreDesign = {
   layout: 'grid', colsDesktop: 3, colsMobile: 1, imageShape: 'landscape', sort: 'featured',
-  showStock: true, showWholesaleHint: true, announcement: '', accent: '#FF3300', about: '',
+  showStock: true, showWholesaleHint: true, announcement: '', accent: '#FF3300', about: '', shipping: '', returns: '',
 };
 
 const pick = <T,>(v: unknown, allowed: readonly T[], fallback: T): T => (allowed.includes(v as T) ? (v as T) : fallback);
@@ -45,6 +48,8 @@ export function readDesign(raw: unknown): StoreDesign {
     announcement: typeof r.announcement === 'string' ? r.announcement.slice(0, 140) : d.announcement,
     accent: pick(r.accent, ACCENTS, d.accent),
     about: typeof r.about === 'string' ? r.about.slice(0, 800) : d.about,
+    shipping: typeof r.shipping === 'string' ? r.shipping.slice(0, 900) : d.shipping,
+    returns: typeof r.returns === 'string' ? r.returns.slice(0, 900) : d.returns,
   };
 }
 

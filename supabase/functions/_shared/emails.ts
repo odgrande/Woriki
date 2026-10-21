@@ -42,7 +42,7 @@ ${o.lines.map((l) => `<p style="margin:0 0 14px;font:400 15px/1.55 Inter,Arial,s
 ${o.table ?? ''}
 ${o.cta ? `<p style="margin:22px 0 26px"><a href="${esc(o.cta.url)}" style="display:inline-block;padding:14px 22px;background:#FF3300;color:#fff;text-decoration:none;font:700 13px/1 Inter,Arial,sans-serif;text-transform:uppercase;letter-spacing:.06em">${esc(o.cta.label)}</a></p>` : ''}
 </td></tr>
-<tr><td style="padding:14px 24px;border-top:2px solid #000;font:400 12px/1.5 Inter,Arial,sans-serif;color:#5C5C5C">Sell online too? <a href="https://woriki.pages.dev/?ref=email" style="color:#FF3300;font-weight:700">Get a free store like this on Woriki</a>: live stock, wholesale prices, tracked delivery.</td></tr>
+<tr><td style="padding:14px 24px;border-top:2px solid #000;font:400 12px/1.5 Inter,Arial,sans-serif;color:#5C5C5C">Sell online too? <a href="https://woriki.pages.dev/?ref=email" style="color:#FF3300;font-weight:700">Get a free store like this on Woriki</a>: live stock, wholesale prices, tracked delivery.<br><a href="https://woriki.pages.dev/shipping" style="color:#5C5C5C">Shipping policy</a> · <a href="https://woriki.pages.dev/refunds" style="color:#5C5C5C">Refunds &amp; returns</a></td></tr>
 </table></body></html>`;
 }
 
