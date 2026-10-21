@@ -1,18 +1,18 @@
 import { MessageCircle } from 'lucide-react';
 
-export type Socials = { instagram?: string; tiktok?: string; facebook?: string; x?: string };
+export type Socials = { instagram?: string; tiktok?: string; facebook?: string; x?: string; youtube?: string; snapchat?: string; threads?: string };
 
 export const SOCIALS: { key: keyof Socials; label: string; url: (h: string) => string; placeholder: string }[] = [
   { key: 'instagram', label: 'Instagram', url: (h) => `https://instagram.com/${h}`, placeholder: 'adasbeads' },
   { key: 'tiktok', label: 'TikTok', url: (h) => `https://tiktok.com/@${h}`, placeholder: 'adasbeads' },
   { key: 'facebook', label: 'Facebook', url: (h) => `https://facebook.com/${h}`, placeholder: 'adasbeadhouse' },
   { key: 'x', label: 'X', url: (h) => `https://x.com/${h}`, placeholder: 'adasbeads' },
+  { key: 'youtube', label: 'YouTube', url: (h) => `https://youtube.com/@${h}`, placeholder: 'adasbeads' },
+  { key: 'snapchat', label: 'Snapchat', url: (h) => `https://snapchat.com/add/${h}`, placeholder: 'adasbeads' },
+  { key: 'threads', label: 'Threads', url: (h) => `https://threads.net/@${h}`, placeholder: 'adasbeads' },
 ];
 
-/** "@adasbeads", "instagram.com/adasbeads/" or "adasbeads" -> "adasbeads". */
-export function cleanHandle(input: string): string {
-  return input.trim().replace(/^https?:\/\/(www\.)?[^/]+\//i, '').replace(/^@/, '').replace(/[/?#].*$/, '').slice(0, 60);
-}
+export { cleanHandle } from '../lib/handle';
 
 const waNumber = (p: string) => p.replace(/[^\d]/g, '').replace(/^0/, '234');
 
