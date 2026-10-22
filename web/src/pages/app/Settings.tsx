@@ -227,6 +227,70 @@ function Team({ merchantId, owner }: { merchantId: string; owner: boolean }) {
 }
 
 type ShipStatus = { connected: boolean; sender: { name?: string; phone?: string; address?: string } | null; auto_book?: boolean };
+type WorikiStatus = { live: boolean; offered: boolean; pickup: { sender: { address?: string; name?: string; phone?: string }; updated_at: string } | null };
+
+/**
+ * Woriki Delivery (plan 2): when Woriki has switched it on for this store,
+ * the owner only saves the pickup address. Buyers pick and pay for a courier
+ * at checkout; Woriki books it after payment. No courier account, no key, no wallet.
+ */
+function WorikiDelivery({ merchantId, owner, name, whatsapp, onOffered }: { merchantId: string; owner: boolean; name: string; whatsapp: string | null; onOffered: (on: boolean) => void }) {
+  const [st, setSt] = useState<WorikiStatus | null>(null);
+  const [edit, setEdit] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const load = useCallback(async () => {
+    const { data, error } = await supabase!.functions.invoke('woriki-delivery', { body: { action: 'status', merchant_id: merchantId } });
+    const v = error ? null : (data as WorikiStatus);
+    setSt(v); onOffered(!!v?.offered);
+  }, [merchantId]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { load(); }, [load]);
+  if (!st?.offered) return null;
+
+  async function save(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const d = new FormData(e.currentTarget);
+    setBusy(true); setMsg(null);
+    const { data, error } = await supabase!.functions.invoke('woriki-delivery', { body: {
+      action: 'pickup', merchant_id: merchantId, name: String(d.get('name') ?? ''), phone: String(d.get('phone') ?? ''), address: String(d.get('address') ?? ''),
+    } });
+    setBusy(false);
+    if (error) {
+      let m = 'Could not save the pickup address. Try again.';
+      try { const b = await (error as { context?: Response }).context?.json(); if (b?.error) m = b.error; } catch { /* keep */ }
+      setMsg(m); return;
+    }
+    setMsg(`Saved. Couriers pick up from: ${data.address}`); setEdit(false); load();
+  }
+
+  return (
+    <div className="border-2 border-signal bg-paper p-4 grid gap-3 text-sm">
+      <p className="label text-[10px] text-signal">Woriki Delivery</p>
+      <p>Buyers choose a courier and pay for it at checkout. When they pay, Woriki books the courier for you, and the waybill and tracking follow. You do not need a courier account or a wallet: just pack the order.</p>
+      {st.pickup && !edit ? (
+        <>
+          <p><b>Pickup address:</b> {st.pickup.sender.address}</p>
+          {st.live ? <p className="label text-[10px] text-emerald-600">On · buyers see courier prices at checkout</p> : null}
+          {owner && <button onClick={() => setEdit(true)} className="justify-self-start label text-[10px] underline">Change pickup address</button>}
+        </>
+      ) : owner ? (
+        <form onSubmit={save} className="grid gap-3">
+          <p className="opacity-80">{st.pickup ? 'New pickup address:' : 'One last step: where do couriers collect your orders from?'}</p>
+          <div className="grid sm:grid-cols-2 gap-3">
+            <input name="name" required defaultValue={st.pickup?.sender.name ?? name} placeholder="Name on the parcels" aria-label="Sender name" className="field" />
+            <input name="phone" required defaultValue={st.pickup?.sender.phone ?? whatsapp ?? ''} inputMode="tel" placeholder="Phone the courier calls" aria-label="Sender phone" className="field" />
+          </div>
+          <input name="address" required placeholder="Pickup address, e.g. Shop 12, Balogun Market, Lagos Island, Lagos" aria-label="Pickup address" className="field" />
+          <div className="flex gap-2">
+            <button disabled={busy} className="bg-ink text-concrete px-5 py-3 label hover:bg-signal hover:text-white disabled:opacity-60">{busy ? 'Checking the address…' : 'Save pickup address'}</button>
+            {st.pickup && <button type="button" onClick={() => setEdit(false)} className="btn">Cancel</button>}
+          </div>
+        </form>
+      ) : <p className="opacity-70">The store owner sets the pickup address.</p>}
+      {msg && <p role="status" className="font-tech text-xs">{msg}</p>}
+    </div>
+  );
+}
 
 /**
  * Delivery: connect the store's own Shipbubble account once. After that,
@@ -238,6 +302,7 @@ function Delivery({ merchantId, owner, name, whatsapp, pro }: { merchantId: stri
   const [status, setStatus] = useState<ShipStatus | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [woriki, setWoriki] = useState(false);
   const load = useCallback(async () => {
     const { data } = await supabase!.rpc('shipping_status', { p_merchant: merchantId });
     const row = (data as ShipStatus[] | null)?.[0];
@@ -270,7 +335,8 @@ function Delivery({ merchantId, owner, name, whatsapp, pro }: { merchantId: stri
         <h2 className="text-xl font-extrabold uppercase tracking-tight">Delivery</h2>
         <p className="text-sm opacity-70">Book couriers from your orders and let them update the order and the buyer's tracking map by themselves. No more typing waybills.</p>
       </div>
-      {!pro ? (
+      <WorikiDelivery merchantId={merchantId} owner={owner} name={name} whatsapp={whatsapp} onOffered={setWoriki} />
+      {woriki ? null : !pro ? (
         <p className="border-beam bg-paper p-4 text-sm">Courier booking with live tracking comes with <a href="/pricing" className="underline font-semibold">Woriki Pro</a>. On Free, type the courier and waybill on each order; buyers still get the tracking page and map.</p>
       ) : status?.connected ? (
         <div className="border-beam bg-paper p-4 grid gap-2 text-sm">
