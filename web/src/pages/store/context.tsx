@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { supabase } from '../../lib/supabase';
+import { colourLabel } from '../../lib/colour';
 import { readDesign, sortProducts, type StoreDesign } from '../../lib/design';
 import type { Socials } from '../../components/Socials';
 import { unitPrice, type CardProduct, type CardVariant } from '../../components/StoreCard';
@@ -89,7 +90,8 @@ export function StoreProvider({ slug, base, children }: { slug: string; base: st
     if (!supabase) { setFailed('This store is not connected yet.'); return; }
     supabase.rpc('storefront_catalog', { p_merchant_slug: slug }).then(({ data, error }) => {
       if (error) setFailed('We could not load this store. Check your connection and refresh.');
-      else setRows((data ?? []) as Row[]);
+      // A colour saved without a name is shown by its swatch's name (Gold, Wine, Blue).
+      else setRows(((data ?? []) as Row[]).map((r) => ({ ...r, label: colourLabel(r.label, r.swatch_hex) })));
     });
     supabase.rpc('storefront_merchant', { p_merchant_slug: slug }).then(({ data }) => setHead((data as StoreHead[] | null)?.[0] ?? null));
   }, [slug]);

@@ -73,3 +73,16 @@ export function fromFileName(file: string): { name: string; colour: string | nul
   const name = rest.join(' ').toLowerCase();
   return { name: name ? name[0].toUpperCase() + name.slice(1) : '', colour };
 }
+
+const fromHex = (hex: string): RGB => [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
+
+/**
+ * A colour option's name for buyers: what the seller typed, otherwise the
+ * everyday name of its swatch (#D4AF37 is "Gold"), so carts, checkout and
+ * receipts never show a blank colour.
+ */
+export function colourLabel(label: string | null | undefined, hex: string | null | undefined): string {
+  const typed = (label ?? '').trim();
+  if (typed) return typed;
+  return hex && /^#[0-9a-f]{6}$/i.test(hex) ? nearestName(fromHex(hex)) : '';
+}

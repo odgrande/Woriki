@@ -757,7 +757,8 @@ test('delivery, tracking lookup and courier updates: forward only, locked down',
   await assert.rejects(anon((c) => c.query(`select public.apply_courier_update('SB-1', 'completed')`)), /permission denied/);
   await service((c) => c.query(`select public.link_courier_order($1, 'SB-TEST-1')`, [row.id]));
   const step = (s, note, loc) => service((c) => c.query(`select public.apply_courier_update('SB-TEST-1', $1, $2, 'GIG', 'WB123', $3::jsonb) r`, [s, note, loc ? JSON.stringify(loc) : null])).then((r) => r.rows[0].r);
-  assert.equal(await step('pending'), 'packaged');
+  assert.equal(await step('pending'), 'noted'); // booked, waiting for pickup: still paid, not packed
+  assert.equal((await order(o.order_reference)).status, 'paid');
   assert.equal(await step('picked_up', 'Picked up from Balogun'), 'dispatched');
   assert.equal(await step('in_transit', 'At Ibadan hub', { lat: 7.38, lng: 3.93, label: 'Ibadan' }), 'noted');
   assert.equal(await step('pending'), 'noted'); // never backwards
@@ -1524,4 +1525,25 @@ test('server functions can read and write the tables they use directly; the publ
       assert.equal(w, false, `${role} must not write ${t}`);
     }
   }
+});
+
+test('courier booked is not "packed": the order stays paid with a note; pickup moves it to sent; hold time is Lagos time', async () => {
+  const m = await makeMerchant('book-shop');
+  const { variants: [v] } = await makeProduct(m.id, { variants: [{ sku: 'BK-1', stock: 5 }] });
+  await fillStore(m.id);
+  const o = await anon((c) => checkout(c, 'book-shop', 'Kemi', nextPhone(), [{ variant_id: v.id, quantity: 1 }]));
+  const row = await order(o.order_reference);
+  const held = await admin.query(`select note from order_events where order_id = $1 and status = 'pending_payment'`, [row.id]).then((r) => r.rows[0].note);
+  const lagos = await admin.query(`select to_char(hold_expires_at at time zone 'Africa/Lagos', 'HH24:MI') as t from orders where id = $1`, [row.id]).then((r) => r.rows[0].t);
+  assert.equal(held, `Stock held until ${lagos}`);
+  await service((c) => c.query('select * from public.confirm_payment($1, $2, $3)', [o.order_reference, 'pay-bk', o.subtotal_kobo]));
+  await service((c) => c.query('select public.link_courier_order($1, $2)', [row.id, 'SB-BK-1']));
+  const upd = (status, note) => service((c) => q1(c, `select public.apply_courier_update($1, $2, $3, 'Bubble Express', 'WB-1', null, null, null, null, null) as r`, ['SB-BK-1', status, note])).then((x) => x.r);
+  assert.equal(await upd('pending', 'Courier booked: Bubble Express'), 'noted');
+  assert.equal((await order(o.order_reference)).status, 'paid');
+  const notes = await admin.query(`select status, note from order_events where order_id = $1 order by id`, [row.id]).then((r) => r.rows);
+  assert.deepEqual(notes.at(-1), { status: 'paid', note: 'Courier booked: Bubble Express' });
+  assert.equal(await upd('picked_up', 'Picked up from the store'), 'dispatched');
+  assert.equal((await order(o.order_reference)).status, 'dispatched');
+  assert.equal(await upd('delivered', 'Delivered'), 'delivered');
 });

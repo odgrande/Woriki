@@ -4,7 +4,7 @@ import { supabase } from '../../lib/supabase';
 import { koboToInput, naira, parseNaira } from '../../lib/money';
 import { friendlyError } from '../../lib/auth';
 import type { Merchant } from '../../lib/merchant';
-import { dominant, fromFileName, nearestName, toHex } from '../../lib/colour';
+import { colourLabel, dominant, fromFileName, nearestName, toHex } from '../../lib/colour';
 
 export type VariantRow = {
   id?: string; label: string; swatch: string; sku: string;
@@ -88,7 +88,8 @@ export async function saveProduct(merchant: Merchant, d: ProductDraft): Promise<
       continue;
     }
     const row = {
-      label: v.label.trim(), swatch_hex: /^#[0-9a-f]{6}$/i.test(v.swatch) ? v.swatch : null, image_path: v.image_path,
+      // No name typed: save the swatch's colour name, so orders and receipts say which colour.
+      label: colourLabel(v.label, v.swatch), swatch_hex: /^#[0-9a-f]{6}$/i.test(v.swatch) ? v.swatch : null, image_path: v.image_path,
       retail_price_kobo: parseNaira(v.retail)!, wholesale_price_kobo: parseNaira(v.wholesale)!,
     };
     if (v.id) {

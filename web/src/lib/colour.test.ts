@@ -29,3 +29,12 @@ test('product name and colour from the file name', () => {
   assert.deepEqual(fromFileName('Bead necklace ROSE GOLD 2.png'), { name: 'Bead necklace', colour: 'Rose gold' });
   assert.deepEqual(fromFileName('IMG_2041.jpg'), { name: '', colour: null });
 });
+
+test('a colour with no name gets the name of its swatch; a typed name always wins', async () => {
+  const { colourLabel } = await import('./colour.ts');
+  assert.equal(colourLabel('', '#D4AF37'), 'Gold');
+  assert.equal(colourLabel('  ', '#4c21ec'), 'Blue');
+  assert.equal(colourLabel('Purple', '#9312F6'), 'Purple');
+  assert.equal(colourLabel('', null), '');
+  assert.equal(colourLabel('', 'nonsense'), '');
+});
