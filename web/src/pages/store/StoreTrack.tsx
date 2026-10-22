@@ -9,7 +9,7 @@ import StoreLayout, { Plain } from './StoreLayout';
 import { imageUrl, useStore } from './context';
 import { isWorikiHost } from '../../lib/domain';
 import Receipt, { type ReceiptData } from '../../components/Receipt';
-import { HEADLINE, STEPS, when } from '../../lib/tracking';
+import { headlineFor, stepsFor, when } from '../../lib/tracking';
 import TrackForm from '../../components/TrackForm';
 import { useT } from '../../lib/i18n';
 import { mmss, useSecondsLeft } from '../../components/Countdown';
@@ -67,6 +67,10 @@ function TrackView({ t, updated }: { t: Tracking; updated: Date | null }) {
     return () => window.removeEventListener('afterprint', done);
   }, [printing]);
 
+  // Booked through a courier (Woriki Delivery or the store's own): door-to-door words.
+  const courier = Boolean(t.tracking_url || t.delivery?.courier);
+  const STEPS = stepsFor(courier);
+  const HEADLINE = new Proxy({} as Record<string, string>, { get: (_o, k: string) => headlineFor(k, courier) });
   const at = STEPS.findIndex((s) => s.key === t.status);
   const waybill = [...t.events].reverse().find((e) => e.waybill_number);
   const pickup = t.delivery?.method === 'pickup';

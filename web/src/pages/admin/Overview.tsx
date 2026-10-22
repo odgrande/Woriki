@@ -85,7 +85,7 @@ export default function Overview() {
             <div><dt className="muted">Stores on it</dt><dd className="font-bold">{n(d.data?.stores)}</dd></div>
             <div><dt className="muted">Pickups set</dt><dd className="font-bold">{n(d.data?.pickups)}</dd></div>
           </dl>
-          <p className="text-xs opacity-60">Off until you switch it on in Switches. Wholesaler requests waiting across all stores: {n(v.wholesalers_pending)}.</p>
+          <p className="text-xs opacity-60">Turn it on or off in Switches; move stores to it in Stores. Wholesaler requests waiting across all stores: {n(v.wholesalers_pending)}.</p>
         </Panel>
       </div>
     </>
