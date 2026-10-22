@@ -38,8 +38,6 @@ async function autoBookIfOn(reference: string) {
     }
     const { data: ship } = await admin.from('merchant_shipping').select('*').eq('merchant_id', order.merchant_id).maybeSingle();
     if (!ship?.auto_book) return;
-    const { data: m } = await admin.from('merchants').select('plan').eq('id', order.merchant_id).single();
-    if (m?.plan !== 'pro') return;
     const b = await autoBook(admin, ship as Ship, order as Record<string, unknown>);
     if (!b.ok) await admin.rpc('add_order_note', { p_order_reference: reference, p_note: `Automatic courier booking did not go through: ${b.error} Book it from Orders.` });
   } catch (e) {

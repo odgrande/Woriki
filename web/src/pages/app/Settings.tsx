@@ -104,7 +104,7 @@ export default function Settings() {
         {msg && <p role="status" className="font-tech text-xs">{msg}</p>}
         {owner && <button disabled={!!busy} className="justify-self-start bg-signal text-white px-8 py-3.5 font-bold uppercase hover:bg-ink hover:text-concrete disabled:opacity-60">{busy ?? 'Save settings'}</button>}
       </form>
-      <Delivery merchantId={current.id} owner={owner} name={current.name} whatsapp={current.whatsapp_phone} pro={current.plan === 'pro'} />
+      <Delivery merchantId={current.id} owner={owner} name={current.name} whatsapp={current.whatsapp_phone} />
       <Locations merchantId={current.id} owner={owner} pro={current.plan === 'pro'} />
       <Team merchantId={current.id} owner={owner} store={current.name} />
     </>
@@ -335,7 +335,7 @@ function WorikiDelivery({ merchantId, owner, name, whatsapp, onOffered }: { merc
  * others, and the courier's updates move the order and the buyer's
  * tracking map by themselves.
  */
-function Delivery({ merchantId, owner, name, whatsapp, pro }: { merchantId: string; owner: boolean; name: string; whatsapp: string | null; pro: boolean }) {
+function Delivery({ merchantId, owner, name, whatsapp }: { merchantId: string; owner: boolean; name: string; whatsapp: string | null }) {
   const [status, setStatus] = useState<ShipStatus | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -373,9 +373,7 @@ function Delivery({ merchantId, owner, name, whatsapp, pro }: { merchantId: stri
         <p className="text-sm opacity-70">Book couriers from your orders and let them update the order and the buyer's tracking map by themselves. No more typing waybills.</p>
       </div>
       <WorikiDelivery merchantId={merchantId} owner={owner} name={name} whatsapp={whatsapp} onOffered={setWoriki} />
-      {woriki ? null : !pro ? (
-        <p className="border-beam bg-paper p-4 text-sm">Courier booking with live tracking comes with <a href="/pricing" className="underline font-semibold">Woriki Pro</a>. On Free, type the courier and waybill on each order; buyers still get the tracking page and map.</p>
-      ) : status?.connected ? (
+      {woriki ? null : status?.connected ? (
         <div className="border-beam bg-paper p-4 grid gap-2 text-sm">
           <p className="label text-[10px] text-signal">Shipbubble connected</p>
           <p>Pickup: {status.sender?.address}</p>

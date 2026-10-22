@@ -49,10 +49,8 @@ Deno.serve(async (req) => {
   const owner = isOwner === true;
   const action = str('action', 20);
 
-  // Who books: Woriki Delivery (any plan; the buyer paid for it) or the store's own account (Pro).
+  // Who books: Woriki Delivery (the buyer paid for it) or the store's own Shipbubble account. Free for every plan.
   const via = await shipFor(admin, merchantId);
-  const { data: plan } = await admin.from('merchants').select('plan').eq('id', merchantId).single();
-  if (via?.by !== 'woriki' && plan?.plan !== 'pro' && action !== 'disconnect') return json(req, 402, { error: 'Courier booking and live tracking come with Woriki Pro.' });
 
   if (action === 'connect' || action === 'disconnect') {
     if (!owner) return json(req, 403, { error: 'Only the store owner can connect a courier account.' });

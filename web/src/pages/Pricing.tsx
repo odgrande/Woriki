@@ -55,7 +55,8 @@ export default function Pricing() {
               {li(`Up to ${PRO_LIMITS.staff} staff`)}
               {Object.entries(PRO_FEATURES).map(([k, t]) => li(t, k))}
             </ul>
-            <Link to="/login?next=/app/grow" className="justify-self-start bg-signal text-white px-6 py-3.5 font-bold uppercase hover:bg-concrete hover:text-ink">Get Pro</Link>
+            <Link to="/login?next=/app/grow" className="justify-self-start bg-signal text-white px-6 py-3.5 font-bold uppercase hover:bg-concrete hover:text-ink">Try Pro free for 3 days</Link>
+            <p className="font-tech text-[10px] uppercase opacity-70 -mt-2">No card needed. It goes back to Free by itself after 3 days.</p>
             <p className="text-xs opacity-70">Pay by card or bank transfer. Pro switches on as soon as the payment lands.</p>
           </section>
 

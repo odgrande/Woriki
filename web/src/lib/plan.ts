@@ -10,13 +10,12 @@ export const FREE_LIMITS = { products: 20, ordersPerMonth: 50, staff: 1, locatio
 export const PRO_LIMITS = { staff: 5, locations: 5 };
 
 export type Feature =
-  | 'custom_domain' | 'instagram_feed' | 'alerts' | 'branches' | 'courier_booking' | 'bulk_orders'
+  | 'custom_domain' | 'instagram_feed' | 'alerts' | 'branches' | 'bulk_orders'
   | 'ad_images' | 'no_badge' | 'featured_spot' | 'priority_help';
 
-/** Pro features. Enforced: custom_domain, branches (database), instagram_feed, courier_booking (server), alerts (sender). */
+/** Pro features. Enforced: custom_domain, branches (database), instagram_feed (server), alerts (sender). Courier booking is free for every store. */
 export const PRO_FEATURES: Record<Feature, string> = {
-  courier_booking: 'Couriers booked by themselves when an order is paid, or in bulk, with live tracking from GIG, Kwik, DHL and more',
-  bulk_orders: 'Bulk actions: pack, print and export hundreds of orders at once',
+  bulk_orders: 'Bulk actions: pack, print, book couriers and export hundreds of orders at once',
   ad_images: 'Ready-made ad posts and Stories, and printable QR product cards',
   instagram_feed: 'Instagram and Facebook shop that follows your stock',
   alerts: 'Low-stock alerts and a 7pm daily sales email',
@@ -36,6 +35,7 @@ export const FREE_FEATURES = [
   'Retail and wholesale prices, wholesaler sign-up and approval',
   'Card and bank transfer checkout with stock held while buyers pay',
   'Delivery or pickup at checkout, and a tracking page with a map',
+  'Couriers booked by themselves when an order is paid, with live tracking from GIG, Kwik, DHL and more',
   'QR codes: buyers scan a product and pay on their phone',
   'Receipts and packing slips: A4, PDF or POS thermal printer',
   'Buyer accounts inside your store, and order tracking by number',

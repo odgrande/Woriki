@@ -252,6 +252,18 @@ function Upgrade({ owner }: { owner: boolean }) {
   const discount = r?.coupons.find((c) => c.kind === 'percent_off' && usable(c));
   const off = discount && useCoupon ? discount.percent ?? 0 : 0;
   const price = (p: 'month' | 'year') => (PRICE[p] * (100 - off)) / 100;
+  // A trial: Pro that started from "Try Pro free" and has not been paid for since.
+  const trial = pro && !!current.pro_trial_used_at && !!until && until.getTime() - Date.parse(current.pro_trial_used_at) <= 3 * 864e5 + 60_000;
+  const canTrial = owner && !pro && !current.enterprise && !current.pro_trial_used_at;
+
+  async function startTrial() {
+    setBusy('trial'); setMsg(null);
+    const { data, error } = await supabase!.rpc('start_pro_trial', { p_merchant: current!.id });
+    setBusy(null);
+    if (error) { setMsg(error.message.includes('trial_used') ? 'This store or your account has already used its free trial. Pick monthly or yearly below.' : error.message.includes('already_pro') ? 'Pro is already on.' : 'Could not start the trial. Try again.'); return; }
+    setMsg(`Pro is on until ${new Date(data as string).toLocaleString('en-NG', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}. Try everything.`);
+    reload();
+  }
 
   async function pay(period: 'month' | 'year') {
     setBusy(period); setMsg(null);
@@ -270,7 +282,15 @@ function Upgrade({ owner }: { owner: boolean }) {
         <p className="label text-signal">Woriki Pro</p>
         {pro && <p className="font-tech text-[10px] uppercase opacity-80">{current.enterprise ? 'Enterprise' : until ? `Active until ${until.toLocaleDateString('en-NG', { day: 'numeric', month: 'long', year: 'numeric' })}` : 'Active'}</p>}
       </div>
-      <p className="text-sm opacity-90">Courier booking with live tracking, bulk order tools, ad images and QR cards, Instagram shop, alerts, 5 shops, your own address and no Woriki line.</p>
+      <p className="text-sm opacity-90">Bulk order tools, ad images and QR cards, Instagram shop, low-stock alerts and a daily sales email, 5 shops, your own address and no Woriki line. Courier booking is free on every plan.</p>
+      {trial && until && <p className="border-2 border-signal px-4 py-3 font-tech text-[11px] uppercase">Pro trial · ends {until.toLocaleString('en-NG', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} · then back to Free by itself, unless you pay below</p>}
+      {canTrial && (
+        <div className="grid gap-2 border-2 border-signal p-4">
+          <p className="font-extrabold uppercase tracking-tight">Try Pro free for 3 days</p>
+          <p className="text-sm opacity-80">Every Pro feature, no card needed. After 3 days your store goes back to Free by itself; nothing is lost.</p>
+          <button disabled={!!busy} onClick={startTrial} className="justify-self-start bg-signal text-white px-5 py-3 label font-bold hover:bg-concrete hover:text-ink disabled:opacity-60">{busy === 'trial' ? 'Starting…' : 'Start my free trial'}</button>
+        </div>
+      )}
       {discount && owner && !current.enterprise && (
         <label className="flex items-center gap-3 border-2 border-signal px-4 py-3 font-tech text-[11px] uppercase">
           <input type="checkbox" checked={useCoupon} onChange={(e) => setUseCoupon(e.target.checked)} className="w-4 h-4 accent-[#FF3300]" />

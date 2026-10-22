@@ -1609,3 +1609,31 @@ test('deleting orders: owners delete unpaid ones (hold released); admins delete 
   assert.deepEqual(log, { action: 'order.delete', reason: 'Test order' });
   await assertLedgerBalanced();
 });
+
+test('Pro trial: 3 days, once per store and per owner, never after paying, and it ends by itself', async () => {
+  const { owner, m } = await ownedStore('trial-shop');
+  const staff = await newUser('trial-staff@example.com');
+  await admin.query(`insert into merchant_members (merchant_id, user_id, role) values ($1, $2, 'staff')`, [m.id, staff]);
+  await assert.rejects(user(staff, (c) => c.query('select public.start_pro_trial($1)', [m.id])), /owner_only/);
+  const until = await user(owner, (c) => q1(c, 'select public.start_pro_trial($1) as u', [m.id])).then((r) => new Date(r.u));
+  const hours = (until.getTime() - Date.now()) / 36e5;
+  assert.ok(hours > 71.9 && hours <= 72, `ends in 3 days, got ${hours}`);
+  const row = await admin.query('select plan, pro_until, pro_trial_used_at from merchants where id = $1', [m.id]).then((r) => r.rows[0]);
+  assert.equal(row.plan, 'pro');
+  // Pro gates follow the trial: the owner can add a second location now.
+  // A second trial is refused, here and on the same owner's other store.
+  await assert.rejects(user(owner, (c) => c.query('select public.start_pro_trial($1)', [m.id])), /already_pro/);
+  const second = await user(owner, (c) => c.query(`select * from public.create_merchant('Second Trial', 'trial-two')`)).then((r) => r.rows[0]);
+  await assert.rejects(user(owner, (c) => c.query('select public.start_pro_trial($1)', [second.id])), /trial_used/);
+  // When the trial time passes, the hourly check moves the store back to Free.
+  await admin.query(`update merchants set pro_until = now() - interval '1 minute' where id = $1`, [m.id]);
+  await service((c) => c.query('select public.sweep_pro_plans()'));
+  assert.equal(await admin.query('select plan from merchants where id = $1', [m.id]).then((r) => r.rows[0].plan), 'free');
+  await assert.rejects(user(owner, (c) => c.query('select public.start_pro_trial($1)', [m.id])), /trial_used/);
+  // A store that paid for Pro before never gets a trial.
+  const { owner: o2, m: m2 } = await ownedStore('trial-paid');
+  await admin.query(`insert into plan_payments (merchant_id, reference, period, amount_kobo, status, paid_at) values ($1, 'PRO-00000000A1', 'month', 2500000, 'paid', now())`, [m2.id]);
+  await assert.rejects(user(o2, (c) => c.query('select public.start_pro_trial($1)', [m2.id])), /trial_used/);
+  // Nobody can switch Pro on by editing the store directly.
+  await assert.rejects(user(o2, (c) => c.query(`update public.merchants set plan = 'pro' where id = $1`, [m2.id])), /permission denied/);
+});

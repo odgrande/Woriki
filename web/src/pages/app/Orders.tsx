@@ -45,7 +45,7 @@ export default function Orders() {
   const pro = has(current?.plan, 'bulk_orders');
   useEffect(() => {
     if (!current || !supabase) return;
-    supabase.rpc('shipping_status', { p_merchant: current.id }).then(({ data: s }) => setShipping(has(current.plan, 'courier_booking') && ((s as unknown[]) ?? []).length > 0));
+    supabase.rpc('shipping_status', { p_merchant: current.id }).then(({ data: s }) => setShipping(((s as unknown[]) ?? []).length > 0));
   }, [current]);
   const all = useMemo(() => {
     const seen = new Set((data ?? []).map((o) => o.id));
