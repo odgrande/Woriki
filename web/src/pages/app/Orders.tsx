@@ -185,7 +185,9 @@ function OrderRow({ o, onChange, picked, onPick, shipping }: { o: OrderRowDb; on
   const lastWaybill = [...o.order_events].reverse().find((e) => e.waybill_number);
   const pieces = o.order_items.reduce((s, i) => s + i.quantity, 0);
   const wholesale = o.order_items.some((i) => i.price_tier === 'wholesale');
-  const canBook = shipping && !o.courier_order_id && ['paid', 'packaged'].includes(o.status) && o.delivery?.method === 'delivery';
+  const canBook = shipping && o.delivery_by !== 'woriki' && !o.courier_order_id && ['paid', 'packaged'].includes(o.status) && o.delivery?.method === 'delivery';
+  // Woriki Delivery whose automatic booking did not go through: book the courier the buyer paid for.
+  const retryWoriki = o.delivery_by === 'woriki' && !o.courier_order_id && ['paid', 'packaged'].includes(o.status);
   const place = where(o);
 
   async function advance() {
@@ -250,8 +252,10 @@ function OrderRow({ o, onChange, picked, onPick, shipping }: { o: OrderRowDb; on
             </span>
           ) : <span className={`text-xs mr-auto lg:mr-0 ${o.status === 'pending_payment' ? 'opacity-60' : 'text-signal font-semibold'}`}>{OTHER[o.status] ?? o.status}</span>}
           {canBook && <button disabled={busy} onClick={getRates} className="btn btn-accent py-1.5 px-3 whitespace-nowrap"><Truck className="w-3.5 h-3.5" /> Book courier</button>}
-          {nextStep && !(canBook && nextStep === 'dispatched') && !o.courier_order_id && <button disabled={busy} onClick={advance} className="btn btn-dark py-1.5 px-3 whitespace-nowrap">{action[nextStep]}</button>}
-          {o.courier_order_id && o.status !== 'delivered' && <span className="font-tech text-[10px] uppercase opacity-70 whitespace-nowrap">Courier updates live</span>}
+          {retryWoriki && <button disabled={busy} onClick={async () => { setBusy(true); setErr(null); try { await call({ action: 'auto', order_id: o.id }); onChange(); } catch (x) { setErr((x as Error).message); setOpen(true); } setBusy(false); }} className="btn btn-accent py-1.5 px-3 whitespace-nowrap"><Truck className="w-3.5 h-3.5" /> Book the paid courier</button>}
+          {/* Packing is always the store's step, even when the courier is already booked; after that the courier's updates move the order. */}
+          {nextStep && !(canBook && nextStep === 'dispatched') && (!o.courier_order_id || nextStep === 'packaged') && <button disabled={busy} onClick={advance} className="btn btn-dark py-1.5 px-3 whitespace-nowrap">{action[nextStep]}</button>}
+          {o.courier_order_id && o.status !== 'delivered' && <span className="font-tech text-[10px] uppercase opacity-70 whitespace-nowrap">{o.status === 'paid' ? `Courier booked${o.delivery?.courier ? ` · ${o.delivery.courier}` : ''} · pack it` : 'Courier updates live'}</span>}
           {o.status === 'delivered' && <Check className="w-4 h-4 text-signal" aria-label="Done" />}
           <Menu label={`More for ${o.reference}`}>
             <button onClick={async () => { try { await navigator.clipboard.writeText(trackUrl); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { /* manual */ } }}>
