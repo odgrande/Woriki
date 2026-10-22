@@ -93,7 +93,12 @@ export function StoreProvider({ slug, base, children }: { slug: string; base: st
       // A colour saved without a name is shown by its swatch's name (Gold, Wine, Blue).
       else setRows(((data ?? []) as Row[]).map((r) => ({ ...r, label: colourLabel(r.label, r.swatch_hex) })));
     });
-    supabase.rpc('storefront_merchant', { p_merchant_slug: slug }).then(({ data }) => setHead((data as StoreHead[] | null)?.[0] ?? null));
+    // No such store (a mistyped link, or a store Woriki has closed): say so instead of loading forever.
+    supabase.rpc('storefront_merchant', { p_merchant_slug: slug }).then(({ data, error }) => {
+      const row = (data as StoreHead[] | null)?.[0] ?? null;
+      setHead(row);
+      if (!error && !row) setFailed('not_found');
+    });
   }, [slug]);
   useEffect(() => { reload(); }, [reload]);
   // Signing in or out changes prices for approved wholesalers.

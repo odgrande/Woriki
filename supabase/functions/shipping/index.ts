@@ -78,6 +78,11 @@ Deno.serve(async (req) => {
 
   if (!order) return json(req, 400, { error: 'Which order?' });
   if (!via) return json(req, 400, { error: 'Connect your Shipbubble account in Settings first.' });
+  // Woriki's courier account only books what the buyer paid Woriki Delivery for;
+  // anything else would be shipped at Woriki's cost.
+  if (via.by === 'woriki' && order.delivery_by !== 'woriki') {
+    return json(req, 409, { error: 'This order was not paid with Woriki Delivery, so Woriki cannot book its courier. Arrange this delivery yourself and add the courier and waybill on the order.' });
+  }
   const ship = via.ship;
   const why = notBookable(order);
   if (why) return json(req, 409, { error: why });

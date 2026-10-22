@@ -80,7 +80,7 @@ export default function Login() {
         <div className="w-full max-w-sm mx-auto my-auto grid gap-6">
           <div>
             <h1 className="text-4xl font-extrabold uppercase tracking-tightest leading-[0.9] mb-3">{starting ? 'Start free' : 'Sign in'}</h1>
-            <p className="opacity-70">{starting ? 'Enter your email and we send a 6-digit code. No password, no card. Then you name your store.' : 'New here? The same steps create your account.'}</p>
+            <p className="opacity-70">{starting ? 'Enter your email and we send you a sign-in link. No password, no card. Then you name your store.' : 'New here? The same steps create your account.'}</p>
           </div>
 
           {GOOGLE && (<>

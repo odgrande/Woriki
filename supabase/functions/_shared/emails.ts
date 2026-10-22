@@ -6,7 +6,7 @@ export type EmailData = {
   status?: string; courier?: string | null; waybill?: string | null;
   store?: { name: string; slug: string } | null;
   customer?: { name: string; business: string | null; phone: string } | null;
-  order?: { reference: string; tracking_token: string; subtotal_kobo: number; channel: string; items: Item[] } | null;
+  order?: { reference: string; tracking_token: string; subtotal_kobo: number; channel: string; items: Item[]; delivery_fee_kobo?: number; courier?: string | null } | null;
   business?: string; phone?: string; sells?: string | null; market?: string | null;
   product?: string; label?: string; sku?: string; left?: number; at?: number;
   until?: string; day?: string; orders?: number; sales_kobo?: number; to_send?: number; low?: number; waiting?: number; domain?: string;
@@ -46,9 +46,12 @@ ${o.cta ? `<p style="margin:22px 0 26px"><a href="${esc(o.cta.url)}" style="disp
 </table></body></html>`;
 }
 
-function itemsTable(items: Item[], total: number): string {
+/** The order's lines, a delivery line when the buyer paid Woriki Delivery, and the total paid. */
+function itemsTable(items: Item[], subtotal: number, deliveryFee = 0, courier?: string | null): string {
+  const total = subtotal + (deliveryFee > 0 ? deliveryFee : 0);
   const rows = items.map((i) => `<tr><td style="padding:6px 0;border-bottom:1px solid #ddd">${esc(i.quantity)} × ${esc(i.name)} <span style="color:#777">· ${esc(i.label)}</span></td><td style="padding:6px 0;border-bottom:1px solid #ddd;text-align:right;font-family:'Courier New',monospace">${naira(i.quantity * i.unit_price_kobo)}</td></tr>`).join('');
-  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:8px 0 4px;font:400 14px/1.4 Inter,Arial,sans-serif">${rows}<tr><td style="padding:8px 0;font-weight:800;text-transform:uppercase">Total</td><td style="padding:8px 0;text-align:right;font-weight:800;font-family:'Courier New',monospace">${naira(total)}</td></tr></table>`;
+  const delivery = deliveryFee > 0 ? `<tr><td style="padding:6px 0;border-bottom:1px solid #ddd">Delivery${courier ? ` <span style="color:#777">· ${esc(courier)}</span>` : ''}</td><td style="padding:6px 0;border-bottom:1px solid #ddd;text-align:right;font-family:'Courier New',monospace">${naira(deliveryFee)}</td></tr>` : '';
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:8px 0 4px;font:400 14px/1.4 Inter,Arial,sans-serif">${rows}${delivery}<tr><td style="padding:8px 0;font-weight:800;text-transform:uppercase">Total</td><td style="padding:8px 0;text-align:right;font-weight:800;font-family:'Courier New',monospace">${naira(total)}</td></tr></table>`;
 }
 
 const toText = (html: string) => html.replace(/<style[\s\S]*?<\/style>/g, '').replace(/<br\s*\/?>/g, '\n').replace(/<\/(p|tr|h1)>/g, '\n').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\n{3,}/g, '\n\n').trim();
@@ -71,7 +74,7 @@ export function render(kind: string, d: EmailData, site: string, demoFor?: strin
       subject = `New paid order ${d.order.reference} · ${naira(d.order.subtotal_kobo)}`;
       html = layout({ kicker: `${store} · new order`, title: `${naira(d.order.subtotal_kobo)} paid`, demoFor, lines: [
         `<b>${esc(d.customer?.name)}</b> (${esc(d.customer?.phone)}) paid for order <b>${esc(d.order.reference)}</b>${d.order.channel === 'whatsapp' ? ' from your WhatsApp link' : ''}. Pack it and mark it packaged so they can see it is moving.`,
-      ], table: itemsTable(d.order.items, d.order.subtotal_kobo), cta: { label: 'Open orders', url: `${site}/app/orders` } });
+      ], table: itemsTable(d.order.items, d.order.subtotal_kobo, d.order.delivery_fee_kobo, d.order.courier), cta: { label: 'Open orders', url: `${site}/app/orders` } });
       break;
     }
     case 'order_update': {
@@ -81,7 +84,7 @@ export function render(kind: string, d: EmailData, site: string, demoFor?: strin
       const lines = [`Hi ${esc(first(d.customer?.name))}, ${step.line}`];
       if (d.status === 'dispatched' && d.waybill) lines.push(`Waybill: <b>${esc(d.waybill)}</b>${d.courier ? ` · ${esc(d.courier)}` : ''}.`);
       html = layout({ kicker: `${store} · ${d.order.reference}`, title: step.title, demoFor, lines,
-        table: d.status === 'paid' ? itemsTable(d.order.items, d.order.subtotal_kobo) : undefined,
+        table: d.status === 'paid' ? itemsTable(d.order.items, d.order.subtotal_kobo, d.order.delivery_fee_kobo, d.order.courier) : undefined,
         cta: { label: 'Track my order', url: track } });
       break;
     }

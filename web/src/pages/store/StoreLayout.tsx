@@ -40,6 +40,7 @@ function Frame({ children, allowClosed }: { children: React.ReactNode; allowClos
     ...(!wholesaler ? [{ to: `${base}/wholesale`, label: 'Wholesale' }] : []),
   ];
 
+  if (failed === 'not_found') return <Plain title={t('Store not found')} body={t('There is no store at this address. Check the link you were sent.')} />;
   if (failed) return <Plain title="Store unavailable" body={failed} />;
   if (!rows || !head) return <div className="storefront min-h-screen grid place-items-center text-sm text-black/60">Loading…</div>;
   // A tracking link still works after a store closes.
@@ -132,6 +133,7 @@ function FooterList({ title, links }: { title: string; links: { to: string; labe
 }
 
 export function Plain({ title, body }: { title: string; body: string }) {
+  useEffect(() => { document.title = title; }, [title]);
   return (
     <div className="storefront min-h-screen grid place-items-center p-6 bg-concrete text-black">
       <div className="max-w-md text-center grid gap-3">

@@ -1,4 +1,6 @@
-import { lazy, StrictMode, Suspense } from 'react';
+import { StrictMode, Suspense } from 'react';
+import { lazyPage } from './lib/lazy';
+import { RouteBoundary } from './components/ErrorBoundary';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import './index.css';
@@ -10,56 +12,56 @@ import InviteJoin from './components/InviteJoin';
 import { isWorikiHost } from './lib/domain';
 
 // Pages load on demand, so a buyer opening a store link never downloads the dashboard.
-const Login = lazy(() => import('./pages/Login'));
-const AuthConfirm = lazy(() => import('./pages/AuthConfirm'));
-const Me = lazy(() => import('./pages/Me'));
-const About = lazy(() => import('./pages/About'));
-const AppLayout = lazy(() => import('./pages/app/AppLayout'));
-const Start = lazy(() => import('./pages/app/Start'));
-const Stock = lazy(() => import('./pages/app/Stock').then((m) => ({ default: m.Stock })));
-const Today = lazy(() => import('./pages/app/Today'));
-const Orders = lazy(() => import('./pages/app/Orders'));
-const Wholesalers = lazy(() => import('./pages/app/Orders').then((m) => ({ default: m.Wholesalers })));
-const Products = lazy(() => import('./pages/app/Products'));
-const ProductEdit = lazy(() => import('./pages/app/Products').then((m) => ({ default: m.ProductEdit })));
-const WhatsAppOrder = lazy(() => import('./pages/app/WhatsAppOrder'));
-const Settings = lazy(() => import('./pages/app/Settings'));
-const StoreRoute = lazy(() => import('./pages/store/routes'));
-const StoreHome = lazy(() => import('./pages/store/StoreHome'));
-const ProductPage = lazy(() => import('./pages/store/ProductPage'));
-const StoreAccount = lazy(() => import('./pages/store/StoreAccount'));
-const StoreWholesale = lazy(() => import('./pages/store/StoreWholesale'));
-const StorePolicies = lazy(() => import('./pages/store/StorePolicies'));
-const Checkout = lazy(() => import('./pages/store/Checkout'));
-const TrackByToken = lazy(() => import('./pages/store/StoreTrack').then((m) => ({ default: m.TrackByToken })));
-const TrackLookup = lazy(() => import('./pages/store/StoreTrack').then((m) => ({ default: m.TrackLookup })));
-const PrintPage = lazy(() => import('./pages/app/Print'));
-const Contact = lazy(() => import('./pages/Contact'));
-const Faq = lazy(() => import('./pages/Faq'));
-const Legal = lazy(() => import('./pages/Legal'));
-const Updates = lazy(() => import('./pages/Updates'));
-const Pricing = lazy(() => import('./pages/Pricing'));
-const Design = lazy(() => import('./pages/app/Design'));
-const Market = lazy(() => import('./pages/Market'));
-const DomainStore = lazy(() => import('./pages/DomainStore'));
-const Grow = lazy(() => import('./pages/app/Grow'));
-const Payouts = lazy(() => import('./pages/app/Payouts'));
-const Switch = lazy(() => import('./pages/app/Switch'));
-const SwitchPage = lazy(() => import('./pages/Switch'));
-const Security = lazy(() => import('./pages/Security'));
-const Join = lazy(() => import('./pages/Join'));
-const TrackPage = lazy(() => import('./pages/TrackPage'));
-const NotFound = lazy(() => import('./pages/NotFound'));
-const AdminApp = lazy(() => import('./pages/admin/AdminApp'));
-const AdminOverview = lazy(() => import('./pages/admin/Overview'));
-const AdminTraffic = lazy(() => import('./pages/admin/Traffic'));
-const AdminStores = lazy(() => import('./pages/admin/Stores'));
-const AdminUsers = lazy(() => import('./pages/admin/Users'));
-const AdminOrders = lazy(() => import('./pages/admin/Orders'));
-const AdminBroadcast = lazy(() => import('./pages/admin/Broadcast'));
-const AdminSettings = lazy(() => import('./pages/admin/Settings'));
-const AdminAudit = lazy(() => import('./pages/admin/Audit'));
-const StoreNotFound = lazy(() => import('./pages/store/StoreNotFound'));
+const Login = lazyPage(() => import('./pages/Login'));
+const AuthConfirm = lazyPage(() => import('./pages/AuthConfirm'));
+const Me = lazyPage(() => import('./pages/Me'));
+const About = lazyPage(() => import('./pages/About'));
+const AppLayout = lazyPage(() => import('./pages/app/AppLayout'));
+const Start = lazyPage(() => import('./pages/app/Start'));
+const Stock = lazyPage(() => import('./pages/app/Stock').then((m) => ({ default: m.Stock })));
+const Today = lazyPage(() => import('./pages/app/Today'));
+const Orders = lazyPage(() => import('./pages/app/Orders'));
+const Wholesalers = lazyPage(() => import('./pages/app/Orders').then((m) => ({ default: m.Wholesalers })));
+const Products = lazyPage(() => import('./pages/app/Products'));
+const ProductEdit = lazyPage(() => import('./pages/app/Products').then((m) => ({ default: m.ProductEdit })));
+const WhatsAppOrder = lazyPage(() => import('./pages/app/WhatsAppOrder'));
+const Settings = lazyPage(() => import('./pages/app/Settings'));
+const StoreRoute = lazyPage(() => import('./pages/store/routes'));
+const StoreHome = lazyPage(() => import('./pages/store/StoreHome'));
+const ProductPage = lazyPage(() => import('./pages/store/ProductPage'));
+const StoreAccount = lazyPage(() => import('./pages/store/StoreAccount'));
+const StoreWholesale = lazyPage(() => import('./pages/store/StoreWholesale'));
+const StorePolicies = lazyPage(() => import('./pages/store/StorePolicies'));
+const Checkout = lazyPage(() => import('./pages/store/Checkout'));
+const TrackByToken = lazyPage(() => import('./pages/store/StoreTrack').then((m) => ({ default: m.TrackByToken })));
+const TrackLookup = lazyPage(() => import('./pages/store/StoreTrack').then((m) => ({ default: m.TrackLookup })));
+const PrintPage = lazyPage(() => import('./pages/app/Print'));
+const Contact = lazyPage(() => import('./pages/Contact'));
+const Faq = lazyPage(() => import('./pages/Faq'));
+const Legal = lazyPage(() => import('./pages/Legal'));
+const Updates = lazyPage(() => import('./pages/Updates'));
+const Pricing = lazyPage(() => import('./pages/Pricing'));
+const Design = lazyPage(() => import('./pages/app/Design'));
+const Market = lazyPage(() => import('./pages/Market'));
+const DomainStore = lazyPage(() => import('./pages/DomainStore'));
+const Grow = lazyPage(() => import('./pages/app/Grow'));
+const Payouts = lazyPage(() => import('./pages/app/Payouts'));
+const Switch = lazyPage(() => import('./pages/app/Switch'));
+const SwitchPage = lazyPage(() => import('./pages/Switch'));
+const Security = lazyPage(() => import('./pages/Security'));
+const Join = lazyPage(() => import('./pages/Join'));
+const TrackPage = lazyPage(() => import('./pages/TrackPage'));
+const NotFound = lazyPage(() => import('./pages/NotFound'));
+const AdminApp = lazyPage(() => import('./pages/admin/AdminApp'));
+const AdminOverview = lazyPage(() => import('./pages/admin/Overview'));
+const AdminTraffic = lazyPage(() => import('./pages/admin/Traffic'));
+const AdminStores = lazyPage(() => import('./pages/admin/Stores'));
+const AdminUsers = lazyPage(() => import('./pages/admin/Users'));
+const AdminOrders = lazyPage(() => import('./pages/admin/Orders'));
+const AdminBroadcast = lazyPage(() => import('./pages/admin/Broadcast'));
+const AdminSettings = lazyPage(() => import('./pages/admin/Settings'));
+const AdminAudit = lazyPage(() => import('./pages/admin/Audit'));
+const StoreNotFound = lazyPage(() => import('./pages/store/StoreNotFound'));
 
 const ownHost = isWorikiHost(window.location.hostname);
 
@@ -86,6 +88,7 @@ createRoot(document.getElementById('root')!).render(
       <PageViews />
       <InviteJoin />
       <div className="noise" aria-hidden />
+      <RouteBoundary>
       <Suspense fallback={<Loading />}>
       <Routes>
         {ownHost
@@ -145,6 +148,7 @@ createRoot(document.getElementById('root')!).render(
         {ownHost && <Route path="*" element={<NotFound />} />}
       </Routes>
       </Suspense>
+      </RouteBoundary>
       <CookieNotice />
     </BrowserRouter>
   </StrictMode>,

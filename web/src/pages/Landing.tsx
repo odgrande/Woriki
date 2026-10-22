@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { rememberReturn } from '../components/AuthReturn';
 import { ArrowRight, Phone } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Wordmark } from '../components/Logo';
@@ -421,6 +422,7 @@ function EarlyAccess() {
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(addr)) { setState({ kind: 'error', message: 'Enter your email address.', back: 'email' }); return; }
     setState({ kind: 'sending' });
     const { supabase } = await import('../lib/supabase');
+    rememberReturn('/app/start'); // wherever the link lands, it brings them to their new store
     const { error } = await supabase!.auth.signInWithOtp({ email: addr, options: { shouldCreateUser: true, emailRedirectTo: `${window.location.origin}/app/start` } });
     setState(error ? { kind: 'error', message: 'We could not send the code. Try again in a minute.', back: 'email' } : { kind: 'code', email: addr });
   }
@@ -442,10 +444,10 @@ function EarlyAccess() {
     return (
       <form onSubmit={email} className="grid gap-3 max-w-xl" noValidate>
         <p className="font-tech text-xs uppercase text-signal">Step 2 of 2 · your email</p>
-        <p className="opacity-80">We send a 6-digit code. No password to remember.</p>
+        <p className="opacity-80">We email you a sign-in link. Tap it and your store opens. No password to remember.</p>
         <div className="flex flex-col sm:flex-row gap-3">
           <input name="email" type="email" required autoComplete="email" aria-label="Email" placeholder="Email address" className={field} />
-          <button className={btn}>Send code</button>
+          <button className={btn}>Email me a link</button>
         </div>
         {err}
       </form>
@@ -455,11 +457,12 @@ function EarlyAccess() {
     return (
       <form onSubmit={verify} className="grid gap-3 max-w-xl">
         <p className="font-tech text-xs uppercase text-signal">Check {state.email}</p>
+        <p className="opacity-80">Tap the link in the email on this phone and your store opens. Check spam if it is not there in a minute.</p>
+        <p className="font-tech text-[10px] uppercase opacity-60">Got a 6-digit code instead? Type it here:</p>
         <div className="flex flex-col sm:flex-row gap-3">
           <input value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} inputMode="numeric" autoComplete="one-time-code" maxLength={10} aria-label="Code" placeholder="6-digit code" className={`${field} tracking-[0.4em]`} />
           <button className={btn}>Open my store</button>
         </div>
-        <p className="font-tech text-[10px] uppercase opacity-60">Or tap the link in the email.</p>
       </form>
     );
   }

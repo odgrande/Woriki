@@ -1,4 +1,5 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
+import { lazyPage } from '../../lib/lazy';
 import { Link, useParams } from 'react-router-dom';
 import { Clock, Download, ExternalLink, MapPin, Printer, RefreshCw, Truck } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
@@ -13,7 +14,7 @@ import TrackForm from '../../components/TrackForm';
 import { useT } from '../../lib/i18n';
 import { mmss, useSecondsLeft } from '../../components/Countdown';
 
-const TrackMap = lazy(() => import('../../components/TrackMap'));
+const TrackMap = lazyPage(() => import('../../components/TrackMap'));
 
 export type Tracking = ReceiptData & {
   digital_only?: boolean;

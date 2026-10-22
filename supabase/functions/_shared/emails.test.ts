@@ -61,3 +61,12 @@ test('referral emails: the joined store name is escaped, links go to the invite 
   assert.match(j.html, /\/app\/grow#invite/);
   assert.match(render('referral_reward', { store: { name: 'Ada', slug: 'ada' }, joined: 'Tunde Ventures' }, site)!.subject, /free month of Woriki Pro/);
 });
+
+test('order emails show the delivery fee and the full amount paid', () => {
+  const e = render('new_order', {
+    store: { name: 'Ada', slug: 'ada' },
+    order: { reference: 'WRK-1', tracking_token: 't', subtotal_kobo: 470000, channel: 'web', delivery_fee_kobo: 150000, courier: 'Bubble Express',
+      items: [{ name: 'Hoops', label: 'Gold', quantity: 1, unit_price_kobo: 470000 }] },
+  } as never, site);
+  assert.ok(e && e.html.includes('Bubble Express') && e.html.includes('6,200'), 'delivery line and N6,200 total');
+});

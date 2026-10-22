@@ -214,6 +214,7 @@ export function Splash({ text, theme }: { text: string; theme?: string }) {
 
 /** Page heading used by every dashboard screen: a title, an optional short line, actions on the right. */
 export function PageHead({ title, sub, back, children }: { title: string; sub?: string; back?: string; children?: React.ReactNode }) {
+  useEffect(() => { document.title = `${title} · Woriki`; }, [title]);
   return (
     <div className="p-5 lg:px-8 border-beam-b flex flex-wrap justify-between items-end gap-4">
       <div className="min-w-0">
