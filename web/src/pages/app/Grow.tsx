@@ -102,7 +102,7 @@ function Listing({ owner }: { owner: boolean }) {
           {tagline && <span className="text-sm">{tagline}</span>}
           <span className="font-tech text-[10px] uppercase opacity-60">{category || 'General goods'}</span>
         </div>
-        <p className="text-sm opacity-70">The market name comes from Store settings. Running an advert? Link it to <b className="font-tech break-all">woriki.pages.dev/market?loc={encodeURIComponent(current.market ?? 'Balogun')}</b> so buyers land on your area.</p>
+        <p className="text-sm opacity-70">The market name comes from Store settings. Running an advert? Link it to <b className="font-tech break-all">woriki.app/market?loc={encodeURIComponent(current.market ?? 'Balogun')}</b> so buyers land on your area.</p>
         {msg && <p role="status" className="font-tech text-xs">{msg}</p>}
         {owner && <button className="justify-self-start bg-signal text-white px-8 py-3.5 font-bold uppercase hover:bg-ink hover:text-concrete">Save listing</button>}
       </form>

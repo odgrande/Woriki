@@ -1,7 +1,7 @@
 // Writes public/sitemap.xml: Woriki's own pages plus every store listed on
 // Woriki Market (read from the public directory at build time).
 import { writeFileSync } from 'node:fs';
-const SITE = 'https://woriki.pages.dev';
+const SITE = 'https://woriki.app';
 const pages = ['/', '/switch', '/market', '/pricing', '/security', '/track', '/about', '/faq', '/contact', '/updates', '/terms', '/privacy', '/cookies', '/shipping', '/refunds'];
 let stores = [];
 try {

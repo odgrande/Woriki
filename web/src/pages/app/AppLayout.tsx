@@ -146,7 +146,7 @@ function Shell({ email }: { email: string }) {
         {/* Whether the shop phone is in sync, and the store's link. */}
         <div className={`px-5 py-2 label text-[10px] flex flex-wrap items-center justify-between gap-x-4 gap-y-1 ${online ? 'bg-ink text-concrete' : 'bg-signal text-white'}`}>
           <span className="flex items-center gap-2"><span className={`w-1.5 h-1.5 ${sync.dot}`} aria-hidden />{sync.text}</span>
-          {current && <span className="truncate opacity-80">woriki.pages.dev/s/{current.slug}</span>}
+          {current && <span className="truncate opacity-80">woriki.app/s/{current.slug}</span>}
         </div>
         {current?.adminView && (
           <div className="px-5 py-2 label text-[10px] bg-signal text-white flex flex-wrap items-center justify-between gap-2">

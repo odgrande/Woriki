@@ -1,7 +1,7 @@
 // Builds public/rss.xml from src/content/updates.json. Runs before every build.
 import { readFileSync, writeFileSync } from 'node:fs';
 
-const SITE = (process.env.SITE_URL ?? 'https://woriki.pages.dev').replace(/\/+$/, '');
+const SITE = (process.env.SITE_URL ?? 'https://woriki.app').replace(/\/+$/, '');
 const updates = JSON.parse(readFileSync(new URL('../src/content/updates.json', import.meta.url), 'utf8'))
   .sort((a, b) => b.date.localeCompare(a.date));
 

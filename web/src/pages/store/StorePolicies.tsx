@@ -46,7 +46,7 @@ export default function StorePolicies() {
           </section>
         ))}
         <p className="font-tech text-[10px] uppercase opacity-60 border-t-2 border-black pt-6">
-          This store runs on Woriki. <a href="https://woriki.pages.dev/shipping" target="_blank" rel="noreferrer" className="underline">Woriki shipping policy</a> · <a href="https://woriki.pages.dev/refunds" target="_blank" rel="noreferrer" className="underline">Woriki refunds policy</a> · <a href="https://woriki.pages.dev/privacy" target="_blank" rel="noreferrer" className="underline">Platform privacy</a> · <a href="https://woriki.pages.dev/terms" target="_blank" rel="noreferrer" className="underline">Platform terms</a>
+          This store runs on Woriki. <a href="https://woriki.app/shipping" target="_blank" rel="noreferrer" className="underline">Woriki shipping policy</a> · <a href="https://woriki.app/refunds" target="_blank" rel="noreferrer" className="underline">Woriki refunds policy</a> · <a href="https://woriki.app/privacy" target="_blank" rel="noreferrer" className="underline">Platform privacy</a> · <a href="https://woriki.app/terms" target="_blank" rel="noreferrer" className="underline">Platform terms</a>
         </p>
       </div>
     </div>

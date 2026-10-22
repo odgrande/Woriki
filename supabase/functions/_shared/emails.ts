@@ -34,7 +34,7 @@ function layout(o: { kicker: string; title: string; lines: string[]; cta?: { lab
   return `<!doctype html><html><body style="margin:0;padding:24px 12px;background:#E6E6E6;font-family:Inter,Arial,sans-serif;color:#1A1A1A">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;margin:0 auto;background:#fff;border:2px solid #000">
 ${demo}
-<tr><td style="padding:18px 24px;background:#000"><img src="https://woriki.pages.dev/woriki-icon-512.png" width="36" height="36" alt="Woriki" style="display:block;border:0"></td></tr>
+<tr><td style="padding:18px 24px;background:#000"><img src="https://woriki.app/woriki-icon-512.png" width="36" height="36" alt="Woriki" style="display:block;border:0"></td></tr>
 <tr><td style="padding:26px 24px 8px">
 <p style="margin:0 0 6px;font:700 11px/1.4 'Courier New',monospace;letter-spacing:.14em;text-transform:uppercase;color:#FF3300">${esc(o.kicker)}</p>
 <h1 style="margin:0 0 16px;font:800 26px/1.08 Inter,Arial,sans-serif;text-transform:uppercase;letter-spacing:-.03em">${esc(o.title)}</h1>
@@ -42,7 +42,7 @@ ${o.lines.map((l) => l.startsWith('<ul') ? `<div style="margin:0 0 14px;font:400
 ${o.table ?? ''}
 ${o.cta ? `<p style="margin:22px 0 26px"><a href="${esc(o.cta.url)}" style="display:inline-block;padding:14px 22px;background:#FF3300;color:#fff;text-decoration:none;font:700 13px/1 Inter,Arial,sans-serif;text-transform:uppercase;letter-spacing:.06em">${esc(o.cta.label)}</a></p>` : ''}
 </td></tr>
-<tr><td style="padding:14px 24px;border-top:2px solid #000;font:400 12px/1.5 Inter,Arial,sans-serif;color:#5C5C5C">Sell online too? <a href="https://woriki.pages.dev/?ref=email" style="color:#FF3300;font-weight:700">Get a free store like this on Woriki</a>: live stock, wholesale prices, tracked delivery.<br><a href="https://woriki.pages.dev/shipping" style="color:#5C5C5C">Shipping policy</a> · <a href="https://woriki.pages.dev/refunds" style="color:#5C5C5C">Refunds &amp; returns</a></td></tr>
+<tr><td style="padding:14px 24px;border-top:2px solid #000;font:400 12px/1.5 Inter,Arial,sans-serif;color:#5C5C5C">Sell online too? <a href="https://woriki.app/?ref=email" style="color:#FF3300;font-weight:700">Get a free store like this on Woriki</a>: live stock, wholesale prices, tracked delivery.<br><a href="https://woriki.app/shipping" style="color:#5C5C5C">Shipping policy</a> · <a href="https://woriki.app/refunds" style="color:#5C5C5C">Refunds &amp; returns</a></td></tr>
 </table></body></html>`;
 }
 

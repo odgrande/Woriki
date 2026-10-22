@@ -12,7 +12,7 @@ type Section = { h: string; p: (string | JSX.Element)[] };
 const operatorLine = `${COMPANY.operator} (${COMPANY.rc}), a company registered in ${COMPANY.country}`;
 
 const terms: Section[] = [
-  { h: 'Who we are', p: [`Woriki is a service operated by ${operatorLine} ("we", "us"). These terms apply to anyone who uses woriki.pages.dev or any Woriki store page.`] },
+  { h: 'Who we are', p: [`Woriki is a service operated by ${operatorLine} ("we", "us"). These terms apply to anyone who uses woriki.app or any Woriki store page.`] },
   { h: 'What Woriki does', p: ['Woriki gives merchants an online store, stock management and order tracking. When you buy from a store on Woriki, you are buying from that merchant. The merchant is responsible for the goods, their description, delivery and after-sales service. We provide the technology that takes the order and the payment.'] },
   { h: 'Prices and stock', p: ['Prices are set by each merchant and shown in naira. Retail and wholesale prices can differ; the price you pay is calculated when you check out and shown before you pay. When you check out, the pieces in your cart are held for you for a limited time (15 minutes unless the merchant sets another time). If you do not pay within that time the hold ends and the pieces may be sold to someone else.'] },
   { h: 'Payments', p: ['Payments are processed by our payment provider, Bachs. You pay on their secure page and we do not see or store your card details. An order is confirmed only when the payment provider confirms the payment to us. If a payment arrives after the hold has ended and the stock is no longer available, or the amount paid is not the amount due, the order is marked for refund and the money is returned through the payment provider.'] },

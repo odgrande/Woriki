@@ -17,7 +17,7 @@ const KEY = Deno.env.get('RESEND_API_KEY') ?? '';
 const FROM = Deno.env.get('NOTIFY_FROM') ?? 'Woriki <onboarding@resend.dev>';
 const DEMO_TO = Deno.env.get('NOTIFY_DEMO_TO') ?? '';
 const ADMIN = Deno.env.get('NOTIFY_ADMIN') ?? DEMO_TO;
-const SITE = (Deno.env.get('SITE_URL') ?? 'https://woriki.pages.dev').trim().replace(/\/+$/, '');
+const SITE = (Deno.env.get('SITE_URL') ?? 'https://woriki.app').trim().replace(/\/+$/, '');
 
 type Claimed = { id: number; kind: string; recipients: string[]; data: EmailData };
 

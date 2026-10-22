@@ -3,4 +3,4 @@ Allow: /
 Disallow: /app
 Disallow: /me
 Disallow: /t/
-Sitemap: https://woriki.pages.dev/sitemap.xml
+Sitemap: https://woriki.app/sitemap.xml

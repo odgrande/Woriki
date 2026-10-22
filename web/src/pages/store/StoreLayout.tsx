@@ -84,7 +84,7 @@ function Frame({ children, allowClosed }: { children: React.ReactNode; allowClos
       )}
 
       {head.ready === false && head.is_member && (
-        <p className="bg-black text-white px-4 lg:px-6 py-3 font-tech text-[11px] uppercase">Preview · only your team can see this store. It opens to buyers when it has 3 products on sale. <a href="https://woriki.pages.dev/app/products" className="underline">Add products</a></p>
+        <p className="bg-black text-white px-4 lg:px-6 py-3 font-tech text-[11px] uppercase">Preview · only your team can see this store. It opens to buyers when it has 3 products on sale. <a href="https://woriki.app/app/products" className="underline">Add products</a></p>
       )}
       <HeldBar />
       <main className="flex-1">{children}</main>
@@ -111,7 +111,7 @@ function Frame({ children, allowClosed }: { children: React.ReactNode; allowClos
         <div className="px-4 lg:px-6 py-4 flex flex-wrap items-center justify-between gap-3 font-tech text-[10px] uppercase">
           <span className="opacity-70">© {new Date().getFullYear()} {name} · {t('Prices in naira · stock updates live')}</span>
           {head.plan !== 'pro' && (
-            <a href="https://woriki.pages.dev/?ref=store" target="_blank" rel="noreferrer" className="flex items-center gap-2 opacity-70 hover:opacity-100">{t('Store built with')} <Wordmark className="h-5 w-auto" /></a>
+            <a href="https://woriki.app/?ref=store" target="_blank" rel="noreferrer" className="flex items-center gap-2 opacity-70 hover:opacity-100">{t('Store built with')} <Wordmark className="h-5 w-auto" /></a>
           )}
         </div>
       </footer>

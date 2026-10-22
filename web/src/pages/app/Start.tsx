@@ -92,7 +92,7 @@ function StoreStep({ onDone }: { onDone: (merchantId: string) => void }) {
       </label>
       <label className="grid gap-1"><span className="label text-[10px]">Your store link</span>
         <div className="flex border-beam bg-paper">
-          <span className="px-3 py-3 font-tech text-xs opacity-60 border-r-2 border-ink whitespace-nowrap">woriki.pages.dev/s/</span>
+          <span className="px-3 py-3 font-tech text-xs opacity-60 border-r-2 border-ink whitespace-nowrap">woriki.app/s/</span>
           <input id="s-slug" required value={slug} onChange={(e) => { setSlugEdited(true); setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '')); }}
             placeholder="adas-bead-house" className="px-3 py-3 font-tech text-sm w-full min-w-0 bg-paper" />
         </div>

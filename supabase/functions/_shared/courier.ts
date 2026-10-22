@@ -73,7 +73,7 @@ export async function quote(ship: Ship, order: Order): Promise<Quote> {
 /** Live prices to one address, before or after an order exists. */
 export async function quoteTo(ship: Ship, buyer: Buyer, delivery: Place, items: Item[], ref: string): Promise<Quote> {
   const to = await sb(ship.api_key, '/shipping/address/validate', {
-    name: buyer.name, phone: buyer.phone, email: buyer.email || `orders+${ref}@woriki.pages.dev`,
+    name: buyer.name, phone: buyer.phone, email: buyer.email || `orders+${ref}@woriki.app`,
     address: fullAddress(delivery.address ?? '', delivery.city, delivery.state),
   });
   if (!to.ok) return { ok: false, error: `Delivery address: ${reason(to)}` };

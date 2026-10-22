@@ -206,7 +206,7 @@ function TrackView({ t, updated }: { t: Tracking; updated: Date | null }) {
         </div>
 
         {/* A quiet invitation: every buyer could be a seller. */}
-        <a href="https://woriki.pages.dev/?ref=track" target="_blank" rel="noreferrer" className="mt-10 flex items-center justify-between gap-3 border-beam px-4 py-3 font-tech text-[10px] uppercase opacity-70 hover:opacity-100">
+        <a href="https://woriki.app/?ref=track" target="_blank" rel="noreferrer" className="mt-10 flex items-center justify-between gap-3 border-beam px-4 py-3 font-tech text-[10px] uppercase opacity-70 hover:opacity-100">
           <span>Sell online too? Get a free store like this one.</span>
           <span className="shrink-0 font-bold">Woriki →</span>
         </a>

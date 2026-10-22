@@ -172,7 +172,7 @@ export default function Checkout() {
           <div className="grid gap-3">
             <label className="flex items-start gap-3 border-2 border-black p-3 cursor-pointer">
               <input type="checkbox" required checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-0.5 w-5 h-5 shrink-0 accent-black" />
-              <span className="text-sm leading-snug">{t('I agree to the terms')}: <Link to={`${base}/policies#shipping`} className="underline">{t('Shipping & delivery')}</Link> · <Link to={`${base}/policies#returns`} className="underline">{t('Returns & refunds')}</Link> · <Link to={`${base}/policies#privacy`} className="underline">{t('Privacy')}</Link> · <a href="https://woriki.pages.dev/terms" target="_blank" rel="noreferrer" className="underline">{t('Woriki terms of use')}</a></span>
+              <span className="text-sm leading-snug">{t('I agree to the terms')}: <Link to={`${base}/policies#shipping`} className="underline">{t('Shipping & delivery')}</Link> · <Link to={`${base}/policies#returns`} className="underline">{t('Returns & refunds')}</Link> · <Link to={`${base}/policies#privacy`} className="underline">{t('Privacy')}</Link> · <a href="https://woriki.app/terms" target="_blank" rel="noreferrer" className="underline">{t('Woriki terms of use')}</a></span>
             </label>
             <button disabled={busy} className="bg-[var(--accent)] text-white h-14 font-bold uppercase text-base flex items-center justify-center gap-3 hover:bg-black disabled:opacity-60">
               <Lock className="w-4 h-4" /> {busy ? t('Holding your items…') : t('Pay {price}', { price: naira(grand) })}
