@@ -4,7 +4,7 @@
 // Secrets / settings (Supabase > Edge Functions > Secrets):
 //   RESEND_API_KEY   required to send. Without it nothing is claimed, so the
 //                    queue waits until email is set up.
-//   NOTIFY_FROM      "Woriki <help@woriki.com>" once the domain is verified.
+//   NOTIFY_FROM      "Woriki <hello@woriki.app>" (woriki.app is verified in Resend).
 //                    Default: Resend's test sender.
 //   NOTIFY_DEMO_TO   demo mode: every email goes to this address instead,
 //                    with a banner naming who would really receive it.
