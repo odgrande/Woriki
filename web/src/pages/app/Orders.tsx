@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Check, ChevronDown, Copy, Download, MessageCircle, Package, Printer, Truck, X } from 'lucide-react';
+import { Check, ChevronDown, Copy, Download, MessageCircle, Package, Printer, Trash2, Truck, X } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useMerchant } from '../../lib/merchant';
 import { friendlyError } from '../../lib/auth';
@@ -179,6 +179,10 @@ function OrderRow({ o, onChange, picked, onPick, shipping }: { o: OrderRowDb; on
   const [copied, setCopied] = useState(false);
   const [open, setOpen] = useState(false);
   const [rates, setRates] = useState<{ token: string; list: Rate[]; cheapest?: string; fastest?: string } | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const { current } = useMerchant();
+  // Only the owner, and only orders that were never paid: paid orders are the store's sales record.
+  const canDelete = current?.role === 'owner' && ['pending_payment', 'cancelled', 'expired'].includes(o.status);
   const at = steps.findIndex((s) => s.key === o.status);
   const nextStep = next[o.status];
   const trackUrl = `${window.location.origin}/t/${o.tracking_token}`;
@@ -266,7 +270,23 @@ function OrderRow({ o, onChange, picked, onPick, shipping }: { o: OrderRowDb; on
             <a href={`/app/print?kind=receipt&orders=${o.id}`} target="_blank" rel="noreferrer"><Printer className="w-4 h-4" /> Print receipt</a>
             {canBook && nextStep === 'dispatched' && <button onClick={() => setOpen(true)}><Truck className="w-4 h-4" /> Type waybill myself</button>}
             {o.tracking_url && <a href={o.tracking_url} target="_blank" rel="noreferrer"><Truck className="w-4 h-4" /> Courier tracking page</a>}
+            {canDelete && <button onClick={() => setDeleting(true)} className="text-signal"><Trash2 className="w-4 h-4" /> Delete order</button>}
           </Menu>
+          {deleting && (
+            <div className="fixed inset-0 z-[60] bg-black/60 grid place-items-center p-4" onClick={() => setDeleting(false)}>
+              <div role="alertdialog" aria-modal="true" onClick={(e) => e.stopPropagation()} className="w-full max-w-sm bg-concrete text-rebar border-2 border-ink shadow-[6px_6px_0_#000] grid">
+                <p className="px-5 py-3 label text-[11px] bg-signal text-white">Delete {o.reference}</p>
+                <div className="p-5 grid gap-4">
+                  <p className="text-sm">{o.status === 'pending_payment' ? 'The pieces held for this order go back on sale. ' : ''}The order disappears from your dashboard and the buyer's tracking link stops working. This cannot be undone.</p>
+                  {err && <p className="text-sm text-signal font-bold">{err}</p>}
+                  <div className="flex gap-2 justify-end">
+                    <button onClick={() => setDeleting(false)} className="btn">Keep it</button>
+                    <button disabled={busy} onClick={async () => { setBusy(true); setErr(null); const { error } = await supabase!.rpc('delete_order', { p_order_id: o.id }); setBusy(false); if (error) setErr(error.message === 'only_unpaid_orders' ? 'Paid orders cannot be deleted: they are your sales record.' : 'Could not delete. Try again.'); else { setDeleting(false); onChange(); } }} className="btn btn-accent">{busy ? 'Deleting…' : 'Delete order'}</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       </div>
       {(open || (nextStep === 'dispatched' && !canBook && !o.courier_order_id) || rates) && (

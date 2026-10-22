@@ -103,6 +103,7 @@ export const api = {
     rpc<string>('admin_give_coupon', { p_merchant: merchant, p_kind: kind, p_percent: percent, p_days: days, p_reason: reason || null }),
   wholesaler: (customer: string, status: string) => rpc<number>('admin_wholesaler', { p_customer: customer, p_status: status }),
   orderAction: (id: string, action: 'note' | 'cancel' | 'refunded', note?: string) => rpc<number>('admin_order_action', { p_id: id, p_action: action, p_note: note || null }),
+  deleteOrder: (id: string, reason?: string) => rpc<number>('admin_delete_order', { p_order_id: id, p_reason: reason || null }),
   // These two also change whether the person can sign in, so they go through the server function.
   setUser: (id: string, status: string, until: string | null, reason: string) => fn<{ ok: true; sign_in: string }>({ action: 'user_status', user_id: id, status, until, reason }),
   undo: (auditId: number) => fn<{ ok: true }>({ action: 'undo', audit_id: auditId }),

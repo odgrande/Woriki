@@ -1577,3 +1577,35 @@ test('team invites: clear refusals, a real resend, and joining on any sign-in', 
   // Inviting someone already on the team is refused.
   await assert.rejects(asOwner((c) => c.query(`select public.invite_staff($1, 'team-helper@example.com')`, [m.id])), /already_member/);
 });
+
+test('deleting orders: owners delete unpaid ones (hold released); admins delete any, sold pieces come back', async () => {
+  const boss = await makeAdmin('boss11@example.com');
+  const { owner, m } = await ownedStore('del-shop');
+  const staff = await newUser('del-staff@example.com');
+  await admin.query(`insert into merchant_members (merchant_id, user_id, role) values ($1, $2, 'staff')`, [m.id, staff]);
+  const { variants: [v] } = await makeProduct(m.id, { variants: [{ sku: 'DL-1', stock: 10 }] });
+  await fillStore(m.id);
+  const pending = await anon((c) => checkout(c, 'del-shop', 'Test', nextPhone(), [{ variant_id: v.id, quantity: 3 }]));
+  const paid = await anon((c) => checkout(c, 'del-shop', 'Test', nextPhone(), [{ variant_id: v.id, quantity: 2 }]));
+  await service((c) => c.query('select * from public.confirm_payment($1, $2, $3)', [paid.order_reference, 'pay-del', paid.subtotal_kobo]));
+  const idOf = (ref) => order(ref).then((o) => o.id);
+  assert.deepEqual([(await variant(v.id)).stock_on_hand, (await variant(v.id)).stock_reserved], [8, 3]);
+
+  const pendingId = await idOf(pending.order_reference), paidRowId = await idOf(paid.order_reference);
+  // Staff cannot delete; owners cannot delete paid orders.
+  await assert.rejects(user(staff, (c) => c.query('select public.delete_order($1)', [pendingId])), /order_not_found/);
+  await assert.rejects(user(owner, (c) => c.query('select public.delete_order($1)', [paidRowId])), /only_unpaid_orders/);
+  // The owner deletes the unpaid one: its 3 held pieces go back on sale.
+  await user(owner, (c) => c.query('select public.delete_order($1)', [pendingId]));
+  assert.equal(await order(pending.order_reference), undefined);
+  assert.equal((await variant(v.id)).stock_reserved, 0);
+  // An admin deletes the paid test order: its 2 sold pieces come back into stock.
+  const paidId = await idOf(paid.order_reference);
+  await assert.rejects(user(owner, (c) => c.query('select public.admin_delete_order($1)', [paidId])), /admin_only/);
+  await asAdmin(boss, (c) => c.query(`select public.admin_delete_order($1, 'Test order')`, [paidId]));
+  assert.equal(await order(paid.order_reference), undefined);
+  assert.equal((await variant(v.id)).stock_on_hand, 10);
+  const log = await admin.query(`select action, reason from admin_audit where target_id = $1`, [paidId]).then((r) => r.rows[0]);
+  assert.deepEqual(log, { action: 'order.delete', reason: 'Test order' });
+  await assertLedgerBalanced();
+});

@@ -71,7 +71,6 @@ export default function SiteFooter({ children }: { children?: ReactNode }) {
             <EmailLink className="inline-flex items-center gap-2 text-lg font-extrabold uppercase tracking-tight hover:text-signal">
               Email us <ArrowUpRight className="w-5 h-5" />
             </EmailLink>
-            <p className="text-sm opacity-60 mt-2">WhatsApp support is coming soon.</p>
           </div>
           <div className="grid gap-2"><MarketClock /><p className="font-tech text-[10px] uppercase opacity-50">Built in Lagos, Nigeria</p></div>
         </div>

@@ -29,7 +29,7 @@ export default function Contact() {
         </span>
         <span className="label flex items-center gap-2 shrink-0">Read the FAQ <ArrowRight className="w-4 h-4" /></span>
       </Link>
-      <div className="grid lg:grid-cols-2 gap-0.5 bg-black border-beam">
+      <div className={`grid ${COMPANY.whatsapp ? 'lg:grid-cols-2' : ''} gap-0.5 bg-black border-beam`}>
         <section className="bg-concrete p-6 lg:p-10 flex flex-col gap-6">
           <Mail className="w-8 h-8" />
           <div>
@@ -44,17 +44,15 @@ export default function Contact() {
             </button>
           </div>
         </section>
+        {COMPANY.whatsapp && (
         <section className="bg-concrete p-6 lg:p-10 flex flex-col gap-6">
           <MessageCircle className="w-8 h-8" />
           <div>
             <h2 className="label mb-2">WhatsApp</h2>
-            {COMPANY.whatsapp ? (
-              <p className="text-2xl lg:text-3xl font-extrabold tracking-tight">{COMPANY.whatsapp}</p>
-            ) : (
-              <p className="text-lg font-semibold">Coming soon. Until then, email us and we will reply there.</p>
-            )}
+            <p className="text-2xl lg:text-3xl font-extrabold tracking-tight">{COMPANY.whatsapp}</p>
           </div>
         </section>
+        )}
       </div>
 
       <section className="mt-12">

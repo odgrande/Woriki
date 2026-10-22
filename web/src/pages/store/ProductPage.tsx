@@ -68,18 +68,18 @@ export default function ProductPage() {
             {v.label && <span key={v.variant_id} className="absolute top-0 left-0 bg-black text-white font-tech text-[10px] uppercase px-2 py-1 fade-in">{v.label}</span>}
           </div>
           {images.length > 1 && (
-            <div className="grid grid-cols-5 gap-[2px] bg-black border-t-2 border-black">
+            <div className="flex overflow-x-auto no-scrollbar bg-slab border-t-2 border-black lg:grid lg:grid-cols-5 lg:gap-[2px] lg:bg-black lg:overflow-visible">
               {images.map((src) => {
                 const i = product.variants.findIndex((x) => x.image_url === src);
                 const on = v.image_url === src;
                 return (
                   <button key={src} onClick={() => setPick(i)} aria-label={product.variants[i]?.label || `Photo ${i + 1}`} aria-pressed={on}
-                    className={`relative aspect-square bg-slab ${on ? "outline outline-4 outline-[var(--accent)] -outline-offset-4" : "opacity-60 hover:opacity-100"}`}>
+                    className={`relative aspect-square bg-slab w-[76px] shrink-0 border-r-2 border-black lg:w-auto lg:border-r-0 ${on ? "outline outline-4 outline-[var(--accent)] -outline-offset-4" : "opacity-60 hover:opacity-100"}`}>
                     <img src={src} alt="" className="absolute inset-0 w-full h-full object-contain p-[10%]" />
                   </button>
                 );
               })}
-              {Array.from({ length: (5 - (images.length % 5)) % 5 }, (_, k) => <span key={k} className="aspect-square bg-slab" aria-hidden />)}
+              {Array.from({ length: (5 - (images.length % 5)) % 5 }, (_, k) => <span key={k} className="hidden lg:block aspect-square bg-slab" aria-hidden />)}
             </div>
           )}
         </div>

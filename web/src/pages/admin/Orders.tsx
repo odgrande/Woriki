@@ -128,6 +128,7 @@ function OrderDetail({ id, onClose }: { id: string; onClose: () => void }) {
         </div>
         <div className="flex flex-wrap gap-2">
           {status === 'pending_payment' && <button className="btn btn-accent" onClick={() => setAsk({ title: 'Cancel this unpaid order', danger: true, confirm: 'Cancel order', body: 'The held pieces go back on sale. This cannot be undone.', run: async (r) => { await api.orderAction(id, 'cancel', r); say('Cancelled.'); d.reload(); } })}>Cancel order</button>}
+          <button className="btn btn-accent" onClick={() => setAsk({ title: 'Delete this order', danger: true, confirm: 'Delete order', body: 'For test orders and mistakes. Pieces it sold go back into stock, and the delete is kept in the audit log. It cannot be undone.', run: async (r) => { await api.deleteOrder(id, r); onClose(); } })}>Delete order</button>
           {status === 'refund_due' && <button className="btn btn-dark" onClick={() => setAsk({ title: 'Mark refunded', confirm: 'Mark refunded', body: 'Only after the money has gone back to the buyer.', run: async (r) => { await api.orderAction(id, 'refunded', r); say('Marked refunded.'); d.reload(); } })}>Mark refunded</button>}
         </div>
       </section>

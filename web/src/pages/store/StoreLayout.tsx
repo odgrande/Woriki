@@ -106,7 +106,6 @@ function Frame({ children, allowClosed }: { children: React.ReactNode; allowClos
             {head.whatsapp_phone && <a href={`https://wa.me/${head.whatsapp_phone.replace(/\D/g, '').replace(/^0/, '234')}`} target="_blank" rel="noreferrer" className="hover:text-[var(--accent)]">WhatsApp</a>}
             {SOCIALS.filter((s) => head.socials?.[s.key]).map((s) => <a key={s.key} href={s.url(head.socials![s.key]!)} target="_blank" rel="noreferrer" className="hover:text-[var(--accent)]">{s.label}</a>)}
             {(head.locations ?? []).slice(0, 3).map((l) => <span key={l.name + l.area} className="opacity-70 normal-case font-sans text-xs">{l.name} · {l.area}</span>)}
-            <Link to={`${base}/track`} className="hover:text-[var(--accent)]">{t('Track order')}</Link>
           </div>
         </div>
         <div className="px-4 lg:px-6 py-4 flex flex-wrap items-center justify-between gap-3 font-tech text-[10px] uppercase">
