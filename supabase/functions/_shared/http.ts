@@ -1,5 +1,6 @@
 const SITE_URL = (Deno.env.get('SITE_URL') ?? 'https://woriki.pages.dev').trim().replace(/\/+$/, '');
-const ALLOWED_ORIGINS = new Set([SITE_URL, 'http://localhost:5180']);
+// Woriki's own addresses: the domain, its www, and the original pages.dev address (kept working).
+const ALLOWED_ORIGINS = new Set([SITE_URL, 'https://woriki.app', 'https://www.woriki.app', 'https://woriki.pages.dev', 'http://localhost:5180']);
 // Requests from a Pro store's own connected domain (checked by the caller).
 const trusted = new WeakSet<Request>();
 export const trustOrigin = (req: Request) => { trusted.add(req); };

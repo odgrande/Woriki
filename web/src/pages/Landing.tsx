@@ -111,11 +111,12 @@ function Hero() {
     <section className="border-beam-b grid lg:grid-cols-[1.35fr_1fr]">
       <div className="p-5 sm:p-8 lg:p-12 lg:border-beam-r border-beam-b lg:border-b-0 flex flex-col gap-10 min-w-0">
         <RevealText className="text-[15vw] sm:text-[11vw] lg:text-[7.4vw] font-extrabold uppercase tracking-tightest leading-[0.84]" stagger={0.09}>
-          One stock.<br /><span className="text-signal">Every</span> buyer.
+          Your shop.<br />Now <span className="text-signal">online</span>.
         </RevealText>
         <p className="text-base lg:text-lg font-medium leading-relaxed max-w-xl">
-          Woriki runs your wholesale and retail store from one stock count. Wholesalers see their price, retailers see
-          theirs, and WhatsApp, website and shop-floor sales all come off the same number.
+          Put your goods on your own website in minutes. Customers pick what they want and pay by transfer or card,
+          and the money comes to you. Retail price for buyers, wholesale price for resellers. Every sale, from WhatsApp,
+          your shop or your website, comes off the same stock, so you never sell what you do not have.
         </p>
         <div className="flex flex-wrap items-center gap-3 -mt-4">
           <Link to={START_URL} className="flex items-center gap-3 bg-signal text-white px-7 py-4 font-bold uppercase hover:bg-black">Start free <ArrowRight className="w-4 h-4" /></Link>

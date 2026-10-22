@@ -67,7 +67,7 @@ export default function Login() {
         <Link to="/" aria-label="Woriki home" className="text-concrete"><LogoA className="w-40 text-[14px]" /></Link>
         <div>
           <p className="label text-signal mb-4">For merchants and resellers</p>
-          <p className="text-5xl font-extrabold uppercase tracking-tightest leading-[0.9]">One stock.<br />Every buyer.</p>
+          <p className="text-5xl font-extrabold uppercase tracking-tightest leading-[0.9]">Your shop.<br />Now <span className="text-signal">online</span>.</p>
         </div>
         <p className="font-tech text-[10px] uppercase opacity-60">No password to remember. We email you a sign-in link.</p>
       </div>
