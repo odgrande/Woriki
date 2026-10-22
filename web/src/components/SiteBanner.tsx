@@ -18,8 +18,10 @@ export default function SiteBanner() {
     </div>
   );
   return (
-    <div role="status" aria-label={b.text} className={`banner-wrap overflow-hidden py-2 font-tech text-[11px] uppercase ${tone}`}>
-      <div className="banner-track flex w-max">{half(false)}{half(true)}</div>
+    <div role="status" className={`banner-wrap overflow-hidden py-2 font-tech text-[11px] uppercase ${tone}`}>
+      {/* Read once by screen readers; the moving copies are for the eyes only. */}
+      <span className="sr-only">{b.text}</span>
+      <div className="banner-track flex w-max" aria-hidden>{half(false)}{half(true)}</div>
     </div>
   );
 }
