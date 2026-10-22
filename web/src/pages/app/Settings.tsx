@@ -6,6 +6,7 @@ import { friendlyError } from '../../lib/auth';
 import { PageHead } from './AppLayout';
 import { photoUrl, uploadPhoto } from './ProductForm';
 import { cleanHandle, SOCIALS, type Socials } from '../../components/Socials';
+import { STATES } from '../store/ui';
 
 export default function Settings() {
   const { current, reload } = useMerchant();
@@ -253,6 +254,7 @@ function WorikiDelivery({ merchantId, owner, name, whatsapp, onOffered }: { merc
     setBusy(true); setMsg(null);
     const { data, error } = await supabase!.functions.invoke('woriki-delivery', { body: {
       action: 'pickup', merchant_id: merchantId, name: String(d.get('name') ?? ''), phone: String(d.get('phone') ?? ''), address: String(d.get('address') ?? ''),
+      city: String(d.get('city') ?? ''), state: String(d.get('state') ?? ''),
     } });
     setBusy(false);
     if (error) {
@@ -280,7 +282,11 @@ function WorikiDelivery({ merchantId, owner, name, whatsapp, onOffered }: { merc
             <input name="name" required defaultValue={st.pickup?.sender.name ?? name} placeholder="Name on the parcels" aria-label="Sender name" className="field" />
             <input name="phone" required defaultValue={st.pickup?.sender.phone ?? whatsapp ?? ''} inputMode="tel" placeholder="Phone the courier calls" aria-label="Sender phone" className="field" />
           </div>
-          <input name="address" required placeholder="Pickup address, e.g. Shop 12, Balogun Market, Lagos Island, Lagos" aria-label="Pickup address" className="field" />
+          <input name="address" required placeholder="Street and landmark, e.g. Shop 12, Balogun Market, Breadfruit Street" aria-label="Pickup street address" className="field" />
+          <div className="grid grid-cols-2 gap-3">
+            <input name="city" required placeholder="City or area, e.g. Lagos Island" aria-label="City or area" className="field" />
+            <select name="state" defaultValue="Lagos" aria-label="State" className="field">{STATES.map((x) => <option key={x}>{x}</option>)}</select>
+          </div>
           <div className="flex gap-2">
             <button disabled={busy} className="bg-ink text-concrete px-5 py-3 label hover:bg-signal hover:text-white disabled:opacity-60">{busy ? 'Checking the address…' : 'Save pickup address'}</button>
             {st.pickup && <button type="button" onClick={() => setEdit(false)} className="btn">Cancel</button>}
@@ -324,7 +330,7 @@ function Delivery({ merchantId, owner, name, whatsapp, pro }: { merchantId: stri
   async function connect(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const d = new FormData(e.currentTarget);
-    const r = await call({ action: 'connect', api_key: String(d.get('key') ?? ''), name: String(d.get('name') ?? ''), phone: String(d.get('phone') ?? ''), address: String(d.get('address') ?? '') });
+    const r = await call({ action: 'connect', api_key: String(d.get('key') ?? ''), name: String(d.get('name') ?? ''), phone: String(d.get('phone') ?? ''), address: String(d.get('address') ?? ''), city: String(d.get('city') ?? ''), state: String(d.get('state') ?? '') });
     if (r?.ok) { setMsg(`Connected. Pickup address: ${r.address}.`); (e.target as HTMLFormElement).reset(); load(); }
   }
 
@@ -363,7 +369,11 @@ function Delivery({ merchantId, owner, name, whatsapp, pro }: { merchantId: stri
             <input name="name" required defaultValue={name} placeholder="Sender name" aria-label="Sender name" className={field} />
             <input name="phone" required defaultValue={whatsapp ?? ''} inputMode="tel" placeholder="Sender phone" aria-label="Sender phone" className={field} />
           </div>
-          <input name="address" required placeholder="Pickup address, e.g. 14 Martins Street, Lagos Island, Lagos" aria-label="Pickup address" className={field} />
+          <input name="address" required placeholder="Street and landmark, e.g. 14 Martins Street" aria-label="Pickup street address" className={field} />
+          <div className="grid grid-cols-2 gap-3">
+            <input name="city" required placeholder="City or area, e.g. Lagos Island" aria-label="City or area" className={field} />
+            <select name="state" defaultValue="Lagos" aria-label="State" className={field}>{STATES.map((x) => <option key={x}>{x}</option>)}</select>
+          </div>
           <button disabled={busy} className="justify-self-start bg-ink text-concrete px-5 py-3 label hover:bg-signal hover:text-white disabled:opacity-60">{busy ? 'Checking…' : 'Connect Shipbubble'}</button>
           <p className="text-xs opacity-60">Your key is sent once and kept on the server. Nobody, including your staff, can see it again.</p>
         </form>

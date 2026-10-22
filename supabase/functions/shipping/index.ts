@@ -14,6 +14,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { autoBook, book, bookPaid, notBookable, ORDER_FIELDS, quote, reason, sb, shipFor } from '../_shared/courier.ts';
 import { corsHeaders, json } from '../_shared/http.ts';
+import { fullAddress } from '../_shared/delivery.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY')!;
@@ -58,7 +59,7 @@ Deno.serve(async (req) => {
     if (action === 'disconnect') { await admin.from('merchant_shipping').delete().eq('merchant_id', merchantId); return json(req, 200, { ok: true }); }
     const key = str('api_key', 200);
     if (!/^sb_(sandbox|prod|live)_[A-Za-z0-9]+$/.test(key)) return json(req, 400, { error: 'Paste the API key from Shipbubble, Settings, API keys. It starts with sb_.' });
-    const v = await sb(key, '/shipping/address/validate', { name: str('name', 80), email: str('email', 120) || user.email, phone: str('phone', 20), address: str('address') });
+    const v = await sb(key, '/shipping/address/validate', { name: str('name', 80), email: str('email', 120) || user.email, phone: str('phone', 20), address: fullAddress(str('address'), str('city', 80), str('state', 40)) });
     if (!v.ok) return json(req, 400, { error: v.status === 401 ? 'Shipbubble did not accept that key.' : `Pickup address: ${reason(v)}` });
     const d = v.data.data as Record<string, unknown>;
     const { data: cats } = await sb(key, '/shipping/labels/categories').then((r) => r);

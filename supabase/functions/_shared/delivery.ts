@@ -40,3 +40,20 @@ export function cleanAddress(a: Record<string, unknown> | null | undefined) {
   const s = (k: string, max: number) => (typeof a?.[k] === 'string' ? (a[k] as string).trim().slice(0, max) : '');
   return { address: s('address', 200), city: s('city', 80), state: s('state', 40) };
 }
+
+/**
+ * The address the way Shipbubble can find it: street, city or area, state,
+ * country. "Abuja (FCT)" becomes "Abuja, FCT"; parts already typed in the
+ * street line are not repeated.
+ */
+export function fullAddress(street: string, city?: string, state?: string): string {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const part of [street, city, (state ?? '').replace(/\s*\(FCT\)\s*/i, ', FCT')]) {
+    for (const seg of (part ?? '').split(',').map((x) => x.trim()).filter(Boolean)) {
+      if (!seen.has(seg.toLowerCase())) { seen.add(seg.toLowerCase()); out.push(seg); }
+    }
+  }
+  if (!seen.has('nigeria')) out.push('Nigeria');
+  return out.join(', ');
+}

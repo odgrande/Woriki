@@ -34,3 +34,11 @@ test('addresses are trimmed and capped the same way everywhere', () => {
   assert.equal(cleanAddress({ address: 'x'.repeat(500) }).address.length, 200);
   assert.deepEqual(cleanAddress(null), { address: '', city: '', state: '' });
 });
+
+test('addresses are written the way Shipbubble can find them', async () => {
+  const { fullAddress } = await import('./delivery.ts');
+  assert.equal(fullAddress('Shop 12, Balogun Market', 'Lagos Island', 'Lagos'), 'Shop 12, Balogun Market, Lagos Island, Lagos, Nigeria');
+  assert.equal(fullAddress('5 Aminu Kano Crescent', 'Wuse 2', 'Abuja (FCT)'), '5 Aminu Kano Crescent, Wuse 2, Abuja, FCT, Nigeria');
+  assert.equal(fullAddress('14 Martins Street, Lagos Island, Lagos', 'Lagos Island', 'Lagos'), '14 Martins Street, Lagos Island, Lagos, Nigeria');
+  assert.equal(fullAddress('9 Allen Avenue, Ikeja, Lagos, Nigeria'), '9 Allen Avenue, Ikeja, Lagos, Nigeria');
+});

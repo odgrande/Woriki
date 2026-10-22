@@ -12,7 +12,7 @@
 // Off until an admin switches on 'woriki_delivery' and the store's delivery mode.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { platformKey, quoteTo, reason, sb, type Ship } from '../_shared/courier.ts';
-import { buyerFee, cleanAddress, readMarkup } from '../_shared/delivery.ts';
+import { buyerFee, cleanAddress, fullAddress, readMarkup } from '../_shared/delivery.ts';
 import { corsHeaders, foreignOrigin, json, trustOrigin } from '../_shared/http.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
@@ -120,7 +120,7 @@ Deno.serve(async (req) => {
     const { data: s } = await admin.from('platform_settings').select('value').eq('key', 'woriki_delivery').maybeSingle();
     const { data: m } = await admin.from('merchants').select('delivery_mode, category').eq('id', merchantId).single();
     if (s?.value !== true || m?.delivery_mode !== 'woriki') return json(req, 409, { error: 'Woriki Delivery is not open for your store yet.' });
-    const v = await sb(key, '/shipping/address/validate', { name: str('name', 80), email: str('email', 120) || user.email, phone: str('phone', 20), address: str('address') });
+    const v = await sb(key, '/shipping/address/validate', { name: str('name', 80), email: str('email', 120) || user.email, phone: str('phone', 20), address: fullAddress(str('address'), str('city', 80), str('state', 40)) });
     if (!v.ok) return json(req, 400, { error: `Pickup address: ${reason(v)}` });
     const d = v.data.data as Record<string, unknown>;
     const cats = await sb(key, '/shipping/labels/categories');
