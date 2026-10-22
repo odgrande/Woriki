@@ -1504,3 +1504,24 @@ test('woriki delivery: the store page says when couriers are offered, and tracki
   await asAdmin(boss, (c) => c.query(`select public.admin_set_setting('woriki_delivery', 'false')`));
   assert.equal((await head()).woriki_delivery, false);
 });
+
+test('server functions can read and write the tables they use directly; the public cannot', async () => {
+  // Tables the edge functions read with the service key (supabase.from(...)).
+  const uses = {
+    platform_settings: ['select'], woriki_pickups: ['select', 'insert', 'update', 'delete'], delivery_quotes: ['select', 'insert', 'delete'],
+    merchants: ['select'], orders: ['select'], merchant_shipping: ['select', 'insert', 'update', 'delete'], product_variants: ['select'],
+    payment_events: ['insert'], notifications: ['select', 'update'],
+  };
+  for (const [t, privs] of Object.entries(uses)) {
+    for (const p of privs) {
+      const ok = await admin.query('select has_table_privilege($1, $2, $3) as ok', ['service_role', `public.${t}`, p]).then((r) => r.rows[0].ok);
+      assert.equal(ok, true, `service_role needs ${p} on ${t}`);
+    }
+  }
+  for (const t of ['platform_settings', 'woriki_pickups', 'delivery_quotes']) {
+    for (const role of ['anon', 'authenticated']) {
+      const w = await admin.query('select has_table_privilege($1, $2, $3) as ok', [role, `public.${t}`, 'insert']).then((r) => r.rows[0].ok);
+      assert.equal(w, false, `${role} must not write ${t}`);
+    }
+  }
+});
