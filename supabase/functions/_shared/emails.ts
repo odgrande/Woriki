@@ -9,7 +9,7 @@ export type EmailData = {
   order?: { reference: string; tracking_token: string; subtotal_kobo: number; channel: string; items: Item[]; delivery_fee_kobo?: number; courier?: string | null } | null;
   business?: string; phone?: string; sells?: string | null; market?: string | null;
   product?: string; label?: string; sku?: string; left?: number; at?: number;
-  until?: string; day?: string; orders?: number; sales_kobo?: number; to_send?: number; low?: number; waiting?: number; domain?: string;
+  until?: string; listed?: number; unlisted?: number; locations?: number; day?: string; orders?: number; sales_kobo?: number; to_send?: number; low?: number; waiting?: number; domain?: string;
   joined?: string;
 };
 export type Email = { subject: string; html: string; text: string };
@@ -38,7 +38,7 @@ ${demo}
 <tr><td style="padding:26px 24px 8px">
 <p style="margin:0 0 6px;font:700 11px/1.4 'Courier New',monospace;letter-spacing:.14em;text-transform:uppercase;color:#FF3300">${esc(o.kicker)}</p>
 <h1 style="margin:0 0 16px;font:800 26px/1.08 Inter,Arial,sans-serif;text-transform:uppercase;letter-spacing:-.03em">${esc(o.title)}</h1>
-${o.lines.map((l) => `<p style="margin:0 0 14px;font:400 15px/1.55 Inter,Arial,sans-serif">${l}</p>`).join('')}
+${o.lines.map((l) => l.startsWith('<ul') ? `<div style="margin:0 0 14px;font:400 15px/1.55 Inter,Arial,sans-serif">${l}</div>` : `<p style="margin:0 0 14px;font:400 15px/1.55 Inter,Arial,sans-serif">${l}</p>`).join('')}
 ${o.table ?? ''}
 ${o.cta ? `<p style="margin:22px 0 26px"><a href="${esc(o.cta.url)}" style="display:inline-block;padding:14px 22px;background:#FF3300;color:#fff;text-decoration:none;font:700 13px/1 Inter,Arial,sans-serif;text-transform:uppercase;letter-spacing:.06em">${esc(o.cta.label)}</a></p>` : ''}
 </td></tr>
@@ -55,6 +55,17 @@ function itemsTable(items: Item[], subtotal: number, deliveryFee = 0, courier?: 
 }
 
 const toText = (html: string) => html.replace(/<style[\s\S]*?<\/style>/g, '').replace(/<br\s*\/?>/g, '\n').replace(/<\/(p|tr|h1)>/g, '\n').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\n{3,}/g, '\n\n').trim();
+
+/** What Pro gives, for the trial emails. */
+const PRO_LIST = `<ul style="margin:0;padding-left:18px">${[
+  'Every store you own on Woriki Market, plus featured spots',
+  'Your own web address (shop.yourname.com)',
+  'An Instagram and Facebook shop that follows your stock',
+  'Low-stock alerts and a 7pm daily sales email',
+  'Up to 5 shops and pickup points, and 5 staff',
+  'Bulk tools, ready-made ad images and QR cards, and no Woriki line',
+].map((x) => `<li>${x}</li>`).join('')}</ul>`;
+const when = (iso?: string) => (iso ? new Date(iso).toLocaleString('en-NG', { timeZone: 'Africa/Lagos', weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : 'soon');
 
 export function render(kind: string, d: EmailData, site: string, demoFor?: string[]): Email | null {
   const store = d.store?.name ?? 'your store';
@@ -142,15 +153,47 @@ export function render(kind: string, d: EmailData, site: string, demoFor?: strin
       subject = 'Your Woriki Pro ends soon';
       html = layout({ kicker: store, title: 'Pro ends soon', demoFor, lines: [
         `Woriki Pro for <b>${esc(store)}</b> ends on <b>${esc(d.until ? new Date(d.until).toLocaleDateString('en-NG', { day: 'numeric', month: 'long', year: 'numeric' }) : 'soon')}</b>.`,
-        'Renew now to keep courier booking, live tracking, bulk orders, alerts and your own address. Renewing early adds to your end date.',
+        'Renew now to keep your own web address, the Instagram shop, alerts, bulk tools and every store on Market. Renewing early adds to your end date.',
       ], cta: { label: 'Renew Pro', url: `${site}/app/grow` } });
       break;
     case 'pro_ended':
       subject = 'Your store is back on Woriki Free';
       html = layout({ kicker: store, title: 'Back on Free', demoFor, lines: [
         'Your Pro period ended, so your store is on Free. Your store, products and orders are all still here.',
+        ...(d.unlisted ? [`${esc(d.unlisted)} of your stores came off Woriki Market: Free lists one. Open Market &amp; Pro and pick the store to list.`] : []),
         'Renew any time and every Pro feature comes back at once.',
       ], cta: { label: 'Renew Pro', url: `${site}/app/grow` } });
+      break;
+    case 'trial_started':
+      subject = 'Your 3-day Woriki Pro trial is on';
+      html = layout({ kicker: store, title: 'Pro is on: try it all', demoFor, lines: [
+        `Until <b>${esc(when(d.until))}</b>, <b>${esc(store)}</b> has every Pro feature. Try these:`,
+        PRO_LIST,
+        'Nothing to set up and no card needed. When the 3 days end, your store goes back to Free by itself.',
+      ], cta: { label: 'Open Pro', url: `${site}/app/grow` } });
+      break;
+    case 'trial_ending':
+      subject = 'Your Pro trial ends tomorrow';
+      html = layout({ kicker: store, title: 'Keep Pro?', demoFor, lines: [
+        `Your Pro trial for <b>${esc(store)}</b> ends on <b>${esc(when(d.until))}</b>. If you do not continue:`,
+        `<ul style="margin:0;padding-left:18px">${[
+          (d.listed ?? 0) > 1 ? `Your ${esc(d.listed)} stores come off Woriki Market; on Free you pick one to list` : 'Only one of your stores can be on Woriki Market',
+          d.domain ? `Your own address <b>${esc(d.domain)}</b> stops working` : 'No own web address',
+          'The Instagram and Facebook shop, low-stock alerts and the 7pm sales email stop',
+          (d.locations ?? 0) > 1 ? `Your ${esc(d.locations)} shops: Free shows one` : 'One shop location on Free',
+          'Bulk tools, ad images and QR cards lock, and the Woriki line comes back',
+        ].map((x) => `<li>${x}</li>`).join('')}</ul>`,
+        'Continue with Pro before then and nothing changes: ₦25,000 a month, or ₦20,000 a month paid yearly.',
+      ], cta: { label: 'Keep Pro', url: `${site}/app/grow` } });
+      break;
+    case 'trial_ended':
+      subject = 'Your Pro trial has ended';
+      html = layout({ kicker: store, title: 'Back on Free', demoFor, lines: [
+        `The Pro trial for <b>${esc(store)}</b> has ended. Your store, products and orders are all still here, and courier booking stays free.`,
+        ...(d.unlisted ? [`${esc(d.unlisted)} of your stores came off Woriki Market. Free lists one: open Market &amp; Pro and pick the store to list.`] : []),
+        'Liked it? Go Pro and everything comes back at once:',
+        PRO_LIST,
+      ], cta: { label: 'Go Pro', url: `${site}/app/grow` } });
       break;
     case 'referral_joined':
       subject = `${d.joined ?? 'A business'} opened a store with your link`;

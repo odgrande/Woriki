@@ -1637,3 +1637,45 @@ test('Pro trial: 3 days, once per store and per owner, never after paying, and i
   // Nobody can switch Pro on by editing the store directly.
   await assert.rejects(user(o2, (c) => c.query(`update public.merchants set plan = 'pro' where id = $1`, [m2.id])), /permission denied/);
 });
+
+test('Pro trial reminders: started, ends tomorrow (once), ended; extra Market listings come off unless they pay', async () => {
+  const { owner, m } = await ownedStore('remind-shop');
+  const second = await user(owner, (c) => c.query(`select * from public.create_merchant('Remind Two', 'remind-two')`)).then((r) => r.rows[0]);
+  const kinds = (id) => admin.query(`select kind from notifications where merchant_id = $1 and kind like 'trial%' order by id`, [id]).then((r) => r.rows.map((x) => x.kind));
+  const notices = (id) => admin.query(`select title from announcements where merchant_id = $1 order by created_at`, [id]).then((r) => r.rows.map((x) => x.title));
+  await user(owner, (c) => c.query('select public.start_pro_trial($1)', [m.id]));
+  assert.deepEqual(await kinds(m.id), ['trial_started']);
+  assert.deepEqual(await notices(m.id), ['Your 3-day Pro trial is on']);
+  // During the trial the owner lists both stores on Market.
+  await user(owner, (c) => c.query('update public.merchants set listed = true where id = $1', [m.id]));
+  await user(owner, (c) => c.query('update public.merchants set listed = true where id = $1', [second.id]));
+  // A day before the end: one reminder, however often the hourly check runs.
+  await admin.query(`update merchants set pro_until = now() + interval '10 hours' where id = $1`, [m.id]);
+  await service((c) => c.query('select public.sweep_pro_plans()'));
+  await service((c) => c.query('select public.sweep_pro_plans()'));
+  assert.deepEqual(await kinds(m.id), ['trial_started', 'trial_ending']);
+  assert.ok((await notices(m.id)).includes('Your Pro trial ends tomorrow'));
+  // It ends unpaid: back to Free, both stores come off Market, the owner is told.
+  await admin.query(`update merchants set pro_until = now() - interval '1 minute' where id = $1`, [m.id]);
+  await service((c) => c.query('select public.sweep_pro_plans()'));
+  const after = await admin.query('select id, plan, listed from merchants where id = any($1) order by slug', [[m.id, second.id]]).then((r) => r.rows);
+  assert.ok(after.every((x) => x.listed === false), 'both off Market');
+  assert.equal(after.find((x) => x.id === m.id).plan, 'free');
+  assert.deepEqual(await kinds(m.id), ['trial_started', 'trial_ending', 'trial_ended']);
+  const ended = await admin.query(`select data from notifications where merchant_id = $1 and kind = 'trial_ended'`, [m.id]).then((r) => r.rows[0].data);
+  assert.equal(Number(ended.unlisted), 2);
+  // They pick one to list again: allowed; a second is refused on Free.
+  await user(owner, (c) => c.query('update public.merchants set listed = true where id = $1', [second.id]));
+  await assert.rejects(user(owner, (c) => c.query('update public.merchants set listed = true where id = $1', [m.id])), /one_free_listing/);
+
+  // Another owner pays during the trial: nothing comes off.
+  const { owner: o2, m: p1 } = await ownedStore('remind-paid');
+  const p2 = await user(o2, (c) => c.query(`select * from public.create_merchant('Remind Paid Two', 'remind-paid-two')`)).then((r) => r.rows[0]);
+  await user(o2, (c) => c.query('select public.start_pro_trial($1)', [p1.id]));
+  await user(o2, (c) => c.query('update public.merchants set listed = true where id = any($1)', [[p1.id, p2.id]]));
+  await admin.query(`update merchants set pro_until = now() + interval '30 days' where id = $1`, [p1.id]); // a month paid on top
+  await service((c) => c.query('select public.sweep_pro_plans()'));
+  const kept = await admin.query('select plan, listed from merchants where id = any($1)', [[p1.id, p2.id]]).then((r) => r.rows);
+  assert.ok(kept.every((x) => x.listed), 'paying keeps everything listed');
+  assert.equal(await admin.query(`select count(*)::int n from notifications where merchant_id = $1 and kind in ('trial_ending', 'trial_ended')`, [p1.id]).then((r) => r.rows[0].n), 0);
+});

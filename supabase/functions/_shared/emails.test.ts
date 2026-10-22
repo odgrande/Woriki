@@ -70,3 +70,14 @@ test('order emails show the delivery fee and the full amount paid', () => {
   } as never, site);
   assert.ok(e && e.html.includes('Bubble Express') && e.html.includes('6,200'), 'delivery line and N6,200 total');
 });
+
+test('trial emails: what Pro gives, what goes back to Free, and the Market listings', () => {
+  const started = render('trial_started', { store: { name: 'Ada', slug: 'ada' }, until: '2026-10-25T10:00:00Z' } as never, site);
+  assert.ok(started && /3-day/.test(started.subject) && started.html.includes('Instagram'));
+  const ending = render('trial_ending', { store: { name: 'Ada', slug: 'ada' }, until: '2026-10-25T10:00:00Z', listed: 3, domain: 'shop.ada.ng', locations: 2 } as never, site);
+  assert.ok(ending && ending.html.includes('Your 3 stores come off Woriki Market') && ending.html.includes('shop.ada.ng') && ending.html.includes('Keep Pro'));
+  const ended = render('trial_ended', { store: { name: 'Ada', slug: 'ada' }, unlisted: 3 } as never, site);
+  assert.ok(ended && ended.html.includes('3 of your stores came off Woriki Market') && ended.html.includes('Go Pro'));
+  const proEnding = render('pro_ending', { store: { name: 'Ada', slug: 'ada' }, until: '2026-10-25T10:00:00Z' } as never, site);
+  assert.ok(proEnding && !proEnding.html.includes('courier booking'), 'courier booking is free now');
+});
