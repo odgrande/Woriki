@@ -6,6 +6,7 @@ import Landing from './pages/Landing';
 import CookieNotice from './components/CookieNotice';
 import AuthReturn from './components/AuthReturn';
 import PageViews from './components/PageViews';
+import InviteJoin from './components/InviteJoin';
 import { isWorikiHost } from './lib/domain';
 
 // Pages load on demand, so a buyer opening a store link never downloads the dashboard.
@@ -83,6 +84,7 @@ createRoot(document.getElementById('root')!).render(
     <BrowserRouter>
       <AuthReturn />
       <PageViews />
+      <InviteJoin />
       <div className="noise" aria-hidden />
       <Suspense fallback={<Loading />}>
       <Routes>

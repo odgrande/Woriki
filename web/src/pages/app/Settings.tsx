@@ -106,7 +106,7 @@ export default function Settings() {
       </form>
       <Delivery merchantId={current.id} owner={owner} name={current.name} whatsapp={current.whatsapp_phone} pro={current.plan === 'pro'} />
       <Locations merchantId={current.id} owner={owner} pro={current.plan === 'pro'} />
-      <Team merchantId={current.id} owner={owner} />
+      <Team merchantId={current.id} owner={owner} store={current.name} />
     </>
   );
 }
@@ -177,26 +177,46 @@ function Locations({ merchantId, owner, pro }: { merchantId: string; owner: bool
   );
 }
 
-type Member = { user_id: string | null; email: string; role: 'owner' | 'staff'; pending: boolean };
+type Member = { user_id: string | null; email: string; role: 'owner' | 'staff'; pending: boolean; invited_at: string | null };
 
-function Team({ merchantId, owner }: { merchantId: string; owner: boolean }) {
+const INVITE_ERRORS: Record<string, string> = {
+  invalid_email: 'Enter a valid email address, like ada@gmail.com.',
+  invite_yourself: 'That is your own email. You are already the owner.',
+  already_member: 'That person is already on your team.',
+  invite_just_sent: 'An invite went to that email a few minutes ago. Wait 10 minutes before sending another, or send it on WhatsApp.',
+  owner_only: 'Only the store owner can invite people.',
+};
+
+/** The invite as a WhatsApp message: works today, even before invite emails reach people. */
+const inviteText = (store: string, email: string) =>
+  `Hello! You are invited to help run ${store} on Woriki. Sign in with ${email} here and you join the store straight away: ${window.location.origin}/login?next=/app`;
+
+function Team({ merchantId, owner, store }: { merchantId: string; owner: boolean; store: string }) {
   const [team, setTeam] = useState<Member[]>([]);
   const [email, setEmail] = useState('');
   const [msg, setMsg] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   const load = useCallback(async () => {
     const { data } = await supabase!.rpc('store_team', { p_merchant_id: merchantId });
     setTeam((data as Member[]) ?? []);
   }, [merchantId]);
   useEffect(() => { load(); }, [load]);
 
+  async function send(to: string) {
+    setBusy(true); setMsg(null);
+    const { error } = await supabase!.rpc('invite_staff', { p_merchant_id: merchantId, p_email: to });
+    setBusy(false);
+    if (error) { setMsg(INVITE_ERRORS[error.message] ?? 'Could not send the invite. Try again.'); return false; }
+    setMsg(`Invite sent to ${to.trim()}. They join your store as soon as they sign in to Woriki with that email. You can also send it on WhatsApp below.`);
+    load(); return true;
+  }
   async function invite(e: FormEvent) {
     e.preventDefault();
-    const { error } = await supabase!.rpc('invite_staff', { p_merchant_id: merchantId, p_email: email });
-    if (error) setMsg('Enter a valid email address.');
-    else { setMsg(`Invited. When ${email.trim()} signs in to Woriki with that email, they join your store.`); setEmail(''); load(); }
+    if (await send(email)) setEmail('');
   }
   async function remove(m: Member) {
     await supabase!.rpc('remove_staff', { p_merchant_id: merchantId, p_user_id: m.user_id, p_email: m.email });
+    setMsg(m.pending ? `Invite to ${m.email} cancelled.` : `${m.email} removed from your team.`);
     load();
   }
 
@@ -208,10 +228,20 @@ function Team({ merchantId, owner }: { merchantId: string; owner: boolean }) {
       </div>
       <ul className="border-beam divide-y-2 divide-ink/10 bg-paper">
         {team.map((m) => (
-          <li key={m.email} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-            <span className="min-w-0"><span className="font-semibold break-all">{m.email}</span>
-              <span className="font-tech text-[10px] uppercase opacity-60 ml-2">{m.role}{m.pending ? ' · invited' : ''}</span></span>
-            {owner && m.role === 'staff' && <button onClick={() => remove(m)} className="label text-[10px] underline">Remove</button>}
+          <li key={m.email} className="grid gap-2 px-4 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span className="min-w-0"><span className="font-semibold break-all">{m.email}</span>
+                <span className="font-tech text-[10px] uppercase opacity-60 ml-2">{m.role}{m.pending ? ' · invited, not joined yet' : ''}</span></span>
+              {owner && m.role === 'staff' && <button onClick={() => remove(m)} className="label text-[10px] underline">{m.pending ? 'Cancel invite' : 'Remove'}</button>}
+            </div>
+            {owner && m.pending && (
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-tech text-[10px] uppercase opacity-60">Invite sent {m.invited_at ? new Date(m.invited_at).toLocaleString('en-NG', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''}</span>
+                <a href={`https://wa.me/?text=${encodeURIComponent(inviteText(store, m.email))}`} target="_blank" rel="noreferrer"
+                  className="bg-[#25D366] text-black px-3 py-1.5 label text-[10px] hover:opacity-90">Send on WhatsApp</a>
+                <button disabled={busy} onClick={() => send(m.email)} className="border-2 border-ink px-3 py-1 label text-[10px] hover:bg-ink hover:text-concrete disabled:opacity-50">Resend email</button>
+              </div>
+            )}
           </li>
         ))}
       </ul>
@@ -219,9 +249,10 @@ function Team({ merchantId, owner }: { merchantId: string; owner: boolean }) {
         <form onSubmit={invite} className="flex flex-wrap gap-2">
           <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="staff@example.com" aria-label="Staff email"
             className="border-beam bg-paper px-4 py-3 font-tech text-sm flex-1 min-w-[200px]" />
-          <button className="bg-ink text-concrete px-5 py-3 label hover:bg-signal hover:text-white">Invite</button>
+          <button disabled={busy} className="bg-ink text-concrete px-5 py-3 label hover:bg-signal hover:text-white disabled:opacity-60">{busy ? 'Sending…' : 'Invite'}</button>
         </form>
       )}
+      <p className="text-xs opacity-60">They must sign in with exactly the email you invite. If they use another email, invite that one instead.</p>
       {msg && <p role="status" className="font-tech text-xs">{msg}</p>}
     </section>
   );

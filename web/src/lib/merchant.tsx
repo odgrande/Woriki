@@ -29,7 +29,7 @@ export function MerchantProvider({ userId, children }: { userId: string; childre
 
   const reload = useCallback(async () => {
     if (!supabase) { setMerchants([]); return; }
-    await supabase.rpc('accept_invites'); // joins any store this email was invited to
+    await supabase.rpc('accept_my_invites'); // joins any store this email was invited to
     const FIELDS = 'id, slug, name, whatsapp_phone, market, qty_unlocks_wholesale, hold_minutes, plan, listed, kind, category, city, tagline, custom_domain, domain_status, alerts, logo_path, pro_until, enterprise, created_at';
     const { data, error } = await supabase
       .from('merchant_members')

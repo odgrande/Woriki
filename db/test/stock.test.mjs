@@ -1547,3 +1547,33 @@ test('courier booked is not "packed": the order stays paid with a note; pickup m
   assert.equal((await order(o.order_reference)).status, 'dispatched');
   assert.equal(await upd('delivered', 'Delivered'), 'delivered');
 });
+
+test('team invites: clear refusals, a real resend, and joining on any sign-in', async () => {
+  const { owner, m } = await ownedStore('team-shop');
+  const ownerEmail = 'team-shop-owner@example.com';
+  const asOwner = (fn) => as('authenticated', { sub: owner, email: ownerEmail }, fn);
+  const helper = await newUser('team-helper@example.com');
+  const emails = () => admin.query(`select count(*)::int n from notifications where kind = 'staff_invite' and to_email = 'team-helper@example.com'`).then((r) => r.rows[0].n);
+
+  await assert.rejects(asOwner((c) => c.query(`select public.invite_staff($1, 'not-an-email')`, [m.id])), /invalid_email/);
+  await assert.rejects(asOwner((c) => c.query(`select public.invite_staff($1, $2)`, [m.id, ownerEmail.toUpperCase()])), /invite_yourself/);
+  await asOwner((c) => c.query(`select public.invite_staff($1, ' Team-Helper@Example.com ')`, [m.id]));
+  assert.equal(await emails(), 1);
+  // Pressing Invite again straight away: refused, no second email.
+  await assert.rejects(asOwner((c) => c.query(`select public.invite_staff($1, 'team-helper@example.com')`, [m.id])), /invite_just_sent/);
+  // Ten minutes later a resend goes out.
+  await admin.query(`update merchant_invites set created_at = now() - interval '11 minutes' where email = 'team-helper@example.com'`);
+  await asOwner((c) => c.query(`select public.invite_staff($1, 'team-helper@example.com')`, [m.id]));
+  assert.equal(await emails(), 2);
+  const team = await asOwner((c) => c.query('select * from public.store_team($1)', [m.id])).then((r) => r.rows);
+  assert.ok(team.find((t) => t.email === 'team-helper@example.com').pending && team.find((t) => t.email === 'team-helper@example.com').invited_at);
+  // Staff cannot invite.
+  // The helper signs in anywhere: they join, and the site learns which store.
+  const joined = await as('authenticated', { sub: helper, email: 'team-helper@example.com' }, (c) => c.query('select * from public.accept_my_invites()')).then((r) => r.rows);
+  assert.deepEqual(joined.map((j) => j.slug), ['team-shop']);
+  assert.equal(await user(helper, (c) => q1(c, 'select public.is_member($1) as ok', [m.id])).then((x) => x.ok), true);
+  assert.equal(await as('authenticated', { sub: helper, email: 'team-helper@example.com' }, (c) => c.query('select * from public.accept_my_invites()')).then((r) => r.rows.length), 0);
+  await assert.rejects(as('authenticated', { sub: helper, email: 'team-helper@example.com' }, (c) => c.query(`select public.invite_staff($1, 'x@example.com')`, [m.id])), /owner_only/);
+  // Inviting someone already on the team is refused.
+  await assert.rejects(asOwner((c) => c.query(`select public.invite_staff($1, 'team-helper@example.com')`, [m.id])), /already_member/);
+});
