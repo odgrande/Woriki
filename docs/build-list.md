@@ -29,7 +29,7 @@ Done in order, top to bottom. ✅ built and live · 🔨 in progress · ⏳ wait
 - ✅ C7 Stall (shop-floor) sales with price, so they count in sales reports, not just stock.
 
 ## D. Plans
-- ☐ D1 Free vs Pro review: Free gets WhatsApp + 1 social account; other limits reviewed both ways.
+- ✅ D1 Free vs Pro (approved 24 Oct): Free 15 products on sale, unlimited orders, 1 bundle, 1 featured, WhatsApp + 1 social, owner only, 1 shop, 7pm sales email; Pro no product limit, every social, unlimited bundles, 8 featured, 5 staff. Enforced in the database; nothing deleted when Pro ends.
 
 ## E. Woriki Market
 - ☐ E1 Only verified stores can be listed.
@@ -64,3 +64,8 @@ Done in order, top to bottom. ✅ built and live · 🔨 in progress · ⏳ wait
 ## J. Growth
 - ☐ J1 A "start your store" landing page in the Woriki style, made for promoting on its own (ads, WhatsApp, flyers): one message, one button, sign-up right there.
 - ☐ J2 Export of user details from Woriki Control for email marketing (CSV). Under the NDPA it includes only people who said yes to marketing emails: a "Send me Woriki news and offers" tick at sign-up, and an unsubscribe link in every marketing email.
+
+## K. Woriki Control (God mode)
+- ☐ K1 Delete an account or a store from Woriki Control, with a typed confirmation, the reason logged, and the same 30-day safety window as sellers' own deletions (permanent after that, or at once on request).
+- ✅ A9 Store page: no separate Featured and Bundles sections. Bundles sit in the shop grid like products with a BUNDLE sticker before the name; featured products get a FEATURED sticker before the name (and come first).
+- ✅ A10 Live switch that works at a glance: one real on/off switch that saves the moment you tap it and shows the result on the switch itself; turning it off asks which mode (maintenance, coming soon, restocking) right there.

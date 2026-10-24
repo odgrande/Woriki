@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Check, Circle, Power } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
@@ -144,33 +144,31 @@ export function GoingLiveStrip() {
 /** Settings: the Live switch. */
 export function LiveSwitch() {
   const { current, reload } = useMerchant();
-  const [mode, setMode] = useState<StoreMode>('live');
+  const [picking, setPicking] = useState(false);
   const [note, setNote] = useState('');
   const [until, setUntil] = useState('');
   const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<string | null>(null);
-  const sync = useCallback(() => {
-    if (!current) return;
-    setMode(current.store_mode ?? 'live'); setNote(current.mode_note ?? ''); setUntil(current.mode_until ?? '');
-  }, [current]);
-  useEffect(() => { sync(); }, [sync]);
+  const [saved, setSaved] = useState<string | null>(null);
+  useEffect(() => { setNote(current?.mode_note ?? ''); setUntil(current?.mode_until ?? ''); }, [current?.mode_note, current?.mode_until]);
+  useEffect(() => { if (!saved) return; const id = window.setTimeout(() => setSaved(null), 4000); return () => window.clearTimeout(id); }, [saved]);
   if (!current) return null;
   const owner = current.role === 'owner';
+  const mode = current.store_mode ?? 'live';
+  const live = mode === 'live';
   const today = new Date().toISOString().slice(0, 10);
+  const m = MODES.find((x) => x.v === mode)!;
 
-  async function save() {
+  // Every tap saves at once; the switch shows what the store really is now.
+  async function save(next: StoreMode, extra?: { mode_note: string | null; mode_until: string | null }) {
     if (!supabase || !current) return;
-    setBusy(true); setMsg(null);
-    const off = mode !== 'live';
+    setBusy(true);
     const { error } = await supabase.from('merchants').update({
-      store_mode: mode, mode_note: off ? note.trim() || null : null, mode_until: off && until ? until : null,
+      store_mode: next, mode_note: next === 'live' ? null : extra?.mode_note ?? current.mode_note ?? null, mode_until: next === 'live' ? null : extra?.mode_until ?? current.mode_until ?? null,
     }).eq('id', current.id);
+    await reload();
     setBusy(false);
-    if (error) { setMsg('That did not save. Try again.'); return; }
-    setMsg(mode === 'live'
-      ? current.approval === 'approved' ? 'Your store is live. Buyers can shop now (once it is finished).' : 'Set to Live. Buyers can shop as soon as Woriki approves your store.'
-      : `Switched off. Buyers see ${MODES.find((x) => x.v === mode)!.buyers} until you go live again.`);
-    reload();
+    setSaved(error ? 'That did not save. Check your connection and tap again.' : next === 'live' ? 'Saved: your store is live.' : `Saved: switched off · buyers see ${MODES.find((x) => x.v === next)!.buyers}.`);
+    if (!error) setPicking(false);
   }
 
   return (
@@ -179,30 +177,51 @@ export function LiveSwitch() {
         <h2 className="text-xl font-extrabold uppercase tracking-tight flex items-center gap-2"><Power className="w-5 h-5" /> Live switch</h2>
         <p className="text-sm opacity-70">Switch your store off for a while and buyers see a tidy page instead, with your note and the day you are back. Your dashboard, stock and WhatsApp orders keep working.</p>
       </div>
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-0.5 bg-ink border-2 border-ink" role="radiogroup" aria-label="Store status">
-        {MODES.map((m) => (
-          <button key={m.v} type="button" role="radio" aria-checked={mode === m.v} disabled={!owner} onClick={() => setMode(m.v)}
-            className={`text-left p-4 grid gap-1 disabled:cursor-not-allowed ${mode === m.v ? (m.v === 'live' ? 'bg-signal text-white' : 'bg-ink text-concrete') : 'bg-concrete hover:bg-paper'}`}>
-            <span className="font-extrabold uppercase text-sm flex items-center gap-2">
-              <span className={`w-2.5 h-2.5 rounded-full ${m.v === 'live' ? 'bg-[#22C55E]' : 'bg-[#F5B800]'}`} aria-hidden />{m.label}</span>
-            <span className="text-xs opacity-80">{m.body}</span>
-            {m.v !== 'live' && <span className="font-tech text-[9px] uppercase opacity-60">Buyers see {m.buyers}</span>}
-          </button>
-        ))}
+
+      {/* The switch: its look is the store's real state, saved the moment it is tapped. */}
+      <div className={`border-2 border-ink p-4 flex flex-wrap items-center gap-4 ${live ? 'bg-paper' : 'bg-[#F5B800] text-black'}`}>
+        <button type="button" role="switch" aria-checked={live} disabled={!owner || busy}
+          onClick={() => (live ? setPicking(!picking) : save('live'))}
+          aria-label={live ? 'Store is live. Tap to switch it off' : 'Store is off. Tap to go live'}
+          className={`relative w-[84px] h-11 border-2 border-ink shrink-0 transition-colors disabled:opacity-60 ${live ? 'bg-[#22C55E]' : 'bg-ink/20'}`}>
+          <span className={`absolute top-1 w-8 h-[30px] bg-ink transition-all ${live ? 'left-[44px]' : 'left-1'}`} aria-hidden />
+        </button>
+        <div className="min-w-0 flex-1">
+          <p className="font-extrabold uppercase text-lg leading-tight">{busy ? 'Saving…' : live ? 'Live' : `Off · ${m.label}`}</p>
+          <p className="text-sm opacity-80">{live
+            ? current.approval === 'approved' ? 'Buyers can shop and pay.' : 'Set to live: buyers can shop once Woriki approves your store.'
+            : `Buyers see ${m.buyers}${current.mode_note ? ` with “${current.mode_note}”` : ''}${current.mode_until ? `, back on ${new Date(`${current.mode_until}T12:00:00`).toLocaleDateString('en-NG', { day: 'numeric', month: 'short' })}` : ''}.`}</p>
+        </div>
+        {!live && owner && <button type="button" disabled={busy} onClick={() => save('live')} className="bg-ink text-concrete px-5 py-3 label hover:bg-signal disabled:opacity-60">Go live</button>}
       </div>
-      {mode !== 'live' && (
-        <div className="grid sm:grid-cols-[1fr_200px] gap-3">
-          <label className="grid gap-1"><span className="label text-[10px]">Note for buyers (optional)</span>
-            <input disabled={!owner} value={note} onChange={(e) => setNote(e.target.value)} maxLength={160} placeholder="New Ankara prints arriving Friday" className="field" /></label>
-          <label className="grid gap-1"><span className="label text-[10px]">Back on (optional)</span>
-            <input disabled={!owner} type="date" min={today} value={until} onChange={(e) => setUntil(e.target.value)} className="field" /></label>
+      {saved && <p role="status" className={`font-tech text-xs uppercase ${saved.startsWith('That') ? 'text-signal' : ''}`}>✓ {saved}</p>}
+
+      {/* Switching off: pick why. Each choice saves straight away; the note and date are optional. */}
+      {owner && (picking || !live) && (
+        <div className="grid gap-3 border-2 border-ink p-4">
+          <p className="font-bold text-sm">{live ? 'Why are you switching off? Tap one: it saves at once.' : 'Change what buyers see while you are off:'}</p>
+          <div className="grid sm:grid-cols-3 gap-0.5 bg-ink border-2 border-ink" role="radiogroup" aria-label="Off mode">
+            {MODES.filter((x) => x.v !== 'live').map((x) => (
+              <button key={x.v} type="button" role="radio" aria-checked={mode === x.v} disabled={busy}
+                onClick={() => save(x.v, { mode_note: note.trim() || null, mode_until: until || null })}
+                className={`text-left p-3 grid gap-0.5 disabled:opacity-60 ${mode === x.v ? 'bg-ink text-concrete' : 'bg-concrete hover:bg-paper'}`}>
+                <span className="font-extrabold uppercase text-sm">{x.label}</span>
+                <span className="text-xs opacity-80">{x.body}</span>
+                <span className="font-tech text-[9px] uppercase opacity-60">Buyers see {x.buyers}</span>
+              </button>
+            ))}
+          </div>
+          <div className="grid sm:grid-cols-[1fr_180px_auto] gap-2 items-end">
+            <label className="grid gap-1"><span className="label text-[10px]">Note for buyers (optional)</span>
+              <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={160} placeholder="New Ankara prints arriving Friday" className="field" /></label>
+            <label className="grid gap-1"><span className="label text-[10px]">Back on (optional)</span>
+              <input type="date" min={today} value={until} onChange={(e) => setUntil(e.target.value)} className="field" /></label>
+            {!live && <button type="button" disabled={busy} onClick={() => save(mode, { mode_note: note.trim() || null, mode_until: until || null })} className="btn">Save note</button>}
+          </div>
+          {live && <p className="text-xs opacity-60">Changed your mind? Tap the switch again to stay live.</p>}
         </div>
       )}
-      {owner
-        ? <button disabled={busy} onClick={save} className="justify-self-start bg-signal text-white px-8 py-3.5 font-bold uppercase hover:bg-ink hover:text-concrete disabled:opacity-60">{busy ? 'Saving…' : mode === 'live' ? 'Go live' : 'Switch off'}</button>
-        : <p className="text-sm opacity-70">Only the store owner can switch the store on and off.</p>}
-      {current.approval !== 'approved' && <p className="text-xs opacity-70">New stores open to buyers once Woriki approves them{current.approval === 'declined' ? ' (see the note at the top)' : ', usually within a day of being finished'}.</p>}
-      {msg && <p role="status" className="font-tech text-xs uppercase">{msg}</p>}
+      {!owner && <p className="text-sm opacity-70">Only the store owner can switch the store on and off.</p>}
     </section>
   );
 }

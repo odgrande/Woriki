@@ -36,6 +36,13 @@ export function friendlyError(message: string | undefined): string {
     invalid_status_change: 'That step cannot be done yet.',
     signups_closed: 'New stores are paused for a short while. Please try again soon.',
     account_blocked: 'Your account is on hold. Email Woriki to sort it out.',
+    free_product_limit: 'Free has 15 products on sale. Hide one you sell less, or go Pro for no limit.',
+    free_featured_limit: 'Free has 1 featured product. Unfeature the other one, or go Pro for up to 8.',
+    featured_limit: 'You can feature up to 8 products. Unfeature one first.',
+    free_bundle_limit: 'Free has 1 bundle on sale. Switch the other off, or go Pro for unlimited bundles.',
+    free_one_social: 'Free shows your WhatsApp and one social account. Go Pro to add the others.',
+    pro_only_staff: 'Staff accounts come with Pro (up to 5). Try Pro free for 3 days in Market & Pro.',
+    staff_limit: 'Pro has up to 5 staff. Remove one, or talk to us about Enterprise.',
   };
   if (!message) return 'Something went wrong. Try again.';
   return map[message] ?? (message.includes('duplicate key') ? 'That already exists.' : 'Something went wrong. Try again.');

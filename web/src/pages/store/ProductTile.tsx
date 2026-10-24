@@ -53,7 +53,7 @@ export default function ProductTile({ product, design, href, qtyInCart, inCart, 
 
       <div className={`${list ? 'p-3 sm:p-5' : 'p-3 sm:p-4'} flex flex-col gap-3 flex-1 min-w-0`}>
         <div className="min-w-0">
-          <Link to={href} className={`block font-bold uppercase tracking-tight leading-tight hover:text-[var(--accent)] line-clamp-2 ${list ? 'text-sm sm:text-base' : 'text-[13px] sm:text-sm min-h-[2.5em]'}`}>{product.name}</Link>
+          <Link to={href} className={`block font-bold uppercase tracking-tight leading-tight hover:text-[var(--accent)] line-clamp-2 ${list ? 'text-sm sm:text-base' : 'text-[13px] sm:text-sm min-h-[2.5em]'}`}>{product.featured && <span className="inline-block align-middle bg-[var(--accent)] text-white font-tech text-[9px] tracking-wider px-1.5 py-0.5 mr-1.5">{t('Featured')}</span>}{product.name}</Link>
           {v.label && <p className="font-tech text-[10px] uppercase opacity-60 mt-1 truncate">{v.label}</p>}
         </div>
 

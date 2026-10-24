@@ -27,14 +27,16 @@ export default function Settings() {
     if (!current || !supabase) return;
     setName(current.name); setMarket(current.market ?? ''); setWhatsapp(current.whatsapp_phone ?? ''); setCity(current.city ?? ''); setKind(current.kind);
     setQtyUnlocks(current.qty_unlocks_wholesale); setHold(String(current.hold_minutes));
-    supabase.rpc('storefront_merchant', { p_merchant_slug: current.slug }).then(({ data }) => {
-      const h = (data as { logo_path: string | null; socials: Socials | null }[])?.[0];
+    // The store's own record: every saved account (the store page shows only one on Free).
+    supabase.from('merchants').select('logo_path, socials').eq('id', current.id).maybeSingle().then(({ data }) => {
+      const h = data as { logo_path: string | null; socials: Socials | null } | null;
       setLogo(h?.logo_path ?? null); setSocials(h?.socials ?? {});
     });
   }, [current]);
 
   if (!current) return null;
   const owner = current.role === 'owner';
+  const pro = current.plan === 'pro' || current.enterprise;
 
   async function pickLogo(file: File | undefined) {
     if (!file || !supabase || !current) return;
@@ -96,15 +98,19 @@ export default function Settings() {
             <option value="retail">Retail only</option>
           </select></label>
         <fieldset className="grid gap-3">
-          <legend className="label text-[10px] mb-2">Social accounts (shown on your store)</legend>
+          <legend className="label text-[10px] mb-2">Social accounts (shown on your store){!pro && <span className="normal-case opacity-70"> · Free: WhatsApp + one. <a href="/app/grow" className="underline">Pro</a> shows them all.</span>}</legend>
           <div className="grid sm:grid-cols-2 gap-3">
-            {SOCIALS.map((so) => (
+            {SOCIALS.map((so) => {
+              // Free: WhatsApp + one account. Once one is filled, the others wait for Pro.
+              const filled = Object.entries(socials).filter(([, v]) => (v ?? '').trim()).map(([k]) => k);
+              const locked = !pro && filled.length >= 1 && !filled.includes(so.key);
+              return (
               <label key={so.key} className="grid gap-1"><span className="font-tech text-[10px] uppercase opacity-70">{so.label}</span>
                 <div className="flex border-beam bg-paper"><span className="px-3 py-3 font-tech text-xs opacity-60 border-r-2 border-ink">@</span>
-                  <input disabled={!owner} value={socials[so.key] ?? ''} onChange={(e) => setSocials({ ...socials, [so.key]: e.target.value })} placeholder={so.placeholder}
+                  <input disabled={!owner || locked} value={socials[so.key] ?? ''} onChange={(e) => setSocials({ ...socials, [so.key]: e.target.value })} placeholder={locked ? 'Pro' : so.placeholder}
                     className="px-3 py-3 font-tech text-sm w-full min-w-0 bg-paper disabled:opacity-60" /></div>
               </label>
-            ))}
+            ); })}
           </div>
         </fieldset>
         <label className="flex items-start gap-3 border-beam bg-paper p-4">
@@ -197,6 +203,8 @@ const INVITE_ERRORS: Record<string, string> = {
   already_member: 'That person is already on your team.',
   invite_just_sent: 'An invite went to that email a few minutes ago. Wait 10 minutes before sending another, or send it on WhatsApp.',
   owner_only: 'Only the store owner can invite people.',
+  pro_only_staff: 'Staff accounts come with Pro (up to 5). Try Pro free for 3 days in Market & Pro.',
+  staff_limit: 'Pro has up to 5 staff. Remove one first, or talk to us about Enterprise.',
 };
 
 /** The invite as a WhatsApp message: works today, even before invite emails reach people. */
@@ -236,7 +244,7 @@ function Team({ merchantId, owner, store }: { merchantId: string; owner: boolean
     <section className="p-5 lg:p-8 max-w-2xl grid gap-4 border-beam-t">
       <div>
         <h2 className="text-xl font-extrabold uppercase tracking-tight">Team</h2>
-        <p className="text-sm opacity-70">Staff can record stall sales, log WhatsApp orders and tick delivery steps. Only you change settings.</p>
+        <p className="text-sm opacity-70">Staff can record stall sales, log WhatsApp orders and tick delivery steps. Only you change settings. Staff accounts come with Pro (up to 5).</p>
       </div>
       <ul className="border-beam divide-y-2 divide-ink/10 bg-paper">
         {team.map((m) => (

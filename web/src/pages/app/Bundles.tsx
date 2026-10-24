@@ -3,6 +3,7 @@ import { ImagePlus, Minus, Package, Plus, Search, Trash2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useMerchant } from '../../lib/merchant';
 import { naira, parseNaira } from '../../lib/money';
+import { friendlyError } from '../../lib/auth';
 import { PageHead } from './AppLayout';
 import { useProducts } from './data';
 import { photoUrl, uploadPhoto } from './ProductForm';
@@ -22,6 +23,7 @@ export default function Bundles() {
   const products = useProducts(current?.id);
   const [list, setList] = useState<BundleRow[] | null>(null);
   const [editing, setEditing] = useState<BundleRow | 'new' | null>(null);
+  const [note, setNote] = useState<string | null>(null);
   const load = useCallback(async () => {
     if (!current || !supabase) return;
     const { data } = await supabase.from('bundles').select('id, name, description, price_kobo, image_path, is_active, bundle_items(variant_id, quantity)')
@@ -43,6 +45,8 @@ export default function Bundles() {
         {!editing && <button onClick={() => setEditing('new')} className="btn btn-accent"><Plus className="w-4 h-4" /> New bundle</button>}
       </PageHead>
       <div className="p-5 lg:p-8 grid gap-6 max-w-5xl">
+        {current.plan !== 'pro' && !current.enterprise && <p className="text-sm opacity-75">Free has 1 bundle on sale at a time. <a href="/app/grow" className="underline">Pro</a> has no limit.</p>}
+        {note && <p role="alert" className="bg-signal text-white px-4 py-3 text-sm">{note}</p>}
         {editing && <BundleForm key={editing === 'new' ? 'new' : editing.id} merchantId={current.id} start={editing === 'new' ? null : editing}
           products={products.data ?? []} onDone={() => { setEditing(null); load(); products.reload(); }} onCancel={() => setEditing(null)} />}
         {list?.length === 0 && !editing && (
@@ -70,7 +74,7 @@ export default function Bundles() {
                   </div>
                   <div className="flex gap-2">
                     <button onClick={() => setEditing(b)} className="btn">Edit</button>
-                    <button onClick={async () => { await supabase!.from('bundles').update({ is_active: !b.is_active }).eq('id', b.id); load(); }} className="btn">{b.is_active ? 'Switch off' : 'Switch on'}</button>
+                    <button onClick={async () => { const r = await supabase!.from('bundles').update({ is_active: !b.is_active }).eq('id', b.id); setNote(r.error ? friendlyError(r.error.message) : null); load(); }} className="btn">{b.is_active ? 'Switch off' : 'Switch on'}</button>
                   </div>
                 </li>
               );
@@ -113,7 +117,7 @@ function BundleForm({ merchantId, start, products, onDone, onCancel }: {
     const res = start
       ? await supabase.from('bundles').update(row).eq('id', start.id).select('id').single()
       : await supabase.from('bundles').insert(row).select('id').single();
-    if (res.error || !res.data) { setBusy(null); return setErr('That did not save. Try again.'); }
+    if (res.error || !res.data) { setBusy(null); return setErr(res.error ? friendlyError(res.error.message) : 'That did not save. Try again.'); }
     const id = (res.data as { id: string }).id;
     await supabase.from('bundle_items').delete().eq('bundle_id', id);
     const { error } = await supabase.from('bundle_items').insert(chosen.map((v) => ({ bundle_id: id, merchant_id: merchantId, variant_id: v.id, quantity: pick[v.id] })));

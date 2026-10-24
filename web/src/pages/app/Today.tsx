@@ -85,8 +85,8 @@ export default function Today() {
         <div className="border-beam-b">
           <Card title="Free plan" action={{ to: '/pricing', label: 'See plans', external: true }}>
             <div className="grid sm:grid-cols-2 gap-6 max-w-3xl">
-              <Meter label="Products" used={(products.data ?? []).length} max={FREE_LIMITS.products} />
-              <Meter label="Paid orders this month" used={thisMonth} max={FREE_LIMITS.ordersPerMonth} />
+              <Meter label="Products on sale" used={(products.data ?? []).filter((p) => p.is_active).length} max={FREE_LIMITS.products} />
+              <p className="muted">{thisMonth} paid orders this month · orders are never limited.</p>
             </div>
             <p className="muted">Free in early access · 30 days' notice before any limit</p>
           </Card>

@@ -546,6 +546,7 @@ test('staff invites: owner invites an email, that person joins on sign-in, owner
   await admin.query(`insert into merchant_members (merchant_id, user_id, role) values ($1, $2, 'owner')`, [m.id, owner.id]);
   const { rows: [stranger] } = await admin.query(`insert into auth.users (email) values ('rando@example.com') returning id`);
 
+  await admin.query("update merchants set plan = 'pro', pro_until = now() + interval '30 days' where id = $1", [m.id]); // staff come with Pro
   await assert.rejects(user(stranger.id, (c) => c.query(`select public.invite_staff($1, 'x@example.com')`, [m.id])), /owner_only/);
   await user(owner.id, (c) => c.query(`select public.invite_staff($1, ' Sales.Girl@Example.com ')`, [m.id]));
 
@@ -626,6 +627,7 @@ test('notifications: events queue once, recipients resolve at send time, failure
   const { rows: [b] } = await admin.query(`insert into auth.users (email) values ('reseller2@example.com') returning id`);
   const cust = await user(b.id, (c) => c.query(`select * from public.register_wholesaler($1, 'Ike', $2, 'Ike Ventures')`, [m.slug, nextPhone()])).then((r) => r.rows[0]);
   await user(owner.id, (c) => c.query('select public.decide_wholesaler($1, true)', [cust.id]));
+  await admin.query("update merchants set plan = 'pro', pro_until = now() + interval '30 days' where id = $1", [m.id]); // staff come with Pro
   await user(owner.id, (c) => c.query(`select public.invite_staff($1, 'helper@example.com')`, [m.id]));
   await anon((c) => c.query(`insert into public.early_access (business_name, phone) values ('Test Biz', '08031112233')`));
   const kinds = await admin.query(`select kind, to_email from notifications where status = 'queued' order by id`).then((r) => r.rows);
@@ -1575,6 +1577,7 @@ test('team invites: clear refusals, a real resend, and joining on any sign-in', 
   const helper = await newUser('team-helper@example.com');
   const emails = () => admin.query(`select count(*)::int n from notifications where kind = 'staff_invite' and to_email = 'team-helper@example.com'`).then((r) => r.rows[0].n);
 
+  await admin.query("update merchants set plan = 'pro', pro_until = now() + interval '30 days' where id = $1", [m.id]); // staff come with Pro
   await assert.rejects(asOwner((c) => c.query(`select public.invite_staff($1, 'not-an-email')`, [m.id])), /invalid_email/);
   await assert.rejects(asOwner((c) => c.query(`select public.invite_staff($1, $2)`, [m.id, ownerEmail.toUpperCase()])), /invite_yourself/);
   await asOwner((c) => c.query(`select public.invite_staff($1, ' Team-Helper@Example.com ')`, [m.id]));
@@ -1904,4 +1907,51 @@ test('bundles: one price for a set, stock comes off each piece, the buyer pays e
   await assert.rejects(anon((c) => checkout(c, 'bundle-shop', 'Bo', nextPhone(), [{ bundle_id: b.id, quantity: 1 }])), /bundle_not_available/);
   assert.equal(await anon((c) => c.query(`select * from public.storefront_bundles('bundle-shop')`)).then((r) => r.rows.length), 0);
   await assertLedgerBalanced();
+});
+
+test('Free vs Pro: 15 products, 1 featured, 1 bundle, 1 social, no staff on Free; nothing is deleted when Pro ends', async () => {
+  const { owner, m } = await ownedStore('plan-shop');
+  const asOwner = (fn) => user(owner, fn);
+  const add = (n) => asOwner((c) => c.query(`insert into products (merchant_id, name) values ($1, $2) returning id`, [m.id, `P${n}`])).then((r) => r.rows[0].id);
+  const ids = [];
+  for (let i = 0; i < 15; i++) ids.push(await add(i));
+  await assert.rejects(add(16), /free_product_limit/);
+  // Hiding one makes room; archiving does too.
+  await asOwner((c) => c.query('update products set is_active = false where id = $1', [ids[0]]));
+  ids.push(await add(16));
+  await assert.rejects(asOwner((c) => c.query('update products set is_active = true where id = $1', [ids[0]])), /free_product_limit/);
+  // Featured: one on Free.
+  await asOwner((c) => c.query('update products set featured = true where id = $1', [ids[1]]));
+  await assert.rejects(asOwner((c) => c.query('update products set featured = true where id = $1', [ids[2]])), /free_featured_limit/);
+  // Bundles: one active on Free.
+  await asOwner((c) => c.query(`insert into bundles (merchant_id, name, price_kobo) values ($1, 'One', 1000)`, [m.id]));
+  await assert.rejects(asOwner((c) => c.query(`insert into bundles (merchant_id, name, price_kobo) values ($1, 'Two', 1000)`, [m.id])), /free_bundle_limit/);
+  await asOwner((c) => c.query(`insert into bundles (merchant_id, name, price_kobo, is_active) values ($1, 'Two (off)', 1000, false)`, [m.id]));
+  // Socials: WhatsApp + one.
+  await asOwner((c) => c.query(`update merchants set socials = '{"instagram":"ada"}' where id = $1`, [m.id]));
+  await assert.rejects(asOwner((c) => c.query(`update merchants set socials = '{"instagram":"ada","tiktok":"ada"}' where id = $1`, [m.id])), /free_one_social/);
+  // Staff come with Pro.
+  await assert.rejects(asOwner((c) => c.query(`select public.invite_staff($1, 'helper-plan@example.com')`, [m.id])), /pro_only_staff/);
+
+  // On Pro everything opens: more products, featured, bundles, socials, staff (up to 5).
+  await admin.query(`update merchants set plan = 'pro', pro_until = now() + interval '30 days' where id = $1`, [m.id]);
+  for (let i = 17; i < 22; i++) ids.push(await add(i));
+  await asOwner((c) => c.query('update products set featured = true where id = any($1)', [ids.slice(2, 5)]));
+  await asOwner((c) => c.query(`update bundles set is_active = true where merchant_id = $1`, [m.id]));
+  await asOwner((c) => c.query(`update merchants set socials = '{"instagram":"ada","tiktok":"ada","x":"ada"}' where id = $1`, [m.id]));
+  assert.equal(Object.keys(await anon((c) => q1(c, `select socials from public.storefront_merchant('plan-shop')`)).then((r) => r.socials)).length, 3);
+  for (let i = 0; i < 5; i++) await asOwner((c) => c.query(`select public.invite_staff($1, $2)`, [m.id, `staff${i}@example.com`]));
+  await assert.rejects(asOwner((c) => c.query(`select public.invite_staff($1, 'staff6@example.com')`, [m.id])), /staff_limit/);
+
+  // Pro ends: 15 stay on sale (featured kept first), 1 featured, 1 bundle; socials kept but 1 shown; a notice explains.
+  await admin.query(`update merchants set plan = 'free' where id = $1`, [m.id]);
+  const counts = await admin.query(`select count(*) filter (where is_active)::int on_sale, count(*)::int saved, count(*) filter (where featured)::int featured from products where merchant_id = $1 and archived_at is null`, [m.id]).then((r) => r.rows[0]);
+  assert.deepEqual(counts, { on_sale: 15, saved: 21, featured: 1 });
+  assert.equal(await admin.query(`select count(*)::int n from bundles where merchant_id = $1 and is_active`, [m.id]).then((r) => r.rows[0].n), 1);
+  const shown = await anon((c) => q1(c, `select socials from public.storefront_merchant('plan-shop')`)).then((r) => r.socials);
+  assert.deepEqual(shown, { instagram: 'ada' });
+  assert.ok(await admin.query(`select 1 from announcements where merchant_id = $1 and title like 'Back on Free%'`, [m.id]).then((r) => r.rows.length === 1));
+  // The 7pm sales email is for every plan now.
+  await service((c) => c.query('select public.enqueue_daily_summaries()'));
+  assert.ok(await admin.query(`select 1 from notifications where merchant_id = $1 and kind = 'daily_summary'`, [m.id]).then((r) => r.rows.length === 1));
 });

@@ -14,7 +14,7 @@ import { useProducts, type ProductRowDb } from './data';
 import { filterProducts, stockState, type ProductFilters } from '../../lib/listFilter';
 import { FilterBar, Menu, NoMatch, Pick, useFilters, usePage } from './Filters';
 import Promote from './Promote';
-import { has } from '../../lib/plan';
+import { has, FREE_LIMITS } from '../../lib/plan';
 import ProductForm, { blankVariant, draftFromProduct, photoUrl, saveProduct, validate, type ProductDraft } from './ProductForm';
 
 export const productUrl = (slug: string, productId: string) => `${window.location.origin}/s/${slug}/p/${productId}`;
@@ -29,6 +29,7 @@ export default function Products() {
   const [panel, setPanel] = useState<'import' | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
   const [promote, setPromote] = useState<ProductRowDb | null>(null);
+  const [limit, setLimit] = useState<string | null>(null);
   const [f, setF, clearF, filtered] = useFilters<ProductFilters>({ q: '', show: '', stock: '', sort: '' });
   const list = useMemo(() => data ?? [], [data]);
   const shown = useMemo(() => filterProducts(list, f), [list, f]);
@@ -38,7 +39,11 @@ export default function Products() {
   const canMove = !filtered;
 
   const setV = (v: 'cards' | 'list') => { setView(v); try { localStorage.setItem(VIEW_KEY, v); } catch { /* ignore */ } };
-  const toggle = async (p: ProductRowDb, patch: Partial<Pick<ProductRowDb, 'is_active' | 'featured'>>) => { await supabase?.from('products').update(patch).eq('id', p.id); reload(); };
+  const toggle = async (p: ProductRowDb, patch: Partial<Pick<ProductRowDb, 'is_active' | 'featured'>>) => {
+    const res = await supabase?.from('products').update(patch).eq('id', p.id);
+    setLimit(res?.error ? friendlyError(res.error.message) : null);
+    reload();
+  };
   // Moving swaps a product with its neighbour and writes a clean 10, 20, 30… order.
   async function move(index: number, dir: -1 | 1) {
     const j = index + dir;
@@ -115,6 +120,14 @@ export default function Products() {
           <Link to={'/app/products/new'} className="btn btn-accent"><Plus className="w-4 h-4" /> Add product</Link>
         </div>
       </PageHead>
+      {!has(current.plan, 'custom_domain') && (
+        <div className="px-5 lg:px-8 py-3 border-beam-b flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+          <span className="font-bold">{list.filter((p) => p.is_active).length} of {FREE_LIMITS.products} on sale (Free)</span>
+          <span className="opacity-70">Hidden products do not count. Pro has no limit.</span>
+          <Link to="/app/grow" className="underline ml-auto">Go Pro</Link>
+        </div>
+      )}
+      {limit && <p role="alert" className="px-5 lg:px-8 py-3 border-beam-b bg-signal text-white text-sm">{limit}</p>}
       {promote && (() => {
         const v = promote.product_variants.find((x) => x.image_path) ?? promote.product_variants[0];
         return <Promote store={current.name} slug={current.slug} plan={current.plan} accent="#FF3300" onClose={() => setPromote(null)}

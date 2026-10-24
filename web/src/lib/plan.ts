@@ -4,10 +4,11 @@
 
 export type Plan = 'free' | 'pro' | 'enterprise';
 
-// Free plan limits, announced on /pricing. Shown to merchants as usage; not
-// enforced until merchants have had 30 days' notice.
-export const FREE_LIMITS = { products: 20, ordersPerMonth: 50, staff: 1, locations: 1 };
-export const PRO_LIMITS = { staff: 5, locations: 5 };
+// Plan limits, enforced by the database (migration 35) and announced on
+// /pricing. Orders are never limited. Over a limit nothing is deleted: extra
+// items are switched off and stay saved.
+export const FREE_LIMITS = { products: 15, staff: 0, locations: 1, socials: 1, bundles: 1, featured: 1 };
+export const PRO_LIMITS = { staff: 5, locations: 5, featured: 8 };
 
 export type Feature =
   | 'custom_domain' | 'instagram_feed' | 'alerts' | 'branches' | 'bulk_orders'
@@ -15,10 +16,11 @@ export type Feature =
 
 /** Pro features. Enforced: custom_domain, branches (database), instagram_feed (server), alerts (sender). Courier booking is free for every store. */
 export const PRO_FEATURES: Record<Feature, string> = {
+  // (Also on Pro: no product limit, every social account, unlimited bundles, 8 featured products, up to 5 staff.)
   bulk_orders: 'Bulk actions: pack, print, book couriers and export hundreds of orders at once',
   ad_images: 'Ready-made ad posts and Stories, and printable QR product cards',
   instagram_feed: 'Instagram and Facebook shop that follows your stock',
-  alerts: 'Low-stock alerts and a 7pm daily sales email',
+  alerts: 'Low-stock email alerts',
   branches: 'Up to 5 shops and pickup points',
   custom_domain: 'Your own web address (shop.yourname.com)',
   no_badge: 'No "Store built with Woriki" line',
@@ -39,7 +41,9 @@ export const FREE_FEATURES = [
   'QR codes: buyers scan a product and pay on their phone',
   'Receipts and packing slips: A4, PDF or POS thermal printer',
   'Buyer accounts inside your store, and order tracking by number',
-  'Email for every order, wholesaler request and delivery step',
+  'Email for every order, wholesaler request and delivery step, and a 7pm daily sales email',
+  'Up to 15 products on sale, 1 bundle and 1 featured product, with unlimited orders',
+  'Your WhatsApp and one social account (Instagram, TikTok…) on your store',
   'Switch tools: bring products from Shopify, WooCommerce, a spreadsheet, a WhatsApp price list or your phone photos',
   'Import and export products, search and filters for big catalogues',
   'Invite other sellers and earn free months of Pro',

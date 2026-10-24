@@ -1,17 +1,17 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, LayoutGrid, List, MessageCircle, Search, Star } from 'lucide-react';
+import { ChevronLeft, ChevronRight, LayoutGrid, List, MessageCircle, Search } from 'lucide-react';
 import { naira } from '../../lib/money';
 import { filterShop, shopColours, type ShopFilters } from '../../lib/listFilter';
-import { GRID_COLS_DESKTOP, GRID_COLS_MOBILE, SECTION_COLS, SPAN_BUT_LAST, sortProducts, type SortOrder } from '../../lib/design';
+import { GRID_COLS_DESKTOP, GRID_COLS_MOBILE, IMAGE_ASPECT, SECTION_COLS, SPAN_BUT_LAST, sortProducts, type SortOrder } from '../../lib/design';
 import { SOCIALS } from '../../components/Socials';
-import { imageUrl, useStore, type Product } from './context';
+import { imageUrl, useStore } from './context';
 import ProductTile from './ProductTile';
-import Bundles from './Bundles';
+import { BundleTile } from './Bundles';
 import { useT } from '../../lib/i18n';
 
 export default function StoreHome() {
-  const { head, base, design, products, cart, setQty, productQty, wholesaler } = useStore();
+  const { head, base, design, products, cart, setQty, productQty, wholesaler, bundles } = useStore();
   const { t } = useT();
   const location = useLocation();
   const [sp, setSp] = useSearchParams();
@@ -29,7 +29,7 @@ export default function StoreHome() {
     if (location.hash) setTimeout(() => document.querySelector(location.hash)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
   }, [location.hash]);
 
-  const sorted = useMemo(() => (sort ? sortProducts(products, sort) : products), [products, sort]);
+  const sorted = useMemo(() => (sort ? sortProducts(products, sort) : [...products.filter((p) => p.featured), ...products.filter((p) => !p.featured)]), [products, sort]);
   const shown = useMemo(() => filterShop(sorted, sf), [sorted, sf]);
   const colours = useMemo(() => shopColours(products), [products]);
   const filtering = !!(sf.q || sf.colour || sf.instock);
@@ -75,18 +75,6 @@ export default function StoreHome() {
         </div>
       </section>
 
-      {/* Bundles: a set of items at one price. */}
-      {!filtering && <Bundles />}
-
-      {/* Featured pieces, when the store has starred some. */}
-      {featured.length > 0 && !filtering && (
-        <section aria-labelledby="featured" className="border-beam-b">
-          <h2 id="featured" className="px-4 lg:px-6 py-4 border-beam-b label text-[11px] flex items-center gap-2"><Star className="w-3.5 h-3.5 text-[var(--accent)]" /> {t('Featured')}</h2>
-          {featured.length === 1 ? <Spotlight p={featured[0]} href={`${base}/p/${featured[0].id}`} />
-            : <BeamGrid count={featured.length} className={`grid ${GRID_COLS_MOBILE[design.colsMobile]} ${featured.length === 2 ? 'md:grid-cols-2' : featured.length === 3 ? 'md:grid-cols-3' : GRID_COLS_DESKTOP[design.colsDesktop]} border-l-2 border-black -mb-0.5`}>{featured.map((p) => tile(p))}</BeamGrid>}
-        </section>
-      )}
-
       {/* The shop: everything, with search and filters. */}
       <section id="shop" className="scroll-mt-16">
         <div className="flex items-center justify-between gap-3 px-4 lg:px-6 py-4 border-beam-b">
@@ -99,7 +87,10 @@ export default function StoreHome() {
         {products.length >= 6 && <Filters f={sf} sort={sort ?? design.sort} colours={colours} set={set} total={products.length} />}
         {shown.length === 0
           ? <p className="px-4 lg:px-6 py-10 font-tech text-xs uppercase border-beam-b">{t('Nothing matches.')} <button onClick={() => setSp(new URLSearchParams(), { replace: true })} className="underline">{t('Show everything')}</button></p>
-          : <BeamGrid count={Math.min(shown.length, limit)} className={`grid ${grid} border-l-2 border-black`}>{shown.slice(0, limit).map((p) => tile(p, view === 'list'))}</BeamGrid>}
+          : <BeamGrid count={Math.min(shown.length, limit) + (filtering ? 0 : bundles.length)} className={`grid ${grid} border-l-2 border-black`}>
+              {!filtering && bundles.map((b) => <BundleTile key={b.id} b={b} list={view === 'list'} aspect={IMAGE_ASPECT[design.imageShape]} />)}
+              {shown.slice(0, limit).map((p) => tile(p, view === 'list'))}
+            </BeamGrid>}
         {shown.length > limit && (
           <div className="p-6 flex justify-center border-beam-b">
             <button onClick={() => setLimit(limit + 48)} className="border-2 border-black px-6 py-3 label hover:bg-black hover:text-white">{t('Show more ({n} more)', { n: shown.length - limit })}</button>
@@ -266,27 +257,6 @@ function HeroShow({ slides, base }: { slides: Slide[]; base: string }) {
         )}
       </div>
     </div>
-  );
-}
-
-/** A single featured product, full width: the photo on one side, the name, price and button on the other. */
-function Spotlight({ p, href }: { p: Product; href: string }) {
-  const { t } = useT();
-  const v = p.variants.find((x) => x.image_url) ?? p.variants[0];
-  const price = v?.you_are_wholesaler && v.wholesale_price_kobo !== null ? v.wholesale_price_kobo : p.price;
-  return (
-    <Link to={href} className="group grid md:grid-cols-2 border-b-2 border-black -mb-0.5 hover:bg-slab">
-      <span className="relative aspect-square md:aspect-auto md:min-h-[360px] bg-slab border-b-2 md:border-b-0 md:border-r-2 border-black overflow-hidden">
-        {v?.image_url && <img src={v.image_url} alt={p.name} loading="lazy" className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />}
-      </span>
-      <span className="p-6 lg:p-10 grid content-center gap-4">
-        <span className="label text-[11px] text-[var(--accent)]">{t('Featured')}</span>
-        <span className="text-3xl lg:text-5xl font-extrabold uppercase tracking-tightest leading-[0.95]">{p.name}</span>
-        {p.description && <span className="opacity-75 max-w-[48ch] line-clamp-3">{p.description}</span>}
-        <span className="text-2xl font-extrabold tabular-nums">{naira(price)}</span>
-        <span className="justify-self-start bg-black text-white px-7 py-3.5 font-bold uppercase group-hover:bg-[var(--accent)]">{t('View')}</span>
-      </span>
-    </Link>
   );
 }
 
