@@ -81,3 +81,22 @@ test('trial emails: what Pro gives, what goes back to Free, and the Market listi
   const proEnding = render('pro_ending', { store: { name: 'Ada', slug: 'ada' }, until: '2026-10-25T10:00:00Z' } as never, site);
   assert.ok(proEnding && !proEnding.html.includes('courier booking'), 'courier booking is free now');
 });
+
+test('going-live emails: approved, declined with the reason, reminders name what is missing, one digest for admins', () => {
+  const store = { name: 'Ada <Beads>', slug: 'ada' };
+  const ok = render('store_approved', { store }, site)!;
+  assert.match(ok.subject, /approved/i);
+  assert.ok(ok.html.includes('Ada &lt;Beads&gt;') && !ok.html.includes('<Beads>'), 'store name escaped');
+  const no = render('store_declined', { store, reason: 'Photos <b>missing</b>' }, site)!;
+  assert.ok(no.html.includes('Photos &lt;b&gt;missing&lt;/b&gt;'), 'reason escaped');
+  const nudge = render('finish_store', { store, missing: ['products', 'town'] }, site)!;
+  assert.equal(nudge.subject, '2 steps left for Ada <Beads>');
+  assert.match(nudge.html, /Add 3 products/);
+  assert.equal(render('finish_store', { store, missing: [] }, site), null, 'nothing missing: no email');
+  const digest = render('admin_digest', { day: '2026-10-25', pending: 9, pending_finished: 4, oldest_waiting_hours: 30, new_stores: 12, paid_orders: 1, paid_kobo: 450000, new_accounts: 20, on_hold: 0 }, site)!;
+  assert.equal(digest.subject, 'Woriki today: 4 stores to approve, 1 paid order');
+  assert.match(digest.html, /₦4,500/);
+  const welcome = render('welcome_merchant', { store }, site)!;
+  assert.match(welcome.subject, /almost there/);
+  assert.ok(!/is live/.test(welcome.html), 'a new store is not live until approved');
+});

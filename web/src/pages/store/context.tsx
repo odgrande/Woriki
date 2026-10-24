@@ -23,6 +23,10 @@ export type StoreHead = {
   /** 'suspended' when Woriki has put the store on hold. */ status?: string;
   /** Woriki Delivery is on for this store: buyers pick a courier at checkout. */ woriki_delivery?: boolean;
   /** The owner passed the identity check with the payment provider. */ verified?: boolean;
+  /** Why buyers cannot shop now: break (on hold), maintenance, coming_soon, restocking, opening_soon; null when open. */
+  closed?: 'break' | 'maintenance' | 'coming_soon' | 'restocking' | 'opening_soon' | null;
+  mode_note?: string | null; mode_until?: string | null;
+  /** The team only: Woriki's review of the store. */ approval?: 'pending' | 'approved' | 'declined' | null;
 };
 export type Product = CardProduct & { sort_order: number; created_at: string; price: number; digital: boolean; variants: (CardVariant & { product_id: string })[] };
 export type Cart = Record<string, number>; // variant_id -> quantity

@@ -22,6 +22,12 @@ export type AuditRow = {
   id: number; admin: string; action: string; target_type: string; target_id: string | null; summary: string; reason: string | null;
   undoable: boolean; undone_at: string | null; undo_of: number | null; created_at: string; total: number;
 };
+export type ApprovalRow = {
+  id: string; name: string; slug: string; created_at: string; city: string | null; market: string | null; kind: string | null;
+  whatsapp_phone: string | null; approval: 'pending' | 'approved' | 'declined'; approval_note: string | null; status: string;
+  finished: boolean; products: number; owner_email: string | null;
+};
+export type Approvals = { counts: { pending: number; pending_finished: number; declined: number }; rows: ApprovalRow[] };
 export type Activity = { at: string; kind: string; title: string; detail: string | null; link: string | null };
 export type Notice = {
   id: string; audience: string; target: string | null; title: string; body: string; level: string; require_ack: boolean; link_url: string | null;
@@ -46,6 +52,9 @@ const ERRORS: Record<string, string> = {
   one_free_listing: 'This owner already has a free store on Market.',
   store_not_found: 'That store does not exist.',
   user_not_found: 'That account does not exist.',
+  reason_required: 'Write the reason first: the seller sees it.',
+  bad_selection: 'Pick between 1 and 100 stores.',
+  bad_decision: 'That decision is not allowed.',
 };
 export const adminError = (e: { message?: string } | null | undefined) =>
   !e ? null : ERRORS[e.message ?? ''] ?? (e.message?.includes('check constraint') ? 'Check what you typed: one value is not allowed.' : 'That did not work. Try again.');
@@ -91,6 +100,10 @@ export const api = {
   notices: () => rpc<Notice[]>('admin_announcements', { p_limit: 100 }),
   settings: () => rpc<Record<string, { value: unknown; updated_at: string; by: string | null }>>('admin_settings'),
 
+  approvals: (state: string, finished: boolean | null, q: string, size = 50, offset = 0) =>
+    rpc<Approvals>('admin_approvals', { p_state: state, p_finished: finished, p_search: q || null, p_limit: size, p_offset: offset }),
+  setApproval: (ids: string[], decision: 'approved' | 'declined' | 'pending', note?: string) =>
+    rpc<number>('admin_set_approval', { p_ids: ids, p_decision: decision, p_note: note || null }),
   setStore: (id: string, patch: Record<string, unknown>, reason?: string) => rpc<number>('admin_set_store', { p_id: id, p_patch: patch, p_reason: reason || null }),
   enterStore: (id: string) => rpc<number>('admin_enter_store', { p_id: id }),
   setSetting: (key: string, value: unknown) => rpc<number>('admin_set_setting', { p_key: key, p_value: value }),

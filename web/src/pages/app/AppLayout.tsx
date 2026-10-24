@@ -13,6 +13,7 @@ import Tour, { tourDone } from './Tour';
 import { supabase } from '../../lib/supabase';
 import { actAsStore } from '../../lib/admin';
 import Announcements from '../../components/Announcements';
+import { GoingLiveStrip } from './GoingLive';
 import SiteBanner from '../../components/SiteBanner';
 import { EmailLink } from '../../components/SiteFooter';
 
@@ -164,6 +165,7 @@ function Shell({ email }: { email: string }) {
           ) : null;
         })()}
         <FinishStore />
+        <GoingLiveStrip />
         <VerifyOwner />
         {!current?.adminView && <Announcements />}
         <Tour open={tour} onClose={() => setTour(false)} />
@@ -252,7 +254,7 @@ function FinishStore() {
   return (
     <div className="border-beam-b bg-signal text-white px-5 lg:px-8 py-3 grid gap-2">
       <p className="font-extrabold uppercase">Finish your store to start selling · {left.length} {left.length === 1 ? 'step' : 'steps'} left</p>
-      <p className="text-sm -mt-1 opacity-90">Buyers and Woriki Market see your store, and it takes payments, once these are done.</p>
+      <p className="text-sm -mt-1 opacity-90">Buyers and Woriki Market see your store, and it takes payments, once these are done and Woriki has approved it (usually within a day).</p>
       <ul className="grid sm:flex sm:flex-wrap gap-2">
         {left.map((s) => (
           <li key={s.label} className="flex items-center justify-between gap-3 bg-black/15 px-3 py-2 sm:min-w-[240px]">

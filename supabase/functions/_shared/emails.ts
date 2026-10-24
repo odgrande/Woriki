@@ -11,10 +11,18 @@ export type EmailData = {
   product?: string; label?: string; sku?: string; left?: number; at?: number;
   until?: string; listed?: number; unlisted?: number; locations?: number; day?: string; orders?: number; sales_kobo?: number; to_send?: number; low?: number; waiting?: number; domain?: string;
   joined?: string;
+  reason?: string; missing?: string[]; days?: number;
+  pending?: number; pending_finished?: number; oldest_waiting_hours?: number | null; new_stores?: number; paid_orders?: number; paid_kobo?: number; new_accounts?: number; on_hold?: number;
 };
 export type Email = { subject: string; html: string; text: string };
 
 export const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+/** Rows of short promises with a ticked box, under the main button. */
+const promises = (rows: [string, string][]) => `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 0">${rows.map(([h, b]) =>
+  `<tr><td valign="top" style="padding:8px 14px 8px 0"><div style="width:26px;height:26px;border:2px solid #000;font:800 14px/26px Arial,sans-serif;text-align:center">✓</div></td>` +
+  `<td style="padding:8px 0"><b style="display:block">${h}</b><span style="color:#5C5C5C">${b}</span></td></tr>`).join('')}</table>`;
+const MISSING: Record<string, string> = { products: 'Add 3 products (photos or a pasted price list make them in one go)', whatsapp: 'Add your WhatsApp number', town: 'Say which town you send orders from' };
+
 export const naira = (kobo: number) => `₦${Math.round(kobo / 100).toLocaleString('en-NG')}`;
 const first = (name?: string | null) => (name ?? '').trim().split(/\s+/)[0] || 'there';
 
@@ -74,12 +82,51 @@ export function render(kind: string, d: EmailData, site: string, demoFor?: strin
   let html = '';
   switch (kind) {
     case 'welcome_merchant':
-      subject = `Your Woriki store is open`;
-      html = layout({ kicker: 'Welcome to Woriki', title: `${store} is live`, demoFor, lines: [
-        `Your store link is <b>${esc(`${site}/s/${d.store?.slug ?? ''}`)}</b>. Share it in WhatsApp chats, your status and your Instagram bio.`,
-        'Next steps: add your products (or import them from a spreadsheet), choose how your store looks, and invite your shop staff.',
+      subject = `You're almost there! ${store} is set up`;
+      html = layout({ kicker: 'Welcome to Woriki', title: "Let's open your store", demoFor, lines: [
+        'Hey there,',
+        `We're excited to have you! <b>${esc(store)}</b> has its own link: <b>${esc(`${site}/s/${d.store?.slug ?? ''}`)}</b>. Three quick steps and buyers can shop it:`,
+        `<ol style="margin:0;padding-left:20px"><li>Add 3 products (photos or your WhatsApp price list make them in one go)</li><li>Add your WhatsApp number and the town you send from</li><li>Switch it to Live. Woriki checks every new store, usually within a day</li></ol>`,
+        promises([['No password needed', 'Use this email to sign in anywhere, with a code.'], ['Free to start', 'No card. Go Pro only when you want more.'], ['Stop any time', 'Switch your store off with one tap.']]),
+      ], cta: { label: 'Finish my store', url: `${site}/app` } });
+      break;
+    case 'store_approved':
+      subject = `You're approved! ${store} can go live`;
+      html = layout({ kicker: store, title: 'Approved', demoFor, lines: [
+        `Good news: Woriki has approved <b>${esc(store)}</b>.`,
+        'When your store is finished and switched to Live, buyers can shop it straight away and you can list it on Woriki Market.',
+        `Share your link: <b>${esc(`${site}/s/${d.store?.slug ?? ''}`)}</b>`,
       ], cta: { label: 'Open my dashboard', url: `${site}/app` } });
       break;
+    case 'store_declined':
+      subject = `${store} is not approved yet`;
+      html = layout({ kicker: store, title: 'Not approved yet', demoFor, lines: [
+        `We looked at <b>${esc(store)}</b> and cannot approve it yet.`,
+        `Reason: <b>${esc(d.reason ?? 'not given')}</b>`,
+        'Fix it in your dashboard, then reply to this email or write to support@woriki.app and we will look again. Your store and products are all still there.',
+      ], cta: { label: 'Open my dashboard', url: `${site}/app` } });
+      break;
+    case 'finish_store': {
+      const left = (d.missing ?? []).map((k) => MISSING[k] ?? k);
+      if (!left.length) return null;
+      subject = left.length === 1 ? `One step left for ${store}` : `${left.length} steps left for ${store}`;
+      html = layout({ kicker: store, title: 'Almost ready to sell', demoFor, lines: [
+        `Buyers can shop <b>${esc(store)}</b> as soon as these are done:`,
+        `<ul style="margin:0;padding-left:20px">${left.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`,
+        'It takes a few minutes on your phone.',
+      ], cta: { label: 'Finish my store', url: `${site}/app` } });
+      break;
+    }
+    case 'admin_digest': {
+      const n = (x?: number | null) => esc(String(x ?? 0));
+      subject = `Woriki today: ${n(d.pending_finished)} store${d.pending_finished === 1 ? '' : 's'} to approve, ${n(d.paid_orders)} paid order${d.paid_orders === 1 ? '' : 's'}`;
+      html = layout({ kicker: `Woriki Control · ${esc(d.day ?? '')}`, title: 'Your daily digest', demoFor, lines: [
+        `<b>Waiting for approval:</b> ${n(d.pending)} (${n(d.pending_finished)} finished and ready to look at${d.oldest_waiting_hours ? `, the oldest for ${n(d.oldest_waiting_hours)} hours` : ''})`,
+        `<b>Last 24 hours:</b> ${n(d.new_stores)} new stores · ${n(d.new_accounts)} new accounts · ${n(d.paid_orders)} paid orders (${naira(d.paid_kobo ?? 0)})`,
+        `<b>On hold:</b> ${n(d.on_hold)} stores`,
+      ], cta: { label: 'Open Approvals', url: `${site}/admin/approvals` } });
+      break;
+    }
     case 'new_order': {
       if (!d.order) return null;
       subject = `New paid order ${d.order.reference} · ${naira(d.order.subtotal_kobo)}`;

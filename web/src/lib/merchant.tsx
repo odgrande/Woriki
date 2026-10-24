@@ -9,9 +9,14 @@ export type Merchant = {
   plan: 'free' | 'pro'; listed: boolean; kind: 'wholesale' | 'retail' | 'both'; category: string | null; city: string | null;
   tagline: string | null; custom_domain: string | null; domain_status: 'none' | 'pending' | 'active'; alerts: Alerts; logo_path: string | null;
   pro_until: string | null; enterprise: boolean; created_at?: string; pro_trial_used_at?: string | null;
+  /** The Live switch: live, or off as maintenance / coming soon / restocking. */
+  store_mode?: StoreMode; mode_note?: string | null; mode_until?: string | null;
+  /** Woriki's review of a new store. */
+  approval?: 'pending' | 'approved' | 'declined'; approval_note?: string | null;
   /** A Woriki admin working in this store from Woriki Control (not a member). */
   adminView?: boolean;
 };
+export type StoreMode = 'live' | 'maintenance' | 'coming_soon' | 'restocking';
 export type Alerts = { low_stock?: boolean; low_stock_at?: number; daily_summary?: boolean };
 
 type Ctx = {
@@ -31,7 +36,7 @@ export function MerchantProvider({ userId, children }: { userId: string; childre
   const reload = useCallback(async () => {
     if (!supabase) { setMerchants([]); return; }
     await supabase.rpc('accept_my_invites'); // joins any store this email was invited to
-    const FIELDS = 'id, slug, name, whatsapp_phone, market, qty_unlocks_wholesale, hold_minutes, plan, listed, kind, category, city, tagline, custom_domain, domain_status, alerts, logo_path, pro_until, enterprise, created_at, pro_trial_used_at';
+    const FIELDS = 'id, slug, name, whatsapp_phone, market, qty_unlocks_wholesale, hold_minutes, plan, listed, kind, category, city, tagline, custom_domain, domain_status, alerts, logo_path, pro_until, enterprise, created_at, pro_trial_used_at, store_mode, mode_note, mode_until, approval, approval_note';
     const { data, error } = await supabase
       .from('merchant_members')
       .select(`role, merchants(${FIELDS})`)

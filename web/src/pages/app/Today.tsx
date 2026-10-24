@@ -9,6 +9,7 @@ import { stockState } from '../../lib/listFilter';
 import { DayBars, Donut, RankBars } from '../../components/Charts';
 import { PageHead } from './AppLayout';
 import { useCustomers, useOrders, useProducts } from './data';
+import { Completion } from './GoingLive';
 
 export default function Today() {
   const { current } = useMerchant();
@@ -47,6 +48,7 @@ export default function Today() {
   return (
     <>
       <PageHead title="Today" sub={`${naira(today)} paid today`} />
+      <Completion compact />
       {/* Beamed cells, like the rest of Woriki: one 2px grid, no floating cards. */}
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-0.5 bg-ink border-beam-b">
         <Stat label="Orders to pack" value={toPack} to="/app/orders" hot={toPack > 0} />

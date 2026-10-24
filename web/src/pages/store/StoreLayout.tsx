@@ -45,9 +45,9 @@ function Frame({ children, allowClosed }: { children: React.ReactNode; allowClos
   if (!rows || !head) return <div className="storefront min-h-screen grid place-items-center text-sm text-black/60">Loading…</div>;
   // A tracking link still works after a store closes.
   // New stores open to buyers at 3 products; until then only the team sees them.
-  // Put on hold by Woriki: buyers are never told why, only that the store is taking a break.
-  if (head.status === 'suspended' && !head.is_member && !allowClosed) return <Plain title={t('Taking a short break')} body={t('{store} is not taking orders right now. Check back soon.', { store: head.name })} />;
-  if (head.ready === false && !head.is_member && !allowClosed) return <Plain title={t('Opening soon')} body={t('{store} is getting its store ready. Check back soon.', { store: head.name })} />;
+  // Not open to buyers: switched off by the seller, waiting for Woriki, unfinished, or on hold
+  // (buyers are never told about holds or reviews). The team still sees the store.
+  if ((head.closed || head.ready === false) && !head.is_member && !allowClosed) return <Closed />;
   if (rows.length === 0 && !allowClosed && !head.is_member) return <Plain title="This store is closed" body="There is nothing for sale here right now. Check the link you were sent." />;
 
   return (
@@ -132,6 +132,48 @@ function FooterList({ title, links }: { title: string; links: { to: string; labe
   );
 }
 
+const CLOSED = {
+  break: ['Taking a short break', '{store} is not taking orders right now. Check back soon.'],
+  maintenance: ['Back soon', '{store} is making a few improvements. Check back soon.'],
+  coming_soon: ['Coming soon', '{store} is opening here soon.'],
+  restocking: ['Restocking', 'New stock is on the way at {store}. Check back soon.'],
+  opening_soon: ['Opening soon', '{store} is getting its store ready. Check back soon.'],
+} as const;
+
+/** What buyers see while the store is off: its name, the seller's note, when it is back, and a way to reach it. */
+function Closed() {
+  const { head, base } = useStore();
+  const { t } = useT();
+  const why = head?.closed ?? 'opening_soon';
+  const [title, body] = CLOSED[why];
+  useEffect(() => { if (head) document.title = `${t(title)} · ${head.name}`; }, [head, title, t]);
+  if (!head) return null;
+  const logo = imageUrl(head.logo_path ?? null);
+  const note = why !== 'break' ? head.mode_note : null;
+  const back = why !== 'break' && head.mode_until ? new Date(`${head.mode_until}T12:00:00`).toLocaleDateString('en-NG', { weekday: 'long', day: 'numeric', month: 'long' }) : null;
+  const wa = head.whatsapp_phone ? `https://wa.me/${head.whatsapp_phone.replace(/\D/g, '').replace(/^0/, '234')}` : null;
+  return (
+    <div className="storefront min-h-screen grid place-items-center p-5 bg-concrete text-black">
+      <div className="w-full max-w-md border-beam bg-concrete shadow-[6px_6px_0_#000] grid">
+        <div className="border-beam-b px-5 py-4 flex items-center gap-3 min-w-0">
+          {logo && <img src={logo} alt="" className="h-10 w-10 object-contain border-2 border-black bg-concrete shrink-0" />}
+          <span className="font-extrabold uppercase tracking-tight leading-tight [overflow-wrap:anywhere]">{head.name}</span>
+        </div>
+        <div className="p-6 grid gap-4">
+          <h1 className="text-4xl font-extrabold uppercase tracking-tightest leading-[0.9]">{t(title)}</h1>
+          <p className="opacity-80">{t(body, { store: head.name })}</p>
+          {note && <p className="border-l-4 border-black pl-3 italic">“{note}”</p>}
+          {back && <p className="font-tech text-xs uppercase">{t('Back on {date}', { date: back })}</p>}
+          <div className="flex flex-wrap gap-2">
+            {wa && <a href={wa} target="_blank" rel="noreferrer" className="bg-[#25D366] text-black px-5 py-3 font-bold uppercase text-sm">{t('Chat on WhatsApp')}</a>}
+            <Link to={`${base}/track`} className="border-2 border-black px-5 py-3 font-bold uppercase text-sm hover:bg-black hover:text-white">{t('Track an order')}</Link>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function Plain({ title, body }: { title: string; body: string }) {
   useEffect(() => { document.title = title; }, [title]);
   return (
@@ -154,16 +196,19 @@ function OwnerBar() {
   if (!head) return null;
   // On a store's own domain the dashboard is on woriki.app.
   const app = (p: string) => (base ? p : `https://woriki.app${p}`);
-  const state = head.status === 'suspended'
-    ? { dot: 'bg-[#FF3300]', text: 'On hold by Woriki · buyers see “taking a short break”' }
-    : head.ready ? { dot: 'bg-[#22C55E]', text: 'Live · buyers can shop' }
-    : { dot: 'bg-[#F5B800]', text: 'Not live yet · buyers see “opening soon” until your store is finished' };
+  const SEES: Record<string, string> = { break: '“taking a short break”', maintenance: '“back soon”', coming_soon: '“coming soon”', restocking: '“restocking”', opening_soon: '“opening soon”' };
+  const state = !head.closed ? { dot: 'bg-[#22C55E]', text: 'Live · buyers can shop' }
+    : head.status === 'suspended' ? { dot: 'bg-[#FF3300]', text: `On hold by Woriki · buyers see ${SEES.break}` }
+    : head.approval && head.approval !== 'approved' ? { dot: 'bg-[#F5B800]', text: `${head.approval === 'declined' ? 'Not approved yet' : 'Waiting for Woriki approval'} · buyers see “coming soon”` }
+    : ['maintenance', 'coming_soon', 'restocking'].includes(head.closed) ? { dot: 'bg-[#F5B800]', text: `Switched off · buyers see ${SEES[head.closed]}` }
+    : { dot: 'bg-[#F5B800]', text: 'Not live yet · finish your store to open it' };
   return (
     <div className="bg-black text-white px-4 lg:px-6 py-2.5 flex flex-wrap items-center gap-x-4 gap-y-2 font-tech text-[11px] uppercase" role="region" aria-label="Owner view">
       <span className="font-bold">Owner view</span>
       <span className="flex items-center gap-2 normal-case"><span className={`w-2.5 h-2.5 rounded-full ${state.dot}`} aria-hidden />{state.text}</span>
       <span className="opacity-60 normal-case hidden md:inline">Only your team sees this bar.</span>
       <span className="flex flex-wrap gap-2 ml-auto">
+        <a href={app('/app/settings#status')} className="border border-white/40 px-3 py-1.5 hover:bg-white hover:text-black">{head.closed && head.status !== 'suspended' ? 'Go live' : 'Live switch'}</a>
         <a href={app('/app/products')} className="border border-white/40 px-3 py-1.5 hover:bg-white hover:text-black">Products</a>
         <a href={app('/app/design')} className="border border-white/40 px-3 py-1.5 hover:bg-white hover:text-black">Design</a>
         <a href={app('/app')} className="bg-[var(--accent)] px-3 py-1.5 hover:bg-white hover:text-black">Dashboard</a>

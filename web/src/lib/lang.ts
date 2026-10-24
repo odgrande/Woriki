@@ -109,6 +109,15 @@ const yo: Dict = {
   'Verified seller': 'Olùtajà tí a ti fìdí rẹ̀ múlẹ̀',
   'Verified seller · identity checked': 'Olùtajà tí a ti fìdí rẹ̀ múlẹ̀ · a ti ṣàyẹ̀wò ìdánimọ̀',
   'Taking a short break': 'A ń sinmi díẹ̀', '{store} is not taking orders right now. Check back soon.': '{store} kò gba ọjà lọ́wọ́ báyìí. Padà wá láìpẹ́.',
+  // Store switched off
+  'Back soon': 'A ń bọ̀ láìpẹ́',
+  '{store} is making a few improvements. Check back soon.': '{store} ń ṣe àtúnṣe díẹ̀. Padà wá láìpẹ́.',
+  'Coming soon': 'Ó ń bọ̀ láìpẹ́',
+  '{store} is opening here soon.': '{store} yóò ṣí síbí láìpẹ́.',
+  'Restocking': 'A ń kó ọjà tuntun wọlé',
+  'New stock is on the way at {store}. Check back soon.': 'Ọjà tuntun ń bọ̀ ní {store}. Padà wá láìpẹ́.',
+  'Back on {date}': 'Yóò padà ní {date}',
+  'Chat on WhatsApp': 'Bá wa sọ̀rọ̀ lórí WhatsApp',
 };
 
 const ha: Dict = {
@@ -208,6 +217,15 @@ const ha: Dict = {
   'Verified seller': 'Tabbataccen mai sayarwa',
   'Verified seller · identity checked': 'Tabbataccen mai sayarwa · an tabbatar da shaidarsa',
   'Taking a short break': 'Ana ɗan hutu', '{store} is not taking orders right now. Check back soon.': '{store} ba ya karɓar oda yanzu. Ka dawo nan ba da jimawa ba.',
+  // Store switched off
+  'Back soon': 'Za mu dawo nan ba da jimawa ba',
+  '{store} is making a few improvements. Check back soon.': '{store} yana ɗan gyara. Ka dawo nan ba da jimawa ba.',
+  'Coming soon': 'Yana zuwa nan ba da jimawa ba',
+  '{store} is opening here soon.': '{store} zai buɗe a nan ba da jimawa ba.',
+  'Restocking': 'Ana sake cika kaya',
+  'New stock is on the way at {store}. Check back soon.': 'Sabbin kaya suna kan hanya a {store}. Ka dawo nan ba da jimawa ba.',
+  'Back on {date}': 'Za a dawo ranar {date}',
+  'Chat on WhatsApp': 'Yi hira a WhatsApp',
 };
 
 const ig: Dict = {
@@ -307,6 +325,15 @@ const ig: Dict = {
   'Verified seller': 'Onye na-ere a kwadoro',
   'Verified seller · identity checked': 'Onye na-ere a kwadoro · e nyochala onye ọ bụ',
   'Taking a short break': 'Na-ezu ike nwa oge', '{store} is not taking orders right now. Check back soon.': '{store} anaghị anabata ọda ugbu a. Lọghachi n’oge na-adịghị anya.',
+  // Store switched off
+  'Back soon': 'Anyị ga-alọta n’oge na-adịghị anya',
+  '{store} is making a few improvements. Check back soon.': '{store} na-eme mmezi ole na ole. Lọghachi n’oge na-adịghị anya.',
+  'Coming soon': 'Ọ na-abịa n’oge na-adịghị anya',
+  '{store} is opening here soon.': '{store} ga-emeghe ebe a n’oge na-adịghị anya.',
+  'Restocking': 'A na-eweta ngwongwo ọhụrụ',
+  'New stock is on the way at {store}. Check back soon.': 'Ngwongwo ọhụrụ na-abịa na {store}. Lọghachi n’oge na-adịghị anya.',
+  'Back on {date}': 'Ọ ga-alọta na {date}',
+  'Chat on WhatsApp': 'Kpaa nkata na WhatsApp',
 };
 
 export const DICTS: Record<Lang, Dict> = { en: {}, yo, ha, ig };

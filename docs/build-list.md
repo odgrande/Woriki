@@ -13,11 +13,11 @@ Done in order, top to bottom. ✅ built and live · 🔨 in progress · ⏳ wait
 - ✅ A6 On their own storefront, the owner sees an owner bar buyers never see (viewing as owner, Dashboard, Live switch).
 
 ## B. Going live
-- ☐ B1 Live switch in the dashboard: Live, or off as Maintenance / Coming soon / Restocking; buyers see the matching page.
-- ☐ B2 Admin approval before a store can go live. Sellers set up and use the dashboard meanwhile, with a "waiting for approval" note. Approval queue in Woriki Control for both founders: counts, filters, pages, one-tap approve/decline, so thousands of sign-ups stay manageable.
-- ☐ B3 Admin emails about store events: instant for what needs action (approvals waiting, fraud flags, deletions), a daily digest for the rest.
-- ☐ B4 Profile and store completion meter (%) in the dashboard and Settings.
-- ☐ B5 Reminders for unfinished stores: dashboard banner (done) plus email nudges after 1, 3 and 7 days.
+- ✅ B1 Live switch in the dashboard: Live, or off as Maintenance / Coming soon / Restocking; buyers see the matching page.
+- ✅ B2 Admin approval before a store can go live. Sellers set up and use the dashboard meanwhile, with a "waiting for approval" note. Approval queue in Woriki Control for both founders: counts, filters, pages, one-tap approve/decline, so thousands of sign-ups stay manageable.
+- ✅ B3 Admin emails about store events: instant for what needs action (approvals waiting, fraud flags, deletions), a daily digest for the rest.
+- ✅ B4 Profile and store completion meter (%) in the dashboard and Settings.
+- ✅ B5 Reminders for unfinished stores: dashboard banner (done) plus email nudges after 1, 3 and 7 days.
 
 ## C. Onboarding as easy as ABC, and products
 - ☐ C1 Step-by-step onboarding: what you sell → wholesale / retail / both → WhatsApp and town → 3 products → preview → submit for approval. Examples fill in with "Example added: tap Continue".
@@ -45,7 +45,7 @@ Done in order, top to bottom. ✅ built and live · 🔨 in progress · ⏳ wait
 - ☐ F3 Delete store: typed confirmation, reason form, 30 days to change your mind, permanent deletion on request.
 - ☐ F4 Seller sends a message to a buyer's account.
 - ☐ F5 Buyer map for sellers (which states and cities buy from them).
-- ⏳ F6 Welcome email rewritten in the style of the screenshot (founders to resend the image).
+- ✅ F6 Welcome email rewritten in the style of the screenshot (founders to resend the image).
 
 ## G. WhatsApp automation
 - ⏳ G1 Order alerts on WhatsApp (seller: new order; buyer: paid, shipped, delivered) and WhatsApp orders. Needs the WhatsApp Business Platform (Meta) account in Woriki's name.

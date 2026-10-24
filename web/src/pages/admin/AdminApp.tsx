@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Navigate, NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
-  Activity, BarChart3, ClipboardList, History, LogOut, Megaphone, Menu as MenuIcon, Moon, ShieldCheck, SlidersHorizontal, Store, Sun, Users, X,
-} from 'lucide-react';
+  Activity, BarChart3, ClipboardList, History, LogOut, Megaphone, Menu as MenuIcon, Moon, ShieldCheck, SlidersHorizontal, Store, Sun, Users, X, BadgeCheck } from 'lucide-react';
 import { LogoA } from '../../components/Logo';
 import { signOut, useSession } from '../../lib/auth';
 import { api } from '../../lib/admin';
@@ -13,6 +12,7 @@ import NotFound from '../NotFound';
 const NAV = [
   { to: '/admin', label: 'Overview', icon: Activity, end: true },
   { to: '/admin/traffic', label: 'Traffic', icon: BarChart3 },
+  { to: '/admin/approvals', label: 'Approvals', icon: BadgeCheck },
   { to: '/admin/stores', label: 'Stores', icon: Store },
   { to: '/admin/users', label: 'Accounts', icon: Users },
   { to: '/admin/orders', label: 'Orders', icon: ClipboardList },
@@ -132,6 +132,14 @@ function SecondStep({ onDone }: { onDone: () => void }) {
 }
 
 function Shell({ label, email }: { label: string; email: string }) {
+  // Finished stores waiting for approval: the number on the Approvals item.
+  const [waiting, setWaiting] = useState(0);
+  useEffect(() => {
+    const load = () => api.approvals('pending', true, '', 1, 0).then((a) => setWaiting(Number(a.counts.pending_finished))).catch(() => {});
+    load();
+    const id = window.setInterval(load, 3 * 60_000);
+    return () => window.clearInterval(id);
+  }, []);
   const [theme, toggleTheme] = useTheme();
   const [drawer, setDrawer] = useState(false);
   const location = useLocation();
@@ -148,6 +156,7 @@ function Shell({ label, email }: { label: string; email: string }) {
           <NavLink key={to} to={to} end={end}
             className={({ isActive }) => `flex items-center gap-3 px-5 py-3.5 border-b-2 border-ink label text-[11px] ${isActive ? 'bg-ink text-concrete' : 'hover:bg-paper'}`}>
             <Icon className="w-4 h-4" /> {l}
+            {to === '/admin/approvals' && waiting > 0 && <span className="ml-auto bg-signal text-white min-w-6 h-6 px-1.5 grid place-items-center text-[10px] tabular-nums" aria-label={`${waiting} finished stores waiting`}>{waiting > 99 ? '99+' : waiting}</span>}
           </NavLink>
         ))}
       </nav>

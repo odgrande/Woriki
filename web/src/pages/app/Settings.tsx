@@ -7,6 +7,7 @@ import { PageHead } from './AppLayout';
 import { photoUrl, uploadPhoto } from './ProductForm';
 import { cleanHandle, SOCIALS, type Socials } from '../../components/Socials';
 import { STATES } from '../store/ui';
+import { Completion, LiveSwitch } from './GoingLive';
 
 export default function Settings() {
   const { current, reload } = useMerchant();
@@ -67,6 +68,7 @@ export default function Settings() {
   return (
     <>
       <PageHead title="Store settings" sub={owner ? 'What buyers see, and how your wholesale prices work.' : 'Only the store owner can change these.'} />
+      <div className="p-5 lg:p-8 pb-0 lg:pb-0 max-w-3xl grid gap-8"><Completion /><LiveSwitch /></div>
       <form onSubmit={save} className="p-5 lg:p-8 max-w-2xl grid gap-6">
         <div className="flex items-center gap-5">
           <label className={`relative w-24 h-24 border-beam bg-paper grid place-items-center overflow-hidden ${owner ? 'cursor-pointer' : ''}`}>
