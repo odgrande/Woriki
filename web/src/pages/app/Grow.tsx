@@ -5,6 +5,7 @@ import { useMerchant, type Alerts } from '../../lib/merchant';
 import { friendlyError } from '../../lib/auth';
 import { CATEGORIES, KINDS, type Kind } from '../../lib/directory';
 import { PageHead } from './AppLayout';
+import Throne from './Throne';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 
@@ -21,6 +22,7 @@ export default function Grow() {
         <span className={`label text-[10px] border-2 px-2 py-1 ${pro ? 'border-signal text-signal' : 'border-ink'}`}>{pro ? 'Pro plan' : 'Free plan'}</span>
       </PageHead>
       <Listing owner={owner} />
+      <Throne owner={owner} />
       <Upgrade owner={owner} />
       <Invite owner={owner} />
       <Domain owner={owner} pro={pro} />

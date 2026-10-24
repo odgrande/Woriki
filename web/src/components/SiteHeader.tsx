@@ -33,20 +33,25 @@ export default function SiteHeader({ fixed = false }: { fixed?: boolean }) {
         <nav aria-label="Main" className="hidden lg:flex items-stretch label">
           {nav.map((n) => (
             <NavLink key={n.to} to={n.to}
-              className={({ isActive }) => `flex items-center px-6 border-r-2 border-black ${isActive ? 'bg-black text-white' : 'hover:bg-black hover:text-white'}`}>{n.label}</NavLink>
+              className={({ isActive }) => `flex items-center px-6 whitespace-nowrap border-r-2 border-black ${isActive ? 'bg-black text-white' : 'hover:bg-black hover:text-white'}`}>{n.label}</NavLink>
           ))}
         </nav>
         {/* The visitor's time and Lagos market hours, where there is room. */}
         <div className="hidden xl:flex items-center px-6 mr-auto min-w-0"><MarketClock /></div>
         <div className="flex items-stretch label ml-auto xl:ml-0">
           {me ? (
-            <Link to="/app" title={`Signed in as ${me.email}`} className="hidden sm:flex items-center gap-3 px-5 lg:px-6 border-l-2 border-black bg-black text-white hover:bg-signal max-w-[340px]">
-              <span className="w-8 h-8 shrink-0 grid place-items-center bg-signal text-white font-extrabold text-sm" aria-hidden>{who.slice(0, 1).toUpperCase()}</span>
-              <span className="grid min-w-0 text-left leading-tight">
-                <span className="font-tech text-[9px] opacity-70 normal-case">Signed in · {me.email}</span>
-                <span className="font-bold truncate">{me.store ?? 'Your dashboard'}</span>
+            // Same shape as "Sign in | Start free": the store, then one clear action.
+            <Link to="/app" title={`Signed in as ${me.email}`} className="group hidden sm:flex items-stretch border-l-2 border-black">
+              <span className="flex items-center gap-3 px-4 lg:px-5 bg-concrete group-hover:bg-paper min-w-0">
+                <Avatar who={who} />
+                <span className="grid lg:hidden xl:grid min-w-0 leading-tight text-left">
+                  <span className="font-tech text-[9px] opacity-60">Signed in</span>
+                  <span className="font-bold truncate max-w-[110px] xl:max-w-[170px] 2xl:max-w-[220px]">{me.store ?? me.email.split('@')[0]}</span>
+                </span>
               </span>
-              <span className="flex items-center gap-1 shrink-0">Dashboard <ArrowRight className="w-4 h-4" /></span>
+              <span className="flex items-center gap-3 px-6 lg:px-7 bg-signal text-white font-bold border-l-2 border-black group-hover:bg-black">
+                Dashboard <ArrowRight className="w-4 h-4" />
+              </span>
             </Link>
           ) : (<>
           <Link to="/login?next=/app" className="hidden sm:flex items-center px-6 border-l-2 border-black hover:bg-black hover:text-white">Sign in</Link>
@@ -55,7 +60,7 @@ export default function SiteHeader({ fixed = false }: { fixed?: boolean }) {
           </Link>
           </>)}
           {/* Phones: the seller's initial, straight to the dashboard. */}
-          {me && <Link to="/app" aria-label={`Dashboard: signed in as ${me.email}`} className="sm:hidden px-4 grid place-items-center border-l-2 border-black bg-black"><span className="w-8 h-8 grid place-items-center bg-signal text-white font-extrabold text-sm">{who.slice(0, 1).toUpperCase()}</span></Link>}
+          {me && <Link to="/app" aria-label={`Dashboard: signed in as ${me.email}`} className="sm:hidden px-4 grid place-items-center border-l-2 border-black hover:bg-paper"><Avatar who={who} /></Link>}
           <button className="lg:hidden px-5 border-l-2 border-black" onClick={() => setOpen(!open)}
             aria-expanded={open} aria-controls="site-nav" aria-label={open ? 'Close menu' : 'Open menu'}>
             {open ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
@@ -67,9 +72,13 @@ export default function SiteHeader({ fixed = false }: { fixed?: boolean }) {
           {nav.map((n) => <Link key={n.to} to={n.to} onClick={() => setOpen(false)} className="px-5 py-4 border-b-2 border-black">{n.label}</Link>)}
           <Link to="/track" onClick={() => setOpen(false)} className="px-5 py-4 border-b-2 border-black">Track an order</Link>
           {me ? (
-            <Link to="/app" onClick={() => setOpen(false)} className="px-5 py-4 bg-black text-white grid gap-0.5">
-              <span className="font-tech text-[10px] opacity-70 normal-case break-all">Signed in · {me.email}</span>
-              <span className="font-bold flex items-center gap-2">{me.store ? `${me.store} · ` : ''}Dashboard <ArrowRight className="w-4 h-4" /></span>
+            <Link to="/app" onClick={() => setOpen(false)} className="grid grid-cols-[auto_1fr_auto] items-center gap-3 px-5 py-4 bg-signal text-white">
+              <Avatar who={who} />
+              <span className="grid min-w-0 leading-tight">
+                <span className="font-bold truncate">{me.store ?? 'Your store'}</span>
+                <span className="font-tech text-[10px] opacity-80 normal-case truncate">Signed in · {me.email}</span>
+              </span>
+              <span className="font-bold flex items-center gap-1">Dashboard <ArrowRight className="w-4 h-4" /></span>
             </Link>
           ) : (<>
           <Link to="/login?next=/app" onClick={() => setOpen(false)} className="px-5 py-4 border-b-2 border-black">Sign in</Link>
@@ -79,5 +88,15 @@ export default function SiteHeader({ fixed = false }: { fixed?: boolean }) {
       )}
     </header>
     </>
+  );
+}
+
+/** The store's first letter, with a green dot: signed in. */
+function Avatar({ who }: { who: string }) {
+  return (
+    <span className="relative w-9 h-9 shrink-0 grid place-items-center bg-black text-white font-extrabold text-base" aria-hidden>
+      {(who.trim()[0] ?? 'W').toUpperCase()}
+      <span className="absolute -right-1 -bottom-1 w-3 h-3 bg-emerald-500 border-2 border-concrete" />
+    </span>
   );
 }

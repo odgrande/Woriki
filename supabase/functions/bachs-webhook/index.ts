@@ -79,6 +79,14 @@ Deno.serve(async (req) => {
     await admin.from('payment_events').insert({ id: event.id, type: event.type, order_ref: payment.orderReference, payload: event });
     return new Response('ok', { status: 200 });
   }
+  // A Throne payment (THR-...) puts the crown on the winning store.
+  if (payment && payment.orderReference.startsWith('THR-')) {
+    const { data: r, error } = await admin.rpc('pay_throne', { p_reference: payment.orderReference, p_amount_kobo: Number(payment.amountKobo) });
+    if (error) { console.error('pay_throne failed', event.id, error); return new Response('Retry later', { status: 500 }); }
+    console.log('throne payment', payment.orderReference, r);
+    await admin.from('payment_events').insert({ id: event.id, type: event.type, order_ref: payment.orderReference, payload: event });
+    return new Response('ok', { status: 200 });
+  }
   if (payment) {
     const { error } = await admin.rpc('confirm_payment', {
       p_order_reference: payment.orderReference,

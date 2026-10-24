@@ -1983,3 +1983,101 @@ test('Woriki Market: only verified stores are listed; Woriki can verify a store 
   await admin.query(`update merchants set payments = '{"payouts":"active"}' where id = $1`, [m.id]);
   assert.ok(await inMarket());
 });
+
+// Delivered orders, made directly (the Throne needs a delivery record).
+async function deliveredOrders(merchantId, n, paidAt = null) {
+  const { rows: [cu] } = await admin.query(`insert into customers (merchant_id, name, phone) values ($1, 'Buyer', $2) returning id`, [merchantId, nextPhone()]);
+  for (let i = 0; i < n; i++) {
+    const { rows: [o] } = await admin.query(
+      `insert into orders (merchant_id, customer_id, channel, status, subtotal_kobo, paid_amount_kobo, paid_at)
+       values ($1, $2, 'web', 'delivered', 100000, 100000, coalesce($3::timestamptz, now())) returning id`, [merchantId, cu.id, paidAt]);
+    await admin.query(`insert into order_events (order_id, merchant_id, status, created_at) values ($1, $2, 'delivered', coalesce($3::timestamptz, now()))`, [o.id, merchantId, paidAt]);
+  }
+}
+
+test('the Throne: verified stores with 5+ deliveries bid in their own market; the top bid wins, pays the bid, and wears the crown', async () => {
+  const boss = await makeAdmin('boss-throne@example.com');
+  const a = await ownedStore('throne-a');
+  const b = await ownedStore('throne-b');
+  await fillStore(a.m.id, 3);
+  await fillStore(b.m.id, 3);
+  const bid = (s, market, amount) => user(s.owner, (c) => q1(c, 'select public.place_throne_bid($1, $2, $3) r', [s.m.id, market, amount])).then((r) => r.r);
+  const elig = (s) => user(s.owner, (c) => q1(c, 'select public.throne_eligibility($1) e', [s.m.id])).then((r) => r.e);
+  const closed = await admin.query(`select now() >= public.throne_bidding_closes(public.lagos_week() + 7) c`).then((r) => r.rows[0].c);
+  // Not enough deliveries yet.
+  assert.equal((await elig(a)).ok, false);
+  await assert.rejects(bid(a, 'Lagos', 600000), closed ? /bidding_closed/ : /not_eligible/);
+  await deliveredOrders(a.m.id, 5);
+  await deliveredOrders(b.m.id, 5);
+  const e = await elig(a);
+  assert.equal(e.ok, true);
+  assert.deepEqual(e.markets, ['Lagos']);
+  if (closed) return; // Sunday 8pm to midnight Lagos: bidding for next week is shut.
+  await assert.rejects(bid(a, 'Lagos', 400000), /bid_too_low/);
+  await assert.rejects(bid(a, 'Kano', 600000), /not_your_market/);
+  assert.equal((await bid(a, ' lagos ', 600000)).leading, true);
+  assert.equal((await bid(b, 'Lagos', 700000)).leading, true);
+  await assert.rejects(bid(a, 'Lagos', 600000), /raise_only/);
+  assert.equal((await bid(a, 'Lagos', 650000)).leading, false);
+  // Strangers cannot bid for a store; anon cannot call it at all.
+  const stranger = await newUser('throne-stranger@example.com');
+  await assert.rejects(user(stranger, (c) => c.query('select public.place_throne_bid($1, $2, $3)', [a.m.id, 'Lagos', 900000])), /owner_only/);
+  await assert.rejects(anon((c) => c.query('select public.place_throne_bid($1, $2, $3)', [a.m.id, 'Lagos', 900000])), /permission denied/);
+  // The board shows the top bid and the count, never who.
+  const board = (await anon((c) => q1(c, `select public.throne_board('Lagos') b`))).b;
+  assert.equal(board.top_bid_kobo, 700000);
+  assert.equal(board.bidders, 2);
+  assert.ok(!JSON.stringify(board).includes('throne-b'));
+  // Each team sees only its own bids.
+  assert.deepEqual(await user(a.owner, (c) => c.query('select amount_kobo from throne_bids')).then((r) => r.rows.map((x) => Number(x.amount_kobo))), [650000]);
+  // Closing: only the scheduler; the top eligible bid wins.
+  await assert.rejects(user(a.owner, (c) => c.query('select public.close_throne_bidding()')), /permission denied/);
+  assert.equal(await service((c) => q1(c, 'select public.close_throne_bidding() n')).then((r) => r.n), 1);
+  const row = (s) => admin.query('select * from throne_bids where merchant_id = $1 order by week_start desc', [s.m.id]).then((r) => r.rows[0]);
+  assert.equal((await row(a)).status, 'lost');
+  assert.equal((await row(b)).status, 'won');
+  // Paying: the owner only, the bid amount only, once.
+  await assert.rejects(service(async (c) => c.query('select public.start_throne_payment($1, $2)', [(await row(a)).id, a.owner])), /not_payable/);
+  await assert.rejects(service(async (c) => c.query('select public.start_throne_payment($1, $2)', [(await row(b)).id, a.owner])), /owner_only/);
+  const bId = (await row(b)).id;
+  const pay = (await service((c) => q1(c, 'select public.start_throne_payment($1, $2) p', [bId, b.owner]))).p;
+  assert.match(pay.reference, /^THR-[0-9A-F]{10}$/);
+  assert.equal(Number(pay.amount_kobo), 700000);
+  const paid = (amt) => service((c) => q1(c, 'select public.pay_throne($1, $2) r', [pay.reference, amt])).then((r) => r.r);
+  assert.equal(await paid(100), 'short');
+  assert.equal(await paid(700000), 'paid');
+  assert.equal(await paid(700000), 'already_paid');
+  await assert.rejects(anon((c) => c.query('select public.pay_throne($1, $2)', [pay.reference, 700000])), /permission denied/);
+  // When its week comes, the crown shows; and the store rests before bidding again.
+  await admin.query('update throne_bids set week_start = public.lagos_week() where id = $1', [bId]);
+  const crowns = await anon((c) => c.query('select market, slug from public.throne_current()')).then((r) => r.rows);
+  assert.deepEqual(crowns, [{ market: 'Lagos', slug: 'throne-b' }]);
+  // Two weeks running is the most: crowned this week it may bid again; crowned last week too, it rests.
+  assert.equal((await elig(b)).rested, true);
+  await admin.query(`insert into throne_bids (merchant_id, market, week_start, amount_kobo, status, paid_at) values ($1, 'Lagos', public.lagos_week() - 7, 500000, 'paid', now())`, [b.m.id]);
+  assert.equal((await elig(b)).rested, false);
+  await assert.rejects(bid(b, 'Lagos', 900000), /not_eligible/);
+  // A win not paid in 24 hours lapses.
+  await admin.query(`update throne_bids set status = 'won', won_at = now() - interval '25 hours' where id = $1`, [(await row(a)).id]);
+  assert.equal(await service((c) => q1(c, 'select public.lapse_unpaid_thrones() n')).then((r) => r.n), 1);
+  assert.equal((await row(a)).status, 'lapsed');
+  // Woriki sets the minimum bid and sees every bid.
+  await asAdmin(boss, (c) => c.query(`select public.admin_set_setting('throne_min_bid_kobo', '300000'::jsonb)`));
+  await assert.rejects(asAdmin(boss, (c) => c.query(`select public.admin_set_setting('throne_min_bid_kobo', '"lots"'::jsonb)`)), /bad_value/);
+  assert.equal((await anon((c) => q1(c, `select public.throne_board('Lagos') b`))).b.min_bid_kobo, 300000);
+  const all = (await asAdmin(boss, (c) => q1(c, `select public.admin_throne(public.lagos_week() - 7) t`))).t;
+  assert.ok(all.some((x) => x.slug === 'throne-b' && x.status === 'paid'));
+  await assert.rejects(user(a.owner, (c) => c.query('select public.admin_throne()')), /admin_only/);
+});
+
+test('the Spotlight: free, weekly, for the listed verified store that grew the most last week', async () => {
+  const s = await ownedStore('spot-shop');
+  await fillStore(s.m.id, 3);
+  await user(s.owner, (c) => c.query('update merchants set listed = true where id = $1', [s.m.id]));
+  const lastWeek = await admin.query(`select ((public.lagos_week() - 3)::timestamp at time zone 'Africa/Lagos') t`).then((r) => r.rows[0].t);
+  await deliveredOrders(s.m.id, 3, lastWeek);
+  await assert.rejects(anon((c) => c.query('select public.pick_spotlight()')), /permission denied/);
+  assert.equal(await service((c) => q1(c, 'select public.pick_spotlight() id')).then((r) => r.id), s.m.id);
+  assert.equal(await service((c) => q1(c, 'select public.pick_spotlight() id')).then((r) => r.id), s.m.id); // once a week
+  assert.deepEqual(await anon((c) => c.query('select slug from public.spotlight_current()')).then((r) => r.rows), [{ slug: 'spot-shop' }]);
+});

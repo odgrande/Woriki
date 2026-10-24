@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowRight, MapPin, Search, Star, Store, Trophy, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Crown, MapPin, Search, Sparkles, Star, Store, Trophy, ShieldCheck } from 'lucide-react';
 import PageShell from '../components/PageShell';
 import { usePublicSettings } from '../lib/settings';
 import { supabase } from '../lib/supabase';
@@ -19,6 +19,8 @@ export default function Market() {
   const [stores, setStores] = useState<DirectoryStore[] | null>(null);
   const [failed, setFailed] = useState(false);
   const settings = usePublicSettings();
+  const [crowns, setCrowns] = useState<Promoted[]>([]);
+  const [spot, setSpot] = useState<Promoted | null>(null);
 
   useEffect(() => {
     if (!supabase) { setStores([]); return; }
@@ -26,6 +28,8 @@ export default function Market() {
       if (error) setFailed(true);
       else setStores((data ?? []) as DirectoryStore[]);
     });
+    supabase.rpc('throne_current').then(({ data }) => setCrowns((data ?? []) as Promoted[]));
+    supabase.rpc('spotlight_current').then(({ data }) => setSpot(((data ?? []) as Promoted[])[0] ?? null));
   }, []);
 
   const set = (patch: Partial<Filters>) => {
@@ -46,6 +50,9 @@ export default function Market() {
   const where = f.loc ? ` in ${f.loc}` : '';
   const topW = topStores(filterStores(all, { ...f, type: '' }), 'wholesale');
   const topR = topStores(filterStores(all, { ...f, type: '' }), 'retail');
+
+  // In a market: its crown only. Everywhere: every market's crown.
+  const shownCrowns = f.loc ? crowns.filter((c) => c.market.toLowerCase() === f.loc.trim().toLowerCase()) : crowns;
 
   const select = 'border-beam bg-paper px-3 py-3 font-tech text-xs uppercase w-full';
   if (settings.market_open === false) {
@@ -104,6 +111,21 @@ export default function Market() {
         {failed && <p role="alert" className="font-tech text-xs">The market could not load. Check your connection and refresh.</p>}
         {!stores && !failed && <p className="font-tech text-xs uppercase opacity-60">Loading stores…</p>}
 
+        {shownCrowns.length > 0 && (
+          <section aria-labelledby="throne" className="grid gap-3">
+            <h2 id="throne" className="label text-[11px] flex items-center gap-2"><Crown className="w-4 h-4 text-signal" /> On the Throne this week <span className="opacity-60">· Sponsored</span></h2>
+            <ul className="grid md:grid-cols-2 gap-0.5 bg-ink border-beam">
+              {shownCrowns.map((c) => <li key={c.market}><Promo p={c} kind="throne" /></li>)}
+            </ul>
+          </section>
+        )}
+        {spot && !f.q && (
+          <section aria-labelledby="spotlight" className="grid gap-3">
+            <h2 id="spotlight" className="label text-[11px] flex items-center gap-2"><Sparkles className="w-4 h-4 text-signal" /> Woriki Spotlight <span className="opacity-60">· Free, earned by growth</span></h2>
+            <div className="border-beam"><Promo p={spot} kind="spotlight" /></div>
+          </section>
+        )}
+
         {featured.length > 0 && (
           <section className="grid gap-4" aria-labelledby="featured">
             <h2 id="featured" className="flex items-center gap-2 text-2xl font-extrabold uppercase tracking-tight"><Star className="w-5 h-5 text-signal" /> Featured{where}</h2>
@@ -143,6 +165,8 @@ export default function Market() {
             <p className="label text-signal">How the lists work</p>
             <ul className="grid gap-2 text-sm">
               <li><b>Top</b> means the most paid orders and deliveries on Woriki in the last 90 days. Nobody can pay to be top.</li>
+              <li><b>Throne</b>: one crown spot per market each week, won by the highest bid from a verified store with real deliveries. It is an advert and always says “Sponsored”.</li>
+              <li><b>Spotlight</b>: free, never paid for. Each week it goes to the store that grew the most.</li>
               <li><b>Featured</b> spots are paid adverts, always labelled.</li>
               <li><b>Verified</b>: only stores whose owner's identity has been checked are listed here.</li>
             </ul>
@@ -214,5 +238,33 @@ function TopList({ title, stores }: { title: string; stores: DirectoryStore[] })
             ))}
           </ol>}
     </div>
+  );
+}
+
+/** A store on the Throne (sponsored) or in the Spotlight (free). */
+type Promoted = { market: string; slug: string; name: string; logo_path: string | null; tagline: string | null; kind: string; city: string | null; reason?: string | null };
+
+function Promo({ p, kind }: { p: Promoted; kind: 'throne' | 'spotlight' }) {
+  const logo = logoUrl(p.logo_path);
+  const throne = kind === 'throne';
+  const place = throne ? p.market : [p.market, p.city].filter(Boolean).join(', ');
+  return (
+    <Link to={`/s/${p.slug}`} className={`group h-full grid grid-cols-[auto_1fr] items-center gap-4 p-5 lg:p-6 ${throne ? 'bg-ink text-concrete hover:bg-signal' : 'bg-paper hover:bg-concrete'}`}>
+      <span className={`w-20 h-20 lg:w-24 lg:h-24 border-2 grid place-items-center overflow-hidden shrink-0 ${throne ? 'border-signal bg-concrete text-ink' : 'border-ink bg-concrete'}`}>
+        {logo ? <img src={logo} alt="" loading="lazy" className="w-full h-full object-cover" /> : <Store className="w-8 h-8 opacity-50" aria-hidden />}
+      </span>
+      <span className="grid gap-1.5 min-w-0">
+        <span className="flex flex-wrap gap-1">
+          {throne
+            ? <Tag className="bg-signal text-white border-signal"><span className="inline-flex items-center gap-1"><Crown className="w-3 h-3" /> Throne · Sponsored</span></Tag>
+            : <Tag className="bg-ink text-concrete border-ink"><span className="inline-flex items-center gap-1"><Sparkles className="w-3 h-3" /> Spotlight</span></Tag>}
+          <Tag className={throne ? 'border-concrete/60' : 'border-ink'}>{KINDS[p.kind as keyof typeof KINDS] ?? 'Store'}</Tag>
+        </span>
+        <span className="font-extrabold uppercase tracking-tight text-xl lg:text-2xl leading-tight [overflow-wrap:anywhere]">{p.name}</span>
+        {place && <span className="font-tech text-[10px] uppercase opacity-70 flex items-center gap-1"><MapPin className="w-3 h-3" /> {place}</span>}
+        {(p.tagline || (!throne && p.reason)) && <span className="text-sm opacity-90">{p.tagline ?? p.reason}</span>}
+        <span className="label text-[11px] inline-flex items-center gap-2">Visit store <ArrowRight className="w-3.5 h-3.5" /></span>
+      </span>
+    </Link>
   );
 }

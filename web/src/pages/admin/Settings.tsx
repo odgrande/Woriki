@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { naira } from '../../lib/money';
-import { api, when } from '../../lib/admin';
+import { api, when, type ThroneBid } from '../../lib/admin';
 import { Confirm, Err, Head, Panel, useFlash, useLoad } from './ui';
 
 // For each switch: what is true now (on / off), and what pressing it will do.
@@ -20,6 +20,11 @@ const SWITCHES: { key: string; title: string; on: string; off: string; turnOn: s
     off: 'Off: the Market page says it is paused.',
     turnOff: 'The Market page will say it is paused. Stores keep selling through their own links.',
     turnOn: 'The Market directory shows stores again.' },
+  { key: 'throne_open', title: 'The Throne (Market adverts)',
+    on: 'On: verified stores can bid for next week’s crown in their market.',
+    off: 'Off: no new bids. Crowns already paid for still show.',
+    turnOff: 'Stores cannot place or raise bids until you turn this back on. Crowns already paid for keep showing; this week’s bidding still closes on Sunday.',
+    turnOn: 'Verified stores can bid for next week’s crown again.' },
   { key: 'woriki_delivery', title: 'Woriki Delivery (plan 2)',
     on: 'On: stores you move to Woriki Delivery use Woriki’s courier account.',
     off: 'Off: every store uses its own courier account, or confirms delivery itself.',
@@ -37,12 +42,16 @@ export default function Settings() {
   const [ask, setAsk] = useState<{ key: string; value: unknown; title: string; body: string; danger?: boolean } | null>(null);
   const [markup, setMarkup] = useState({ flat: '200', pct: '0' });
   const [banner, setBanner] = useState<{ text: string; level: 'info' | 'warning' }>({ text: '', level: 'info' });
+  const [minBid, setMinBid] = useState('5000');
+  const bids = useLoad(() => api.throne(), []);
 
   useEffect(() => {
     const m = s.data?.delivery_markup?.value as Markup | undefined;
     if (m) setMarkup({ flat: String(m.flat_kobo / 100), pct: String(m.percent) });
     const b = s.data?.site_banner?.value as Banner | undefined;
     if (b) setBanner(b);
+    const mb = s.data?.throne_min_bid_kobo?.value;
+    if (typeof mb === 'number') setMinBid(String(mb / 100));
   }, [s.data]);
 
   const val = (k: string) => s.data?.[k]?.value;
@@ -90,6 +99,15 @@ export default function Settings() {
           </div>
         </Panel>
       </div>
+      <Panel title="The Throne" note="one sponsored crown per market per week">
+        <div className="flex flex-wrap items-end gap-2">
+          <label className="grid gap-1"><span className="muted">Minimum bid, in naira</span><input value={minBid} onChange={(e) => setMinBid(e.target.value.replace(/[^0-9]/g, ''))} inputMode="numeric" className="field w-40" /></label>
+          <button className="btn btn-dark" disabled={!minBid || Number(minBid) < 100} onClick={() => setAsk({ key: 'throne_min_bid_kobo', value: Number(minBid) * 100, title: 'Change the minimum Throne bid', body: `New bids must be at least ${naira(Number(minBid) * 100)}. Bids already placed stay.` })}>Save minimum</button>
+        </div>
+        <p className="muted">Bids close Sunday 8pm Lagos. The winner has 24 hours to pay; the crown shows Monday to Sunday. ₦100 to ₦1,000,000.</p>
+        {bids.error && <p className="text-signal text-sm">{bids.error}</p>}
+        <ThroneTable rows={bids.data ?? []} />
+      </Panel>
       <Panel title="Admins" note="co-founders with full control">
         {admins.error && <p className="text-signal text-sm">{admins.error}</p>}
         <ul className="grid gap-1 text-sm">{(admins.data ?? []).map((a) => <li key={a.user_id}><b>{a.label}</b> · Co-founder · <span className="font-tech text-xs">{a.email}</span> · since {when(a.added_at)}</li>)}</ul>
@@ -106,5 +124,25 @@ export default function Settings() {
         onConfirm={async () => { await api.setSetting(ask.key, ask.value); setAsk(null); say('Saved. Undo it from the audit log.'); s.reload(); }} />}
       {flash}
     </>
+  );
+}
+
+function ThroneTable({ rows }: { rows: ThroneBid[] }) {
+  if (!rows.length) return <p className="text-sm opacity-70">No bids this week or next yet.</p>;
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-sm">
+        <thead><tr className="text-left font-tech text-[10px] uppercase opacity-60"><th className="py-1 pr-3">Week of</th><th className="pr-3">Market</th><th className="pr-3">Store</th><th className="pr-3 text-right">Bid</th><th>Status</th></tr></thead>
+        <tbody>{rows.map((r) => (
+          <tr key={r.id} className="border-t border-ink/20">
+            <td className="py-1.5 pr-3 font-tech text-xs whitespace-nowrap">{r.week}</td>
+            <td className="pr-3">{r.market}</td>
+            <td className="pr-3"><a href={`/s/${r.slug}`} className="underline">{r.store}</a></td>
+            <td className="pr-3 text-right font-tech">{naira(r.amount_kobo)}</td>
+            <td className={`font-tech text-[10px] uppercase ${r.status === 'paid' ? 'text-emerald-700 font-bold' : r.status === 'won' ? 'text-signal font-bold' : 'opacity-70'}`}>{r.status === 'won' ? 'won · awaiting payment' : r.status}</td>
+          </tr>
+        ))}</tbody>
+      </table>
+    </div>
   );
 }

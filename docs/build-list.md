@@ -3,6 +3,7 @@
 Done in order, top to bottom. ✅ built and live · 🔨 in progress · ⏳ waiting on the founders · ☐ to do.
 
 ## A. Quick fixes
+- ✅ A11 Signed-in seller button in the site header redesigned: store initial + name, then an orange Dashboard button (same shape as Sign in | Start free); compact between 1024 and 1279px.
 - ✅ A1 Store product photos fill their box on desktop and phone (no empty space around them).
 - 🔨 A2 Print / download pages fit on phones (✅ the print preview now scales to the screen); the full phone + tablet sweep of every page is done with I5.
 - ✅ A3 Suspended store: buyers see a neutral "taking a short break" page, never "suspended".
@@ -36,8 +37,8 @@ Done in order, top to bottom. ✅ built and live · 🔨 in progress · ⏳ wait
 - ✅ E2 Top spots earned only by paid orders and deliveries (90 days); nobody can pay to be Top.
 - ✅ E3 "Enter a market": browse by market (Balogun, Trade Fair, Computer Village, Onitsha, Kano…).
 - ✅ E4 Verified and Wholesale-only badges on store cards.
-- ⏳ E5 THRONE: one sponsored crown spot per market, weekly bids (close Sunday 8pm), verified stores with 5+ deliveries and no fraud flags, max 2 weeks in a row; plus a free weekly Spotlight. Waiting for the founders' OK on the rules.
-- ⏳ E6 Market earnings: Throne bids, Featured spots, Pro listings at launch; a small fee on Market-brought sales and sponsored search later. Waiting for the founders' OK.
+- ✅ E5 THRONE (approved): one sponsored crown spot per market, weekly bids (close Sunday 8pm Lagos), verified + open stores with 5+ deliveries, max 2 weeks in a row, winner pays within 24h (Bachs, THR- reference); bidding panel in Market & Pro; crowns on /market labelled Sponsored; admin minimum bid, on/off switch and bids list; terms updated. Free weekly Spotlight for the strongest growth. The no-fraud-flag rule is added with F1.
+- 🔶 E6 Market earnings (approved): Throne bids live with E5; Featured spots and Pro at launch (Featured pricing setting still to build); a small fee on Market-brought sales and sponsored search later.
 
 ## F. Trust and messages
 - ☐ F1 Seller flags a buyer as fraud → Woriki Control.
