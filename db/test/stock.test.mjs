@@ -2022,6 +2022,7 @@ test('the Throne: verified stores with 5+ deliveries bid in their own market; th
   // Strangers cannot bid for a store; anon cannot call it at all.
   const stranger = await newUser('throne-stranger@example.com');
   await assert.rejects(user(stranger, (c) => c.query('select public.place_throne_bid($1, $2, $3)', [a.m.id, 'Lagos', 900000])), /owner_only/);
+  assert.equal((await user(stranger, (c) => q1(c, 'select public.throne_eligibility($1) e', [a.m.id]))).e, null); // another store's numbers stay private
   await assert.rejects(anon((c) => c.query('select public.place_throne_bid($1, $2, $3)', [a.m.id, 'Lagos', 900000])), /permission denied/);
   // The board shows the top bid and the count, never who.
   const board = (await anon((c) => q1(c, `select public.throne_board('Lagos') b`))).b;

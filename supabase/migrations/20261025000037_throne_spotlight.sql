@@ -115,6 +115,8 @@ language sql stable security definer set search_path = '' as $$
                                  and (select n >= 5 from d)
                                  and (select count(*) from public.throne_bids b where b.merchant_id = p_merchant and b.status = 'paid'
                   and b.week_start in (public.lagos_week(), public.lagos_week() - 7)) < 2)
+  -- Only the store's own team (and Woriki's scheduler and admins) can see this.
+  where public.is_member(p_merchant) or public.plan_exempt()
 $$;
 
 -- Bid (or raise your bid) for next week's crown in your market.
