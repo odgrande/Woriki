@@ -9,7 +9,7 @@
 //     SHIPBUBBLE_PLATFORM_KEY secret and never leaves the server.
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { lagosDate, packageItems, SHIPBUBBLE_API, updateFromShipbubble } from './shipbubble.ts';
-import { fullAddress, pickAfterPayment } from './delivery.ts';
+import { fullAddress, pickAfterPayment, shipbubbleEmail } from './delivery.ts';
 
 export type Ship = { api_key: string; sender_address_code: number; category_id: number | null; auto_book?: boolean };
 export type Order = Record<string, unknown>;
@@ -73,7 +73,7 @@ export async function quote(ship: Ship, order: Order): Promise<Quote> {
 /** Live prices to one address, before or after an order exists. */
 export async function quoteTo(ship: Ship, buyer: Buyer, delivery: Place, items: Item[], ref: string): Promise<Quote> {
   const to = await sb(ship.api_key, '/shipping/address/validate', {
-    name: buyer.name, phone: buyer.phone, email: buyer.email || `orders+${ref}@woriki.app`,
+    name: buyer.name, phone: buyer.phone, email: shipbubbleEmail(ship.api_key === platformKey(), buyer.email),
     address: fullAddress(delivery.address ?? '', delivery.city, delivery.state),
   });
   if (!to.ok) return { ok: false, error: `Delivery address: ${reason(to)}` };
