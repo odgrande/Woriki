@@ -15,6 +15,8 @@ export type DirectoryStore = {
   kind: Kind; category: string | null; tagline: string | null; products: number;
   paid_orders_90d: number; delivered_90d: number; featured: boolean; is_example: boolean;
   locations: number; joined: string;
+  /** Owner's identity checked (Market lists verified stores only). */ verified?: boolean;
+  /** Sells in bulk only. */ wholesale_only?: boolean;
 };
 
 export type Filters = { loc: string; type: '' | 'wholesale' | 'retail'; cat: string; q: string };

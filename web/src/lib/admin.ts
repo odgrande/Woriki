@@ -104,6 +104,7 @@ export const api = {
     rpc<Approvals>('admin_approvals', { p_state: state, p_finished: finished, p_search: q || null, p_limit: size, p_offset: offset }),
   setApproval: (ids: string[], decision: 'approved' | 'declined' | 'pending', note?: string) =>
     rpc<number>('admin_set_approval', { p_ids: ids, p_decision: decision, p_note: note || null }),
+  setVerified: (id: string, on: boolean, reason?: string) => rpc<number>('admin_set_verified', { p_id: id, p_on: on, p_reason: reason || null }),
   setStore: (id: string, patch: Record<string, unknown>, reason?: string) => rpc<number>('admin_set_store', { p_id: id, p_patch: patch, p_reason: reason || null }),
   enterStore: (id: string) => rpc<number>('admin_enter_store', { p_id: id }),
   setSetting: (key: string, value: unknown) => rpc<number>('admin_set_setting', { p_key: key, p_value: value }),

@@ -52,8 +52,8 @@ const nextPhone = () => `0803${String(phoneSeq++).padStart(7, '0')}`;
 
 async function makeMerchant(slug, opts = {}) {
   const { rows: [m] } = await admin.query(
-    `insert into merchants (slug, name, qty_unlocks_wholesale, max_open_holds, whatsapp_phone, city, approval)
-     values ($1, $2, $3, $4, '08030000000', 'Lagos', 'approved') returning *`,
+    `insert into merchants (slug, name, qty_unlocks_wholesale, max_open_holds, whatsapp_phone, city, approval, verified_at)
+     values ($1, $2, $3, $4, '08030000000', 'Lagos', 'approved', now()) returning *`,
     [slug, `Shop ${slug}`, opts.qtyUnlocks ?? true, opts.maxOpenHolds ?? 3]);
   return m;
 }
@@ -638,7 +638,7 @@ test('notifications: events queue once, recipients resolve at send time, failure
 test('market, branches and Pro tools: listing, honest ranking, location limit, domain gate, alerts', async () => {
   const { rows: [owner] } = await admin.query(`insert into auth.users (email) values ('market-owner@example.com') returning id`);
   const m = await user(owner.id, (c) => c.query(`select * from public.create_merchant('Balogun Beads', 'balogun-beads', null, 'Balogun')`)).then((r) => r.rows[0]);
-  await admin.query(`update merchants set whatsapp_phone = '08030000000', city = coalesce(city, 'Lagos'), approval = 'approved' where id = $1`, [m.id]); // a finished store
+  await admin.query(`update merchants set whatsapp_phone = '08030000000', city = coalesce(city, 'Lagos'), approval = 'approved', verified_at = now() where id = $1`, [m.id]); // a finished store
   const { variants: [v] } = await makeProduct(m.id, { variants: [{ sku: 'BEAD-RED', stock: 10 }] });
   await fillStore(m.id);
 
@@ -707,7 +707,7 @@ test('payouts: the store gets paid into its own Bachs account only once it is re
 test('deleting a product archives it and hides it from the store; removed colours leave the store too', async () => {
   const { rows: [owner] } = await admin.query(`insert into auth.users (email) values ('archive-owner@example.com') returning id`);
   const m = await user(owner.id, (c) => c.query(`select * from public.create_merchant('Archive Shop', 'archive-shop')`)).then((r) => r.rows[0]);
-  await admin.query(`update merchants set whatsapp_phone = '08030000000', city = coalesce(city, 'Lagos'), approval = 'approved' where id = $1`, [m.id]); // a finished store
+  await admin.query(`update merchants set whatsapp_phone = '08030000000', city = coalesce(city, 'Lagos'), approval = 'approved', verified_at = now() where id = $1`, [m.id]); // a finished store
   const { product: p, variants: [a, b] } = await makeProduct(m.id, { variants: [{ sku: 'ARC-A', stock: 5 }, { sku: 'ARC-B', stock: 5 }] });
   await fillStore(m.id, 3);
   await user(owner.id, (c) => c.query('update product_variants set is_active = false where id = $1', [b.id]));
@@ -935,6 +935,7 @@ const newUser = (email) => admin.query(`insert into auth.users (email) values ($
 test('a store stays hidden from buyers and Market until it is finished: 3 products, a WhatsApp number and a city; its team still sees it', async () => {
   const owner = await newUser('ready-owner@example.com');
   const m = await user(owner, (c) => c.query(`select * from public.create_merchant('Ready Shop', 'ready-shop')`)).then((r) => r.rows[0]);
+  await admin.query('update merchants set verified_at = now() where id = any($1)', [[m.id]]); // Market lists verified stores
   await makeProduct(m.id, { variants: [{ sku: 'RD-1', stock: 5 }] });
   await makeProduct(m.id, { variants: [{ sku: 'RD-2', stock: 5 }] });
   await user(owner, (c) => c.query(`update merchants set listed = true where id = $1`, [m.id]));
@@ -957,7 +958,7 @@ test('a store stays hidden from buyers and Market until it is finished: 3 produc
   await user(owner, (c) => c.query(`update merchants set city = 'Lagos' where id = $1`, [m.id]));
   // Finished, but a new store waits for Woriki's approval: buyers see "coming soon".
   assert.deepEqual([(await head()).ready, await anon((c) => c.query(`select closed from public.storefront_merchant('ready-shop')`)).then((r) => r.rows[0].closed)], [false, 'coming_soon']);
-  await admin.query(`update merchants set approval = 'approved' where id = $1`, [m.id]);
+  await admin.query(`update merchants set approval = 'approved', verified_at = now() where id = $1`, [m.id]);
   assert.equal((await head()).ready, true);
   assert.equal(await cat(anon), 3);
   assert.equal(await inMarket(), true);
@@ -970,6 +971,7 @@ test('Woriki Market on Free: one listed store per owner; Pro stores are not limi
   const owner = await newUser('two-shops@example.com');
   const a = await user(owner, (c) => c.query(`select * from public.create_merchant('Shop One', 'shop-one')`)).then((r) => r.rows[0]);
   const b = await user(owner, (c) => c.query(`select * from public.create_merchant('Shop Two', 'shop-two')`)).then((r) => r.rows[0]);
+  await admin.query('update merchants set verified_at = now() where id = any($1)', [[a.id, b.id]]); // Market lists verified stores
   await user(owner, (c) => c.query(`update merchants set listed = true where id = $1`, [a.id]));
   await assert.rejects(user(owner, (c) => c.query(`update merchants set listed = true where id = $1`, [b.id])), /one_free_listing/);
   await admin.query(`update merchants set plan = 'pro' where id = $1`, [b.id]);
@@ -977,13 +979,14 @@ test('Woriki Market on Free: one listed store per owner; Pro stores are not limi
   // Someone else's free store is not affected by mine.
   const other = await newUser('other-lister@example.com');
   const c1 = await user(other, (c) => c.query(`select * from public.create_merchant('Other Shop', 'other-shop')`)).then((r) => r.rows[0]);
+  await admin.query('update merchants set verified_at = now() where id = $1', [c1.id]);
   await user(other, (c) => c.query(`update merchants set listed = true where id = $1`, [c1.id]));
 });
 
 test('digital products: link only after payment, digital-only orders deliver themselves, links stay private', async () => {
   const owner = await newUser('digital-owner@example.com');
   const m = await user(owner, (c) => c.query(`select * from public.create_merchant('Ebook Shop', 'ebook-shop')`)).then((r) => r.rows[0]);
-  await admin.query(`update merchants set whatsapp_phone = '08030000000', city = coalesce(city, 'Lagos'), approval = 'approved' where id = $1`, [m.id]); // a finished store
+  await admin.query(`update merchants set whatsapp_phone = '08030000000', city = coalesce(city, 'Lagos'), approval = 'approved', verified_at = now() where id = $1`, [m.id]); // a finished store
   const { product: book, variants: [bv] } = await makeProduct(m.id, { variants: [{ sku: 'EBOOK-1', stock: 100000 }] });
   const { variants: [hv] } = await makeProduct(m.id, { variants: [{ sku: 'HOOP-1', stock: 5 }] });
   await fillStore(m.id, 1);
@@ -1215,7 +1218,7 @@ async function ownedStore(slug) {
   const owner = await newUser(`${slug}-owner@example.com`);
   const m = await user(owner, (c) => c.query(`select * from public.create_merchant($1, $2)`, [`Shop ${slug}`, slug])).then((r) => r.rows[0]);
   // A finished store: buyers and couriers can reach it, and it says where it sends from.
-  await admin.query(`update merchants set whatsapp_phone = '08030000000', city = 'Lagos', approval = 'approved' where id = $1`, [m.id]);
+  await admin.query(`update merchants set whatsapp_phone = '08030000000', city = 'Lagos', approval = 'approved', verified_at = now() where id = $1`, [m.id]);
   return { owner, m };
 }
 const q1 = (c, sql, args = []) => c.query(sql, args).then((r) => r.rows[0]);
@@ -1664,6 +1667,7 @@ test('Pro trial: 3 days, once per store and per owner, never after paying, and i
 test('Pro trial reminders: started, ends tomorrow (once), ended; extra Market listings come off unless they pay', async () => {
   const { owner, m } = await ownedStore('remind-shop');
   const second = await user(owner, (c) => c.query(`select * from public.create_merchant('Remind Two', 'remind-two')`)).then((r) => r.rows[0]);
+  await admin.query('update merchants set verified_at = now() where id = any($1)', [[second.id]]); // Market lists verified stores
   const kinds = (id) => admin.query(`select kind from notifications where merchant_id = $1 and kind like 'trial%' order by id`, [id]).then((r) => r.rows.map((x) => x.kind));
   const notices = (id) => admin.query(`select title from announcements where merchant_id = $1 order by created_at`, [id]).then((r) => r.rows.map((x) => x.title));
   await user(owner, (c) => c.query('select public.start_pro_trial($1)', [m.id]));
@@ -1694,6 +1698,7 @@ test('Pro trial reminders: started, ends tomorrow (once), ended; extra Market li
   // Another owner pays during the trial: nothing comes off.
   const { owner: o2, m: p1 } = await ownedStore('remind-paid');
   const p2 = await user(o2, (c) => c.query(`select * from public.create_merchant('Remind Paid Two', 'remind-paid-two')`)).then((r) => r.rows[0]);
+  await admin.query('update merchants set verified_at = now() where id = any($1)', [[p2.id]]); // Market lists verified stores
   await user(o2, (c) => c.query('select public.start_pro_trial($1)', [p1.id]));
   await user(o2, (c) => c.query('update public.merchants set listed = true where id = any($1)', [[p1.id, p2.id]]));
   await admin.query(`update merchants set pro_until = now() + interval '30 days' where id = $1`, [p1.id]); // a month paid on top
@@ -1746,6 +1751,7 @@ test('buyer accounts: a guest order is on its email; signing in with that email 
 
 test('verified sellers: the badge shows only once the payment provider has checked the owner and turned payouts on', async () => {
   const m = await makeMerchant('kyc-shop');
+  await admin.query('update merchants set verified_at = null where id = $1', [m.id]); // only the payment provider here
   await fillStore(m.id, 3);
   const verified = () => anon((c) => c.query(`select verified from public.storefront_merchant('kyc-shop')`)).then((r) => r.rows[0].verified);
   assert.equal(await verified(), false);
@@ -1954,4 +1960,26 @@ test('Free vs Pro: 15 products, 1 featured, 1 bundle, 1 social, no staff on Free
   // The 7pm sales email is for every plan now.
   await service((c) => c.query('select public.enqueue_daily_summaries()'));
   assert.ok(await admin.query(`select 1 from notifications where merchant_id = $1 and kind = 'daily_summary'`, [m.id]).then((r) => r.rows.length === 1));
+});
+
+test('Woriki Market: only verified stores are listed; Woriki can verify a store itself (logged, undoable)', async () => {
+  const boss = await makeAdmin('boss-verify@example.com');
+  const { owner, m } = await ownedStore('verify-shop');
+  await fillStore(m.id, 3);
+  await admin.query(`update merchants set verified_at = null where id = $1`, [m.id]);
+  const inMarket = () => anon((c) => c.query('select slug, verified, wholesale_only from public.market_directory()')).then((r) => r.rows.find((x) => x.slug === 'verify-shop'));
+  await assert.rejects(user(owner, (c) => c.query('update merchants set listed = true where id = $1', [m.id])), /verify_to_list/);
+  assert.equal((await anon((c) => q1(c, `select verified from public.storefront_merchant('verify-shop')`))).verified, false);
+  // Woriki checks the papers and verifies it.
+  await assert.rejects(user(owner, (c) => c.query('select public.admin_set_verified($1, true)', [m.id])), /admin_only/);
+  const audit = await asAdmin(boss, (c) => q1(c, 'select public.admin_set_verified($1, true, $2) id', [m.id, 'CAC and ID checked'])).then((r) => r.id);
+  assert.equal((await anon((c) => q1(c, `select verified from public.storefront_merchant('verify-shop')`))).verified, true);
+  await user(owner, (c) => c.query(`update merchants set listed = true, kind = 'wholesale' where id = $1`, [m.id]));
+  assert.deepEqual(await inMarket(), { slug: 'verify-shop', verified: true, wholesale_only: true });
+  // Undo: verification goes, and so does the Market listing (the flag stays for later).
+  await asAdmin(boss, (c) => c.query('select public.admin_undo($1)', [audit]));
+  assert.equal(await inMarket(), undefined);
+  // Verified through the payment provider counts too.
+  await admin.query(`update merchants set payments = '{"payouts":"active"}' where id = $1`, [m.id]);
+  assert.ok(await inMarket());
 });

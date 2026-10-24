@@ -36,6 +36,7 @@ export function friendlyError(message: string | undefined): string {
     invalid_status_change: 'That step cannot be done yet.',
     signups_closed: 'New stores are paused for a short while. Please try again soon.',
     account_blocked: 'Your account is on hold. Email Woriki to sort it out.',
+    verify_to_list: 'Woriki Market lists verified stores only. Verify your identity in Verify & get paid, or email support@woriki.app and Woriki will verify you.',
     free_product_limit: 'Free has 15 products on sale. Hide one you sell less, or go Pro for no limit.',
     free_featured_limit: 'Free has 1 featured product. Unfeature the other one, or go Pro for up to 8.',
     featured_limit: 'You can feature up to 8 products. Unfeature one first.',

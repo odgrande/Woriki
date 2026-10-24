@@ -81,7 +81,7 @@ export function StoreDetail({ id, onClose }: { id: string; onClose: () => void }
   const [proUntil, setProUntil] = useState('');
   const [featured, setFeatured] = useState('');
   const [msg, setMsg] = useState({ title: '', body: '', level: 'info', ack: false });
-  const s = d.data?.store as (StoreRow & { delivery_mode: string; whatsapp_phone: string | null; tagline: string | null; status_changed_at: string | null }) | undefined;
+  const s = d.data?.store as (StoreRow & { delivery_mode: string; whatsapp_phone: string | null; tagline: string | null; status_changed_at: string | null; verified_at: string | null; payments: Record<string, string> | null }) | undefined;
   const counts = (d.data?.counts ?? {}) as Record<string, number>;
   const members = (d.data?.members ?? []) as { user_id: string; email: string; role: string; blocked: boolean }[];
   const orders = (d.data?.orders ?? []) as { id: string; reference: string; status: string; subtotal_kobo: number; created_at: string; customer: string }[];
@@ -126,6 +126,20 @@ export function StoreDetail({ id, onClose }: { id: string; onClose: () => void }
           {s.status === 'active' && <button className="btn btn-accent" onClick={() => change({ status: 'banned' }, 'Ban this store', { danger: true, confirm: 'Ban', body: 'The store disappears and its team is locked out of it. You can undo this from the log.' })}>Ban</button>}
         </div>
         {s.status !== 'active' && <p className="muted">To {s.status === 'suspended' ? 'ban' : 'suspend'} this store instead, reactivate it first. Each step is logged and can be undone.</p>}
+      </section>
+
+      {/* Verified: the payment provider's identity check, or Woriki's own check of the owner's ID or CAC papers. */}
+      <section className="grid gap-2">
+        <h3 className="label text-[11px]">Verified</h3>
+        <p className="text-sm">{s.payments?.payouts === 'active' ? 'Verified by the payment provider (payouts on).' : s.verified_at ? `Verified by Woriki on ${when(s.verified_at)}.` : 'Not verified. It cannot be listed on Woriki Market.'}</p>
+        <div className="flex flex-wrap gap-2">
+          {!s.verified_at && <button className="btn btn-dark" onClick={() => setAsk({ title: 'Mark this store verified', confirm: 'Verify', reason: true,
+            body: 'Only after you have checked the owner: a valid ID (NIN slip, passport, licence) or CAC papers that match the store. Write what you checked.',
+            run: async (reason) => { await api.setVerified(id, true, reason); say('Verified. The badge shows and it can list on Market. Undo from the log.'); d.reload(); } })}>Mark verified</button>}
+          {s.verified_at && <button className="btn" onClick={() => setAsk({ title: 'Remove Woriki verification', confirm: 'Remove', danger: true, reason: true,
+            body: 'The badge goes and the store leaves Woriki Market (unless the payment provider has verified it).',
+            run: async (reason) => { await api.setVerified(id, false, reason); say('Verification removed. Undo from the log.'); d.reload(); } })}>Remove verification</button>}
+        </div>
       </section>
 
       <section className="grid gap-2">

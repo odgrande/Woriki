@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowRight, MapPin, Search, Star, Store, Trophy } from 'lucide-react';
+import { ArrowRight, MapPin, Search, Star, Store, Trophy, ShieldCheck } from 'lucide-react';
 import PageShell from '../components/PageShell';
 import { usePublicSettings } from '../lib/settings';
 import { supabase } from '../lib/supabase';
@@ -36,6 +36,10 @@ export default function Market() {
 
   const all = stores ?? [];
   const places = useMemo(() => locations(all), [all]);
+  const markets = useMemo(() => places.map((place) => {
+    const here = filterStores(all, { loc: place, type: '', cat: '', q: '' });
+    return { place, n: here.length, wholesale: here.filter((s) => s.kind !== 'retail').length };
+  }).filter((m) => m.n > 0).sort((a, b) => b.n - a.n).slice(0, 8), [places, all]);
   const shown = useMemo(() => filterStores(all, f), [all, f.loc, f.type, f.cat, f.q]); // eslint-disable-line react-hooks/exhaustive-deps
   const featured = shown.filter((s) => s.featured);
   const rest = shown.filter((s) => !s.featured);
@@ -81,6 +85,22 @@ export default function Market() {
           </div>
         </form>
 
+        {/* Enter a market: the places with the most stores, one tap each. */}
+        {!f.loc && markets.length > 1 && (
+          <section aria-labelledby="markets" className="grid gap-3">
+            <h2 id="markets" className="label text-[11px]">Enter a market</h2>
+            <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-0.5 bg-ink border-beam">
+              {markets.map((m) => (
+                <li key={m.place}><button type="button" onClick={() => set({ loc: m.place })} className="w-full h-full text-left bg-concrete hover:bg-ink hover:text-concrete p-4 grid gap-1">
+                  <span className="font-extrabold uppercase tracking-tight text-lg leading-tight">{m.place}</span>
+                  <span className="font-tech text-[10px] uppercase opacity-70">{m.n} store{m.n === 1 ? '' : 's'}{m.wholesale ? ` · ${m.wholesale} wholesale` : ''}</span>
+                </button></li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {f.loc && <button type="button" onClick={() => set({ loc: '' })} className="justify-self-start label text-[10px] underline">← All markets</button>}
+
         {failed && <p role="alert" className="font-tech text-xs">The market could not load. Check your connection and refresh.</p>}
         {!stores && !failed && <p className="font-tech text-xs uppercase opacity-60">Loading stores…</p>}
 
@@ -124,6 +144,7 @@ export default function Market() {
             <ul className="grid gap-2 text-sm">
               <li><b>Top</b> means the most paid orders and deliveries on Woriki in the last 90 days. Nobody can pay to be top.</li>
               <li><b>Featured</b> spots are paid adverts, always labelled.</li>
+              <li><b>Verified</b>: only stores whose owner's identity has been checked are listed here.</li>
             </ul>
             <Link to="/faq" className="label text-[11px] underline justify-self-start">How Woriki works</Link>
           </div>
@@ -153,7 +174,8 @@ function Card({ s }: { s: DirectoryStore }) {
         <div className="min-w-0 grid gap-1">
           <div className="flex flex-wrap gap-1">
             {s.featured && <Tag className="bg-signal text-white border-signal">Featured</Tag>}
-            <Tag className="border-ink">{KINDS[s.kind]}</Tag>
+            {s.verified && <Tag className="bg-ink text-concrete border-ink"><span className="inline-flex items-center gap-1"><ShieldCheck className="w-3 h-3" /> Verified</span></Tag>}
+            <Tag className="border-ink">{s.wholesale_only ? 'Wholesale only' : KINDS[s.kind]}</Tag>
           </div>
           <h3 className="font-extrabold uppercase tracking-tight text-lg leading-tight [overflow-wrap:anywhere]">{s.name}</h3>
           {place && <p className="font-tech text-[10px] uppercase opacity-70 flex items-center gap-1"><MapPin className="w-3 h-3" /> {place}{s.locations > 1 ? ` · ${s.locations} branches` : ''}</p>}

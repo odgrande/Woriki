@@ -49,6 +49,12 @@ function Section({ icon, title, sub, pro, children }: { icon: ReactNode; title: 
 function Listing({ owner }: { owner: boolean }) {
   const { current, reload } = useMerchant();
   const [listed, setListed] = useState(false);
+  // Woriki Market lists verified stores only (identity checked by the payment provider or by Woriki).
+  const [verified, setVerified] = useState(true);
+  useEffect(() => {
+    if (!current || !supabase) return;
+    supabase.rpc('store_verified', { p_merchant: current.id }).then(({ data }) => setVerified(data === true));
+  }, [current]);
   const [kind, setKind] = useState<Kind>('both');
   const [category, setCategory] = useState('');
   const [city, setCity] = useState('');
@@ -75,9 +81,10 @@ function Listing({ owner }: { owner: boolean }) {
     <Section icon={<StoreIcon className="w-5 h-5" />} title="Woriki Market" sub="A free page where buyers find stores by market and by what they sell. Top stores are ranked by real paid orders, so selling well moves you up.">
       <form onSubmit={save} className="grid gap-4">
         <label className="flex items-start gap-3 border-beam bg-paper p-4">
-          <input type="checkbox" disabled={!owner} checked={listed} onChange={(e) => setListed(e.target.checked)} className="mt-1 w-5 h-5 accent-[#FF3300]" />
+          <input type="checkbox" disabled={!owner || (!verified && !listed)} checked={listed} onChange={(e) => setListed(e.target.checked)} className="mt-1 w-5 h-5 accent-[#FF3300]" />
           <span><span className="font-bold block">Show my store on Woriki Market</span>
-            <span className="text-sm opacity-70">Buyers see your name, logo, market, what you sell and how many paid orders you have had. Never your phone number or stock.</span></span>
+            <span className="text-sm opacity-70">Buyers see your name, logo, market, what you sell and how many paid orders you have had. Never your phone number or stock.</span>
+            {!verified && <span className="block text-sm font-semibold text-signal mt-1">Market lists verified stores only. Verify your identity in <a href="/app/payouts" className="underline">Verify &amp; get paid</a>. Until payouts open, email <a href="mailto:support@woriki.app" className="underline">support@woriki.app</a> and Woriki will check your details and verify you.</span>}</span>
         </label>
         <div className="grid sm:grid-cols-2 gap-4">
           <label className="grid gap-1"><span className="label text-[10px]">I sell as</span>

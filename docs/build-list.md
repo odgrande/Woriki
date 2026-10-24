@@ -32,12 +32,12 @@ Done in order, top to bottom. ✅ built and live · 🔨 in progress · ⏳ wait
 - ✅ D1 Free vs Pro (approved 24 Oct): Free 15 products on sale, unlimited orders, 1 bundle, 1 featured, WhatsApp + 1 social, owner only, 1 shop, 7pm sales email; Pro no product limit, every social, unlimited bundles, 8 featured, 5 staff. Enforced in the database; nothing deleted when Pro ends.
 
 ## E. Woriki Market
-- ☐ E1 Only verified stores can be listed.
-- ☐ E2 Top spot earned automatically by sales and good delivery.
-- ☐ E3 "Enter a market": browse by market (Balogun, Trade Fair, Computer Village, Onitsha, Kano…).
-- ☐ E4 Verified and Wholesale-only badges on store cards.
-- ☐ E5 THRONE: sellers bid for the top slot; a free "Woriki Spotlight" section that Woriki advertises.
-- ☐ E6 Ways Woriki earns from Market (proposals for the founders).
+- ✅ E1 Only verified stores are listed (enforced). Verified = payment provider identity check, or Woriki checks ID/CAC papers and marks it verified in Woriki Control (logged, undoable).
+- ✅ E2 Top spots earned only by paid orders and deliveries (90 days); nobody can pay to be Top.
+- ✅ E3 "Enter a market": browse by market (Balogun, Trade Fair, Computer Village, Onitsha, Kano…).
+- ✅ E4 Verified and Wholesale-only badges on store cards.
+- ⏳ E5 THRONE: one sponsored crown spot per market, weekly bids (close Sunday 8pm), verified stores with 5+ deliveries and no fraud flags, max 2 weeks in a row; plus a free weekly Spotlight. Waiting for the founders' OK on the rules.
+- ⏳ E6 Market earnings: Throne bids, Featured spots, Pro listings at launch; a small fee on Market-brought sales and sponsored search later. Waiting for the founders' OK.
 
 ## F. Trust and messages
 - ☐ F1 Seller flags a buyer as fraud → Woriki Control.
