@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Clock, X } from 'lucide-react';
-import { supabase } from '../../lib/supabase';
+import { buyer as supabase } from '../../lib/supabase';
 import { mmss, useSecondsLeft } from '../../components/Countdown';
 import { useStore } from './context';
 import { useT } from '../../lib/i18n';

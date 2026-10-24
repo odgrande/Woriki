@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, CheckCircle2, Info, Scale, X } from 'lucide-react';
-import { supabase } from '../lib/supabase';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { supabase as seller } from '../lib/supabase';
 
 export type Notice = {
   id: string; title: string; body: string; level: string; require_ack: boolean;
@@ -47,14 +48,16 @@ export function NoticeCard({ n, onClose, preview = false }: { n: Notice; onClose
  * rules stay until they tap "I understand". Checked on open, every few
  * minutes, and when they come back to the tab.
  */
-export default function Announcements() {
+/** The seller's notices by default; /me passes the shopper side. */
+export default function Announcements({ client = seller }: { client?: SupabaseClient | null }) {
+  const supabase = client;
   const [queue, setQueue] = useState<Notice[]>([]);
   const load = useCallback(async () => {
     if (!supabase) return;
     const { data } = await supabase.rpc('my_announcements');
     const list = ((data ?? []) as Notice[]).filter((n) => (n.require_ack ? !n.acked_at : !n.seen_at));
     setQueue(list.reverse()); // oldest first
-  }, []);
+  }, [supabase]);
   useEffect(() => {
     load();
     const id = window.setInterval(load, 5 * 60_000);

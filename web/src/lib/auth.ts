@@ -1,21 +1,24 @@
 import { useEffect, useState } from 'react';
-import type { Session } from '@supabase/supabase-js';
-import { supabase } from './supabase';
+import type { Session, SupabaseClient } from '@supabase/supabase-js';
+import { buyer, supabase } from './supabase';
 
-/** undefined while loading, null when signed out. */
-export function useSession(): Session | null | undefined {
+/** undefined while loading, null when signed out. The seller side unless told otherwise. */
+export function useSession(client: SupabaseClient | null = supabase): Session | null | undefined {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
   useEffect(() => {
-    if (!supabase) { setSession(null); return; }
-    supabase.auth.getSession().then(({ data }) => setSession(data.session));
-    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
+    if (!client) { setSession(null); return; }
+    client.auth.getSession().then(({ data }) => setSession(data.session));
+    const { data: sub } = client.auth.onAuthStateChange((_e, s) => setSession(s));
     return () => sub.subscription.unsubscribe();
-  }, []);
+  }, [client]);
   return session;
 }
 
-export async function signOut() {
-  await supabase?.auth.signOut();
+/** A shopper's own sign-in (stores, checkout, /me): never the seller's. */
+export const useBuyerSession = () => useSession(buyer);
+
+export async function signOut(client: SupabaseClient | null = supabase) {
+  await client?.auth.signOut();
 }
 
 /** Database error codes to sentences a merchant can act on. */

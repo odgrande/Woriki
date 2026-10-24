@@ -459,9 +459,9 @@ function EarlyAccess() {
       <form onSubmit={verify} className="grid gap-3 max-w-xl">
         <p className="font-tech text-xs uppercase text-signal">Check {state.email}</p>
         <p className="opacity-80">Tap the link in the email on this phone and your store opens. Check spam if it is not there in a minute.</p>
-        <p className="font-tech text-[10px] uppercase opacity-60">Got a 6-digit code instead? Type it here:</p>
+        <p className="font-tech text-[10px] uppercase opacity-60">Type the code from the email:</p>
         <div className="flex flex-col sm:flex-row gap-3">
-          <input value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} inputMode="numeric" autoComplete="one-time-code" maxLength={10} aria-label="Code" placeholder="6-digit code" className={`${field} tracking-[0.4em]`} />
+          <input value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} inputMode="numeric" autoComplete="one-time-code" maxLength={10} aria-label="Code" placeholder="Code from the email" className={`${field} tracking-[0.4em]`} />
           <button className={btn}>Open my store</button>
         </div>
       </form>

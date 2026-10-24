@@ -53,6 +53,7 @@ function StoreStep({ onDone }: { onDone: (merchantId: string) => void }) {
   const [slugEdited, setSlugEdited] = useState(false);
   const [market, setMarket] = useState(pre.market ?? '');
   const [whatsapp, setWhatsapp] = useState(pre.phone ?? '');
+  const [city, setCity] = useState('');
   const [busy, setBusy] = useState(false);
   const [agreed, setAgreed] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -71,13 +72,18 @@ function StoreStep({ onDone }: { onDone: (merchantId: string) => void }) {
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (!supabase) return;
+    const wa = whatsapp.replace(/[\s().-]/g, '');
+    if (!/^\+?\d{10,15}$/.test(wa)) { setError('Enter your WhatsApp number, like 0803 123 4567. Buyers and couriers use it.'); return; }
+    if (city.trim().length < 2) { setError('Enter the town or city you send orders from.'); return; }
     if (!agreed) { setError('Tick the box to agree to the seller terms first.'); return; }
     setBusy(true); setError(null);
-    const { data, error } = await supabase.rpc('create_merchant', { p_name: name, p_slug: slug, p_whatsapp: whatsapp || null, p_market: market || null, p_referral: readInvite() });
+    const { data, error } = await supabase.rpc('create_merchant', { p_name: name, p_slug: slug, p_whatsapp: wa, p_market: market || null, p_referral: readInvite() });
     setBusy(false);
     if (error) { setError(friendlyError(error.message)); return; }
     clearInvite();
-    onDone((data as { id: string }).id);
+    const id = (data as { id: string }).id;
+    await supabase.from('merchants').update({ city: city.trim() }).eq('id', id);
+    onDone(id);
   }
 
   const input = 'border-beam bg-paper px-4 py-3 font-tech text-sm w-full';
@@ -85,7 +91,7 @@ function StoreStep({ onDone }: { onDone: (merchantId: string) => void }) {
     <form onSubmit={submit} className="grid gap-6 max-w-xl">
       <div>
         <h1 className="text-4xl lg:text-5xl font-extrabold uppercase tracking-tightest leading-[0.9] mb-3">Name your store.</h1>
-        <p className="opacity-70">This is what buyers see. You can change it later.</p>
+        <p className="opacity-70">A few quick answers. Buyers see these, and you can change them any time.</p>
       </div>
       <label className="grid gap-1"><span className="label text-[10px]">Business name</span>
         <input id="s-name" required minLength={2} maxLength={80} value={name} onChange={(e) => setName(e.target.value)} placeholder="Ada's Bead House" className={input} />
@@ -98,11 +104,15 @@ function StoreStep({ onDone }: { onDone: (merchantId: string) => void }) {
         </div>
       </label>
       <div className="grid sm:grid-cols-2 gap-4">
-        <label className="grid gap-1"><span className="label text-[10px]">Market (optional)</span>
-          <input id="s-market" maxLength={80} value={market} onChange={(e) => setMarket(e.target.value)} placeholder="Balogun" className={input} />
+        <label className="grid gap-1"><span className="label text-[10px]">WhatsApp number</span>
+          <input id="s-wa" required inputMode="tel" autoComplete="tel" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="0803 123 4567" className={input} />
         </label>
-        <label className="grid gap-1"><span className="label text-[10px]">WhatsApp number (optional)</span>
-          <input id="s-wa" inputMode="tel" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="0803 123 4567" className={input} />
+        <label className="grid gap-1"><span className="label text-[10px]">Town or city you send from</span>
+          <input id="s-city" required maxLength={60} list="s-cities" value={city} onChange={(e) => setCity(e.target.value)} placeholder="Lagos Island" className={input} />
+          <datalist id="s-cities">{['Lagos Island', 'Ikeja', 'Lekki', 'Yaba', 'Surulere', 'Abuja', 'Ibadan', 'Port Harcourt', 'Kano', 'Onitsha', 'Aba', 'Enugu', 'Benin City', 'Abeokuta'].map((c) => <option key={c} value={c} />)}</datalist>
+        </label>
+        <label className="grid gap-1 sm:col-span-2"><span className="label text-[10px]">Market (optional)</span>
+          <input id="s-market" maxLength={80} value={market} onChange={(e) => setMarket(e.target.value)} placeholder="Balogun" className={input} />
         </label>
       </div>
       <label className="flex items-start gap-3 border-2 border-ink p-3 cursor-pointer">

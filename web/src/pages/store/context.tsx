@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { supabase } from '../../lib/supabase';
+import { buyer, supabase } from '../../lib/supabase';
 import { colourLabel } from '../../lib/colour';
 import { readDesign, sortProducts, type StoreDesign } from '../../lib/design';
 import type { Socials } from '../../components/Socials';
@@ -22,6 +22,7 @@ export type StoreHead = {
   /** Open to buyers: at least 3 products on sale. */ ready?: boolean; is_member?: boolean;
   /** 'suspended' when Woriki has put the store on hold. */ status?: string;
   /** Woriki Delivery is on for this store: buyers pick a courier at checkout. */ woriki_delivery?: boolean;
+  /** The owner passed the identity check with the payment provider. */ verified?: boolean;
 };
 export type Product = CardProduct & { sort_order: number; created_at: string; price: number; digital: boolean; variants: (CardVariant & { product_id: string })[] };
 export type Cart = Record<string, number>; // variant_id -> quantity
@@ -87,13 +88,15 @@ export function StoreProvider({ slug, base, children }: { slug: string; base: st
   const [cartOpen, setCartOpen] = useState(false);
 
   const reload = useCallback(() => {
-    if (!supabase) { setFailed('This store is not connected yet.'); return; }
-    supabase.rpc('storefront_catalog', { p_merchant_slug: slug }).then(({ data, error }) => {
+    if (!supabase || !buyer) { setFailed('This store is not connected yet.'); return; }
+    // Prices follow the shopper's sign-in (approved wholesalers see theirs).
+    buyer.rpc('storefront_catalog', { p_merchant_slug: slug }).then(({ data, error }) => {
       if (error) setFailed('We could not load this store. Check your connection and refresh.');
       // A colour saved without a name is shown by its swatch's name (Gold, Wine, Blue).
       else setRows(((data ?? []) as Row[]).map((r) => ({ ...r, label: colourLabel(r.label, r.swatch_hex) })));
     });
     // No such store (a mistyped link, or a store Woriki has closed): say so instead of loading forever.
+    // Asked with the seller's sign-in, so an owner can preview their own store before it opens.
     supabase.rpc('storefront_merchant', { p_merchant_slug: slug }).then(({ data, error }) => {
       const row = (data as StoreHead[] | null)?.[0] ?? null;
       setHead(row);
@@ -103,7 +106,7 @@ export function StoreProvider({ slug, base, children }: { slug: string; base: st
   useEffect(() => { reload(); }, [reload]);
   // Signing in or out changes prices for approved wholesalers.
   useEffect(() => {
-    const sub = supabase?.auth.onAuthStateChange((e) => { if (e === 'SIGNED_IN' || e === 'SIGNED_OUT') reload(); });
+    const sub = buyer?.auth.onAuthStateChange((e) => { if (e === 'SIGNED_IN' || e === 'SIGNED_OUT') reload(); });
     return () => sub?.data.subscription.unsubscribe();
   }, [reload]);
   useEffect(() => { try { localStorage.setItem(cartKey(slug), JSON.stringify(cart)); } catch { /* private mode */ } }, [slug, cart]);

@@ -94,6 +94,10 @@ export function render(kind: string, d: EmailData, site: string, demoFor?: strin
       subject = `${step.title} · ${d.order.reference} from ${store}`;
       const lines = [`Hi ${esc(first(d.customer?.name))}, ${step.line}`];
       if (d.status === 'dispatched' && d.waybill) lines.push(`Waybill: <b>${esc(d.waybill)}</b>${d.courier ? ` · ${esc(d.courier)}` : ''}.`);
+      // Every order is on the buyer's email, so it is on their account, guest or not.
+      if (d.status === 'paid' && d.store?.slug) {
+        lines.push(`This order is saved to your account at ${esc(store)}. To see it, follow it and order again in one tap, <a href="${site}/s/${esc(d.store.slug)}/account" style="color:#1A1A1A">sign in with this email</a>. No password needed.`);
+      }
       html = layout({ kicker: `${store} · ${d.order.reference}`, title: step.title, demoFor, lines,
         table: d.status === 'paid' ? itemsTable(d.order.items, d.order.subtotal_kobo, d.order.delivery_fee_kobo, d.order.courier) : undefined,
         cta: { label: 'Track my order', url: track } });

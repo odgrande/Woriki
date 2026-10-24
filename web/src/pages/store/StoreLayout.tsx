@@ -1,6 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
-import { BadgeCheck, Menu as MenuIcon, ShoppingBag, User, X } from 'lucide-react';
+import { BadgeCheck, Menu as MenuIcon, ShieldCheck, ShoppingBag, User, X } from 'lucide-react';
 import { Wordmark } from '../../components/Logo';
 import { imageUrl, StoreProvider, useStore } from './context';
 import CartDrawer from './Cart';
@@ -58,6 +58,7 @@ function Frame({ children, allowClosed }: { children: React.ReactNode; allowClos
         <Link to={`${base}/`} className="flex items-center gap-3 px-4 lg:px-6 min-w-0 lg:border-r-2 border-black" aria-label={`${name} home`}>
           {logo && <img src={logo} alt="" className="h-10 w-10 object-contain bg-concrete border-2 border-black shrink-0" />}
           <span className="font-extrabold uppercase tracking-tight text-[15px] sm:text-lg lg:text-xl leading-[1.05] line-clamp-2 [overflow-wrap:anywhere]">{name}</span>
+          {head?.verified && <span title={t('Verified seller')} className="shrink-0 text-[var(--accent)]"><ShieldCheck className="w-5 h-5" aria-hidden /><span className="sr-only">{t('Verified seller')}</span></span>}
         </Link>
         <nav aria-label={`${name} menu`} className="hidden lg:flex items-stretch mr-auto">
           {nav.map((n) => (
@@ -98,6 +99,7 @@ function Frame({ children, allowClosed }: { children: React.ReactNode; allowClos
             <p className="text-2xl font-extrabold uppercase tracking-tight leading-tight [overflow-wrap:anywhere]">{name}</p>
             {(head.market || head.city) && <p className="font-tech text-[10px] uppercase opacity-60">{[head.market, head.city].filter(Boolean).join(', ')}</p>}
             {head.tagline && <p className="text-sm opacity-70 max-w-[40ch]">{head.tagline}</p>}
+            {head.verified && <p className="font-tech text-[10px] uppercase flex items-center gap-1.5 mt-1"><ShieldCheck className="w-4 h-4 text-[var(--accent)]" /> {t('Verified seller · identity checked')}</p>}
           </div>
           <div className="px-4 lg:px-6 py-8 border-b-2 md:border-r-2 border-white/15 border-r-2"><FooterList title={t('Store')} links={nav.filter((n) => n.label !== 'Track order').map((n) => ({ ...n, label: t(n.label) }))} /></div>
           <div className="px-4 lg:px-6 py-8 border-b-2 md:border-r-2 border-white/15"><FooterList title={t('Help')} links={[{ to: `${base}/track`, label: t('Track an order') }, { to: `${base}/account`, label: t('My account') }, { to: `${base}/wholesale`, label: t('Wholesale prices') }, { to: `${base}/policies#shipping`, label: t('Shipping & delivery') }, { to: `${base}/policies#returns`, label: t('Returns & refunds') }, { to: `${base}/policies#privacy`, label: t('Privacy') }]} /></div>

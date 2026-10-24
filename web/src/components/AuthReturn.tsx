@@ -34,9 +34,11 @@ export default function AuthReturn() {
     const hasError = /error_description=|error_code=/.test(hash + search);
     if ((!hasToken && !hasError) || handled) return;
     handled = true;
-    import('../lib/supabase').then(async ({ supabase }) => {
-      if (!supabase) return;
-      const { data } = await supabase.auth.getSession();
+    import('../lib/supabase').then(async ({ supabase, buyer, isShopperPath }) => {
+      // A store page's link signs in the shopper; anything else, the seller.
+      const client = isShopperPath(pathname) ? buyer : supabase;
+      if (!client) return;
+      const { data } = await client.auth.getSession();
       const back = takeReturn();
       if (data.session) {
         if (back && back !== pathname) navigate(back, { replace: true });

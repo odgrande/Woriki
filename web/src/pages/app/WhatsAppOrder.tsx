@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Copy, MessageCircle, Plus, Trash2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useMerchant } from '../../lib/merchant';
@@ -25,6 +25,8 @@ export default function WhatsAppOrder() {
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<{ pay: string; track: string; ref: string; total: number } | null>(null);
   const [copied, setCopied] = useState(false);
+  // The message can be edited before it goes: what is in the box is what is sent.
+  const [text, setText] = useState('');
 
   const preview = lines.reduce((s, l) => {
     const v = variants.find((x) => x.id === (l.variant_id || variants[0]?.id));
@@ -48,22 +50,27 @@ export default function WhatsAppOrder() {
     setResult({ pay: res.checkout_url, track: res.tracking_url, ref: res.order_reference, total: res.subtotal_kobo ?? preview });
   }
 
-  const message = result
+  const draft = result
     ? `Hi ${name.split(' ')[0]}, your order ${result.ref} from ${current?.name} is ready. Your pieces are held for ${current?.hold_minutes ?? 15} minutes.\n\nPay here (card or transfer): ${result.pay}\n\nTrack your order: ${result.track}`
     : '';
+  useEffect(() => { setText(draft); }, [draft]);
+  const message = text || draft;
 
   if (result) {
     return (
       <>
         <PageHead title="Send it on WhatsApp" sub="The stock is held. Send this message to the buyer; when they pay, the order shows as paid here." />
-        <div className="p-5 lg:p-8 max-w-2xl grid gap-4">
-          <pre className="border-beam bg-paper p-4 font-tech text-xs whitespace-pre-wrap break-words">{message}</pre>
-          <div className="flex flex-wrap gap-2">
+        <div className="p-5 lg:p-8 max-w-2xl grid gap-4 min-w-0">
+          <label className="grid gap-1.5 min-w-0"><span className="label text-[10px]">Message to the buyer · you can edit it</span>
+            {/* Long payment links wrap inside the box on a phone instead of pushing the page sideways. */}
+            <textarea value={message} onChange={(e) => { setText(e.target.value); setCopied(false); }} rows={9}
+              className="w-full min-w-0 border-beam bg-paper p-4 font-tech text-xs leading-relaxed resize-y [overflow-wrap:anywhere]" /></label>
+          <div className="grid sm:flex sm:flex-wrap gap-2">
             <a href={`https://wa.me/${waPhone(phone)}?text=${encodeURIComponent(message)}`} target="_blank" rel="noreferrer"
-              className="bg-[#25D366] text-black px-5 py-3 label font-bold flex items-center gap-2"><MessageCircle className="w-4 h-4" /> Open WhatsApp chat</a>
+              className="bg-[#25D366] text-black px-5 py-3 label font-bold flex items-center justify-center gap-2"><MessageCircle className="w-4 h-4" /> Open WhatsApp chat</a>
             <button onClick={async () => { try { await navigator.clipboard.writeText(message); setCopied(true); } catch { /* manual */ } }}
-              className="border-beam px-5 py-3 label flex items-center gap-2 hover:bg-ink hover:text-concrete"><Copy className="w-4 h-4" /> {copied ? 'Copied' : 'Copy message'}</button>
-            <button onClick={() => { setResult(null); setName(''); setPhone(''); setLines([{ variant_id: '', quantity: '1' }]); setCopied(false); }}
+              className="border-beam px-5 py-3 label flex items-center justify-center gap-2 hover:bg-ink hover:text-concrete"><Copy className="w-4 h-4" /> {copied ? 'Copied' : 'Copy message'}</button>
+            <button onClick={() => { setResult(null); setName(''); setPhone(''); setLines([{ variant_id: '', quantity: '1' }]); setCopied(false); setText(''); }}
               className="border-beam px-5 py-3 label hover:bg-ink hover:text-concrete">New WhatsApp order</button>
           </div>
         </div>
@@ -83,7 +90,7 @@ export default function WhatsAppOrder() {
         <div className="grid gap-2">
           <span className="label text-[10px]">Items</span>
           {lines.map((l, i) => (
-            <div key={i} className="grid grid-cols-[1fr_90px_auto] gap-2">
+            <div key={i} className="grid grid-cols-[minmax(0,1fr)_72px_auto] gap-2">
               <select aria-label={`Item ${i + 1}`} value={l.variant_id || variants[0]?.id || ''} onChange={(e) => setLines(lines.map((x, j) => (j === i ? { ...x, variant_id: e.target.value } : x)))} className={input}>
                 {variants.map((v) => <option key={v.id} value={v.id}>{v.product} · {v.label} · {Math.max(v.stock_on_hand - v.stock_reserved, 0)} left</option>)}
               </select>

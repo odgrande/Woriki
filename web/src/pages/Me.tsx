@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Package, RotateCcw } from 'lucide-react';
 import PageShell from '../components/PageShell';
-import { supabase } from '../lib/supabase';
-import { signOut, useSession } from '../lib/auth';
+import { buyer as supabase } from '../lib/supabase';
+import { signOut, useBuyerSession } from '../lib/auth';
+import BuyerSignIn from '../components/BuyerSignIn';
 import { naira } from '../lib/money';
 import TrackForm from '../components/TrackForm';
 import Announcements from '../components/Announcements';
@@ -24,7 +25,7 @@ const label: Record<string, string> = {
 
 /** A buyer's account: every order from every Woriki store, with tracking and one-tap reorder. */
 export default function Me() {
-  const session = useSession();
+  const session = useBuyerSession();
   const navigate = useNavigate();
   const [orders, setOrders] = useState<MyOrder[] | null>(null);
 
@@ -34,7 +35,24 @@ export default function Me() {
   }, [session]);
 
   if (session === undefined) return null;
-  if (!session) return <Navigate to="/login?next=/me" replace />;
+  // Shoppers sign in here, not on the seller sign-in page: the two never mix.
+  if (!session) {
+    return (
+      <PageShell title="My orders." kicker="Buyers · every Woriki store">
+        <div className="grid gap-10 max-w-md">
+          <div className="grid gap-4">
+            <p className="opacity-70">Sign in with the email you used at checkout to see every order, follow deliveries and order again. Bought as a guest? Your orders are already on that email.</p>
+            <BuyerSignIn back={`${window.location.origin}/me`} />
+          </div>
+          <section className="grid gap-4 border-t-2 border-ink pt-8">
+            <h2 className="text-2xl font-extrabold uppercase tracking-tight">Track an order number</h2>
+            <TrackForm />
+          </section>
+          <p className="font-tech text-[10px] uppercase opacity-60">Selling on Woriki? <Link to="/login" className="underline">Seller sign-in</Link></p>
+        </div>
+      </PageShell>
+    );
+  }
 
   // Reorder puts the same items back in that store's cart; the store applies today's prices and stock.
   function reorder(o: MyOrder) {
@@ -49,12 +67,12 @@ export default function Me() {
 
   return (
     <PageShell title="My orders." kicker={`Signed in as ${session.user.email ?? 'buyer'}`}>
-      <Announcements />
+      <Announcements client={supabase} />
       <div className="grid gap-6">
         <div className="flex flex-wrap gap-3 items-center justify-between">
-          <p className="opacity-70 max-w-[60ch]">Every order you place while signed in, from any store on Woriki. Tap an order to follow its delivery, or reorder the same items in one tap.</p>
+          <p className="opacity-70 max-w-[60ch]">Every order on this email, from any store on Woriki, including ones you bought as a guest. Tap an order to follow its delivery, or reorder the same items in one tap.</p>
           <div className="flex gap-2">
-            <button onClick={() => signOut()} className="border-beam px-4 py-2.5 label hover:bg-ink hover:text-concrete">Sign out</button>
+            <button onClick={() => signOut(supabase)} className="border-beam px-4 py-2.5 label hover:bg-ink hover:text-concrete">Sign out</button>
           </div>
         </div>
         {orders === null && <p className="font-tech text-xs uppercase">Loading…</p>}
@@ -62,7 +80,7 @@ export default function Me() {
           <div className="border-beam bg-slab p-6 grid gap-2">
             <Package className="w-8 h-8 text-signal" />
             <p className="font-bold uppercase">No orders yet</p>
-            <p className="opacity-70">When you buy from a Woriki store while signed in, your orders appear here.</p>
+            <p className="opacity-70">Orders you place with this email at any Woriki store appear here, signed in or not.</p>
           </div>
         )}
         <ul className={`grid gap-0.5 bg-ink ${orders?.length ? "border-beam" : "hidden"}`}>

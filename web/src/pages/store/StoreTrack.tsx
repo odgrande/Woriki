@@ -2,7 +2,7 @@ import { Suspense, useEffect, useMemo, useState } from 'react';
 import { lazyPage } from '../../lib/lazy';
 import { Link, useParams } from 'react-router-dom';
 import { Clock, Download, ExternalLink, MapPin, Printer, RefreshCw, Truck } from 'lucide-react';
-import { supabase } from '../../lib/supabase';
+import { buyer as supabase } from '../../lib/supabase';
 import { naira } from '../../lib/money';
 import { along, placeOf, PROGRESS } from '../../lib/places';
 import StoreLayout, { Plain } from './StoreLayout';

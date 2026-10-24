@@ -13,6 +13,7 @@ export default function Settings() {
   const [name, setName] = useState('');
   const [market, setMarket] = useState('');
   const [whatsapp, setWhatsapp] = useState('');
+  const [city, setCity] = useState('');
   const [qtyUnlocks, setQtyUnlocks] = useState(true);
   const [hold, setHold] = useState('15');
   const [logo, setLogo] = useState<string | null>(null);
@@ -22,7 +23,7 @@ export default function Settings() {
 
   useEffect(() => {
     if (!current || !supabase) return;
-    setName(current.name); setMarket(current.market ?? ''); setWhatsapp(current.whatsapp_phone ?? '');
+    setName(current.name); setMarket(current.market ?? ''); setWhatsapp(current.whatsapp_phone ?? ''); setCity(current.city ?? '');
     setQtyUnlocks(current.qty_unlocks_wholesale); setHold(String(current.hold_minutes));
     supabase.rpc('storefront_merchant', { p_merchant_slug: current.slug }).then(({ data }) => {
       const h = (data as { logo_path: string | null; socials: Socials | null }[])?.[0];
@@ -52,7 +53,7 @@ export default function Settings() {
     if (!Number.isInteger(h) || h < 5 || h > 120) { setMsg('Hold time must be between 5 and 120 minutes.'); return; }
     setBusy('Saving…'); setMsg(null);
     const { error } = await supabase.from('merchants').update({
-      name: name.trim(), market: market.trim() || null, whatsapp_phone: whatsapp.replace(/[\s()-]/g, '') || null,
+      name: name.trim(), market: market.trim() || null, whatsapp_phone: whatsapp.replace(/[\s()-]/g, '') || null, city: city.trim() || null,
       qty_unlocks_wholesale: qtyUnlocks, hold_minutes: h,
       socials: Object.fromEntries(Object.entries(socials).map(([k, v]) => [k, cleanHandle(v ?? '')]).filter(([, v]) => v)),
     }).eq('id', current.id);
@@ -79,10 +80,12 @@ export default function Settings() {
           </div>
         </div>
         <label className="grid gap-1"><span className="label text-[10px]">Store name</span><input disabled={!owner} value={name} onChange={(e) => setName(e.target.value)} className={input} /></label>
-        <div className="grid sm:grid-cols-2 gap-4">
+        <div className="grid sm:grid-cols-3 gap-4">
           <label className="grid gap-1"><span className="label text-[10px]">Market</span><input disabled={!owner} value={market} onChange={(e) => setMarket(e.target.value)} placeholder="Balogun" className={input} /></label>
           <label className="grid gap-1"><span className="label text-[10px]">WhatsApp number</span><input disabled={!owner} inputMode="tel" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="+2348031234567" className={input} /></label>
+          <label className="grid gap-1"><span className="label text-[10px]">Town or city you send from</span><input disabled={!owner} value={city} onChange={(e) => setCity(e.target.value)} maxLength={60} placeholder="Lagos Island" className={input} /></label>
         </div>
+        <p className="text-xs opacity-70 -mt-2">Your WhatsApp number and town are needed to sell online: buyers and couriers use them.</p>
         <fieldset className="grid gap-3">
           <legend className="label text-[10px] mb-2">Social accounts (shown on your store)</legend>
           <div className="grid sm:grid-cols-2 gap-3">

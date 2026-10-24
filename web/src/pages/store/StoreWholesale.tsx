@@ -1,8 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { BadgeCheck, Check } from 'lucide-react';
-import { supabase } from '../../lib/supabase';
-import { friendlyError, useSession } from '../../lib/auth';
+import { buyer as supabase } from '../../lib/supabase';
+import { friendlyError, useBuyerSession } from '../../lib/auth';
 import { naira } from '../../lib/money';
 import { useStore } from './context';
 import { StoreSignIn } from './StoreAccount';
@@ -13,7 +13,7 @@ import { useT } from '../../lib/i18n';
  * first thing they see, and they sign in and apply without leaving the store.
  */
 export default function StoreWholesale() {
-  const session = useSession();
+  const session = useBuyerSession();
   const { t } = useT();
   const { head, slug, base, wholesaler, products, reload } = useStore();
   const [state, setState] = useState<{ kind: 'idle' | 'sending' | 'done' } | { kind: 'error'; message: string }>({ kind: 'idle' });

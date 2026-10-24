@@ -52,8 +52,8 @@ const nextPhone = () => `0803${String(phoneSeq++).padStart(7, '0')}`;
 
 async function makeMerchant(slug, opts = {}) {
   const { rows: [m] } = await admin.query(
-    `insert into merchants (slug, name, qty_unlocks_wholesale, max_open_holds)
-     values ($1, $2, $3, $4) returning *`,
+    `insert into merchants (slug, name, qty_unlocks_wholesale, max_open_holds, whatsapp_phone, city)
+     values ($1, $2, $3, $4, '08030000000', 'Lagos') returning *`,
     [slug, `Shop ${slug}`, opts.qtyUnlocks ?? true, opts.maxOpenHolds ?? 3]);
   return m;
 }
@@ -636,6 +636,7 @@ test('notifications: events queue once, recipients resolve at send time, failure
 test('market, branches and Pro tools: listing, honest ranking, location limit, domain gate, alerts', async () => {
   const { rows: [owner] } = await admin.query(`insert into auth.users (email) values ('market-owner@example.com') returning id`);
   const m = await user(owner.id, (c) => c.query(`select * from public.create_merchant('Balogun Beads', 'balogun-beads', null, 'Balogun')`)).then((r) => r.rows[0]);
+  await admin.query(`update merchants set whatsapp_phone = '08030000000', city = coalesce(city, 'Lagos') where id = $1`, [m.id]); // a finished store
   const { variants: [v] } = await makeProduct(m.id, { variants: [{ sku: 'BEAD-RED', stock: 10 }] });
   await fillStore(m.id);
 
@@ -702,6 +703,7 @@ test('payouts: the store gets paid into its own Bachs account only once it is re
 test('deleting a product archives it and hides it from the store; removed colours leave the store too', async () => {
   const { rows: [owner] } = await admin.query(`insert into auth.users (email) values ('archive-owner@example.com') returning id`);
   const m = await user(owner.id, (c) => c.query(`select * from public.create_merchant('Archive Shop', 'archive-shop')`)).then((r) => r.rows[0]);
+  await admin.query(`update merchants set whatsapp_phone = '08030000000', city = coalesce(city, 'Lagos') where id = $1`, [m.id]); // a finished store
   const { product: p, variants: [a, b] } = await makeProduct(m.id, { variants: [{ sku: 'ARC-A', stock: 5 }, { sku: 'ARC-B', stock: 5 }] });
   await fillStore(m.id, 3);
   await user(owner.id, (c) => c.query('update product_variants set is_active = false where id = $1', [b.id]));
@@ -926,7 +928,7 @@ test('tracking with just an order number shows the step, nothing personal; guess
 
 const newUser = (email) => admin.query(`insert into auth.users (email) values ($1) returning id`, [email]).then((r) => r.rows[0].id);
 
-test('a store stays hidden from buyers and Market until it has 3 products; its team still sees it', async () => {
+test('a store stays hidden from buyers and Market until it is finished: 3 products, a WhatsApp number and a city; its team still sees it', async () => {
   const owner = await newUser('ready-owner@example.com');
   const m = await user(owner, (c) => c.query(`select * from public.create_merchant('Ready Shop', 'ready-shop')`)).then((r) => r.rows[0]);
   await makeProduct(m.id, { variants: [{ sku: 'RD-1', stock: 5 }] });
@@ -941,6 +943,14 @@ test('a store stays hidden from buyers and Market until it has 3 products; its t
   assert.equal(await user(owner, (c) => c.query(`select is_member from public.storefront_merchant('ready-shop')`)).then((r) => r.rows[0].is_member), true);
   assert.equal(await inMarket(), false);
   const { product: third } = await makeProduct(m.id, { variants: [{ sku: 'RD-3', stock: 5 }] });
+  // Three products, but no way to reach the store and no city: still closed.
+  assert.equal((await head()).ready, false);
+  assert.equal(await service((c) => c.query(`select public.allow_checkout('ready-shop', null, 'web') r`)).then((r) => r.rows[0].r), 'store_not_open');
+  await user(owner, (c) => c.query(`update merchants set whatsapp_phone = '08031112222' where id = $1`, [m.id]));
+  assert.equal((await head()).ready, false);
+  await user(owner, (c) => c.query(`update merchants set city = '  ' where id = $1`, [m.id]));
+  assert.equal((await head()).ready, false, 'a blank city does not count');
+  await user(owner, (c) => c.query(`update merchants set city = 'Lagos' where id = $1`, [m.id]));
   assert.equal((await head()).ready, true);
   assert.equal(await cat(anon), 3);
   assert.equal(await inMarket(), true);
@@ -966,6 +976,7 @@ test('Woriki Market on Free: one listed store per owner; Pro stores are not limi
 test('digital products: link only after payment, digital-only orders deliver themselves, links stay private', async () => {
   const owner = await newUser('digital-owner@example.com');
   const m = await user(owner, (c) => c.query(`select * from public.create_merchant('Ebook Shop', 'ebook-shop')`)).then((r) => r.rows[0]);
+  await admin.query(`update merchants set whatsapp_phone = '08030000000', city = coalesce(city, 'Lagos') where id = $1`, [m.id]); // a finished store
   const { product: book, variants: [bv] } = await makeProduct(m.id, { variants: [{ sku: 'EBOOK-1', stock: 100000 }] });
   const { variants: [hv] } = await makeProduct(m.id, { variants: [{ sku: 'HOOP-1', stock: 5 }] });
   await fillStore(m.id, 1);
@@ -1196,6 +1207,8 @@ async function makeAdmin(email) {
 async function ownedStore(slug) {
   const owner = await newUser(`${slug}-owner@example.com`);
   const m = await user(owner, (c) => c.query(`select * from public.create_merchant($1, $2)`, [`Shop ${slug}`, slug])).then((r) => r.rows[0]);
+  // A finished store: buyers and couriers can reach it, and it says where it sends from.
+  await admin.query(`update merchants set whatsapp_phone = '08030000000', city = 'Lagos' where id = $1`, [m.id]);
   return { owner, m };
 }
 const q1 = (c, sql, args = []) => c.query(sql, args).then((r) => r.rows[0]);
@@ -1678,4 +1691,59 @@ test('Pro trial reminders: started, ends tomorrow (once), ended; extra Market li
   const kept = await admin.query('select plan, listed from merchants where id = any($1)', [[p1.id, p2.id]]).then((r) => r.rows);
   assert.ok(kept.every((x) => x.listed), 'paying keeps everything listed');
   assert.equal(await admin.query(`select count(*)::int n from notifications where merchant_id = $1 and kind in ('trial_ending', 'trial_ended')`, [p1.id]).then((r) => r.rows[0].n), 0);
+});
+
+test('buyer accounts: a guest order is on its email; signing in with that email shows it; checkout can spot a returning buyer', async () => {
+  const m = await makeMerchant('acct-shop');
+  const { variants: [v] } = await makeProduct(m.id, { variants: [{ sku: 'AC-1', stock: 20 }] });
+  await fillStore(m.id);
+  const other = await makeMerchant('acct-other');
+  await fillStore(other.id, 3);
+  const pay = (o, ref) => service((c) => c.query('select public.confirm_payment($1, $2, $3)', [o.order_reference, ref, o.subtotal_kobo]));
+  // A guest buys with an email (in capitals, as people type it).
+  const o = await anon((c) => checkout(c, 'acct-shop', 'Ngozi', nextPhone(), [{ variant_id: v.id, quantity: 1 }]));
+  await service((c) => c.query('select public.set_buyer_email($1, $2)', [o.order_reference, '  Ngozi@Example.com ']));
+  assert.equal(await admin.query('select buyer_email from orders where reference = $1', [o.order_reference]).then((r) => r.rows[0].buyer_email), 'ngozi@example.com');
+  // Not paid yet: checkout does not call it an account.
+  const hint = (slug, email) => anon((c) => c.query('select public.store_account_hint($1, $2) h', [slug, email])).then((r) => r.rows[0].h);
+  assert.equal(await hint('acct-shop', 'ngozi@example.com'), false);
+  await pay(o, 'PSK-ACCT-1');
+  assert.equal(await hint('acct-shop', 'NGOZI@example.com'), true);
+  assert.equal(await hint('acct-other', 'ngozi@example.com'), false, 'only for the store she bought from');
+  assert.equal(await hint('acct-shop', 'someone@example.com'), false);
+  // Her account: the emailed code confirms the email, and the guest order is there.
+  const ngozi = await admin.query(`insert into auth.users (email, email_confirmed_at) values ('ngozi@example.com', now()) returning id`).then((r) => r.rows[0].id);
+  const mine = (id) => user(id, (c) => c.query('select public.my_orders() o')).then((r) => r.rows[0].o.map((x) => x.reference));
+  assert.deepEqual(await mine(ngozi), [o.order_reference]);
+  const filled = await user(ngozi, (c) => c.query(`select public.my_checkout_details('acct-shop') d`)).then((r) => r.rows[0].d);
+  assert.equal(filled.name, 'Ngozi');
+  // An account whose email was never confirmed, or someone else's, sees nothing.
+  const unconfirmed = await newUser('NGOZI@example.com');
+  assert.deepEqual(await mine(unconfirmed), []);
+  const stranger = await admin.query(`insert into auth.users (email, email_confirmed_at) values ('stranger-acct@example.com', now()) returning id`).then((r) => r.rows[0].id);
+  assert.deepEqual(await mine(stranger), []);
+  assert.equal(await user(stranger, (c) => c.query(`select public.my_checkout_details('acct-shop') d`)).then((r) => r.rows[0].d), null);
+  // Nobody reads the email list or the hint log through the API.
+  await assert.rejects(anon((c) => c.query('select * from public.account_hint_log')), /permission denied/);
+  await assert.rejects(anon((c) => c.query('select public.my_verified_email()')), /permission denied/);
+  await assert.rejects(anon((c) => c.query(`select public.set_buyer_email($1, 'x@example.com')`, [o.order_reference])), /permission denied|forbidden/);
+  // One connection gets 20 questions per 10 minutes, then only "no".
+  await admin.query('delete from account_hint_log');
+  for (let i = 0; i < 19; i++) await hint('acct-shop', `nobody${i}@example.com`);
+  assert.equal(await hint('acct-shop', 'ngozi@example.com'), true);
+  assert.equal(await hint('acct-shop', 'ngozi@example.com'), false);
+});
+
+test('verified sellers: the badge shows only once the payment provider has checked the owner and turned payouts on', async () => {
+  const m = await makeMerchant('kyc-shop');
+  await fillStore(m.id, 3);
+  const verified = () => anon((c) => c.query(`select verified from public.storefront_merchant('kyc-shop')`)).then((r) => r.rows[0].verified);
+  assert.equal(await verified(), false);
+  await admin.query(`update merchants set bachs_account_id = 'acct_kyc' where id = $1`, [m.id]);
+  await service((c) => c.query(`select public.set_payment_capability('acct_kyc', 'ngn_card_collection', 'active')`));
+  assert.equal(await verified(), false, 'taking cards is not the identity check');
+  await service((c) => c.query(`select public.set_payment_capability('acct_kyc', 'payouts', 'active')`));
+  assert.equal(await verified(), true);
+  // The owner cannot mark themselves verified.
+  await assert.rejects(anon((c) => c.query(`update merchants set payments = '{"payouts":"active"}' where id = $1`, [m.id])), /permission denied/);
 });

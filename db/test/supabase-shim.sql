@@ -9,7 +9,7 @@ create role authenticator login password 'authenticator' noinherit;
 grant anon, authenticated, service_role to authenticator;
 
 create schema auth;
-create table auth.users (id uuid primary key default gen_random_uuid(), email text, created_at timestamptz not null default now(), last_sign_in_at timestamptz, banned_until timestamptz);
+create table auth.users (id uuid primary key default gen_random_uuid(), email text, email_confirmed_at timestamptz, created_at timestamptz not null default now(), last_sign_in_at timestamptz, banned_until timestamptz);
 
 create function auth.jwt() returns jsonb language sql stable as $$
   select coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb

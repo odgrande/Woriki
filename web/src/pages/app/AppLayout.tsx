@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { ArrowRightLeft, Compass,
-  ArrowLeft, Banknote, Boxes, ClipboardList, ExternalLink, LayoutGrid, LogOut, Menu as MenuIcon, MessageCircle, Moon, Package, Palette,
+  ArrowLeft, Banknote, Boxes, ShieldAlert, ClipboardList, ExternalLink, LayoutGrid, LogOut, Menu as MenuIcon, MessageCircle, Moon, Package, Palette,
   Rocket, Settings, Sun, Users, X,
 } from 'lucide-react';
 import { LogoC } from '../../components/Logo';
@@ -32,7 +32,7 @@ const setup: Item[] = [
   { to: '/app/switch', label: 'Switch & import', icon: ArrowRightLeft },
   { to: '/app/design', label: 'Store design', icon: Palette },
   { to: '/app/grow', label: 'Market & Pro', icon: Rocket },
-  { to: '/app/payouts', label: 'Get paid', icon: Banknote },
+  { to: '/app/payouts', label: 'Verify & get paid', icon: Banknote },
   { to: '/app/settings', label: 'Settings', icon: Settings },
 ];
 const tabs = daily.slice(0, 4); // phone bottom bar
@@ -163,7 +163,8 @@ function Shell({ email }: { email: string }) {
             </div>
           ) : null;
         })()}
-        <OpensAt3 />
+        <FinishStore />
+        <VerifyOwner />
         {!current?.adminView && <Announcements />}
         <Tour open={tour} onClose={() => setTour(false)} />
         <div className="flex-1"><Outlet /></div>
@@ -227,8 +228,12 @@ export function PageHead({ title, sub, back, children }: { title: string; sub?: 
   );
 }
 
-/** Until a store has 3 products on sale, buyers cannot see it. Say so, everywhere in the dashboard. */
-function OpensAt3() {
+/**
+ * A store sells online once it is finished: 3 products on sale, a WhatsApp
+ * number and the town it sends from (the database checks the same three).
+ * Until then, every dashboard page says what is left, with a link to each.
+ */
+function FinishStore() {
   const { current } = useMerchant();
   const location = useLocation();
   const [n, setN] = useState<number | null>(null);
@@ -237,12 +242,47 @@ function OpensAt3() {
     supabase.from('products').select('id', { count: 'exact', head: true }).eq('merchant_id', current.id).eq('is_active', true).is('archived_at', null)
       .then(({ count }) => setN(count ?? 0));
   }, [current, location.pathname]);
-  if (n === null || n >= 3 || !current) return null;
+  if (n === null || !current) return null;
+  const left = [
+    n < 3 && { label: `Add ${3 - n} more product${3 - n === 1 ? '' : 's'} (${n} of 3)`, to: '/app/switch', cta: 'Add products fast' },
+    !current.whatsapp_phone && { label: 'Add your WhatsApp number', to: '/app/settings', cta: 'Add number' },
+    !current.city?.trim() && { label: 'Say which town you send from', to: '/app/settings', cta: 'Add town' },
+  ].filter(Boolean) as { label: string; to: string; cta: string }[];
+  if (!left.length) return null;
   return (
-    <div className="border-beam-b bg-signal text-white px-5 lg:px-8 py-3 flex flex-wrap items-center gap-x-4 gap-y-2">
-      <span className="font-extrabold uppercase">Your store is hidden · {n} of 3 products</span>
-      <span className="text-sm flex-1 min-w-[220px]">Buyers and Woriki Market see it once 3 products are on sale. The fastest way: add them from photos or a price list.</span>
-      <Link to="/app/switch" className="bg-black text-white px-4 h-9 grid place-items-center label text-[10px] hover:bg-white hover:text-black">Add products fast</Link>
+    <div className="border-beam-b bg-signal text-white px-5 lg:px-8 py-3 grid gap-2">
+      <p className="font-extrabold uppercase">Finish your store to start selling · {left.length} {left.length === 1 ? 'step' : 'steps'} left</p>
+      <p className="text-sm -mt-1 opacity-90">Buyers and Woriki Market see your store, and it takes payments, once these are done.</p>
+      <ul className="grid sm:flex sm:flex-wrap gap-2">
+        {left.map((s) => (
+          <li key={s.label} className="flex items-center justify-between gap-3 bg-black/15 px-3 py-2 sm:min-w-[240px]">
+            <span className="text-sm font-semibold">{s.label}</span>
+            <Link to={s.to} className="bg-black text-white px-3 h-8 grid place-items-center label text-[10px] shrink-0 hover:bg-white hover:text-black">{s.cta}</Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/**
+ * Owners: until the identity check is passed, money cannot be withdrawn.
+ * The check happens on the payment provider's secure page (see Payouts);
+ * Woriki never sees or keeps the ID number.
+ */
+function VerifyOwner() {
+  const { current } = useMerchant();
+  const [ready, setReady] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (!current || !supabase || current.role !== 'owner' || current.adminView) return;
+    supabase.rpc('payout_status', { p_merchant: current.id }).then(({ data }) => setReady(Boolean((data as { ready: boolean }[] | null)?.[0]?.ready)));
+  }, [current]);
+  if (ready !== false) return null;
+  return (
+    <div className="border-beam-b bg-ink text-concrete px-5 lg:px-8 py-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+      <span className="font-extrabold uppercase flex items-center gap-2"><ShieldAlert className="w-4 h-4 text-signal shrink-0" /> Verify your identity to withdraw</span>
+      <span className="text-sm flex-1 min-w-[220px] opacity-80">Buyers can still pay you. Your money is held safely until you pass a quick identity check, about 10 minutes. Verified stores get a badge buyers can see.</span>
+      <Link to="/app/payouts" className="bg-signal text-white px-4 h-9 grid place-items-center label text-[10px] hover:bg-white hover:text-black">Verify now</Link>
     </div>
   );
 }

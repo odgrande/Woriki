@@ -69,7 +69,7 @@ export default function Login() {
           <p className="label text-signal mb-4">For merchants and resellers</p>
           <p className="text-5xl font-extrabold uppercase tracking-tightest leading-[0.9]">Your shop.<br />Now <span className="text-signal">online</span>.</p>
         </div>
-        <p className="font-tech text-[10px] uppercase opacity-60">No password to remember. We email you a sign-in link.</p>
+        <p className="font-tech text-[10px] uppercase opacity-60">No password to remember. We email you a sign-in code.</p>
       </div>
 
       <main className="flex flex-col p-5 sm:p-10">
@@ -79,8 +79,9 @@ export default function Login() {
         </div>
         <div className="w-full max-w-sm mx-auto my-auto grid gap-6">
           <div>
+            <p className="label text-signal mb-2">Sellers</p>
             <h1 className="text-4xl font-extrabold uppercase tracking-tightest leading-[0.9] mb-3">{starting ? 'Start free' : 'Sign in'}</h1>
-            <p className="opacity-70">{starting ? 'Enter your email and we send you a sign-in link. No password, no card. Then you name your store.' : 'New here? The same steps create your account.'}</p>
+            <p className="opacity-70">{starting ? 'Enter your email and we send you a code. No password, no card. Then you set up your store in a few minutes.' : 'For your store dashboard. New here? The same steps create your account.'}</p>
           </div>
 
           {GOOGLE && (<>
@@ -98,19 +99,19 @@ export default function Login() {
               <input id="login-email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com" className="border-beam bg-paper px-4 py-3 font-tech text-sm" />
               <button disabled={busy} className="bg-signal text-white py-3.5 font-bold uppercase flex items-center justify-center gap-2 hover:bg-ink hover:text-concrete disabled:opacity-60">
-                <Mail className="w-4 h-4" /> {busy ? 'Sending…' : 'Email me a sign-in link'}
+                <Mail className="w-4 h-4" /> {busy ? 'Sending…' : 'Email me a sign-in code'}
               </button>
             </form>
           ) : (
             <form onSubmit={verify} className="grid gap-3">
               <div className="border-beam bg-paper p-4 grid gap-1">
                 <p className="font-bold">Check your email</p>
-                <p className="text-sm">We sent a sign-in link to <b className="break-all">{email}</b>. Open it on this phone and tap the link: you are signed in. Check spam if it is not there in a minute.</p>
+                <p className="text-sm">We sent a code to <b className="break-all">{email}</b>. Type it below, or tap the button in the email. Check spam if it is not there in a minute.</p>
               </div>
-              <label htmlFor="login-code" className="label text-[10px]">Email shows a 6-digit code instead? Type it here</label>
+              <label htmlFor="login-code" className="label text-[10px]">Type the code from the email</label>
               <input id="login-code" inputMode="numeric" autoComplete="one-time-code" required maxLength={10} value={code}
                 onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
-                placeholder="123456" className="border-beam bg-paper px-4 py-3 font-tech text-2xl tracking-[0.4em] text-center" />
+                placeholder="Code" className="border-beam bg-paper px-4 py-3 font-tech text-2xl tracking-[0.3em] text-center" />
               <button disabled={busy || code.length < 6} className="bg-signal text-white py-3.5 font-bold uppercase hover:bg-ink hover:text-concrete disabled:opacity-60">
                 {busy ? 'Checking…' : 'Sign in'}
               </button>
@@ -118,8 +119,9 @@ export default function Login() {
             </form>
           )}
 
-          {!error && params.get('link') === 'expired' && <p role="alert" className="font-tech text-xs text-signal">That sign-in link has expired or was already used. Send a new one.</p>}
+          {!error && params.get('link') === 'expired' && <p role="alert" className="font-tech text-xs text-signal">That sign-in link has expired or was already used. Ask for a new code.</p>}
           {error && <p role="alert" className="font-tech text-xs text-signal">{error}</p>}
+          <p className="text-xs opacity-70 border-l-4 border-ink/30 pl-3">Shopping, not selling? Sign in on the store you bought from, or see all your orders in <Link to="/me" className="underline">My orders</Link>.</p>
           <p className="text-xs opacity-60">By continuing you agree to the <Link to="/terms" className="underline">Terms</Link> and <Link to="/privacy" className="underline">Privacy policy</Link>.</p>
         </div>
       </main>

@@ -1,8 +1,9 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, ChevronDown, CreditCard, Lock, ShieldCheck, Store as StoreIcon, Truck } from 'lucide-react';
-import { supabase } from '../../lib/supabase';
-import { useSession } from '../../lib/auth';
+import { ArrowLeft, ChevronDown, CreditCard, Lock, ShieldCheck, Store as StoreIcon, Truck, UserRound } from 'lucide-react';
+import { buyer as supabase } from '../../lib/supabase';
+import { signOut, useBuyerSession } from '../../lib/auth';
+import BuyerSignIn, { storeReturn } from '../../components/BuyerSignIn';
 import { naira } from '../../lib/money';
 import { useStore } from './context';
 import { STATES, Thumb } from './ui';
@@ -24,7 +25,7 @@ function loadSaved(): Details {
  */
 export default function Checkout() {
   const { slug, base, head, lines, total, count } = useStore();
-  const session = useSession();
+  const session = useBuyerSession();
   const { t } = useT();
   const pickups = (head?.locations ?? []).filter((l) => l.pickup);
   const [d, setD] = useState<Details>(loadSaved);
@@ -35,6 +36,10 @@ export default function Checkout() {
   const [note, setNote] = useState('');
   const [state, setState] = useState<{ kind: 'idle' | 'sending' } | { kind: 'error'; message: string }>({ kind: 'idle' });
   const [showSummary, setShowSummary] = useState(false);
+  // Guest checkout or sign in. Either way the order is on the buyer's email, so it is on their account.
+  const [acct, setAcct] = useState<'guest' | 'signin'>('guest');
+  const [known, setKnown] = useState<string | null>(null); // an email that has bought here before
+  const [dismissed, setDismissed] = useState(false);
   const digitalOnly = lines.length > 0 && lines.every((l) => l.product.digital);
   // Woriki Delivery: the buyer picks a courier and pays its price with the goods.
   const wd = Boolean(head?.woriki_delivery) && !digitalOnly && method === 'delivery';
@@ -47,6 +52,25 @@ export default function Checkout() {
   useEffect(() => { if (head) document.title = `Checkout · ${head.name}`; window.scrollTo(0, 0); }, [head]);
   useEffect(() => { if (session?.user.email && !d.email) setD((x) => ({ ...x, email: session.user.email ?? '' })); }, [session]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (pickups[0] && !pickup) setPickup(pickups[0].name); }, [pickups, pickup]);
+  useEffect(() => {
+    if (!session || !supabase) return;
+    setAcct('guest'); setKnown(null);
+    supabase.rpc('my_checkout_details', { p_merchant_slug: slug }).then(({ data }) => {
+      const p = data as { name?: string; phone?: string; delivery?: { address?: string; city?: string; state?: string } | null } | null;
+      if (!p) return;
+      setD((x) => ({
+        ...x, name: x.name || p.name || '', phone: x.phone || p.phone || '',
+        address: x.address || p.delivery?.address || '', city: x.city || p.delivery?.city || '', state: p.delivery?.state && !x.address ? p.delivery.state : x.state,
+      }));
+    });
+  }, [session, slug]);
+  // A returning buyer typed their email: offer to sign in (asked once per email).
+  async function checkKnown() {
+    const email = d.email.trim().toLowerCase();
+    if (session || !supabase || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email === known) return;
+    const { data } = await supabase.rpc('store_account_hint', { p_merchant_slug: slug, p_email: email });
+    if (data === true) { setKnown(email); setDismissed(false); }
+  }
   const set = (k: keyof Details) => (e: { target: { value: string } }) => setD((x) => ({ ...x, [k]: e.target.value }));
 
   if (lines.length === 0 && state.kind !== 'sending') {
@@ -67,6 +91,7 @@ export default function Checkout() {
     if (!agreed) return setState({ kind: 'error', message: t('Tick the box to agree to the terms before paying.') });
     if (d.name.trim().length < 2) return setState({ kind: 'error', message: t('Enter your full name.') });
     if (!/^\+?\d{10,14}$/.test(phone)) return setState({ kind: 'error', message: t('Enter a phone number like 0803 123 4567.') });
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email.trim())) return setState({ kind: 'error', message: t('Enter your email: your receipt and your account use it.') });
     if (!digitalOnly && method === 'delivery' && (!d.address.trim() || !d.city.trim())) return setState({ kind: 'error', message: t('Add your delivery address and city or area.') });
     if (wd && (!quote || !courier)) return setState({ kind: 'error', message: t('Choose a courier for your delivery.') });
     if (wd && !quoteFresh(quote)) { setQuote(null); return setState({ kind: 'error', message: t('Delivery prices have expired. Check the courier prices again.') }); }
@@ -77,7 +102,7 @@ export default function Checkout() {
     setState({ kind: 'sending' });
     const { data: res, error } = await supabase.functions.invoke('create-checkout', {
       body: {
-        merchant: slug, name: d.name.trim(), phone, email: d.email.trim() || undefined,
+        merchant: slug, name: d.name.trim(), phone, email: d.email.trim(),
         items: lines.map((l) => ({ variant_id: l.v.variant_id, quantity: l.q })), delivery,
         courier: wd && quote && courier ? { quote_id: quote.id, courier_id: courier.courier_id } : undefined,
       },
@@ -117,13 +142,43 @@ export default function Checkout() {
       <div className="grid lg:grid-cols-[1.2fr_1fr] gap-8 lg:gap-12 items-start">
         <form id="checkout" onSubmit={pay} className="grid gap-8" noValidate>
           <Step n={1} title={t('Your details')}>
+            {session ? (
+              <div className="border-2 border-black p-3 flex flex-wrap items-center justify-between gap-2">
+                <p className="text-sm flex items-center gap-2 min-w-0"><UserRound className="w-4 h-4 shrink-0" /> <span className="truncate">{t('Signed in as {email}', { email: session.user.email ?? '' })}</span></p>
+                <button type="button" onClick={() => signOut(supabase)} className="font-tech text-[10px] uppercase underline opacity-70">{t('Not you? Sign out')}</button>
+              </div>
+            ) : (
+              <div className="border-2 border-black grid">
+                <div className="grid grid-cols-2 gap-0.5 bg-black" role="radiogroup" aria-label={t('How you check out')}>
+                  {([['guest', t('Guest checkout')], ['signin', t('Sign in or create account')]] as const).map(([k, label]) => (
+                    <button key={k} type="button" role="radio" aria-checked={acct === k} onClick={() => setAcct(k)}
+                      className={`px-3 py-3 text-left font-bold uppercase text-xs leading-tight ${acct === k ? 'bg-black text-white' : 'bg-concrete hover:bg-slab'}`}>{label}</button>
+                  ))}
+                </div>
+                <div className="p-3">
+                  {acct === 'signin'
+                    ? <BuyerSignIn back={storeReturn(base, slug, '/checkout')} email={d.email} submitLabel={t('Email me a code')} onDone={() => setAcct('guest')} />
+                    : <p className="text-xs opacity-75 leading-snug">{t('No account needed. Your order is saved to your email either way, so you can sign in at {store} later to track it and order again.', { store: head?.name ?? '' })}</p>}
+                </div>
+              </div>
+            )}
+            {!session && known && !dismissed && acct === 'guest' && (
+              <div role="status" className="border-2 border-[var(--accent)] p-3 grid gap-2 fade-in">
+                <p className="font-bold uppercase text-sm">{t('Welcome back')}</p>
+                <p className="text-sm opacity-80">{t('There is an account on {email} at {store}. Sign in with a code to fill in your details and keep this order with your others.', { email: known, store: head?.name ?? '' })}</p>
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" onClick={() => setAcct('signin')} className="bg-black text-white px-4 py-2.5 label text-[11px] hover:bg-[var(--accent)]">{t('Sign in')}</button>
+                  <button type="button" onClick={() => setDismissed(true)} className="border-2 border-black px-4 py-2.5 label text-[11px] hover:bg-black hover:text-white">{t('Continue as guest')}</button>
+                </div>
+              </div>
+            )}
             <label className="grid gap-1.5"><span className="label text-[10px]">{t('Full name')}</span>
               <input value={d.name} onChange={set('name')} required maxLength={80} autoComplete="name" placeholder="Ada Okafor" className={field} /></label>
             <div className="grid sm:grid-cols-2 gap-3">
               <label className="grid gap-1.5"><span className="label text-[10px]">{t('Phone · for delivery')}</span>
                 <input value={d.phone} onChange={set('phone')} required inputMode="tel" autoComplete="tel" placeholder="0803 123 4567" className={field} /></label>
-              <label className="grid gap-1.5"><span className="label text-[10px]">{t('Email · for your receipt')}</span>
-                <input value={d.email} onChange={set('email')} type="email" autoComplete="email" placeholder="you@example.com" className={field} /></label>
+              <label className="grid gap-1.5"><span className="label text-[10px]">{t('Email · receipt and account')}</span>
+                <input value={d.email} onChange={set('email')} onBlur={checkKnown} type="email" required autoComplete="email" placeholder="you@example.com" className={field} /></label>
             </div>
           </Step>
 
@@ -246,6 +301,7 @@ function Summary({ wd = false, fee = null, courier = null }: { wd?: boolean; fee
       {saved > 0 && <p className="px-5 pb-4 -mt-2 font-tech text-[10px] uppercase text-[var(--accent)]">{t('Wholesale prices save you {price} on this order', { price: naira(saved) })}</p>}
       <div className="border-beam-t px-5 py-4 grid gap-1.5 font-tech text-[10px] uppercase">
         <p><span className="opacity-60">{t('Sold by')}</span> <b>{head?.name}</b>{place ? ` · ${place}` : ''}</p>
+        {head?.verified && <p className="flex items-center gap-1.5"><ShieldCheck className="w-3.5 h-3.5 text-[var(--accent)]" /> {t('Verified seller · identity checked')}</p>}
         {pickups.length > 0 && <p><span className="opacity-60">{t('Pick up free at')}</span> {pickups.map((p) => `${p.name} (${p.area})`).join(', ')}</p>}
         <p className="opacity-60">{t('Delivery anywhere in Nigeria, with a tracking link')}</p>
       </div>

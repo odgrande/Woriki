@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check, RefreshCw, Truck } from 'lucide-react';
-import { supabase } from '../../lib/supabase';
+import { buyer as supabase } from '../../lib/supabase';
 import { naira } from '../../lib/money';
 import { useT } from '../../lib/i18n';
 
