@@ -65,10 +65,10 @@ export function weekOnWeek(orders: O[], now = new Date()) {
 
 /** Paid orders by where they came from, last `days` days. */
 export function channelSplit(orders: O[], days = 30, now = new Date()) {
-  const out = { web: { orders: 0, kobo: 0 }, whatsapp: { orders: 0, kobo: 0 } };
+  const out = { web: { orders: 0, kobo: 0 }, whatsapp: { orders: 0, kobo: 0 }, stall: { orders: 0, kobo: 0 } };
   for (const o of orders) {
     if (!PAID.includes(o.status) || !within(o, days, now)) continue;
-    const c = o.channel === 'whatsapp' ? out.whatsapp : out.web;
+    const c = o.channel === 'whatsapp' ? out.whatsapp : o.channel === 'shop' ? out.stall : out.web;
     c.orders++; c.kobo += o.subtotal_kobo;
   }
   return out;

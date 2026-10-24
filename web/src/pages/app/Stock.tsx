@@ -24,12 +24,13 @@ export function Stock() {
 
   const say = (m: string) => { setToast(m); window.setTimeout(() => setToast(null), 3000); };
 
-  async function record(v: (typeof rows)[number], kind: Move, n: number) {
+  async function record(v: (typeof rows)[number], kind: Move, n: number, amountKobo: number | null = null) {
     if (!current) return;
     const delta = kind === 'sale' ? -n : kind === 'restock' ? n : n - v.stock_on_hand;
     if (delta === 0) { say('That is already the count.'); return; }
     enqueue(current.id, {
       variant_id: v.id, delta, reason: kind === 'count' ? 'count' : kind, note: kind === 'sale' ? 'Sold at the stall' : null,
+      amount_kobo: kind === 'sale' ? amountKobo : null,
       label: `${v.product} · ${v.label}`,
     });
     const r = await flush(current.id);
@@ -80,7 +81,7 @@ export function Stock() {
                       <span className="hidden sm:block text-right tabular-nums">{naira(v.retail_price_kobo)}</span>
                       <span className="hidden sm:block text-right tabular-nums opacity-70">{naira(v.wholesale_price_kobo)}</span>
                     </button>
-                    {open === v.id && <Recorder onDone={(k, n) => record(v, k, n)} onCancel={() => setOpen(null)} onHand={v.stock_on_hand} />}
+                    {open === v.id && <Recorder onDone={(k, n, amount) => record(v, k, n, amount)} onCancel={() => setOpen(null)} onHand={v.stock_on_hand} price={v.retail_price_kobo} />}
                   </li>
                 );
               })}
@@ -95,15 +96,20 @@ export function Stock() {
 }
 
 /** Opens under a stock row: what happened, how many, save. */
-function Recorder({ onDone, onCancel, onHand }: { onDone: (k: Move, n: number) => void; onCancel: () => void; onHand: number }) {
+function Recorder({ onDone, onCancel, onHand, price }: { onDone: (k: Move, n: number, amountKobo: number | null) => void; onCancel: () => void; onHand: number; price: number }) {
   const [kind, setKind] = useState<Move>('sale');
   const [qty, setQty] = useState(kind === 'count' ? String(onHand) : '1');
+  // Money received at the stall: starts at pieces × the normal price, change it if you gave a discount.
+  const [paid, setPaid] = useState<string | null>(null);
+  const suggested = Math.round((Number(qty) || 0) * price / 100);
   const [err, setErr] = useState<string | null>(null);
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const n = Number(qty);
     if (!Number.isInteger(n) || n < 0 || (kind !== 'count' && n === 0)) { setErr('Enter a whole number.'); return; }
-    onDone(kind, n);
+    const naira = paid === null ? suggested : Number(paid.replace(/[^\d]/g, ''));
+    if (kind === 'sale' && (!Number.isFinite(naira) || naira < 0)) { setErr('Enter the money you received.'); return; }
+    onDone(kind, n, kind === 'sale' ? naira * 100 : null);
   };
   return (
     <form onSubmit={submit} className="px-5 lg:px-8 pb-4 pt-1 bg-paper flex flex-wrap items-center gap-2">
@@ -116,6 +122,10 @@ function Recorder({ onDone, onCancel, onHand }: { onDone: (k: Move, n: number) =
       <input autoFocus inputMode="numeric" value={qty} onChange={(e) => setQty(e.target.value.replace(/\D/g, ''))} aria-label={kind === 'count' ? 'Pieces you counted' : 'Pieces'}
         className="field w-20 text-center" />
       <span className="muted">{kind === 'count' ? 'pieces counted' : 'pieces'}</span>
+      {kind === 'sale' && (
+        <label className="flex items-center gap-2"><span className="muted">for ₦</span>
+          <input inputMode="numeric" value={paid ?? String(suggested)} onChange={(e) => setPaid(e.target.value.replace(/[^\d]/g, ''))} aria-label="Money received, naira" className="field w-28 text-right tabular-nums" /></label>
+      )}
       <button className="btn btn-dark ml-auto">Save</button>
       <button type="button" onClick={onCancel} className="btn">Cancel</button>
       {err && <p role="alert" className="w-full text-xs text-signal">{err}</p>}

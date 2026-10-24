@@ -58,8 +58,11 @@ ${o.cta ? `<p style="margin:22px 0 26px"><a href="${esc(o.cta.url)}" style="disp
 function itemsTable(items: Item[], subtotal: number, deliveryFee = 0, courier?: string | null): string {
   const total = subtotal + (deliveryFee > 0 ? deliveryFee : 0);
   const rows = items.map((i) => `<tr><td style="padding:6px 0;border-bottom:1px solid #ddd">${esc(i.quantity)} × ${esc(i.name)} <span style="color:#777">· ${esc(i.label)}</span></td><td style="padding:6px 0;border-bottom:1px solid #ddd;text-align:right;font-family:'Courier New',monospace">${naira(i.quantity * i.unit_price_kobo)}</td></tr>`).join('');
+  // Bundles: their pieces are listed at the normal price; the saving brings the lines to the order total.
+  const saving = items.reduce((t, i) => t + i.quantity * i.unit_price_kobo, 0) - subtotal;
+  const bundle = saving > 0 ? `<tr><td style="padding:6px 0;border-bottom:1px solid #ddd">Bundle saving</td><td style="padding:6px 0;border-bottom:1px solid #ddd;text-align:right;font-family:'Courier New',monospace">−${naira(saving)}</td></tr>` : '';
   const delivery = deliveryFee > 0 ? `<tr><td style="padding:6px 0;border-bottom:1px solid #ddd">Delivery${courier ? ` <span style="color:#777">· ${esc(courier)}</span>` : ''}</td><td style="padding:6px 0;border-bottom:1px solid #ddd;text-align:right;font-family:'Courier New',monospace">${naira(deliveryFee)}</td></tr>` : '';
-  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:8px 0 4px;font:400 14px/1.4 Inter,Arial,sans-serif">${rows}${delivery}<tr><td style="padding:8px 0;font-weight:800;text-transform:uppercase">Total</td><td style="padding:8px 0;text-align:right;font-weight:800;font-family:'Courier New',monospace">${naira(total)}</td></tr></table>`;
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:8px 0 4px;font:400 14px/1.4 Inter,Arial,sans-serif">${rows}${bundle}${delivery}<tr><td style="padding:8px 0;font-weight:800;text-transform:uppercase">Total</td><td style="padding:8px 0;text-align:right;font-weight:800;font-family:'Courier New',monospace">${naira(total)}</td></tr></table>`;
 }
 
 const toText = (html: string) => html.replace(/<style[\s\S]*?<\/style>/g, '').replace(/<br\s*\/?>/g, '\n').replace(/<\/(p|tr|h1)>/g, '\n').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\n{3,}/g, '\n\n').trim();

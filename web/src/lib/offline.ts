@@ -10,6 +10,8 @@ export type PendingMove = {
   delta: number;
   reason: 'sale' | 'restock' | 'adjustment' | 'return' | 'count';
   note: string | null;
+  /** Stall sales: the money received, in kobo. */
+  amount_kobo?: number | null;
   label: string; // shown in the queue while waiting
   at: string;
 };
@@ -41,7 +43,7 @@ export async function flush(merchantId: string): Promise<{ sent: number; rejecte
       if (!navigator.onLine) break;
       const { error } = await supabase.rpc('record_stock_movement', {
         p_variant_id: move.variant_id, p_delta: move.delta, p_reason: move.reason,
-        p_channel: 'shop', p_client_op_id: move.client_op_id, p_note: move.note,
+        p_channel: 'shop', p_client_op_id: move.client_op_id, p_note: move.note, p_amount_kobo: move.amount_kobo ?? null,
       });
       if (error && !error.code) break; // network: keep it and try later
       if (error) rejected++; else sent++;

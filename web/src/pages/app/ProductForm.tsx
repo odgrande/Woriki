@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import QuickOptions from './QuickOptions';
 import { ImagePlus, Plus, Trash2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { koboToInput, naira, parseNaira } from '../../lib/money';
@@ -234,6 +235,7 @@ export default function ProductForm({ merchant, initial, onSaved, submitLabel = 
             );
           })}
         </ul>
+        <QuickOptions onMake={(rows) => setD((x) => ({ ...x, variants: [...x.variants.filter((v) => v.id || v.label.trim() || v.image_path), ...rows] }))} />
         <button type="button" onClick={() => setD({ ...d, variants: [...d.variants, { ...blankVariant(), retail: d.variants.filter((x) => !x.removed).at(-1)?.retail ?? '', wholesale: d.variants.filter((x) => !x.removed).at(-1)?.wholesale ?? '' }] })}
           className="btn justify-self-start">
           <Plus className="w-4 h-4" /> Add a colour or size

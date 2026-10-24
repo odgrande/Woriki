@@ -8,7 +8,7 @@ import { channelSplit, dailySales, PAID, tierSplit, topProducts, weekOnWeek } fr
 import { stockState } from '../../lib/listFilter';
 import { DayBars, Donut, RankBars } from '../../components/Charts';
 import { PageHead } from './AppLayout';
-import { useCustomers, useOrders, useProducts } from './data';
+import { useCustomers, useOrders, useProducts, useStallSales } from './data';
 import { Completion } from './GoingLive';
 
 export default function Today() {
@@ -16,14 +16,17 @@ export default function Today() {
   const products = useProducts(current?.id);
   const orders = useOrders(current?.id);
   const customers = useCustomers(current?.id);
+  const stall = useStallSales(current?.id);
+  // Online orders for the to-do counts; sales charts also count the money taken at the stall.
   const all = useMemo(() => orders.data ?? [], [orders.data]);
+  const sales = useMemo(() => [...all, ...((stall.data ?? []) as unknown as typeof all)], [all, stall.data]);
   const variants = (products.data ?? []).flatMap((p) => p.product_variants);
 
-  const days = useMemo(() => dailySales(all), [all]);
+  const days = useMemo(() => dailySales(sales), [sales]);
   const tiers = useMemo(() => tierSplit(all), [all]);
   const top = useMemo(() => topProducts(all), [all]);
-  const week = useMemo(() => weekOnWeek(all), [all]);
-  const channels = useMemo(() => channelSplit(all), [all]);
+  const week = useMemo(() => weekOnWeek(sales), [sales]);
+  const channels = useMemo(() => channelSplit(sales), [sales]);
 
   const toPack = all.filter((o) => o.status === 'paid').length;
   const awaiting = all.filter((o) => o.status === 'pending_payment').length;
@@ -72,9 +75,10 @@ export default function Today() {
           {top.length ? <RankBars rows={top} /> : <p className="muted">Best sellers show here after your first paid orders.</p>}
         </Card>
         <Card title="Where orders come from" note="30 days">
-          <Meter label="Website" used={channels.web.orders} max={Math.max(channels.web.orders + channels.whatsapp.orders, 1)} unit={naira(channels.web.kobo)} />
-          <Meter label="WhatsApp" used={channels.whatsapp.orders} max={Math.max(channels.web.orders + channels.whatsapp.orders, 1)} unit={naira(channels.whatsapp.kobo)} />
-          <p className="muted">Stall sales come off the same stock count.</p>
+          <Meter label="Website" used={channels.web.orders} max={Math.max(channels.web.orders + channels.whatsapp.orders + channels.stall.orders, 1)} unit={naira(channels.web.kobo)} />
+          <Meter label="WhatsApp" used={channels.whatsapp.orders} max={Math.max(channels.web.orders + channels.whatsapp.orders + channels.stall.orders, 1)} unit={naira(channels.whatsapp.kobo)} />
+          <Meter label="Stall" used={channels.stall.orders} max={Math.max(channels.web.orders + channels.whatsapp.orders + channels.stall.orders, 1)} unit={naira(channels.stall.kobo)} />
+          <p className="muted">Stall sales you record in Stock (with the money received) count here and come off the same stock count.</p>
         </Card>
       </div>
       {current?.plan !== 'pro' && (

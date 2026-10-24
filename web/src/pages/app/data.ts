@@ -70,6 +70,18 @@ export const useOrders = (merchantId?: string) => useLoad(merchantId, async (id)
     .sort((a, b) => b.created_at.localeCompare(a.created_at));
 }, 15_000);
 
+/**
+ * Stall sales with the money received (last 30 days), shaped like paid
+ * orders so the Today charts add them in. Channel 'shop' marks them.
+ */
+export const useStallSales = (merchantId?: string) => useLoad(merchantId, async (id) => {
+  const since = new Date(Date.now() - 31 * 864e5).toISOString();
+  const { data, error } = await supabase!.from('stock_movements').select('created_at, amount_kobo, delta')
+    .eq('merchant_id', id).eq('reason', 'sale').not('amount_kobo', 'is', null).gte('created_at', since).order('created_at', { ascending: false }).limit(5000);
+  if (error) throw error;
+  return (data ?? []).map((m) => ({ status: 'paid', created_at: m.created_at as string, subtotal_kobo: Number(m.amount_kobo), channel: 'shop', order_items: [] as never[], pieces: -Number(m.delta) }));
+}, 60_000);
+
 /** Orders older than the latest ORDER_LIMIT, looked up by their WRK- reference. */
 export async function findOrders(merchantId: string, reference: string): Promise<OrderRowDb[]> {
   const ref = reference.toUpperCase().replace(/[^A-Z0-9-]/g, '');

@@ -25,6 +25,7 @@ const Wholesalers = lazyPage(() => import('./pages/app/Orders').then((m) => ({ d
 const Products = lazyPage(() => import('./pages/app/Products'));
 const ProductEdit = lazyPage(() => import('./pages/app/Products').then((m) => ({ default: m.ProductEdit })));
 const WhatsAppOrder = lazyPage(() => import('./pages/app/WhatsAppOrder'));
+const Bundles = lazyPage(() => import('./pages/app/Bundles'));
 const Settings = lazyPage(() => import('./pages/app/Settings'));
 const StoreRoute = lazyPage(() => import('./pages/store/routes'));
 const StoreHome = lazyPage(() => import('./pages/store/StoreHome'));
@@ -102,6 +103,7 @@ createRoot(document.getElementById('root')!).render(
           <Route path="stock" element={<Stock />} />
           <Route path="orders" element={<Orders />} />
           <Route path="products" element={<Products />} />
+          <Route path="bundles" element={<Bundles />} />
           <Route path="products/new" element={<ProductEdit />} />
           <Route path="products/:id" element={<ProductEdit />} />
           <Route path="wholesalers" element={<Wholesalers />} />

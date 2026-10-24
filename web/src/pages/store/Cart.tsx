@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowRight, Lock, Plus, ShoppingBag, X } from 'lucide-react';
 import { naira } from '../../lib/money';
-import { useStore, type Product } from './context';
+import { bundleKey, useStore, type Product } from './context';
 import { Qty, Thumb } from './ui';
 import { useT } from '../../lib/i18n';
 
@@ -12,7 +12,7 @@ import { useT } from '../../lib/i18n';
  * drawer on bigger screens. The checkout form has its own page.
  */
 export default function CartDrawer() {
-  const { base, head, lines, total, count, setQty, setCartOpen } = useStore();
+  const { base, head, lines, total, count, setQty, setCartOpen, short, bundleLines } = useStore();
   const { t } = useT();
   const navigate = useNavigate();
   useEffect(() => {
@@ -33,7 +33,7 @@ export default function CartDrawer() {
           <button onClick={() => setCartOpen(false)} className="px-5 border-l-2 border-black hover:bg-black hover:text-white" aria-label="Close cart"><X className="w-5 h-5" /></button>
         </div>
 
-        {lines.length === 0 ? (
+        {lines.length === 0 && bundleLines.length === 0 ? (
           <div className="flex-1 grid place-items-center p-8 text-center">
             <div className="grid gap-4 justify-items-center">
               <ShoppingBag className="w-10 h-10 opacity-40" />
@@ -66,7 +66,26 @@ export default function CartDrawer() {
                     </div>
                   </li>
                 ))}
+                {bundleLines.map(({ b, q }) => (
+                  <li key={b.id} className="px-5 py-4 grid grid-cols-[72px_1fr] gap-4">
+                    <Thumb src={b.image_url} swatch={null} size="w-[72px] h-[72px]" />
+                    <div className="min-w-0 grid gap-2.5 content-start">
+                      <div className="flex justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="font-bold uppercase text-sm leading-tight line-clamp-2">{b.name}</p>
+                          <p className="font-tech text-[10px] uppercase opacity-60 mt-0.5">{t('Bundle')} · {b.items.map((i) => `${i.quantity} × ${i.product}${i.label ? ` (${i.label})` : ''}`).join(', ')}</p>
+                        </div>
+                        <p className="font-extrabold tabular-nums shrink-0">{naira(b.price_kobo * q)}</p>
+                      </div>
+                      <div className="flex items-center justify-between gap-3">
+                        <Qty size="sm" value={q} max={b.available} onChange={(n) => setQty(bundleKey(b.id), n, b.available)} />
+                        <button onClick={() => setQty(bundleKey(b.id), 0, 0)} className="font-tech text-[10px] uppercase underline opacity-60 hover:opacity-100" aria-label={`${t('Remove')} ${b.name}`}>{t('Remove')}</button>
+                      </div>
+                    </div>
+                  </li>
+                ))}
               </ul>
+              <Minimums />
               <Nudges />
               <GoesWith />
             </div>
@@ -77,10 +96,11 @@ export default function CartDrawer() {
                 <span className="label text-[11px]">{t('Subtotal')}</span>
                 <span className="text-2xl font-extrabold tracking-tightest tabular-nums">{naira(total)}</span>
               </div>
-              <p className="font-tech text-[10px] uppercase opacity-60 -mt-1">{t('Not held yet · checking out holds your pieces for {n} minutes', { n: head?.hold_minutes ?? 15 })}{t(lines.every((l) => l.product.digital) ? ' · download link the moment you pay' : ' · delivery arranged at checkout')}</p>
-              <button onClick={() => go(`${base}/checkout`)} className="bg-[var(--accent)] text-white h-14 font-bold uppercase flex items-center justify-center gap-3 hover:bg-black">
+              <p className="font-tech text-[10px] uppercase opacity-60 -mt-1">{t('Not held yet · checking out holds your pieces for {n} minutes', { n: head?.hold_minutes ?? 15 })}{t(bundleLines.length === 0 && lines.every((l) => l.product.digital) ? ' · download link the moment you pay' : ' · delivery arranged at checkout')}</p>
+              <button onClick={() => go(`${base}/checkout`)} disabled={short.length > 0} className="bg-[var(--accent)] text-white h-14 font-bold uppercase flex items-center justify-center gap-3 hover:bg-black disabled:opacity-40 disabled:hover:bg-[var(--accent)]">
                 {t('Checkout')} <ArrowRight className="w-4 h-4" />
               </button>
+              {short.length > 0 && <p className="font-tech text-[10px] uppercase text-[var(--accent)] -mt-1">{t('This store sells wholesale only: reach the minimum for each product to check out.')}</p>}
               <div className="flex items-center justify-between gap-3">
                 <button onClick={() => setCartOpen(false)} className="font-tech text-[10px] uppercase underline">{t('Continue shopping')}</button>
                 <span className="flex items-center gap-3 font-tech text-[10px] uppercase opacity-70"><button onClick={() => go(`${base}/policies#returns`)} className="underline">{t('Returns')}</button><span className="flex items-center gap-1.5"><Lock className="w-3 h-3" /> {t('Secure checkout')}</span></span>
@@ -93,9 +113,34 @@ export default function CartDrawer() {
   );
 }
 
+/** Wholesale-only stores: how many more of each product reach its minimum. */
+function Minimums() {
+  const { short, cart, setQty } = useStore();
+  const { t } = useT();
+  if (!short.length) return null;
+  return (
+    <div className="px-5 pb-4 grid gap-2">
+      {short.map(({ product: p, have, need }) => {
+        const v = p.variants.find((x) => x.available > 0);
+        const missing = need - have;
+        return (
+          <div key={p.id} className="border-2 border-[var(--accent)] p-3 grid gap-2.5">
+            <div className="flex items-center justify-between gap-3">
+              <p className="font-tech text-[11px] uppercase leading-snug">{t('{name}: add {n} more to reach the minimum of {m} (any colours and sizes)', { name: p.name, n: missing, m: need })}</p>
+              {v && <button onClick={() => setQty(v.variant_id, (cart[v.variant_id] ?? 0) + missing, v.available)} disabled={v.available < (cart[v.variant_id] ?? 0) + missing}
+                className="shrink-0 bg-black text-white px-3 h-9 label text-[10px] hover:bg-[var(--accent)] disabled:opacity-40">{t('Add {n}', { n: missing })}</button>}
+            </div>
+            <span className="block h-1.5 bg-black/10" aria-hidden><span className="block h-full bg-[var(--accent)]" style={{ width: `${Math.min(100, (have / need) * 100)}%` }} /></span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 /** "Add 3 more for the wholesale price", per product, counted across its colours. */
 function Nudges() {
-  const { lines, cart, setQty, productQty } = useStore();
+  const { lines, cart, setQty, productQty, wholesaleOnly } = useStore();
   const { t } = useT();
   const nudges = [...new Map(lines.map((l) => [l.product.id, l.product])).values()].map((p) => {
     const have = productQty(p.id);
@@ -104,7 +149,7 @@ function Nudges() {
     if (!v || missing <= 0 || missing > Math.max(6, Math.ceil(p.moq / 2))) return null;
     return { p, v, have, missing };
   }).filter(Boolean) as { p: Product; v: Product['variants'][number]; have: number; missing: number }[];
-  if (!nudges.length) return null;
+  if (!nudges.length || wholesaleOnly) return null;
   return (
     <div className="px-5 pb-4 grid gap-2">
       {nudges.map(({ p, v, have, missing }) => {

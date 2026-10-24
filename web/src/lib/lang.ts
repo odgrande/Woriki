@@ -118,6 +118,15 @@ const yo: Dict = {
   'New stock is on the way at {store}. Check back soon.': 'Ọjà tuntun ń bọ̀ ní {store}. Padà wá láìpẹ́.',
   'Back on {date}': 'Yóò padà ní {date}',
   'Chat on WhatsApp': 'Bá wa sọ̀rọ̀ lórí WhatsApp',
+  // Bundles and wholesale-only stores
+  'Bundles': 'Àkójọpọ̀',
+  'Bundle': 'Àkójọpọ̀',
+  'Save {price}': 'Fi {price} pamọ́',
+  'Add bundle': 'Fi àkójọpọ̀ kún un',
+  'Wholesale only · minimum {n} pieces of this product. Mix colours and sizes: for example 4 + 6 + 2 = 12.': 'Olópòó nìkan · ó kéré tán ègé {n} ti ọjà yìí. Da àwọ̀ àti ìwọ̀n pọ̀: fún àpẹẹrẹ 4 + 6 + 2 = 12.',
+  '{price} each from {n} pieces, any mix of colours and sizes (for example 4 + 6 + 2 = 12)': '{price} ọ̀kọ̀ọ̀kan láti ègé {n}, àwọ̀ àti ìwọ̀n èyíkéyìí (fún àpẹẹrẹ 4 + 6 + 2 = 12)',
+  'This store sells wholesale only: reach the minimum for each product to check out.': 'Ṣọ́ọ̀bù yìí ń ta olópòó nìkan: dé iye tó kéré jù fún ọjà kọ̀ọ̀kan kí o tó sanwó.',
+  '{name}: add {n} more to reach the minimum of {m} (any colours and sizes)': '{name}: fi {n} sí i láti dé {m} (àwọ̀ àti ìwọ̀n èyíkéyìí)',
 };
 
 const ha: Dict = {
@@ -226,6 +235,15 @@ const ha: Dict = {
   'New stock is on the way at {store}. Check back soon.': 'Sabbin kaya suna kan hanya a {store}. Ka dawo nan ba da jimawa ba.',
   'Back on {date}': 'Za a dawo ranar {date}',
   'Chat on WhatsApp': 'Yi hira a WhatsApp',
+  // Bundles and wholesale-only stores
+  'Bundles': 'Haɗaɗɗun kaya',
+  'Bundle': 'Haɗin kaya',
+  'Save {price}': 'Ajiye {price}',
+  'Add bundle': 'Ƙara haɗin kaya',
+  'Wholesale only · minimum {n} pieces of this product. Mix colours and sizes: for example 4 + 6 + 2 = 12.': 'Sari kawai · aƙalla guda {n} na wannan kaya. Haɗa launuka da girma: misali 4 + 6 + 2 = 12.',
+  '{price} each from {n} pieces, any mix of colours and sizes (for example 4 + 6 + 2 = 12)': '{price} kowanne daga guda {n}, kowane haɗin launuka da girma (misali 4 + 6 + 2 = 12)',
+  'This store sells wholesale only: reach the minimum for each product to check out.': 'Wannan shago yana sayar da sari kawai: kai mafi ƙarancin adadi ga kowane kaya kafin ka biya.',
+  '{name}: add {n} more to reach the minimum of {m} (any colours and sizes)': '{name}: ƙara {n} don kai {m} (kowane launi da girma)',
 };
 
 const ig: Dict = {
@@ -334,6 +352,15 @@ const ig: Dict = {
   'New stock is on the way at {store}. Check back soon.': 'Ngwongwo ọhụrụ na-abịa na {store}. Lọghachi n’oge na-adịghị anya.',
   'Back on {date}': 'Ọ ga-alọta na {date}',
   'Chat on WhatsApp': 'Kpaa nkata na WhatsApp',
+  // Bundles and wholesale-only stores
+  'Bundles': 'Ngwugwu',
+  'Bundle': 'Ngwugwu',
+  'Save {price}': 'Chekwaa {price}',
+  'Add bundle': 'Tinye ngwugwu',
+  'Wholesale only · minimum {n} pieces of this product. Mix colours and sizes: for example 4 + 6 + 2 = 12.': 'Ọ bụ naanị ọnụ ahịa ukwu · opekata mpe iberibe {n} nke ngwongwo a. Gwakọta agba na nha: dịka ọmụmaatụ 4 + 6 + 2 = 12.',
+  '{price} each from {n} pieces, any mix of colours and sizes (for example 4 + 6 + 2 = 12)': '{price} nke ọ bụla site na iberibe {n}, agba na nha ọ bụla (dịka ọmụmaatụ 4 + 6 + 2 = 12)',
+  'This store sells wholesale only: reach the minimum for each product to check out.': 'Ụlọ ahịa a na-ere naanị ọnụ ahịa ukwu: ruo opekata mpe maka ngwongwo ọ bụla tupu ịkwụ ụgwọ.',
+  '{name}: add {n} more to reach the minimum of {m} (any colours and sizes)': '{name}: tinye {n} ọzọ iji ruo {m} (agba na nha ọ bụla)',
 };
 
 export const DICTS: Record<Lang, Dict> = { en: {}, yo, ha, ig };

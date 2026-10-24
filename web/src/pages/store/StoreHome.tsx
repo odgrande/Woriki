@@ -7,6 +7,7 @@ import { GRID_COLS_DESKTOP, GRID_COLS_MOBILE, SECTION_COLS, SPAN_BUT_LAST, sortP
 import { SOCIALS } from '../../components/Socials';
 import { imageUrl, useStore } from './context';
 import ProductTile from './ProductTile';
+import Bundles from './Bundles';
 import { useT } from '../../lib/i18n';
 
 export default function StoreHome() {
@@ -73,6 +74,9 @@ export default function StoreHome() {
             : slides.length > 0 && <HeroShow slides={slides} base={base} />}
         </div>
       </section>
+
+      {/* Bundles: a set of items at one price. */}
+      {!filtering && <Bundles />}
 
       {/* Featured pieces, when the store has starred some. */}
       {featured.length > 0 && !filtering && (

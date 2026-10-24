@@ -53,3 +53,17 @@ test('unknown layout with a manual mapping; Woriki export round-trips', () => {
   assert.equal(again[0].description, 'Say "hi"');
   assert.equal(again[0].variants[0].wholesale, '2500');
 });
+
+test('a Facebook / Instagram catalogue file: colour and size join, NGN prices read, photo and stock columns found', () => {
+  const headers = ['id', 'title', 'description', 'availability', 'condition', 'price', 'link', 'image_link', 'brand', 'color', 'size', 'quantity_to_sell_on_facebook'];
+  assert.equal(detectPlatform(headers), 'meta');
+  const m = guessMapping(headers);
+  const rows = [
+    ['FB-1', 'Ankara shirt', '<p>Cotton</p>', 'in stock', 'new', '4500.00 NGN', 'https://x', 'https://img/1.jpg', 'Ada', 'Red', 'M', '7'],
+    ['FB-2', 'Ankara shirt', '', 'in stock', 'new', '4500.00 NGN', 'https://x', 'https://img/2.jpg', 'Ada', 'Red', 'L', '3'],
+  ];
+  const { products } = buildProducts([headers, ...rows], m);
+  assert.equal(products.length, 1);
+  assert.deepEqual(products[0].variants.map((v) => [v.label, v.stock, v.image, v.sku]), [['Red / M', '7', 'https://img/1.jpg', 'FB-1'], ['Red / L', '3', 'https://img/2.jpg', 'FB-2']]);
+  assert.equal(products[0].description, 'Cotton');
+});

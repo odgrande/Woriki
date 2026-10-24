@@ -3,11 +3,12 @@
 // template are recognised by name), and turns rows into products with
 // variants. The merchant can correct the guesses before importing.
 
-export type Field = 'product' | 'colour' | 'price' | 'wholesale_price' | 'wholesale_from' | 'stock' | 'sku' | 'description' | 'image' | 'colour_hex';
+export type Field = 'product' | 'colour' | 'size' | 'price' | 'wholesale_price' | 'wholesale_from' | 'stock' | 'sku' | 'description' | 'image' | 'colour_hex';
 
 export const FIELDS: { key: Field; label: string; required: boolean; hint: string }[] = [
   { key: 'product', label: 'Product name', required: true, hint: 'Same name on several rows = one product with several colours' },
-  { key: 'colour', label: 'Colour / size', required: false, hint: 'Leave empty for products with one option' },
+  { key: 'colour', label: 'Colour', required: false, hint: 'Leave empty for products with one option' },
+  { key: 'size', label: 'Size', required: false, hint: 'Joined to the colour, like Red / M' },
   { key: 'price', label: 'Price (₦)', required: true, hint: 'Normal selling price' },
   { key: 'wholesale_price', label: 'Wholesale price (₦)', required: false, hint: 'If missing, set to the normal price for now' },
   { key: 'wholesale_from', label: 'Wholesale from (pieces)', required: false, hint: 'Defaults to 12' },
@@ -21,24 +22,27 @@ export const FIELDS: { key: Field; label: string; required: boolean; hint: strin
 // Header names other platforms use, lower-cased.
 const ALIASES: Record<Field, string[]> = {
   product: ['product', 'name', 'title', 'product name', 'item', 'item name'],
-  colour: ['colour', 'color', 'option1 value', 'attribute 1 value(s)', 'variant', 'variant name', 'variation', 'size'],
+  colour: ['colour', 'color', 'option1 value', 'attribute 1 value(s)', 'variant', 'variant name', 'variation'],
+  size: ['size', 'option2 value', 'attribute 2 value(s)', 'variant size'],
   price: ['price', 'variant price', 'regular price', 'selling price', 'retail price', 'sale price'],
   wholesale_price: ['wholesale_price', 'wholesale price', 'wholesale', 'bulk price'],
   wholesale_from: ['wholesale_from', 'moq', 'minimum order', 'minimum quantity', 'wholesale from'],
-  stock: ['stock', 'variant inventory qty', 'inventory', 'quantity', 'qty', 'stock quantity', 'in stock?'],
-  sku: ['sku', 'variant sku', 'code', 'product code'],
+  stock: ['stock', 'variant inventory qty', 'inventory', 'quantity', 'qty', 'stock quantity', 'quantity_to_sell_on_facebook', 'in stock?'],
+  sku: ['sku', 'variant sku', 'code', 'product code', 'retailer_id', 'id'],
   description: ['description', 'body (html)', 'short description', 'details'],
-  image: ['image src', 'image', 'images', 'image url', 'variant image', 'photo'],
+  image: ['image src', 'image', 'images', 'image url', 'image_link', 'image link', 'variant image', 'photo'],
   colour_hex: ['colour_hex', 'color_hex', 'hex', 'swatch'],
 };
 
 export type Mapping = Partial<Record<Field, number>>;
 
-export function detectPlatform(headers: string[]): 'shopify' | 'woocommerce' | 'woriki' | 'other' {
+export function detectPlatform(headers: string[]): 'shopify' | 'woocommerce' | 'meta' | 'woriki' | 'other' {
   const h = headers.map((x) => x.trim().toLowerCase());
   if (h.includes('handle') && h.includes('variant price')) return 'shopify';
   if (h.includes('regular price') && (h.includes('parent') || h.includes('type'))) return 'woocommerce';
   if (h.includes('wholesale_price') && h.includes('product')) return 'woriki';
+  // Facebook / Instagram shop catalogue (Commerce Manager export).
+  if (h.includes('title') && (h.includes('image_link') || h.includes('availability'))) return 'meta';
   return 'other';
 }
 
@@ -111,12 +115,13 @@ export function buildProducts(rows: string[][], mapping: Mapping): { products: I
 
     const p = byName.get(name.toLowerCase()) ?? { name, description: stripHtml(at(r, 'description')), moq: at(r, 'wholesale_from') || '12', variants: [] };
     if (!p.description) p.description = stripHtml(at(r, 'description'));
-    const colour = at(r, 'colour') || (p.variants.length ? `Option ${p.variants.length + 1}` : 'Standard');
+    const tone = at(r, 'colour');
+    const colour = [tone, at(r, 'size')].filter(Boolean).join(' / ') || (p.variants.length ? `Option ${p.variants.length + 1}` : 'Standard');
     let wholesale = at(r, 'wholesale_price');
     if (!wholesale) { wholesale = price; notes.add('Some rows had no wholesale price, so it was set to the normal price. Change it after importing.'); }
     const image = at(r, 'image').split(/[,\s]+/).find((u) => /^https?:\/\//.test(u)) ?? null;
     p.variants.push({
-      label: colour, swatch: at(r, 'colour_hex') || guessHex(colour), sku: at(r, 'sku'),
+      label: colour, swatch: at(r, 'colour_hex') || guessHex(tone || colour), sku: at(r, 'sku'),
       retail: price, wholesale, stock: String(Math.max(0, Math.floor(Number(at(r, 'stock')) || 0))), image,
     });
     byName.set(name.toLowerCase(), p);

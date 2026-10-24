@@ -20,13 +20,13 @@ Done in order, top to bottom. ✅ built and live · 🔨 in progress · ⏳ wait
 - ✅ B5 Reminders for unfinished stores: dashboard banner (done) plus email nudges after 1, 3 and 7 days.
 
 ## C. Onboarding as easy as ABC, and products
-- ☐ C1 Step-by-step onboarding: what you sell → wholesale / retail / both → WhatsApp and town → 3 products → preview → submit for approval. Examples fill in with "Example added: tap Continue".
-- ☐ C2 Wholesale only / retail only / both: chosen at sign-up and in Settings; shown on the store and on Market.
-- ☐ C3 Easier product listing: categories, colour and size grid, quick presets.
-- ☐ C4 Mixed colours and sizes count toward the wholesale quantity (already works); say so clearly on the product page and in the cart.
-- ☐ C5 Bundles: the seller picks the products in a bundle; sold as one item; stock comes off each product.
-- ☐ C6 Bring products from Instagram / Facebook: import a Meta catalogue file now; live sync once Woriki's Meta app is approved. Integrations on the Switch page.
-- ☐ C7 Stall (shop-floor) sales with price, so they count in sales reports, not just stock.
+- ✅ C1 Step-by-step onboarding: what you sell → wholesale / retail / both → WhatsApp and town → 3 products → preview → submit for approval. Examples fill in with "Example added: tap Continue".
+- ✅ C2 Wholesale only / retail only / both: chosen at sign-up and in Settings; shown on the store and on Market.
+- ✅ C3 Easier product listing: quick colours × sizes builder with size presets (clothing, shoes, kids, rings, bottles, hair), one price and stock for all. (Product sections inside a store, like Necklaces / Earrings, can follow.)
+- ✅ C4 Mixed colours and sizes count toward the wholesale quantity (already works); say so clearly on the product page and in the cart.
+- ✅ C5 Bundles: the seller picks the products in a bundle; sold as one item; stock comes off each product.
+- 🔨 C6 Bring products from Instagram / Facebook: ✅ the Meta catalogue file (Commerce Manager export) imports with colours, sizes, stock and photos; ⏳ live sync needs Woriki's Meta app approved.
+- ✅ C7 Stall (shop-floor) sales with price, so they count in sales reports, not just stock.
 
 ## D. Plans
 - ☐ D1 Free vs Pro review: Free gets WhatsApp + 1 social account; other limits reviewed both ways.

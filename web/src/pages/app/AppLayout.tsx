@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { ArrowRightLeft, Compass,
-  ArrowLeft, Banknote, Boxes, ShieldAlert, ClipboardList, ExternalLink, LayoutGrid, LogOut, Menu as MenuIcon, MessageCircle, Moon, Package, Palette,
+  ArrowLeft, Banknote, Boxes, Layers, ShieldAlert, ClipboardList, ExternalLink, LayoutGrid, LogOut, Menu as MenuIcon, MessageCircle, Moon, Package, Palette,
   Rocket, Settings, Sun, Users, X,
 } from 'lucide-react';
 import { LogoC } from '../../components/Logo';
@@ -26,6 +26,7 @@ const daily: Item[] = [
   { to: '/app/orders', label: 'Orders', icon: ClipboardList },
   { to: '/app/stock', label: 'Stock', icon: Boxes },
   { to: '/app/products', label: 'Products', icon: Package },
+  { to: '/app/bundles', label: 'Bundles', icon: Layers },
   { to: '/app/wholesalers', label: 'Wholesalers', icon: Users },
   { to: '/app/whatsapp', label: 'WhatsApp order', icon: MessageCircle },
 ];

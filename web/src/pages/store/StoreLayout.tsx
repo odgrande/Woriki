@@ -208,7 +208,7 @@ function OwnerBar() {
       <span className="flex items-center gap-2 normal-case"><span className={`w-2.5 h-2.5 rounded-full ${state.dot}`} aria-hidden />{state.text}</span>
       <span className="opacity-60 normal-case hidden md:inline">Only your team sees this bar.</span>
       <span className="flex flex-wrap gap-2 ml-auto">
-        <a href={app('/app/settings#status')} className="border border-white/40 px-3 py-1.5 hover:bg-white hover:text-black">{head.closed && head.status !== 'suspended' ? 'Go live' : 'Live switch'}</a>
+        <a href={app('/app/settings#status')} className="border border-white/40 px-3 py-1.5 hover:bg-white hover:text-black">{head.closed && ['maintenance', 'coming_soon', 'restocking'].includes(head.closed) && head.approval === 'approved' ? 'Go live' : 'Live switch'}</a>
         <a href={app('/app/products')} className="border border-white/40 px-3 py-1.5 hover:bg-white hover:text-black">Products</a>
         <a href={app('/app/design')} className="border border-white/40 px-3 py-1.5 hover:bg-white hover:text-black">Design</a>
         <a href={app('/app')} className="bg-[var(--accent)] px-3 py-1.5 hover:bg-white hover:text-black">Dashboard</a>

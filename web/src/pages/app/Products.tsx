@@ -249,7 +249,7 @@ const TEMPLATE = [
   'Layered bead necklace,Turquoise,#30B5A8,12500,8500,6,60,,3 rows,',
 ].join('\n');
 
-const PLATFORM_NAME = { shopify: 'Shopify', woocommerce: 'WooCommerce', woriki: 'Woriki', other: 'your spreadsheet' } as const;
+const PLATFORM_NAME = { shopify: 'Shopify', woocommerce: 'WooCommerce', meta: 'Facebook / Instagram shop', woriki: 'Woriki', other: 'your spreadsheet' } as const;
 
 export function ImportPanel({ merchant, onDone }: { merchant: Merchant; onDone: () => void }) {
   const [rows, setRows] = useState<string[][] | null>(null);

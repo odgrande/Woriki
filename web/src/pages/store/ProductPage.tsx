@@ -11,7 +11,7 @@ import { useT } from '../../lib/i18n';
 /** One product, full size: photos, colours, price, wholesale rule, add to cart. */
 export default function ProductPage() {
   const { productId } = useParams();
-  const { products, base, design, head, cart, setQty, setCartOpen, productQty, wholesaler } = useStore();
+  const { products, base, design, head, cart, setQty, setCartOpen, productQty, wholesaler, wholesaleOnly } = useStore();
   const product = products.find((p) => p.id === productId);
   const [pick, setPick] = useState(0);
   const [qty, setQ] = useState(1);
@@ -93,9 +93,13 @@ export default function ProductPage() {
               {u.wholesale && <s className="font-tech text-sm opacity-50 tabular-nums">{naira(v.retail_price_kobo)}</s>}
               {u.wholesale && <span className="bg-[var(--accent)] text-white font-tech text-[10px] uppercase px-2 py-1">{t('Wholesale price')}</span>}
             </div>
-            {!v.you_are_wholesaler && v.wholesale_price_kobo !== null && design.showWholesaleHint && (
+            {wholesaleOnly ? (
+              <p className="border-2 border-black bg-black text-white px-4 py-3 font-tech text-[11px] uppercase leading-relaxed">
+                {t('Wholesale only · minimum {n} pieces of this product. Mix colours and sizes: for example 4 + 6 + 2 = 12.', { n: product.moq })}
+              </p>
+            ) : !v.you_are_wholesaler && v.wholesale_price_kobo !== null && design.showWholesaleHint && (
               <p className="border-2 border-black px-4 py-3 font-tech text-[11px] uppercase leading-relaxed">
-                {t('{price} each from {n} pieces, any mix of colours', { price: naira(v.wholesale_price_kobo), n: product.moq })}
+                {t('{price} each from {n} pieces, any mix of colours and sizes (for example 4 + 6 + 2 = 12)', { price: naira(v.wholesale_price_kobo), n: product.moq })}
               </p>
             )}
           </div>

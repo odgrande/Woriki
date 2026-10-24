@@ -29,7 +29,15 @@ export type StoreHead = {
   /** The team only: Woriki's review of the store. */ approval?: 'pending' | 'approved' | 'declined' | null;
 };
 export type Product = CardProduct & { sort_order: number; created_at: string; price: number; digital: boolean; variants: (CardVariant & { product_id: string })[] };
-export type Cart = Record<string, number>; // variant_id -> quantity
+export type Cart = Record<string, number>; // variant_id (or b:<bundle id>) -> quantity
+/** A set of the store's items at one price. Its pieces leave stock one by one. */
+export type Bundle = {
+  id: string; name: string; description: string | null; price_kobo: number; image_path: string | null; image_url: string | null;
+  value_kobo: number; available: number;
+  items: { variant_id: string; quantity: number; product: string; label: string; image_path: string | null; retail_price_kobo: number }[];
+};
+export type BundleLine = { b: Bundle; q: number };
+export const bundleKey = (id: string) => `b:${id}`;
 export type CartLine = { v: CardVariant; q: number; unit: number; wholesale: boolean; product: Product };
 
 export const imageUrl = (path: string | null) => {
@@ -75,6 +83,17 @@ type Ctx = {
   setCartOpen: (open: boolean) => void;
   productQty: (productId: string) => number;
   reload: () => void;
+  bundles: Bundle[];
+  /** Bundles in the cart. */
+  bundleLines: BundleLine[];
+  /** What checkout sends: loose items and bundles. */
+  orderItems: ({ variant_id: string; quantity: number } | { bundle_id: string; quantity: number })[];
+  /** Every piece in the cart (bundles opened up), for delivery prices. */
+  pieces: { variant_id: string; quantity: number }[];
+  /** Wholesale-only store and this buyer is not an approved wholesaler: every product needs its minimum. */
+  wholesaleOnly: boolean;
+  /** Products in the cart still under their minimum (wholesale-only stores). */
+  short: { product: Product; have: number; need: number }[];
 };
 
 const StoreContext = createContext<Ctx | null>(null);
@@ -90,6 +109,7 @@ export function StoreProvider({ slug, base, children }: { slug: string; base: st
   const [failed, setFailed] = useState<string | null>(null);
   const [cart, setCart] = useState<Cart>(() => loadCart(slug));
   const [cartOpen, setCartOpen] = useState(false);
+  const [bundles, setBundles] = useState<Bundle[]>([]);
 
   const reload = useCallback(() => {
     if (!supabase || !buyer) { setFailed('This store is not connected yet.'); return; }
@@ -98,6 +118,12 @@ export function StoreProvider({ slug, base, children }: { slug: string; base: st
       if (error) setFailed('We could not load this store. Check your connection and refresh.');
       // A colour saved without a name is shown by its swatch's name (Gold, Wine, Blue).
       else setRows(((data ?? []) as Row[]).map((r) => ({ ...r, label: colourLabel(r.label, r.swatch_hex) })));
+    });
+    buyer.rpc('storefront_bundles', { p_merchant_slug: slug }).then(({ data }) => {
+      setBundles(((data ?? []) as Omit<Bundle, 'image_url'>[]).map((b) => ({
+        ...b, price_kobo: Number(b.price_kobo), value_kobo: Number(b.value_kobo), available: Number(b.available ?? 0),
+        image_url: imageUrl(b.image_path ?? b.items?.find((i) => i.image_path)?.image_path ?? null),
+      })));
     });
     // No such store (a mistyped link, or a store Woriki has closed): say so instead of loading forever.
     // Asked with the seller's sign-in, so an owner can preview their own store before it opens.
@@ -125,12 +151,29 @@ export function StoreProvider({ slug, base, children }: { slug: string; base: st
     return { v: l.v, q: l.q, unit: u.kobo, wholesale: u.wholesale, product: l.p };
   });
 
+  const bundleLines: BundleLine[] = bundles.map((b) => ({ b, q: cart[bundleKey(b.id)] ?? 0 })).filter((x) => x.q > 0);
+  const orderItems = [
+    ...lines.map((l) => ({ variant_id: l.v.variant_id, quantity: l.q })),
+    ...bundleLines.map((x) => ({ bundle_id: x.b.id, quantity: x.q })),
+  ];
+  const pieces = [
+    ...lines.map((l) => ({ variant_id: l.v.variant_id, quantity: l.q })),
+    ...bundleLines.flatMap((x) => x.b.items.map((i) => ({ variant_id: i.variant_id, quantity: i.quantity * x.q }))),
+  ];
+
+  const wholesaler = rows?.[0]?.you_are_wholesaler ?? false;
+  const wholesaleOnly = head?.kind === 'wholesale' && !wholesaler;
+  const short = wholesaleOnly
+    ? [...new Map(lines.map((l) => [l.product.id, l.product])).values()]
+        .map((p) => ({ product: p, have: productQty(p.id), need: p.moq })).filter((x) => x.have < x.need)
+    : [];
   const value: Ctx = {
-    slug, base, head, rows, failed, design, products,
-    wholesaler: rows?.[0]?.you_are_wholesaler ?? false,
+    slug, base, head, rows, failed, design, products, wholesaleOnly, short,
+    wholesaler,
     cart, lines,
-    count: lines.reduce((s, l) => s + l.q, 0),
-    total: lines.reduce((s, l) => s + l.unit * l.q, 0),
+    count: lines.reduce((s, l) => s + l.q, 0) + bundleLines.reduce((s, x) => s + x.q, 0),
+    total: lines.reduce((s, l) => s + l.unit * l.q, 0) + bundleLines.reduce((s, x) => s + x.b.price_kobo * x.q, 0),
+    bundles, bundleLines, orderItems, pieces,
     setQty: (id, q, max) => setCart((c) => ({ ...c, [id]: Math.max(0, Math.min(q, max)) })),
     clearCart: () => setCart({}),
     cartOpen, setCartOpen, productQty, reload,

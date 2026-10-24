@@ -24,7 +24,7 @@ function loadSaved(): Details {
  * screens and folds up above it on phones.
  */
 export default function Checkout() {
-  const { slug, base, head, lines, total, count } = useStore();
+  const { slug, base, head, lines, total, count, short, bundleLines, orderItems, pieces } = useStore();
   const session = useBuyerSession();
   const { t } = useT();
   const pickups = (head?.locations ?? []).filter((l) => l.pickup);
@@ -40,7 +40,7 @@ export default function Checkout() {
   const [acct, setAcct] = useState<'guest' | 'signin'>('guest');
   const [known, setKnown] = useState<string | null>(null); // an email that has bought here before
   const [dismissed, setDismissed] = useState(false);
-  const digitalOnly = lines.length > 0 && lines.every((l) => l.product.digital);
+  const digitalOnly = lines.length > 0 && bundleLines.length === 0 && lines.every((l) => l.product.digital);
   // Woriki Delivery: the buyer picks a courier and pays its price with the goods.
   const wd = Boolean(head?.woriki_delivery) && !digitalOnly && method === 'delivery';
   const [quote, setQuote] = useState<Quote | null>(null);
@@ -73,7 +73,7 @@ export default function Checkout() {
   }
   const set = (k: keyof Details) => (e: { target: { value: string } }) => setD((x) => ({ ...x, [k]: e.target.value }));
 
-  if (lines.length === 0 && state.kind !== 'sending') {
+  if (lines.length === 0 && bundleLines.length === 0 && state.kind !== 'sending') {
     return (
       <div className="max-w-xl mx-auto px-4 py-20 grid gap-5 text-center justify-items-center">
         <p className="label text-[var(--accent)]">{t('Checkout')}</p>
@@ -86,8 +86,9 @@ export default function Checkout() {
 
   async function pay(e: FormEvent) {
     e.preventDefault();
-    if (!supabase || lines.length === 0) return;
+    if (!supabase || orderItems.length === 0) return;
     const phone = d.phone.replace(/[\s().-]/g, '');
+    if (short.length) return setState({ kind: 'error', message: t('This store sells wholesale only: reach the minimum for each product to check out.') });
     if (!agreed) return setState({ kind: 'error', message: t('Tick the box to agree to the terms before paying.') });
     if (d.name.trim().length < 2) return setState({ kind: 'error', message: t('Enter your full name.') });
     if (!/^\+?\d{10,14}$/.test(phone)) return setState({ kind: 'error', message: t('Enter a phone number like 0803 123 4567.') });
@@ -103,7 +104,7 @@ export default function Checkout() {
     const { data: res, error } = await supabase.functions.invoke('create-checkout', {
       body: {
         merchant: slug, name: d.name.trim(), phone, email: d.email.trim(),
-        items: lines.map((l) => ({ variant_id: l.v.variant_id, quantity: l.q })), delivery,
+        items: orderItems, delivery,
         courier: wd && quote && courier ? { quote_id: quote.id, courier_id: courier.courier_id } : undefined,
       },
     });
@@ -202,7 +203,7 @@ export default function Checkout() {
                 {wd && (
                   <Couriers ready={askReady} quote={quote} setQuote={setQuote} chosen={courierId} setChosen={setCourierId}
                     ask={{ merchant: slug, name: d.name, phone: d.phone.replace(/[\s().-]/g, ''), email: d.email, address: d.address, city: d.city, state: d.state,
-                      items: lines.map((l) => ({ variant_id: l.v.variant_id, quantity: l.q })) }} />
+                      items: pieces }} />
                 )}
               </div>
             ) : (
@@ -229,7 +230,10 @@ export default function Checkout() {
               <input type="checkbox" required checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-0.5 w-5 h-5 shrink-0 accent-black" />
               <span className="text-sm leading-snug">{t('I agree to the terms')}: <Link to={`${base}/policies#shipping`} className="underline">{t('Shipping & delivery')}</Link> · <Link to={`${base}/policies#returns`} className="underline">{t('Returns & refunds')}</Link> · <Link to={`${base}/policies#privacy`} className="underline">{t('Privacy')}</Link> · <a href="https://woriki.app/terms" target="_blank" rel="noreferrer" className="underline">{t('Woriki terms of use')}</a></span>
             </label>
-            <button disabled={busy} className="bg-[var(--accent)] text-white h-14 font-bold uppercase text-base flex items-center justify-center gap-3 hover:bg-black disabled:opacity-60">
+            {short.length > 0 && (
+              <p role="alert" className="border-2 border-[var(--accent)] p-3 text-sm">{t('This store sells wholesale only: reach the minimum for each product to check out.')} {short.map((x) => `${x.product.name}: ${x.have} of ${x.need}`).join(' · ')}. <Link to={`${base}/`} className="underline">{t('Keep shopping')}</Link></p>
+            )}
+            <button disabled={busy || short.length > 0} className="bg-[var(--accent)] text-white h-14 font-bold uppercase text-base flex items-center justify-center gap-3 hover:bg-black disabled:opacity-60">
               <Lock className="w-4 h-4" /> {busy ? t('Holding your items…') : t('Pay {price}', { price: naira(grand) })}
             </button>
             {state.kind === 'error' && <p role="alert" className="font-tech text-xs uppercase text-[var(--accent)] border-l-4 border-[var(--accent)] pl-3">{state.message}</p>}
@@ -266,7 +270,7 @@ function Option({ on, onClick, icon, title, body }: { on: boolean; onClick: () =
 }
 
 function Summary({ wd = false, fee = null, courier = null }: { wd?: boolean; fee?: number | null; courier?: string | null }) {
-  const { head, lines, total } = useStore();
+  const { head, lines, total, bundleLines } = useStore();
   const { t } = useT();
   const saved = lines.reduce((s, l) => s + (l.wholesale ? (l.v.retail_price_kobo - l.unit) * l.q : 0), 0);
   const place = [head?.market, head?.city].filter(Boolean).join(', ');
@@ -288,11 +292,24 @@ function Summary({ wd = false, fee = null, courier = null }: { wd?: boolean; fee
             <span className="font-bold tabular-nums text-sm">{naira(l.unit * l.q)}</span>
           </li>
         ))}
+        {bundleLines.map(({ b, q }) => (
+          <li key={b.id} className="px-5 py-3 flex items-center gap-3">
+            <span className="relative">
+              <Thumb src={b.image_url} swatch={null} size="w-14 h-14" />
+              <span className="absolute -top-2 -right-2 bg-black text-white font-tech text-[10px] min-w-5 h-5 px-1 grid place-items-center tabular-nums">{q}</span>
+            </span>
+            <span className="flex-1 min-w-0">
+              <span className="block font-bold uppercase text-xs leading-tight line-clamp-2">{b.name}</span>
+              <span className="block font-tech text-[10px] uppercase opacity-60">{t('Bundle')} · {b.items.map((i) => `${i.quantity} × ${i.product}`).join(', ')}</span>
+            </span>
+            <span className="font-bold tabular-nums text-sm">{naira(b.price_kobo * q)}</span>
+          </li>
+        ))}
       </ul>
       <dl className="border-beam-t px-5 py-4 grid gap-2 font-tech text-xs uppercase">
         <div className="flex justify-between"><dt className="opacity-70">{t('Subtotal')}</dt><dd className="tabular-nums">{naira(total)}</dd></div>
         <div className="flex justify-between gap-3"><dt className="opacity-70">{t('Delivery')}{wd && courier ? ` · ${courier}` : ''}</dt>
-          <dd className="tabular-nums text-right">{wd ? (fee !== null ? naira(fee) : t('Choose a courier')) : t(lines.every((l) => l.product.digital) ? 'Instant download' : 'Confirmed by the store')}</dd></div>
+          <dd className="tabular-nums text-right">{wd ? (fee !== null ? naira(fee) : t('Choose a courier')) : t(bundleLines.length === 0 && lines.every((l) => l.product.digital) ? 'Instant download' : 'Confirmed by the store')}</dd></div>
       </dl>
       <div className="border-beam-t px-5 py-4 flex items-baseline justify-between">
         <span className="label">{t('Total')}</span>

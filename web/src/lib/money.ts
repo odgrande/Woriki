@@ -5,7 +5,8 @@ export const naira = (kobo: number) => ngn.format(kobo / 100);
 
 /** "₦4,500", "4500", "4,500.50" -> kobo. Null for anything else. Integer maths only. */
 export function parseNaira(input: string): number | null {
-  const s = input.replace(/[₦\s,]/g, '').replace(/^NGN/i, '');
+  // "₦4,500", "NGN 4500" and the "4500.00 NGN" Facebook and Instagram catalogues use.
+  const s = input.replace(/[₦\s,]/g, '').replace(/^NGN|NGN$/i, '');
   const m = /^(\d{1,11})(?:\.(\d{1,2}))?$/.exec(s);
   if (!m) return null;
   return Number(m[1]) * 100 + Number((m[2] ?? '').padEnd(2, '0'));

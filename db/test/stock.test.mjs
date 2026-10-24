@@ -676,6 +676,8 @@ test('market, branches and Pro tools: listing, honest ranking, location limit, d
   assert.equal(shop.locations[0].name, 'Main shop');
 
   // Low stock: one email when it crosses the line, not on every sale after.
+  // Small orders for the low-stock alert: a wholesale-only store would need the minimum.
+  await admin.query(`update merchants set kind = 'both' where id = $1`, [m.id]);
   await anon((c) => checkout(c, 'balogun-beads', 'Ada', nextPhone(), [{ variant_id: v.id, quantity: 7 }]));
   await anon((c) => checkout(c, 'balogun-beads', 'Ada', nextPhone(), [{ variant_id: v.id, quantity: 1 }]));
   const low = await admin.query(`select data from notifications where kind = 'low_stock' and merchant_id = $1`, [m.id]).then((r) => r.rows);
@@ -1831,4 +1833,69 @@ test('admins get one digest a day; unfinished stores get reminders after 1, 3 an
   const r = await admin.query(`select data from notifications where merchant_id = $1 and kind = 'finish_store'`, [m.id]).then((x) => x.rows);
   assert.equal(r.length, 1);
   assert.deepEqual(r[0].data.missing, ['products', 'whatsapp']);
+});
+
+test('wholesale-only stores: online orders reach each product minimum (colours add up); approved wholesalers and WhatsApp orders are not limited', async () => {
+  const m = await makeMerchant('bulk-only');
+  await admin.query(`update merchants set kind = 'wholesale' where id = $1`, [m.id]);
+  const { variants: [blue, red, green] } = await makeProduct(m.id, { moq: 12, variants: [{ sku: 'BK-B', stock: 50 }, { sku: 'BK-R', stock: 50 }, { sku: 'BK-G', stock: 50 }] });
+  await fillStore(m.id);
+  // 4 blue + 6 red = 10: refused, naming the product and its minimum.
+  await assert.rejects(anon((c) => checkout(c, 'bulk-only', 'Ada', nextPhone(), [{ variant_id: blue.id, quantity: 4 }, { variant_id: red.id, quantity: 6 }])),
+    (e) => e.message === 'below_wholesale_minimum' && /12 pieces/.test(e.detail));
+  // 4 + 6 + 2 = 12: fine.
+  const ok = await anon((c) => checkout(c, 'bulk-only', 'Ada', nextPhone(), [{ variant_id: blue.id, quantity: 4 }, { variant_id: red.id, quantity: 6 }, { variant_id: green.id, quantity: 2 }]));
+  assert.ok(ok.order_reference);
+  // The same small order is fine in a normal store.
+  await admin.query(`update merchants set kind = 'both' where id = $1`, [m.id]);
+  assert.ok((await anon((c) => checkout(c, 'bulk-only', 'Ada', nextPhone(), [{ variant_id: blue.id, quantity: 1 }]))).order_reference);
+});
+
+test('stall sales keep the money received; only sales carry money; replaying an offline sale counts it once', async () => {
+  const { owner, m } = await ownedStore('stall-money');
+  const { variants: [v] } = await makeProduct(m.id, { variants: [{ sku: 'ST-1', stock: 10 }] });
+  const op = randomUUID();
+  const sell = () => user(owner, (c) => c.query(`select * from public.record_stock_movement($1, -3, 'sale', 'shop', $2, 'Sold at the stall', 1350000)`, [v.id, op]));
+  await sell();
+  await sell();
+  const rows = await admin.query(`select delta, amount_kobo from stock_movements where variant_id = $1 and reason = 'sale'`, [v.id]).then((r) => r.rows);
+  assert.deepEqual(rows.map((r) => [r.delta, Number(r.amount_kobo)]), [[-3, 1350000]]);
+  assert.equal((await variant(v.id)).stock_on_hand, 7);
+  await assert.rejects(user(owner, (c) => c.query(`select public.record_stock_movement($1, 5, 'restock', 'shop', null, null, 100)`, [v.id])), /amount_only_for_sales/);
+  // Older phones still send changes without an amount.
+  await user(owner, (c) => c.query(`select public.record_stock_movement($1, 2, 'restock', 'shop', null, 'Arrived')`, [v.id]));
+  assert.equal((await variant(v.id)).stock_on_hand, 9);
+});
+
+test('bundles: one price for a set, stock comes off each piece, the buyer pays exactly the bundle price, unavailable bundles are refused', async () => {
+  const { owner, m } = await ownedStore('bundle-shop');
+  const { product: neckP, variants: [neck] } = await makeProduct(m.id, { variants: [{ sku: 'BN-N', stock: 10, retail: 600000 }] });
+  const { variants: [brace] } = await makeProduct(m.id, { variants: [{ sku: 'BN-B', stock: 3, retail: 300000, wholesale: 250000 }] });
+  await fillStore(m.id);
+  // The owner makes "Starter set" = 2 necklaces + 1 bracelet (worth ₦15,000) for ₦12,000.
+  const b = await user(owner, (c) => q1(c, `insert into bundles (merchant_id, name, price_kobo) values ($1, 'Starter set', 1200000) returning id`, [m.id]));
+  await user(owner, (c) => c.query(`insert into bundle_items (bundle_id, merchant_id, variant_id, quantity) values ($1, $2, $3, 2), ($1, $2, $4, 1)`, [b.id, m.id, neck.id, brace.id]));
+  // Someone else cannot add to it.
+  const stranger = await newUser('bundle-stranger@example.com');
+  await assert.rejects(user(stranger, (c) => c.query(`insert into bundle_items (bundle_id, merchant_id, variant_id, quantity) values ($1, $2, $3, 5)`, [b.id, m.id, neck.id])));
+  const shown = await anon((c) => c.query(`select * from public.storefront_bundles('bundle-shop')`)).then((r) => r.rows);
+  assert.equal(shown.length, 1);
+  assert.deepEqual([Number(shown[0].value_kobo), shown[0].available, shown[0].items.length], [1500000, 3, 2]);
+  // A buyer takes 2 sets and 1 loose necklace: 5 necklaces and 2 bracelets held; total = 2 × 12,000 + 6,000.
+  const o = await anon((c) => checkout(c, 'bundle-shop', 'Ada', nextPhone(), [{ bundle_id: b.id, quantity: 2 }, { variant_id: neck.id, quantity: 1 }]));
+  assert.equal(Number(o.subtotal_kobo), 3000000);
+  assert.deepEqual([(await variant(neck.id)).stock_reserved, (await variant(brace.id)).stock_reserved], [5, 2]);
+  const lines = await admin.query(`select variant_id, quantity, bundle_id from order_items oi join orders o on o.id = oi.order_id where o.reference = $1 order by quantity`, [o.order_reference]).then((r) => r.rows);
+  assert.equal(lines.length, 3, 'the loose necklace and the bundle necklaces are separate lines');
+  assert.equal((await order(o.order_reference)).bundle_discount_kobo, '600000');
+  // Paying the right amount confirms it.
+  await service((c) => c.query('select public.confirm_payment($1, $2, $3)', [o.order_reference, 'PSK-BUNDLE', o.subtotal_kobo]));
+  assert.equal((await order(o.order_reference)).status, 'paid');
+  // Only 1 bracelet left: a second set is fine, a third is not.
+  await assert.rejects(anon((c) => checkout(c, 'bundle-shop', 'Bo', nextPhone(), [{ bundle_id: b.id, quantity: 2 }])), /insufficient_stock/);
+  // Archive the necklace product: the bundle stops selling and disappears from the store.
+  await admin.query(`update products set archived_at = now() where id = $1`, [neckP.id]);
+  await assert.rejects(anon((c) => checkout(c, 'bundle-shop', 'Bo', nextPhone(), [{ bundle_id: b.id, quantity: 1 }])), /bundle_not_available/);
+  assert.equal(await anon((c) => c.query(`select * from public.storefront_bundles('bundle-shop')`)).then((r) => r.rows.length), 0);
+  await assertLedgerBalanced();
 });

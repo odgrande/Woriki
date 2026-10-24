@@ -35,6 +35,8 @@ const BUYER_ERRORS: Record<string, [number, string]> = {
   merchant_not_found: [404, 'This store does not exist.'],
   cart_too_large: [400, 'That is too many lines for one order. Split it in two.'],
   channel_not_allowed: [403, 'Only store staff can log WhatsApp orders. Sign in again.'],
+  bundle_not_available: [409, 'A bundle in your cart is not available any more. Remove it and try again.'],
+  below_wholesale_minimum: [400, 'This store sells wholesale only. Add more pieces to reach the minimum for each product (colours and sizes count together).'],
 };
 
 /** The signed-in buyer behind this request, checked with Supabase; a guest otherwise. */

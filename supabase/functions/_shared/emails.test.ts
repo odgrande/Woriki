@@ -100,3 +100,12 @@ test('going-live emails: approved, declined with the reason, reminders name what
   assert.match(welcome.subject, /almost there/);
   assert.ok(!/is live/.test(welcome.html), 'a new store is not live until approved');
 });
+
+test('a bundle order shows its saving so the lines add up to what was paid', () => {
+  const e = render('order_update', { status: 'paid', store: { name: 'Ada', slug: 'ada' }, customer: { name: 'Bo', business: null, phone: '0803' },
+    order: { reference: 'WRK-1', tracking_token: 't', subtotal_kobo: 1200000, channel: 'web', items: [
+      { name: 'Necklace', label: 'Gold', quantity: 2, unit_price_kobo: 600000 }, { name: 'Bracelet', label: '', quantity: 1, unit_price_kobo: 300000 }] } }, site)!;
+  assert.match(e.html, /Bundle saving/);
+  assert.match(e.html, /−₦3,000/);
+  assert.match(e.html, /₦12,000/);
+});

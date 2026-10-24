@@ -132,6 +132,7 @@ Ankara head tie - wine, black, gold - 3.5k`;
 
 export function PriceList({ merchant, onDone }: { merchant: Merchant; onDone: (n: number) => void }) {
   const [text, setText] = useState('');
+  const [example, setExample] = useState(false);
   const parsed = useMemo(() => parsePriceList(text), [text]);
   const drafts = useMemo(() => toDrafts(parsed.products), [parsed]);
   const sameWholesale = parsed.products.some((p) => p.variants.some((v) => v.wholesale === v.retail));
@@ -143,7 +144,10 @@ export function PriceList({ merchant, onDone }: { merchant: Merchant; onDone: (n
       </div>
       <textarea value={text} onChange={(e) => setText(e.target.value)} rows={8} placeholder={SAMPLE} aria-label="Price list"
         className="border-beam bg-paper px-4 py-3 font-tech text-sm w-full" />
-      {!text && <button onClick={() => setText(SAMPLE)} className="justify-self-start font-tech text-[10px] uppercase underline">Try the example</button>}
+      {!text && <button onClick={() => { setText(SAMPLE); setExample(true); }} className="justify-self-start border-2 border-ink px-4 py-2 font-tech text-[11px] uppercase hover:bg-ink hover:text-concrete">Try the example</button>}
+      {example && text === SAMPLE && (
+        <p role="status" className="bg-ink text-concrete px-4 py-3 text-sm fade-in"><b>Example added.</b> The 3 products it makes are listed below. Tap <b>Add 3 products</b>, then <b>Continue</b>. You can change or delete them any time in Products.</p>
+      )}
       {parsed.skipped.length > 0 && (
         <p className="text-sm border-l-4 border-ink pl-3">Lines with no price were skipped: <span className="opacity-70">{parsed.skipped.slice(0, 5).join(' · ')}{parsed.skipped.length > 5 ? ` and ${parsed.skipped.length - 5} more` : ''}</span></p>
       )}

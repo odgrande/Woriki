@@ -63,6 +63,11 @@ export default function Receipt({ data, format, kind = 'receipt' }: { data: Rece
           ))}
         </tbody>
       </table>
+      {kind === 'receipt' && data.items.reduce((t, i) => t + i.unit_price_kobo * i.quantity, 0) > data.subtotal_kobo && (
+        <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 6 }}>
+          <span>Bundle saving</span><span>−{naira(data.items.reduce((t, i) => t + i.unit_price_kobo * i.quantity, 0) - data.subtotal_kobo)}</span>
+        </div>
+      )}
       {kind === 'receipt' && (
         <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 800, fontSize: '1.2em', borderTop: '2px solid #000', marginTop: 6, paddingTop: 6 }}>
           <span>TOTAL</span><span>{naira(data.subtotal_kobo)}</span>
