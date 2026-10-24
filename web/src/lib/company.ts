@@ -4,9 +4,13 @@ export const COMPANY = {
   operator: 'ODGRANDE NIGERIA LIMITED',
   rc: 'RC1029807',
   country: 'Nigeria',
-  // Temporary until woriki.com is registered and help@woriki.com forwards here.
-  email: 'odgrandeng@gmail.com',
-  futureEmail: 'help@woriki.com',
+  // Each address forwards to a founder's inbox (Cloudflare Email Routing).
+  email: 'support@woriki.app',
+  emails: {
+    support: 'support@woriki.app',   // everything: questions, accounts, stores, privacy, security
+    shipping: 'shipping@woriki.app', // deliveries and couriers
+    refunds: 'refunds@woriki.app',   // refunds and returns
+  },
   whatsapp: null as string | null, // add the number once it is registered
-  legalUpdated: '21 October 2026',
+  legalUpdated: '24 October 2026',
 };

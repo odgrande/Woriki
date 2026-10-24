@@ -16,6 +16,7 @@ const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE
 const KEY = Deno.env.get('RESEND_API_KEY') ?? '';
 const FROM = Deno.env.get('NOTIFY_FROM') ?? 'Woriki <onboarding@resend.dev>';
 const DEMO_TO = Deno.env.get('NOTIFY_DEMO_TO') ?? '';
+const REPLY_TO = Deno.env.get('NOTIFY_REPLY_TO') ?? 'support@woriki.app';
 const ADMIN = Deno.env.get('NOTIFY_ADMIN') ?? DEMO_TO;
 const SITE = (Deno.env.get('SITE_URL') ?? 'https://woriki.app').trim().replace(/\/+$/, '');
 
@@ -39,7 +40,7 @@ Deno.serve(async () => {
       const res = await fetch('https://api.resend.com/emails', {
         method: 'POST',
         headers: { Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json', 'Idempotency-Key': `woriki-notification-${n.id}` },
-        body: JSON.stringify({ from: FROM, to: DEMO_TO ? [DEMO_TO] : real, subject: email.subject, html: email.html, text: email.text }),
+        body: JSON.stringify({ from: FROM, reply_to: REPLY_TO, to: DEMO_TO ? [DEMO_TO] : real, subject: email.subject, html: email.html, text: email.text }),
       });
       if (!res.ok) throw new Error(`${res.status} ${(await res.text()).slice(0, 300)}`);
       await admin.rpc('finish_notification', { p_id: n.id, p_status: 'sent' });

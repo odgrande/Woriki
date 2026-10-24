@@ -171,7 +171,10 @@ export default function Faq() {
         ))}
 
         <div className="lg:col-span-2 border-beam bg-slab p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <p className="font-semibold flex items-center gap-3"><Smartphone className="w-5 h-5" /> Still have a question?</p>
+          <div className="grid gap-1">
+            <p className="font-semibold flex items-center gap-3"><Smartphone className="w-5 h-5" /> Still have a question?</p>
+            <p className="text-sm opacity-80">Write to <EmailLink show className="underline font-semibold" />. Deliveries: <EmailLink to="shipping" show className="underline" />. Refunds: <EmailLink to="refunds" show className="underline" />.</p>
+          </div>
           <div className="flex flex-wrap gap-2">
             <EmailLink className="bg-signal text-white px-5 py-3 label font-bold hover:bg-black">Email us</EmailLink>
             <Link to="/contact" className="border-beam px-5 py-3 label hover:bg-black hover:text-white">Contact page</Link>

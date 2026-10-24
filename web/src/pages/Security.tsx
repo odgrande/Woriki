@@ -35,7 +35,7 @@ export default function Security() {
         <div className="border-beam p-6 lg:p-8 grid sm:grid-cols-[1fr_auto] gap-4 items-center">
           <div>
             <p className="font-extrabold uppercase tracking-tight text-xl">Found a problem?</p>
-            <p className="opacity-80 mt-1">If you think you have found a security issue, tell us first and privately. We reply quickly and fix it.</p>
+            <p className="opacity-80 mt-1">If you think you have found a security issue, tell us first and privately at <EmailLink show className="underline font-semibold" />. We reply quickly and fix it.</p>
           </div>
           <EmailLink className="justify-self-start bg-black text-white px-7 py-4 font-bold uppercase hover:bg-signal">Email us</EmailLink>
         </div>

@@ -4,6 +4,12 @@ import { ArrowRight, Copy, HelpCircle, Mail, MessageCircle } from 'lucide-react'
 import PageShell from '../components/PageShell';
 import { COMPANY } from '../lib/company';
 
+const DESKS = [
+  { key: 'support', title: 'Support', body: 'Questions, accounts, stores, payments, privacy and anything else.' },
+  { key: 'shipping', title: 'Deliveries', body: 'A late order, a courier, a tracking link.' },
+  { key: 'refunds', title: 'Refunds & returns', body: 'A refund that has not arrived, or a store that will not help with a return.' },
+] as const;
+
 const reasons = [
   ['Early access for your store', 'Your business name, what you sell and which market you are in.'],
   ['A problem with an order', 'The order reference (it starts with WRK-) from your tracking link.'],
@@ -12,9 +18,9 @@ const reasons = [
 ];
 
 export default function Contact() {
-  const [copied, setCopied] = useState(false);
-  const copy = async () => {
-    try { await navigator.clipboard.writeText(COMPANY.email); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { /* user can select the text */ }
+  const [copied, setCopied] = useState<string | null>(null);
+  const copy = async (address: string) => {
+    try { await navigator.clipboard.writeText(address); setCopied(address); setTimeout(() => setCopied(null), 2000); } catch { /* user can select the text */ }
   };
 
   return (
@@ -34,15 +40,29 @@ export default function Contact() {
           <Mail className="w-8 h-8" />
           <div>
             <h2 className="label mb-2">Email</h2>
-            <p className="text-2xl lg:text-3xl font-extrabold tracking-tight">Send us an email.</p>
-            <p className="opacity-70 mt-2">Tap the button to open your email app, or copy our address.</p>
+            <p className="text-2xl lg:text-3xl font-extrabold tracking-tight break-all">{COMPANY.emails.support}</p>
+            <p className="opacity-70 mt-2">Tap to open your email app, or copy the address. We answer every email.</p>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <a href={`mailto:${COMPANY.email}`} className="bg-signal text-white px-5 py-3 label font-bold hover:bg-black">Write an email</a>
-            <button onClick={copy} className="border-beam px-5 py-3 label hover:bg-black hover:text-white flex items-center gap-2">
-              <Copy className="w-4 h-4" /> {copied ? 'Copied' : 'Copy address'}
-            </button>
-          </div>
+          <ul className="grid gap-0.5 bg-black border-beam">
+            {DESKS.map((d) => {
+              const address = COMPANY.emails[d.key];
+              return (
+                <li key={d.key} className="bg-concrete p-4 grid sm:grid-cols-[1fr_auto] gap-3 sm:items-center">
+                  <div className="min-w-0">
+                    <p className="label text-[10px] text-signal">{d.title}</p>
+                    <a href={`mailto:${address}`} className="block font-extrabold text-lg tracking-tight break-all hover:text-signal">{address}</a>
+                    <p className="text-sm opacity-70">{d.body}</p>
+                  </div>
+                  <div className="flex gap-2">
+                    <a href={`mailto:${address}`} className="bg-signal text-white px-4 py-2.5 label text-[10px] font-bold hover:bg-black">Write</a>
+                    <button onClick={() => copy(address)} className="border-beam px-4 py-2.5 label text-[10px] hover:bg-black hover:text-white flex items-center gap-2">
+                      <Copy className="w-3.5 h-3.5" /> {copied === address ? 'Copied' : 'Copy'}
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
         </section>
         {COMPANY.whatsapp && (
         <section className="bg-concrete p-6 lg:p-10 flex flex-col gap-6">

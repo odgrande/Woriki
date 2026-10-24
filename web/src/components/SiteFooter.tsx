@@ -42,8 +42,10 @@ const groups: { title: string; links: { label: string; to: string }[] }[] = [
   },
 ];
 
-export function EmailLink({ children = 'Email us', className = '' }: { children?: ReactNode; className?: string }) {
-  return <a href={`mailto:${COMPANY.email}`} className={className}>{children}</a>;
+/** A mailto link to one of Woriki's addresses (support unless told otherwise). `show` prints the address itself. */
+export function EmailLink({ children, className = '', to = 'support', show = false }: { children?: ReactNode; className?: string; to?: keyof typeof COMPANY.emails; show?: boolean }) {
+  const address = COMPANY.emails[to];
+  return <a href={`mailto:${address}`} className={className}>{children ?? (show ? address : 'Email us')}</a>;
 }
 
 export default function SiteFooter({ children }: { children?: ReactNode }) {
@@ -71,6 +73,7 @@ export default function SiteFooter({ children }: { children?: ReactNode }) {
             <EmailLink className="inline-flex items-center gap-2 text-lg font-extrabold uppercase tracking-tight hover:text-signal">
               Email us <ArrowUpRight className="w-5 h-5" />
             </EmailLink>
+            <EmailLink show className="block mt-2 font-tech text-xs opacity-70 hover:opacity-100 hover:text-signal break-all" />
           </div>
           <div className="grid gap-2"><MarketClock /><p className="font-tech text-[10px] uppercase opacity-50">Built in Lagos, Nigeria</p></div>
         </div>

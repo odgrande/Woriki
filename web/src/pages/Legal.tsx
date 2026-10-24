@@ -16,19 +16,19 @@ const terms: Section[] = [
   { h: 'What Woriki does', p: ['Woriki gives merchants an online store, stock management and order tracking. When you buy from a store on Woriki, you are buying from that merchant. The merchant is responsible for the goods, their description, delivery and after-sales service. We provide the technology that takes the order and the payment.'] },
   { h: 'Prices and stock', p: ['Prices are set by each merchant and shown in naira. Retail and wholesale prices can differ; the price you pay is calculated when you check out and shown before you pay. When you check out, the pieces in your cart are held for you for a limited time (15 minutes unless the merchant sets another time). If you do not pay within that time the hold ends and the pieces may be sold to someone else.'] },
   { h: 'Payments', p: ['Payments are processed by our payment provider, Bachs. You pay on their secure page and we do not see or store your card details. An order is confirmed only when the payment provider confirms the payment to us. If a payment arrives after the hold has ended and the stock is no longer available, or the amount paid is not the amount due, the order is marked for refund and the money is returned through the payment provider.'] },
-  { h: 'Refunds and returns', p: ['Refunds for payments that could not be matched to an order are handled by us through the payment provider. Returns and refunds for goods you received are handled by the merchant under their own policy and Nigerian consumer law, including the Federal Competition and Consumer Protection Act 2018. The full rules are in our Refunds & returns policy.'] },
+  { h: 'Refunds and returns', p: ['Refunds for payments that could not be matched to an order are handled by us through the payment provider (questions: refunds@woriki.app). Returns and refunds for goods you received are handled by the merchant under their own policy and Nigerian consumer law, including the Federal Competition and Consumer Protection Act 2018. The full rules are in our Refunds & returns policy.'] },
   { h: 'Merchants', p: ['Merchants must describe goods honestly, keep their stock counts accurate, and only sell goods they are allowed to sell. We may suspend a store that sells prohibited, counterfeit or dangerous goods, or that does not deliver what it was paid for. Separate merchant terms will apply when stores are opened to the public.'] },
   { h: 'Acceptable use', p: ['Do not use Woriki to break the law, to place orders you do not intend to pay for, to hold stock repeatedly to stop others buying, to impersonate anyone, or to interfere with the service. We may limit or block accounts or devices that do.'] },
   { h: 'Liability', p: ['We work to keep Woriki available and accurate but cannot promise it will always be uninterrupted or error-free. To the extent the law allows, we are not liable for indirect or consequential loss, and our total liability to you is limited to the fees you paid us in the three months before the claim. Nothing in these terms limits liability that cannot be limited under Nigerian law.'] },
   { h: 'Changes', p: ['We may update these terms. The date at the top shows the latest version. If a change materially affects you, we will tell you on the site before it applies.'] },
-  { h: 'Law and disputes', p: ['These terms are governed by the laws of the Federal Republic of Nigeria. We will try to settle any dispute with you informally first: email us. If that fails, the courts of Lagos State have jurisdiction.'] },
+  { h: 'Law and disputes', p: ['These terms are governed by the laws of the Federal Republic of Nigeria. We will try to settle any dispute with you informally first: email support@woriki.app. If that fails, the courts of Lagos State have jurisdiction.'] },
 ];
 
 const privacy: Section[] = [
-  { h: 'Who is responsible', p: [`${operatorLine} is the data controller for personal data collected on Woriki, under the Nigeria Data Protection Act 2023 (NDPA). Contact us about your data by email (the link is at the bottom of this page).`] },
+  { h: 'Who is responsible', p: [`${operatorLine} is the data controller for personal data collected on Woriki, under the Nigeria Data Protection Act 2023 (NDPA). Contact us about your data at support@woriki.app.`] },
   { h: 'What we collect', p: [
     'When you ask for early access: your business name, phone number, the market you trade in and what you sell.',
-    'When you check out: your name and phone number, the items and quantities you order, and the order\'s status and delivery steps. The payment provider collects your payment details and may collect your email address; they share with us the outcome of the payment, the amount, and limited payment details such as the payment method.',
+    'When you check out: your name, phone number and email address, the items and quantities you order, and the order\'s status and delivery steps. The payment provider collects your payment details and may collect your email address; they share with us the outcome of the payment, the amount, and limited payment details such as the payment method.',
     'Automatically: your device stores your cart for the store you are viewing (see Cookies). Our hosting and database providers keep short-lived technical logs, such as IP addresses, to run and protect the service.',
   ] },
   { h: 'Why we use it', p: [
@@ -40,12 +40,12 @@ const privacy: Section[] = [
   ] },
   { h: 'Who we share it with', p: [
     'The merchant you buy from, who needs your name, phone and order to deliver it.',
-    'Service providers who process data for us: Supabase (database, hosted in the European Union), Cloudflare (website hosting and delivery), Bachs (payments) and Google Fonts (typefaces; your browser requests them from Google).',
+    'Service providers who process data for us: Supabase (database and sign-in, hosted in the European Union), Cloudflare (website hosting and delivery, and forwarding email sent to our addresses), Bachs (payments, and the identity check sellers pass to be paid), Resend (sending our emails), Shipbubble (booking couriers for Woriki Delivery: it receives the name, phone and delivery address needed for the courier, never your email) and Google Fonts (typefaces; your browser requests them from Google).',
     'Authorities, when the law requires it.',
   ] },
   { h: 'Transfers outside Nigeria', p: ['Some of these providers store or process data outside Nigeria, including in the European Union. We use providers that apply safeguards recognised under the NDPA, such as data processing agreements and standard contractual clauses.'] },
   { h: 'How long we keep it', p: ['Order and payment records are kept for six years for tax and accounting purposes. Early-access requests are kept until your store is set up or for 12 months, whichever is first, unless you ask us to delete them sooner. Unpaid, expired orders are kept for 12 months to resolve late payments.'] },
-  { h: 'Your rights', p: ['You can ask to see the personal data we hold about you, correct it, delete it, restrict or object to how we use it, or receive a copy in a portable format. Email us and we will respond within the time the NDPA allows. If you are not satisfied, you can complain to the Nigeria Data Protection Commission (ndpc.gov.ng).'] },
+  { h: 'Your rights', p: ['You can ask to see the personal data we hold about you, correct it, delete it, restrict or object to how we use it, or receive a copy in a portable format. Email support@woriki.app and we will respond within the time the NDPA allows. If you are not satisfied, you can complain to the Nigeria Data Protection Commission (ndpc.gov.ng).'] },
   { h: 'Security', p: ['Data is encrypted in transit. Access to the database is restricted by role, and buyers and visitors can only reach the data their own actions need. No system is perfectly secure; if a breach affects you, we will tell you and the regulator as the law requires.'] },
   { h: 'Children', p: ['Woriki is not meant for children under 18, and we do not knowingly collect their data.'] },
 ];
@@ -54,7 +54,7 @@ const cookies: Section[] = [
   { h: 'The short version', p: ['Woriki does not use advertising or analytics cookies. We only store what the site needs to work, so there is nothing to accept or reject.'] },
   { h: 'What is stored on your device', p: [
     'Your cart for each store you visit (in your browser\'s local storage, named woriki-cart-…). It stays until you check out or clear your browser data.',
-    'When merchant sign-in is available, a session token that keeps you signed in. It is removed when you sign out.',
+    'When you sign in, a session token that keeps you signed in. Shoppers and sellers each have their own, so signing in to a store never signs you in to a seller dashboard. It is removed when you sign out.',
   ] },
   { h: 'Third parties', p: ['Typefaces load from Google Fonts, which receives your IP address to deliver them. The payment page is run by Bachs on its own site and has its own cookie policy.'] },
   { h: 'Changes', p: ['If we ever add analytics or other optional cookies, we will ask for your consent first and update this page.'] },
@@ -66,7 +66,8 @@ const shipping: Section[] = [
   { h: 'How long it takes', p: ['Most stores pack paid orders within one working day. Delivery inside Lagos usually takes 1 to 3 working days; to other states, 2 to 7 working days, depending on the courier and the route. Your tracking page shows each step (paid, packaged, waybill sent, at the park, delivered) and, when the courier shares it, the expected day.'] },
   { h: 'Tracking', p: ['Every paid order has a tracking link, sent by email and shown after payment. Anyone with the order number can see the delivery step; your name, address and items are shown only on your own link or with the last 4 digits of your phone.'] },
   { h: 'Digital products', p: ['E-books, courses, templates and other files have no delivery. The download link appears on your tracking page the moment your payment is confirmed, and the order is marked delivered.'] },
-  { h: 'If something goes wrong', p: ['If your order is late, damaged or not what you ordered, contact the store first; its details are on your tracking page. If the store does not respond within 3 working days, email us with your order number and we will step in.'] },
+  { h: 'If something goes wrong', p: ['If your order is late, damaged or not what you ordered, contact the store first; its details are on your tracking page. If the store does not respond within 3 working days, email shipping@woriki.app with your order number and we will step in.'] },
+  { h: 'Contact for deliveries', p: ['Questions about a delivery, a courier or a tracking link: shipping@woriki.app. Include your order number (it starts with WRK-).'] },
 ];
 
 const refunds: Section[] = [
@@ -81,7 +82,7 @@ const refunds: Section[] = [
   ] },
   { h: 'Digital products', p: ['Because a download cannot be returned, digital products are refunded only if the file does not work or is not what was described. Tell the store within 7 days.'] },
   { h: 'Delivery fees on returns', p: ['If the item was faulty, wrong or damaged, the store pays to get it back. If you simply changed your mind and the store accepts the return, you may pay the delivery back.'] },
-  { h: 'If the store does not help', p: ['Email us with your order number and what happened. We look at the order, the tracking steps and the payment, and we can pause a store that does not deliver what it was paid for.'] },
+  { h: 'If the store does not help', p: ['Email refunds@woriki.app with your order number and what happened. We look at the order, the tracking steps and the payment, and we can pause a store that does not deliver what it was paid for.'] },
 ];
 
 const pages = {
@@ -119,7 +120,7 @@ export default function Legal({ page }: { page: keyof typeof pages }) {
           </ol>
           <div className="mt-14 border-beam bg-slab p-5 font-tech text-xs uppercase leading-relaxed">
             Operated by <b>{COMPANY.operator}</b> · {COMPANY.rc} · {COMPANY.country}<br />
-            Contact: <EmailLink className="underline hover:text-signal">email us</EmailLink>
+            Questions: <EmailLink show className="underline normal-case hover:text-signal" /> · Deliveries: <EmailLink to="shipping" show className="underline normal-case hover:text-signal" /> · Refunds: <EmailLink to="refunds" show className="underline normal-case hover:text-signal" />
           </div>
         </article>
       </div>
