@@ -3,8 +3,8 @@
 Done in order, top to bottom. ✅ built and live · 🔨 in progress · ⏳ waiting on the founders · ☐ to do.
 
 ## A. Quick fixes
-- 🔨 A1 Store product photos fill their box on desktop and phone (no empty space around them).
-- 🔨 A2 Print / download pages (labels, receipts, QR cards) fit on phones; full phone + tablet sweep of every page.
+- ✅ A1 Store product photos fill their box on desktop and phone (no empty space around them).
+- 🔨 A2 Print / download pages fit on phones (✅ the print preview now scales to the screen); the full phone + tablet sweep of every page is done with I5.
 - ✅ A3 Suspended store: buyers see a neutral "taking a short break" page, never "suspended".
 - ✅ A4 Woriki Control status rules: suspended ↔ banned only through active (reactivate first); check suspend, ban, reactivate and undo all work.
 - ✅ A5 A signed-in seller sees they are signed in on the Woriki site (name, store, Dashboard button).
