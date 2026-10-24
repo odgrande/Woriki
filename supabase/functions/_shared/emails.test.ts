@@ -125,3 +125,8 @@ test('bundles show as bundles in the email, with what is inside, and the pieces 
   assert.ok(!/Bundle saving/.test(e.html), 'no saving line when the bundle is shown at its own price');
   assert.match(e.html, /₦17,000/);
 });
+
+test('the 7pm email skips quiet days', () => {
+  assert.equal(render('daily_summary', { store: { name: 'Ada', slug: 'ada' }, day: '2026-10-25', orders: 0, sales_kobo: 0, to_send: 0, low: 0, waiting: 0 }, site), null);
+  assert.ok(render('daily_summary', { store: { name: 'Ada', slug: 'ada' }, day: '2026-10-25', orders: 2, sales_kobo: 900000, to_send: 1, low: 0, waiting: 0 }, site));
+});

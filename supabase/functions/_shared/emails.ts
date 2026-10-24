@@ -199,6 +199,8 @@ export function render(kind: string, d: EmailData, site: string, demoFor?: strin
       ], cta: { label: 'Open stock', url: `${site}/app/stock` } });
       break;
     case 'daily_summary':
+      // A quiet day with nothing waiting: no email (every plan gets this one, so it must earn its place).
+      if (!d.orders && !d.to_send && !d.waiting && !d.low) return null;
       subject = `Today at ${store}: ${d.orders ?? 0} paid order${d.orders === 1 ? '' : 's'} · ${naira(d.sales_kobo ?? 0)}`;
       html = layout({ kicker: `${store} · ${d.day ?? 'today'}`, title: `${naira(d.sales_kobo ?? 0)} today`, demoFor, lines: [
         `Paid orders today: <b>${esc(d.orders ?? 0)}</b>`,
