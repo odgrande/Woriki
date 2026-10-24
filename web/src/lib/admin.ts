@@ -36,6 +36,7 @@ const ERRORS: Record<string, string> = {
   already_undone: 'That was already undone.',
   not_undoable: 'That change cannot be undone.',
   changed_since: 'It has changed since. Undo the newer change first.',
+  reactivate_first: 'Reactivate it first, then suspend or ban. Each step is its own logged change.',
   coupon_in_use: 'That coupon is already being used.',
   bad_value: 'That value is not allowed.',
   bad_change: 'That change is not allowed.',

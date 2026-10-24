@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { rememberSellerStore } from './sellerHint';
 import { supabase } from './supabase';
 import { actingStore } from './admin';
 
@@ -52,6 +53,8 @@ export function MerchantProvider({ userId, children }: { userId: string; childre
   const choose = (id: string) => { setCurrentId(id); try { localStorage.setItem(KEY, id); } catch { /* ignore */ } };
   const acting = actingStore();
   const current = merchants?.find((m) => m.id === (acting ?? currentId)) ?? merchants?.find((m) => m.id === currentId) ?? merchants?.[0] ?? null;
+  // The site header shows which store a signed-in seller works in (lib/sellerHint).
+  useEffect(() => { if (current && !current.adminView) rememberSellerStore({ name: current.name, slug: current.slug }); }, [current]);
   return <MerchantContext.Provider value={{ merchants, current, choose, reload }}>{children}</MerchantContext.Provider>;
 }
 

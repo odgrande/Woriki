@@ -54,6 +54,12 @@ export default function PrintPage() {
       });
   }, [session, kind, sp.get('orders'), sp.get('products')]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Paper is drawn at its real size. On a phone the preview shrinks to fit the screen; printing and PDFs stay full size.
+  const paperPx = kind === 'qr' || format === 'a4' ? 718 : format === '80mm' ? 302 : 219; // 190mm, 80mm, 58mm at 96dpi
+  const [vw, setVw] = useState(() => window.innerWidth);
+  useEffect(() => { const on = () => setVw(window.innerWidth); window.addEventListener('resize', on); return () => window.removeEventListener('resize', on); }, []);
+  const fit = Math.min(1, (vw - 24) / paperPx);
+
   const set = (k: string, v: string) => { const n = new URLSearchParams(sp); n.set(k, v); setSp(n, { replace: true }); };
   if (session === undefined) return null;
   if (!session) return <p className="p-8">Sign in to print. <Link to="/login?next=/app" className="underline">Sign in</Link></p>;
@@ -75,7 +81,7 @@ export default function PrintPage() {
         <span className="text-sm text-neutral-500">{kind === 'qr' ? `${cards?.length ?? 0} product cards` : `${docs?.length ?? 0} document${docs?.length === 1 ? '' : 's'}`}</span>
         <button onClick={() => window.print()} className="ml-auto bg-[#FF3300] text-white px-5 py-2 text-sm font-semibold flex items-center gap-2"><Printer className="w-4 h-4" /> Print or save PDF</button>
       </div>
-      <div className="print-doc py-6 grid gap-6 justify-items-center">
+      <div className="print-doc py-6 grid gap-6 justify-items-center" style={fit < 1 ? { zoom: fit } : undefined}>
         {kind === 'qr'
           ? (
             <div className="bg-white grid grid-cols-2 sm:grid-cols-3 gap-0 w-[190mm]">

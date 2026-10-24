@@ -155,7 +155,7 @@ function TrackView({ t, updated }: { t: Tracking; updated: Date | null }) {
             {t.items.map((i, k) => (
               <li key={k} className="px-4 py-3 flex items-center justify-between gap-3 text-sm">
                 <span className="flex items-center gap-3 min-w-0">
-                  {i.image_path && <img src={imageUrl(i.image_path)!} alt="" className="w-10 h-10 object-contain border-2 border-black bg-concrete shrink-0" />}
+                  {i.image_path && <img src={imageUrl(i.image_path)!} alt="" className="w-10 h-10 object-cover border-2 border-black bg-concrete shrink-0" />}
                   <span className="min-w-0">{i.quantity} × {i.name}{i.label && <span className="opacity-60"> · {i.label}</span>}</span>
                 </span>
                 <span className="font-tech [font-variant-numeric:tabular-nums] shrink-0">{naira(i.quantity * i.unit_price_kobo)}</span>

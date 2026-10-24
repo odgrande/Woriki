@@ -233,7 +233,7 @@ function HeroShow({ slides, base }: { slides: Slide[]; base: string }) {
       role="region" aria-roledescription="carousel" aria-label="Featured products">
       {slides.map((x, i) => (
         <img key={x.id} src={x.src} alt={i === at ? x.name : ''} aria-hidden={i !== at}
-          className={`absolute inset-x-0 top-0 bottom-[62px] w-full h-[calc(100%-62px)] object-contain p-[3%] pt-8 transition-[opacity,transform] duration-700 ease-out ${i === at ? 'opacity-100 scale-100' : 'opacity-0 scale-[0.97]'}`} />
+          className={`absolute inset-x-0 top-0 bottom-[62px] w-full h-[calc(100%-62px)] object-cover transition-[opacity,transform] duration-700 ease-out ${i === at ? 'opacity-100 scale-100' : 'opacity-0 scale-[0.97]'}`} />
       ))}
       {n > 1 && (
         <ol className="absolute top-4 left-4 right-4 grid gap-1" style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }} aria-label="Choose a product">

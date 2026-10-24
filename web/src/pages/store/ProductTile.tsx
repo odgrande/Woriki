@@ -41,7 +41,7 @@ export default function ProductTile({ product, design, href, qtyInCart, inCart, 
         className={`relative block overflow-hidden bg-slab ${list ? 'h-full min-h-[120px] border-r-2 border-black' : `${IMAGE_ASPECT[design.imageShape]} border-b-2 border-black`}`}
         style={v.image_url ? undefined : { background: v.swatch_hex ?? undefined }}>
         {v.image_url && <img key={v.variant_id} src={v.image_url} alt={`${product.name}${v.label ? `, ${v.label}` : ''}`} loading="lazy"
-          className="absolute inset-0 w-full h-full object-contain p-[7%] fade-in transition-transform duration-500 group-hover:scale-[1.04]" />}
+          className="absolute inset-0 w-full h-full object-cover fade-in transition-transform duration-500 group-hover:scale-[1.04]" />}
         <span className="absolute top-0 left-0 flex">
           {soldOut && <span className="bg-black text-white font-tech text-[10px] uppercase px-2 py-1">{t('Sold out')}</span>}
           {!soldOut && v.you_are_wholesaler && <span className="bg-[var(--accent)] text-white font-tech text-[10px] uppercase px-2 py-1">{t('Wholesale')}</span>}

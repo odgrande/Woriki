@@ -108,6 +108,7 @@ const yo: Dict = {
   'Email · receipt and account': 'Í-meèlì · ìwé-ẹ̀rí àti àkọọ́lẹ̀',
   'Verified seller': 'Olùtajà tí a ti fìdí rẹ̀ múlẹ̀',
   'Verified seller · identity checked': 'Olùtajà tí a ti fìdí rẹ̀ múlẹ̀ · a ti ṣàyẹ̀wò ìdánimọ̀',
+  'Taking a short break': 'A ń sinmi díẹ̀', '{store} is not taking orders right now. Check back soon.': '{store} kò gba ọjà lọ́wọ́ báyìí. Padà wá láìpẹ́.',
 };
 
 const ha: Dict = {
@@ -206,6 +207,7 @@ const ha: Dict = {
   'Email · receipt and account': 'Imel · rasit da asusu',
   'Verified seller': 'Tabbataccen mai sayarwa',
   'Verified seller · identity checked': 'Tabbataccen mai sayarwa · an tabbatar da shaidarsa',
+  'Taking a short break': 'Ana ɗan hutu', '{store} is not taking orders right now. Check back soon.': '{store} ba ya karɓar oda yanzu. Ka dawo nan ba da jimawa ba.',
 };
 
 const ig: Dict = {
@@ -304,6 +306,7 @@ const ig: Dict = {
   'Email · receipt and account': 'Email · risiiti na akaụntụ',
   'Verified seller': 'Onye na-ere a kwadoro',
   'Verified seller · identity checked': 'Onye na-ere a kwadoro · e nyochala onye ọ bụ',
+  'Taking a short break': 'Na-ezu ike nwa oge', '{store} is not taking orders right now. Check back soon.': '{store} anaghị anabata ọda ugbu a. Lọghachi n’oge na-adịghị anya.',
 };
 
 export const DICTS: Record<Lang, Dict> = { en: {}, yo, ha, ig };

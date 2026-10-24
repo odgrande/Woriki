@@ -1254,7 +1254,8 @@ test('admin: suspend closes a store to buyers but not its team; ban locks the te
   const why = await user(owner, (c) => q1(c, 'select public.my_restrictions() as r')).then((r) => r.r);
   assert.equal(why.stores[0].reason, 'Fake products reported');
 
-  // Banned: gone from the public, team locked out, admin still sees it.
+  // Banned: gone from the public, team locked out, admin still sees it. (Reactivate first: suspended never jumps to banned.)
+  await asAdmin(boss, (c) => c.query(`select public.admin_set_store($1, '{"status":"active"}', 'Checked')`, [m.id]));
   await asAdmin(boss, (c) => c.query(`select public.admin_set_store($1, '{"status":"banned"}', 'Fraud')`, [m.id]));
   assert.equal(await head(), undefined);
   assert.equal(await user(owner, (c) => q1(c, 'select public.is_member($1) as ok', [m.id])).then((r) => r.ok), false);
@@ -1263,9 +1264,10 @@ test('admin: suspend closes a store to buyers but not its team; ban locks the te
 
   // Undo the suspension while it is banned: refused, something changed since.
   await assert.rejects(asAdmin(boss, (c) => c.query('select public.admin_undo($1)', [audit])), /changed_since/);
-  const last = await admin.query(`select id from admin_audit where action = 'store.update' order by id desc limit 1`).then((r) => r.rows[0].id);
-  await asAdmin(boss, (c) => c.query('select public.admin_undo($1)', [last]));   // banned -> suspended
-  await asAdmin(boss, (c) => c.query('select public.admin_undo($1)', [audit]));  // suspended -> active
+  const [ban, reactivate] = await admin.query(`select id from admin_audit where action = 'store.update' order by id desc limit 2`).then((r) => r.rows.map((x) => x.id));
+  await asAdmin(boss, (c) => c.query('select public.admin_undo($1)', [ban]));         // banned -> active
+  await asAdmin(boss, (c) => c.query('select public.admin_undo($1)', [reactivate]));  // active -> suspended
+  await asAdmin(boss, (c) => c.query('select public.admin_undo($1)', [audit]));       // suspended -> active
   const back = await head();
   assert.deepEqual([back.ready, back.status], [true, 'active']);
   await assert.rejects(asAdmin(boss, (c) => c.query('select public.admin_undo($1)', [audit])), /already_undone/);
@@ -1746,4 +1748,23 @@ test('verified sellers: the badge shows only once the payment provider has check
   assert.equal(await verified(), true);
   // The owner cannot mark themselves verified.
   await assert.rejects(anon((c) => c.query(`update merchants set payments = '{"payouts":"active"}' where id = $1`, [m.id])), /permission denied/);
+});
+
+test('admin: suspended and banned only change through active (stores and accounts)', async () => {
+  const boss = await makeAdmin('boss-steps@example.com');
+  const { owner, m } = await ownedStore('steps-shop');
+  const setStore = (status) => asAdmin(boss, (c) => c.query('select public.admin_set_store($1, $2::jsonb, $3)', [m.id, JSON.stringify({ status }), 'test']));
+  const setUser = (status) => asAdmin(boss, (c) => c.query('select public.admin_set_user($1, $2, null, $3)', [owner, status, 'test']));
+  await setStore('suspended');
+  await assert.rejects(setStore('banned'), /reactivate_first/);
+  await setStore('active');
+  await setStore('banned');
+  await assert.rejects(setStore('suspended'), /reactivate_first/);
+  await setStore('active');
+  await setUser('banned');
+  await assert.rejects(setUser('suspended'), /reactivate_first/);
+  await setUser('active');
+  await setUser('suspended');
+  await assert.rejects(setUser('banned'), /reactivate_first/);
+  await setUser('active');
 });

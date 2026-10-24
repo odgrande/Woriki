@@ -47,16 +47,17 @@ export default function TrackForm({ compact = false }: { compact?: boolean }) {
   return (
     <div className="grid gap-6">
       <form onSubmit={find} className={`grid gap-3 ${compact ? '' : 'max-w-xl'}`}>
-        <div className={`grid gap-3 ${compact ? 'sm:grid-cols-[1.4fr_1fr_auto]' : 'sm:grid-cols-[1.4fr_1fr]'} items-end`}>
-          <label className="grid gap-1"><span className="label text-[11px]">{t('Order number')}</span>
+        <div className={`grid gap-3 ${compact ? 'sm:grid-cols-[1.4fr_1fr_auto]' : 'sm:grid-cols-[1.4fr_1fr]'} items-start`}>
+          <label className="grid gap-1 min-w-0"><span className="label text-[11px] whitespace-nowrap">{t('Order number')}</span>
             <input value={ref} onChange={(e) => setRef(e.target.value)} required placeholder="WRK-1A2B3C4D" autoCapitalize="characters" className={field} /></label>
-          <label className="grid gap-1"><span className="label text-[11px]">{t('Last 4 of phone')} <span className="opacity-50">{t('(optional)')}</span></span>
-            <input value={last4} onChange={(e) => setLast4(e.target.value.replace(/\D/g, '').slice(0, 4))} inputMode="numeric" placeholder="4567" className={field} /></label>
-          {compact && <button disabled={busy} className="bg-black text-white px-6 py-3 font-bold uppercase hover:bg-[var(--accent,#FF3300)] disabled:opacity-60">{busy ? t('Looking…') : t('Track')}</button>}
+          <label className="grid gap-1 min-w-0"><span className="label text-[11px] whitespace-nowrap">{t('Last 4 of phone')}</span>
+            <input value={last4} onChange={(e) => setLast4(e.target.value.replace(/\D/g, '').slice(0, 4))} inputMode="numeric" placeholder="4567" className={field} />
+            <span className="font-tech text-[10px] uppercase opacity-50">{t('(optional)')}</span></label>
+          {compact && <button disabled={busy} className="sm:mt-[22px] bg-black text-white px-6 py-3 font-bold uppercase hover:bg-[var(--accent,#FF3300)] disabled:opacity-60">{busy ? t('Looking…') : t('Track')}</button>}
         </div>
         {!compact && <button disabled={busy} className="bg-black text-white py-4 font-bold uppercase hover:bg-[var(--accent,#FF3300)] disabled:opacity-60">{busy ? t('Looking…') : t('Track my order')}</button>}
         {err && <p role="alert" className="font-tech text-xs uppercase text-[var(--accent,#FF3300)]">{err}</p>}
-        <p className="font-tech text-[10px] uppercase opacity-60 flex items-center gap-1.5"><Lock className="w-3 h-3" /> {t('The number alone shows the delivery step only. Add the phone digits to see items, map and receipt.')}</p>
+        <p className="font-tech text-[10px] uppercase opacity-60 leading-relaxed flex items-start gap-2"><Lock className="w-3 h-3 shrink-0 mt-[3px]" aria-hidden /> {t('The number alone shows the delivery step only. Add the phone digits to see items, map and receipt.')}</p>
       </form>
       {found && <StatusCard s={found} />}
     </div>

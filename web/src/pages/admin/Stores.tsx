@@ -122,9 +122,10 @@ export function StoreDetail({ id, onClose }: { id: string; onClose: () => void }
         <h3 className="label text-[11px]">Status</h3>
         <div className="flex flex-wrap gap-2">
           {s.status !== 'active' && <button className="btn" onClick={() => change({ status: 'active' }, 'Reactivate this store', { reason: false, confirm: 'Reactivate' })}>Reactivate</button>}
-          {s.status !== 'suspended' && <button className="btn" onClick={() => change({ status: 'suspended' }, 'Suspend this store', { danger: true, confirm: 'Suspend', body: 'Buyers cannot see or buy from it. Its team keeps the dashboard and sees your reason.' })}>Suspend</button>}
-          {s.status !== 'banned' && <button className="btn btn-accent" onClick={() => change({ status: 'banned' }, 'Ban this store', { danger: true, confirm: 'Ban', body: 'The store disappears and its team is locked out of it. You can undo this from the log.' })}>Ban</button>}
+          {s.status === 'active' && <button className="btn" onClick={() => change({ status: 'suspended' }, 'Suspend this store', { danger: true, confirm: 'Suspend', body: 'Buyers cannot see or buy from it. Its team keeps the dashboard and sees your reason.' })}>Suspend</button>}
+          {s.status === 'active' && <button className="btn btn-accent" onClick={() => change({ status: 'banned' }, 'Ban this store', { danger: true, confirm: 'Ban', body: 'The store disappears and its team is locked out of it. You can undo this from the log.' })}>Ban</button>}
         </div>
+        {s.status !== 'active' && <p className="muted">To {s.status === 'suspended' ? 'ban' : 'suspend'} this store instead, reactivate it first. Each step is logged and can be undone.</p>}
       </section>
 
       <section className="grid gap-2">

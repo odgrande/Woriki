@@ -21,7 +21,7 @@
     color-scheme: dark;
   }
   html { -webkit-text-size-adjust: 100%; }
-  body { @apply bg-concrete text-rebar font-sans antialiased overflow-x-hidden; cursor: crosshair; }
+  body { @apply bg-concrete text-rebar font-sans antialiased overflow-x-hidden; }
   a, button, label, input, select, textarea { cursor: pointer; }
   input, textarea { cursor: text; }
   ::selection { @apply bg-signal text-white; }
@@ -97,7 +97,7 @@ body:has(.storefront) .noise { display: none; }
 @media print {
   body * { visibility: hidden; }
   .print-doc, .print-doc * { visibility: visible; }
-  .print-doc { position: absolute; inset: 0 auto auto 0; }
+  .print-doc { position: absolute; inset: 0 auto auto 0; zoom: 1 !important; }
   .no-print { display: none !important; }
 }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }

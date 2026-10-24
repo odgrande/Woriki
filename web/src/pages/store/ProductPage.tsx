@@ -61,10 +61,10 @@ export default function ProductPage() {
       </div>
 
       <section className="grid lg:grid-cols-[1.1fr_1fr] border-beam-b">
-        {/* Gallery: the photo whole on the lighter grey; one thumbnail per colour photo. */}
+        {/* Gallery: the photo fills its square edge to edge; one thumbnail per colour photo. */}
         <div className="bg-slab border-b-2 lg:border-b-0 lg:border-r-2 border-black">
-          <div className="relative aspect-square lg:aspect-auto lg:h-[min(76vh,720px)]" style={v.image_url ? undefined : { background: v.swatch_hex ?? undefined }}>
-            {v.image_url && <img key={v.image_url} src={v.image_url} alt={`${product.name}${v.label ? `, ${v.label}` : ''}`} className="absolute inset-0 w-full h-full object-contain p-[6%] fade-in" />}
+          <div className="relative aspect-square overflow-hidden" style={v.image_url ? undefined : { background: v.swatch_hex ?? undefined }}>
+            {v.image_url && <img key={v.image_url} src={v.image_url} alt={`${product.name}${v.label ? `, ${v.label}` : ''}`} className="absolute inset-0 w-full h-full object-cover fade-in" />}
             {v.label && <span key={v.variant_id} className="absolute top-0 left-0 bg-black text-white font-tech text-[10px] uppercase px-2 py-1 fade-in">{v.label}</span>}
           </div>
           {images.length > 1 && (
@@ -75,7 +75,7 @@ export default function ProductPage() {
                 return (
                   <button key={src} onClick={() => setPick(i)} aria-label={product.variants[i]?.label || `Photo ${i + 1}`} aria-pressed={on}
                     className={`relative aspect-square bg-slab w-[76px] shrink-0 border-r-2 border-black lg:w-auto lg:border-r-0 ${on ? "outline outline-4 outline-[var(--accent)] -outline-offset-4" : "opacity-60 hover:opacity-100"}`}>
-                    <img src={src} alt="" className="absolute inset-0 w-full h-full object-contain p-[10%]" />
+                    <img src={src} alt="" className="absolute inset-0 w-full h-full object-cover" />
                   </button>
                 );
               })}

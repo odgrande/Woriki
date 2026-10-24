@@ -104,11 +104,12 @@ function UserDetail({ id, onClose }: { id: string; onClose: () => void }) {
           <h3 className="label text-[11px]">Status</h3>
           <div className="flex flex-wrap gap-2 items-end">
             {status !== 'active' && <button className="btn" onClick={() => setStatus('active', 'Reactivate account', 'They can sign in again and get their stores back.')}>Reactivate</button>}
-            <label className="grid gap-1"><span className="muted">Suspend until (empty: until you lift it)</span>
-              <input type="date" value={until} onChange={(e) => setUntil(e.target.value)} className="field py-2 w-auto" /></label>
-            {status !== 'suspended' && <button className="btn" onClick={() => setStatus('suspended', 'Suspend account', 'They cannot sign in and lose access to their stores until the date, or until you reactivate them.')}>Suspend</button>}
-            {status !== 'banned' && <button className="btn btn-accent" onClick={() => setStatus('banned', 'Ban account', 'They cannot sign in again. You can undo this from the log.')}>Ban</button>}
+            {status === 'active' && <label className="grid gap-1"><span className="muted">Suspend until (empty: until you lift it)</span>
+              <input type="date" value={until} onChange={(e) => setUntil(e.target.value)} className="field py-2 w-auto" /></label>}
+            {status === 'active' && <button className="btn" onClick={() => setStatus('suspended', 'Suspend account', 'They cannot sign in and lose access to their stores until the date, or until you reactivate them.')}>Suspend</button>}
+            {status === 'active' && <button className="btn btn-accent" onClick={() => setStatus('banned', 'Ban account', 'They cannot sign in again. You can undo this from the log.')}>Ban</button>}
           </div>
+          {status !== 'active' && <p className="muted">To {status === 'suspended' ? 'ban' : 'suspend'} this account instead, reactivate it first. Each step is logged and can be undone.</p>}
         </section>
       )}
 

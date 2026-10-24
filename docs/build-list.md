@@ -1,0 +1,66 @@
+# Woriki build list (from the founders, 24 October 2026)
+
+Done in order, top to bottom. ✅ built and live · 🔨 in progress · ⏳ waiting on the founders · ☐ to do.
+
+## A. Quick fixes
+- 🔨 A1 Store product photos fill their box on desktop and phone (no empty space around them).
+- 🔨 A2 Print / download pages (labels, receipts, QR cards) fit on phones; full phone + tablet sweep of every page.
+- ✅ A3 Suspended store: buyers see a neutral "taking a short break" page, never "suspended".
+- ✅ A4 Woriki Control status rules: suspended ↔ banned only through active (reactivate first); check suspend, ban, reactivate and undo all work.
+- ✅ A5 A signed-in seller sees they are signed in on the Woriki site (name, store, Dashboard button).
+- ✅ A7 /track page: the boxes, the padlock and the "secure" text line up.
+- ✅ A8 Normal mouse pointer everywhere (arrow, and a hand on links and buttons) instead of the plus sign.
+- ✅ A6 On their own storefront, the owner sees an owner bar buyers never see (viewing as owner, Dashboard, Live switch).
+
+## B. Going live
+- ☐ B1 Live switch in the dashboard: Live, or off as Maintenance / Coming soon / Restocking; buyers see the matching page.
+- ☐ B2 Admin approval before a store can go live. Sellers set up and use the dashboard meanwhile, with a "waiting for approval" note. Approval queue in Woriki Control for both founders: counts, filters, pages, one-tap approve/decline, so thousands of sign-ups stay manageable.
+- ☐ B3 Admin emails about store events: instant for what needs action (approvals waiting, fraud flags, deletions), a daily digest for the rest.
+- ☐ B4 Profile and store completion meter (%) in the dashboard and Settings.
+- ☐ B5 Reminders for unfinished stores: dashboard banner (done) plus email nudges after 1, 3 and 7 days.
+
+## C. Onboarding as easy as ABC, and products
+- ☐ C1 Step-by-step onboarding: what you sell → wholesale / retail / both → WhatsApp and town → 3 products → preview → submit for approval. Examples fill in with "Example added: tap Continue".
+- ☐ C2 Wholesale only / retail only / both: chosen at sign-up and in Settings; shown on the store and on Market.
+- ☐ C3 Easier product listing: categories, colour and size grid, quick presets.
+- ☐ C4 Mixed colours and sizes count toward the wholesale quantity (already works); say so clearly on the product page and in the cart.
+- ☐ C5 Bundles: the seller picks the products in a bundle; sold as one item; stock comes off each product.
+- ☐ C6 Bring products from Instagram / Facebook: import a Meta catalogue file now; live sync once Woriki's Meta app is approved. Integrations on the Switch page.
+- ☐ C7 Stall (shop-floor) sales with price, so they count in sales reports, not just stock.
+
+## D. Plans
+- ☐ D1 Free vs Pro review: Free gets WhatsApp + 1 social account; other limits reviewed both ways.
+
+## E. Woriki Market
+- ☐ E1 Only verified stores can be listed.
+- ☐ E2 Top spot earned automatically by sales and good delivery.
+- ☐ E3 "Enter a market": browse by market (Balogun, Trade Fair, Computer Village, Onitsha, Kano…).
+- ☐ E4 Verified and Wholesale-only badges on store cards.
+- ☐ E5 THRONE: sellers bid for the top slot; a free "Woriki Spotlight" section that Woriki advertises.
+- ☐ E6 Ways Woriki earns from Market (proposals for the founders).
+
+## F. Trust and messages
+- ☐ F1 Seller flags a buyer as fraud → Woriki Control.
+- ☐ F2 Feedback / report page for everyone → Woriki Control inbox.
+- ☐ F3 Delete store: typed confirmation, reason form, 30 days to change your mind, permanent deletion on request.
+- ☐ F4 Seller sends a message to a buyer's account.
+- ☐ F5 Buyer map for sellers (which states and cities buy from them).
+- ⏳ F6 Welcome email rewritten in the style of the screenshot (founders to resend the image).
+
+## G. WhatsApp automation
+- ⏳ G1 Order alerts on WhatsApp (seller: new order; buyer: paid, shipped, delivered) and WhatsApp orders. Needs the WhatsApp Business Platform (Meta) account in Woriki's name.
+
+## H. Getting paid
+- ⏳ H1 "Verify & get paid" page live with Bachs Connect (Bachs must switch Connect on for Woriki's account).
+
+## I. Launch
+- ⏳ I1 Cloudflare Turnstile ("I am human" check) on sign-up, sign-in and checkout (founders create the widget, then the keys).
+- ☐ I2 Real recipients for every email at launch (remove demo routing).
+- ☐ I3 Legal pages cover every feature (Market bids, approvals, deletion, messages, fraud flags).
+- ☐ I4 Registrations and licences checklist for the founders.
+- ☐ I5 Full audit of every page and function; load and attack tests.
+- ⏳ I6 Supabase Pro before launch (founders pay).
+
+## J. Growth
+- ☐ J1 A "start your store" landing page in the Woriki style, made for promoting on its own (ads, WhatsApp, flyers): one message, one button, sign-up right there.
+- ☐ J2 Export of user details from Woriki Control for email marketing (CSV). Under the NDPA it includes only people who said yes to marketing emails: a "Send me Woriki news and offers" tick at sign-up, and an unsubscribe link in every marketing email.

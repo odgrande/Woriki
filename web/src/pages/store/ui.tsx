@@ -20,7 +20,7 @@ export function Qty({ value, max, onChange, size = 'md', block = false }: {
 export function Thumb({ src, swatch, size = 'w-16 h-16', alt = '' }: { src: string | null; swatch?: string | null; size?: string; alt?: string }) {
   return (
     <span className={`${size} shrink-0 border-2 border-black bg-slab grid place-items-center overflow-hidden`} style={src ? undefined : { background: swatch ?? undefined }}>
-      {src && <img src={src} alt={alt} className="w-full h-full object-contain p-1" loading="lazy" />}
+      {src && <img src={src} alt={alt} className="w-full h-full object-cover" loading="lazy" />}
     </span>
   );
 }

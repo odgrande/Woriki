@@ -45,12 +45,14 @@ function Frame({ children, allowClosed }: { children: React.ReactNode; allowClos
   if (!rows || !head) return <div className="storefront min-h-screen grid place-items-center text-sm text-black/60">Loading…</div>;
   // A tracking link still works after a store closes.
   // New stores open to buyers at 3 products; until then only the team sees them.
-  if (head.status === 'suspended' && !head.is_member && !allowClosed) return <Plain title={t('This store is not available right now')} body={t('Check back soon, or contact the seller directly.')} />;
+  // Put on hold by Woriki: buyers are never told why, only that the store is taking a break.
+  if (head.status === 'suspended' && !head.is_member && !allowClosed) return <Plain title={t('Taking a short break')} body={t('{store} is not taking orders right now. Check back soon.', { store: head.name })} />;
   if (head.ready === false && !head.is_member && !allowClosed) return <Plain title={t('Opening soon')} body={t('{store} is getting its store ready. Check back soon.', { store: head.name })} />;
   if (rows.length === 0 && !allowClosed && !head.is_member) return <Plain title="This store is closed" body="There is nothing for sale here right now. Check the link you were sent." />;
 
   return (
     <div className="storefront min-h-screen flex flex-col bg-concrete text-rebar" style={{ '--accent': design.accent } as CSSProperties}>
+      {head.is_member && <OwnerBar />}
       {design.announcement && <p className="bg-[var(--accent)] text-white text-center font-tech text-[11px] uppercase tracking-wider px-4 py-2">{design.announcement}</p>}
 
       {/* The store's own header, in beams: its logo or name, its menu, its cart. */}
@@ -84,9 +86,6 @@ function Frame({ children, allowClosed }: { children: React.ReactNode; allowClos
         </nav>
       )}
 
-      {head.ready === false && head.is_member && (
-        <p className="bg-black text-white px-4 lg:px-6 py-3 font-tech text-[11px] uppercase">Preview · only your team can see this store. It opens to buyers when it has 3 products on sale. <a href="https://woriki.app/app/products" className="underline">Add products</a></p>
-      )}
       <HeldBar />
       <main className="flex-1">{children}</main>
 
@@ -141,6 +140,34 @@ export function Plain({ title, body }: { title: string; body: string }) {
         <h1 className="text-2xl font-bold">{title}</h1>
         <p className="text-black/70">{body}</p>
       </div>
+    </div>
+  );
+}
+
+/**
+ * Only the store's own team sees this (signed in to the seller dashboard):
+ * that they are looking as the owner, whether buyers can shop right now,
+ * and the way back to the dashboard. Buyers never get it.
+ */
+function OwnerBar() {
+  const { head, base } = useStore();
+  if (!head) return null;
+  // On a store's own domain the dashboard is on woriki.app.
+  const app = (p: string) => (base ? p : `https://woriki.app${p}`);
+  const state = head.status === 'suspended'
+    ? { dot: 'bg-[#FF3300]', text: 'On hold by Woriki · buyers see “taking a short break”' }
+    : head.ready ? { dot: 'bg-[#22C55E]', text: 'Live · buyers can shop' }
+    : { dot: 'bg-[#F5B800]', text: 'Not live yet · buyers see “opening soon” until your store is finished' };
+  return (
+    <div className="bg-black text-white px-4 lg:px-6 py-2.5 flex flex-wrap items-center gap-x-4 gap-y-2 font-tech text-[11px] uppercase" role="region" aria-label="Owner view">
+      <span className="font-bold">Owner view</span>
+      <span className="flex items-center gap-2 normal-case"><span className={`w-2.5 h-2.5 rounded-full ${state.dot}`} aria-hidden />{state.text}</span>
+      <span className="opacity-60 normal-case hidden md:inline">Only your team sees this bar.</span>
+      <span className="flex flex-wrap gap-2 ml-auto">
+        <a href={app('/app/products')} className="border border-white/40 px-3 py-1.5 hover:bg-white hover:text-black">Products</a>
+        <a href={app('/app/design')} className="border border-white/40 px-3 py-1.5 hover:bg-white hover:text-black">Design</a>
+        <a href={app('/app')} className="bg-[var(--accent)] px-3 py-1.5 hover:bg-white hover:text-black">Dashboard</a>
+      </span>
     </div>
   );
 }
