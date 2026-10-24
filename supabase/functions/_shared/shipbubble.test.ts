@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
-import { lagosDate, packageItems, updateFromShipbubble, verifyShipbubbleSignature } from './shipbubble.ts';
+import { lagosDate, packageItems, parcelFor, updateFromShipbubble, verifyShipbubbleSignature } from './shipbubble.ts';
 
 const KEY = 'sb_sandbox_abc';
 const body = JSON.stringify({ event: 'shipment.status.changed', order_id: 'SB-1', status: 'in_transit' });
@@ -43,6 +43,12 @@ test('unknown payloads and unsafe links are ignored', () => {
 
 test('package items and Lagos dates', () => {
   assert.deepEqual(packageItems([{ name: 'Hoops', quantity: 2, unit_price_kobo: 450000 }]),
-    [{ name: 'Hoops', description: 'Hoops', unit_weight: '0.2', unit_amount: '4500', quantity: '2' }]);
+    [{ name: 'Hoops', description: 'Hoops', unit_weight: '1', unit_amount: '4500', quantity: '2' }]);
+  assert.equal(packageItems([{ name: 'Gold hoop earrings', quantity: 1, unit_price_kobo: 450000 }])[0].unit_weight, '0.3', 'guessed from the name');
+  // A heavy product sends its own weight, and the parcel grows with the order.
+  assert.equal(packageItems([{ name: 'Rice 50kg', quantity: 1, unit_price_kobo: 8000000, weight_kg: 50 }])[0].unit_weight, '50');
+  assert.deepEqual(parcelFor([{ quantity: 2, weight_kg: 0.2 }]), { length: 20, width: 15, height: 10 });
+  assert.deepEqual(parcelFor([{ quantity: 4, weight_kg: 2.5 }]), { length: 50, width: 40, height: 30 });
+  assert.deepEqual(parcelFor([{ quantity: 1, weight_kg: 50 }]), { length: 80, width: 60, height: 50 });
   assert.equal(lagosDate(new Date('2026-10-21T23:30:00Z')), '2026-10-22');
 });

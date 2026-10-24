@@ -63,13 +63,13 @@ Deno.serve(async (req) => {
     }
     // Prices and names come from the database, not the browser.
     const ids = lines.map((l) => String(l.variant_id ?? '')).filter((x) => /^[0-9a-f-]{36}$/.test(x));
-    const { data: vars } = await admin.from('product_variants').select('id, label, retail_price_kobo, products(name)')
+    const { data: vars } = await admin.from('product_variants').select('id, label, retail_price_kobo, products(name, weight_kg)')
       .eq('merchant_id', merchantId as string).eq('is_active', true).in('id', ids);
-    const byId = new Map((vars ?? []).map((v) => [v.id as string, v as unknown as { label: string; retail_price_kobo: number; products: { name: string } }]));
+    const byId = new Map((vars ?? []).map((v) => [v.id as string, v as unknown as { label: string; retail_price_kobo: number; products: { name: string; weight_kg: number | null } }]));
     const items = lines.flatMap((l) => {
       const v = byId.get(String(l.variant_id));
       const qty = Math.min(Math.max(Math.floor(Number(l.quantity) || 0), 1), 10000);
-      return v ? [{ name: `${v.products.name} ${v.label}`.trim(), quantity: qty, unit_price_kobo: Number(v.retail_price_kobo) }] : [];
+      return v ? [{ name: `${v.products.name} ${v.label}`.trim(), quantity: qty, unit_price_kobo: Number(v.retail_price_kobo), weight_kg: v.products.weight_kg == null ? null : Number(v.products.weight_kg) }] : [];
     });
     if (items.length === 0) return json(req, 400, { error: 'These products are not on sale any more.' });
 

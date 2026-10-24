@@ -1,12 +1,13 @@
 // Woriki email templates. Plain functions: data in, subject + HTML + text
 // out. Everything a user typed (names, items, notes) is escaped.
 
-type Item = { name: string; label: string; quantity: number; unit_price_kobo: number };
+type Item = { name: string; label: string; quantity: number; unit_price_kobo: number; bundle_id?: string | null };
+type SoldBundle = { bundle_id: string | null; name: string; price_kobo: number; quantity: number };
 export type EmailData = {
   status?: string; courier?: string | null; waybill?: string | null;
   store?: { name: string; slug: string } | null;
   customer?: { name: string; business: string | null; phone: string } | null;
-  order?: { reference: string; tracking_token: string; subtotal_kobo: number; channel: string; items: Item[]; delivery_fee_kobo?: number; courier?: string | null } | null;
+  order?: { reference: string; tracking_token: string; subtotal_kobo: number; channel: string; items: Item[]; delivery_fee_kobo?: number; courier?: string | null; bundles?: SoldBundle[] } | null;
   business?: string; phone?: string; sells?: string | null; market?: string | null;
   product?: string; label?: string; sku?: string; left?: number; at?: number;
   until?: string; listed?: number; unlisted?: number; locations?: number; day?: string; orders?: number; sales_kobo?: number; to_send?: number; low?: number; waiting?: number; domain?: string;
@@ -55,14 +56,24 @@ ${o.cta ? `<p style="margin:22px 0 26px"><a href="${esc(o.cta.url)}" style="disp
 }
 
 /** The order's lines, a delivery line when the buyer paid Woriki Delivery, and the total paid. */
-function itemsTable(items: Item[], subtotal: number, deliveryFee = 0, courier?: string | null): string {
+function itemsTable(all: Item[], subtotal: number, deliveryFee = 0, courier?: string | null, bundles: SoldBundle[] = []): string {
   const total = subtotal + (deliveryFee > 0 ? deliveryFee : 0);
+  // Bundles show as bundles ("1 × Starter set") with what is inside; their pieces are not listed again.
+  const known = new Set(bundles.map((b) => b.bundle_id).filter(Boolean));
+  const items = all.filter((i) => !i.bundle_id || !known.has(i.bundle_id));
+  const cell = 'padding:6px 0;border-bottom:1px solid #ddd';
+  const money = `${cell};text-align:right;font-family:'Courier New',monospace;vertical-align:top`;
+  const bundleRows = bundles.map((b) => {
+    const inside = all.filter((i) => i.bundle_id && i.bundle_id === b.bundle_id)
+      .map((i) => `${esc(Math.round(i.quantity / Math.max(b.quantity, 1)))} × ${esc(i.name)}${i.label ? ` (${esc(i.label)})` : ''}`).join(', ');
+    return `<tr><td style="${cell}">${esc(b.quantity)} × <b>${esc(b.name)}</b> <span style="color:#777">· bundle</span>${inside ? `<br><span style="color:#777;font-size:12px">${inside}</span>` : ''}</td><td style="${money}">${naira(b.quantity * b.price_kobo)}</td></tr>`;
+  }).join('');
   const rows = items.map((i) => `<tr><td style="padding:6px 0;border-bottom:1px solid #ddd">${esc(i.quantity)} × ${esc(i.name)} <span style="color:#777">· ${esc(i.label)}</span></td><td style="padding:6px 0;border-bottom:1px solid #ddd;text-align:right;font-family:'Courier New',monospace">${naira(i.quantity * i.unit_price_kobo)}</td></tr>`).join('');
-  // Bundles: their pieces are listed at the normal price; the saving brings the lines to the order total.
-  const saving = items.reduce((t, i) => t + i.quantity * i.unit_price_kobo, 0) - subtotal;
+  // Older orders without the bundle copy: the pieces are listed, and the saving brings them to the total.
+  const saving = bundles.length ? 0 : items.reduce((t, i) => t + i.quantity * i.unit_price_kobo, 0) - subtotal;
   const bundle = saving > 0 ? `<tr><td style="padding:6px 0;border-bottom:1px solid #ddd">Bundle saving</td><td style="padding:6px 0;border-bottom:1px solid #ddd;text-align:right;font-family:'Courier New',monospace">−${naira(saving)}</td></tr>` : '';
   const delivery = deliveryFee > 0 ? `<tr><td style="padding:6px 0;border-bottom:1px solid #ddd">Delivery${courier ? ` <span style="color:#777">· ${esc(courier)}</span>` : ''}</td><td style="padding:6px 0;border-bottom:1px solid #ddd;text-align:right;font-family:'Courier New',monospace">${naira(deliveryFee)}</td></tr>` : '';
-  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:8px 0 4px;font:400 14px/1.4 Inter,Arial,sans-serif">${rows}${bundle}${delivery}<tr><td style="padding:8px 0;font-weight:800;text-transform:uppercase">Total</td><td style="padding:8px 0;text-align:right;font-weight:800;font-family:'Courier New',monospace">${naira(total)}</td></tr></table>`;
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:8px 0 4px;font:400 14px/1.4 Inter,Arial,sans-serif">${bundleRows}${rows}${bundle}${delivery}<tr><td style="padding:8px 0;font-weight:800;text-transform:uppercase">Total</td><td style="padding:8px 0;text-align:right;font-weight:800;font-family:'Courier New',monospace">${naira(total)}</td></tr></table>`;
 }
 
 const toText = (html: string) => html.replace(/<style[\s\S]*?<\/style>/g, '').replace(/<br\s*\/?>/g, '\n').replace(/<\/(p|tr|h1)>/g, '\n').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\n{3,}/g, '\n\n').trim();
@@ -149,7 +160,7 @@ export function render(kind: string, d: EmailData, site: string, demoFor?: strin
         lines.push(`This order is saved to your account at ${esc(store)}. To see it, follow it and order again in one tap, <a href="${site}/s/${esc(d.store.slug)}/account" style="color:#1A1A1A">sign in with this email</a>. No password needed.`);
       }
       html = layout({ kicker: `${store} · ${d.order.reference}`, title: step.title, demoFor, lines,
-        table: d.status === 'paid' ? itemsTable(d.order.items, d.order.subtotal_kobo, d.order.delivery_fee_kobo, d.order.courier) : undefined,
+        table: d.status === 'paid' ? itemsTable(d.order.items, d.order.subtotal_kobo, d.order.delivery_fee_kobo, d.order.courier, d.order.bundles) : undefined,
         cta: { label: 'Track my order', url: track } });
       break;
     }

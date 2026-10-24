@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { guessWeight, SIZES, sizeFor } from '../../lib/weight';
 import QuickOptions from './QuickOptions';
 import { ImagePlus, Plus, Trash2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
@@ -13,7 +14,7 @@ export type VariantRow = {
   /** A saved row the merchant removed: made inactive on save, kept for order history. */
   removed?: boolean;
 };
-export type ProductDraft = { id?: string; name: string; description: string; moq: string; variants: VariantRow[]; digital?: boolean; digitalUrl?: string };
+export type ProductDraft = { id?: string; name: string; description: string; moq: string; variants: VariantRow[]; digital?: boolean; digitalUrl?: string; /** kg per piece, for courier prices */ weight?: string };
 /** Digital products have no real shelf: a large count stands for "as many as are bought". */
 export const DIGITAL_STOCK = 100000;
 
@@ -54,6 +55,7 @@ export function validate(d: ProductDraft): Problem[] {
   const moq = Number(d.moq);
   if (!Number.isInteger(moq) || moq < 1) p.push({ row: null, message: 'Minimum for wholesale must be a whole number, 1 or more.' });
   if (d.variants.filter((v) => !v.removed).length === 0) p.push({ row: null, message: 'Keep at least one colour or size.' });
+  if (d.weight?.trim() && !(Number(d.weight) > 0 && Number(d.weight) <= 1000)) p.push({ row: null, message: 'Weight is in kilograms per piece, like 0.3 or 25.' });
   if (d.digital && !/^https:\/\/\S{4,}$/i.test((d.digitalUrl ?? '').trim())) p.push({ row: null, message: 'Paste the download link buyers get after paying. It must start with https://' });
   d.variants.forEach((v, i) => {
     if (v.removed) return;
@@ -71,7 +73,8 @@ export async function saveProduct(merchant: Merchant, d: ProductDraft): Promise<
   if (!supabase) throw new Error('offline');
   let productId = d.id;
   const fields = { name: d.name.trim(), description: d.description.trim() || null, wholesale_moq: Number(d.moq),
-    is_digital: !!d.digital, digital_url: d.digital ? (d.digitalUrl ?? '').trim() || null : null };
+    is_digital: !!d.digital, digital_url: d.digital ? (d.digitalUrl ?? '').trim() || null : null,
+    weight_kg: d.digital ? null : d.weight?.trim() && Number(d.weight) > 0 ? Math.round(Number(d.weight) * 1000) / 1000 : guessWeight(d.name).kg };
   if (productId) {
     const { error } = await supabase.from('products').update(fields).eq('id', productId);
     if (error) throw error;
@@ -197,6 +200,8 @@ export default function ProductForm({ merchant, initial, onSaved, submitLabel = 
         </div>
       </div>
 
+      {!d.digital && <SizePicker d={d} setD={setD} category={merchant.category} />}
+
       <section className="grid gap-3">
         <div className="flex items-baseline justify-between gap-3">
           <h2 className="label text-[11px]">Colours and sizes</h2>
@@ -314,10 +319,10 @@ function LivePreview({ d }: { d: ProductDraft }) {
 }
 
 export const draftFromProduct = (p: {
-  id: string; name: string; description: string | null; wholesale_moq: number; is_digital?: boolean; digital_url?: string | null;
+  id: string; name: string; description: string | null; wholesale_moq: number; is_digital?: boolean; digital_url?: string | null; weight_kg?: number | string | null;
   product_variants: { id: string; label: string; swatch_hex: string | null; sku: string; retail_price_kobo: number; wholesale_price_kobo: number; stock_on_hand: number; image_path: string | null }[];
 }): ProductDraft => ({
-  id: p.id, name: p.name, description: p.description ?? '', moq: String(p.wholesale_moq), digital: !!p.is_digital, digitalUrl: p.digital_url ?? '',
+  id: p.id, name: p.name, description: p.description ?? '', moq: String(p.wholesale_moq), digital: !!p.is_digital, digitalUrl: p.digital_url ?? '', weight: p.weight_kg == null ? '' : String(Number(p.weight_kg)),
   variants: p.product_variants.map((v) => ({
     id: v.id, label: v.label, swatch: v.swatch_hex ?? '#D4AF37', sku: v.sku,
     retail: koboToInput(v.retail_price_kobo), wholesale: koboToInput(v.wholesale_price_kobo),
@@ -344,4 +349,39 @@ export async function readColour(file: File): Promise<{ name: string; hex: strin
   ctx.drawImage(bitmap, 0, 0, size, size);
   const rgb = dominant(ctx.getImageData(0, 0, size, size).data, size, size);
   return { name: nearestName(rgb), hex: toHex(rgb) };
+}
+
+/**
+ * How big one piece is, for delivery prices. Sellers tap a size (we guess it
+ * from the name first); the exact weight is there for those who know it.
+ */
+function SizePicker({ d, setD, category }: { d: ProductDraft; setD: (d: ProductDraft) => void; category: string | null }) {
+  const set = d.weight?.trim() && Number(d.weight) > 0 ? Number(d.weight) : null;
+  const guess = guessWeight(d.name, category);
+  const on = set !== null ? sizeFor(set) : guess.size;
+  const [exact, setExact] = useState(false);
+  return (
+    <section className="grid gap-2" aria-label="Size for delivery">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="label text-[11px]">Size of one piece · for delivery prices</h2>
+        {set === null && d.name.trim() && <span className="font-tech text-[10px] uppercase opacity-60">Guessed from the name: tap to change</span>}
+      </div>
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-0.5 bg-ink border-2 border-ink" role="radiogroup" aria-label="Size of one piece">
+        {SIZES.map((x) => (
+          <button key={x.v} type="button" role="radio" aria-checked={on === x.v} onClick={() => setD({ ...d, weight: String(x.kg) })}
+            className={`text-left p-3 grid gap-0.5 ${on === x.v ? 'bg-ink text-concrete' : 'bg-concrete hover:bg-paper'}`}>
+            <span className="font-extrabold uppercase text-sm">{x.label}</span>
+            <span className="text-xs opacity-75 leading-snug">{x.hint}</span>
+          </button>
+        ))}
+      </div>
+      {exact || (set !== null && !SIZES.some((x) => x.kg === set)) ? (
+        <label className="flex items-center gap-2 text-sm"><span className="muted">Exact weight of one piece</span>
+          <input inputMode="decimal" value={d.weight ?? ''} onChange={(e) => setD({ ...d, weight: e.target.value.replace(/[^\d.]/g, '') })} placeholder={String(guess.kg)} className="field w-24 text-right" aria-label="Exact weight in kilograms" />
+          <span className="muted">kg</span></label>
+      ) : (
+        <button type="button" onClick={() => setExact(true)} className="justify-self-start font-tech text-[10px] uppercase underline opacity-70">Know the exact weight? Type it in kg</button>
+      )}
+    </section>
+  );
 }

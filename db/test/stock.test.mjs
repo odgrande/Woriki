@@ -1888,6 +1888,12 @@ test('bundles: one price for a set, stock comes off each piece, the buyer pays e
   const lines = await admin.query(`select variant_id, quantity, bundle_id from order_items oi join orders o on o.id = oi.order_id where o.reference = $1 order by quantity`, [o.order_reference]).then((r) => r.rows);
   assert.equal(lines.length, 3, 'the loose necklace and the bundle necklaces are separate lines');
   assert.equal((await order(o.order_reference)).bundle_discount_kobo, '600000');
+  // The order keeps the bundle as sold; the tracking page and emails show it as a bundle.
+  const sold = await admin.query('select name, price_kobo, quantity from order_bundles ob join orders o on o.id = ob.order_id where o.reference = $1', [o.order_reference]).then((r) => r.rows);
+  assert.deepEqual(sold.map((x) => [x.name, Number(x.price_kobo), x.quantity]), [['Starter set', 1200000, 2]]);
+  const tracked = await anon((c) => q1(c, 'select public.order_tracking($1) t', [o.tracking_token])).then((r) => r.t);
+  assert.equal(tracked.bundles.length, 1);
+  assert.equal(tracked.items.filter((i) => i.bundle_id).length, 2);
   // Paying the right amount confirms it.
   await service((c) => c.query('select public.confirm_payment($1, $2, $3)', [o.order_reference, 'PSK-BUNDLE', o.subtotal_kobo]));
   assert.equal((await order(o.order_reference)).status, 'paid');

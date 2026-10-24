@@ -293,7 +293,16 @@ function OrderRow({ o, onChange, picked, onPick, shipping }: { o: OrderRowDb; on
         <div className="px-5 lg:px-8 pb-4 grid gap-3 text-sm lg:pl-[60px]">
           {open && (
             <ul className="grid gap-1 opacity-80">
-              {o.order_items.map((i, k) => (
+              {/* Bundles: the price as sold, then the pieces to pack. */}
+              {(o.order_bundles ?? []).map((b, k) => (
+                <li key={`b${k}`} className="grid gap-0.5">
+                  <span className="flex justify-between gap-4"><span>{b.quantity} × <b>{b.name}</b> <span className="font-tech text-[10px] uppercase opacity-70">bundle</span></span><span className="tabular-nums shrink-0">{naira(Number(b.price_kobo) * b.quantity)}</span></span>
+                  {o.order_items.filter((i) => i.bundle_id && i.bundle_id === b.bundle_id).map((i, j) => (
+                    <span key={j} className="pl-4 text-xs opacity-80">↳ {i.quantity} × {i.product_variants?.products?.name} · {i.product_variants?.label}</span>
+                  ))}
+                </li>
+              ))}
+              {o.order_items.filter((i) => !i.bundle_id || !(o.order_bundles ?? []).some((b) => b.bundle_id === i.bundle_id)).map((i, k) => (
                 <li key={k} className="flex justify-between gap-4"><span>{i.quantity} × {i.product_variants?.products?.name} · {i.product_variants?.label}</span>
                   <span className="tabular-nums shrink-0">{naira(i.unit_price_kobo * i.quantity)}</span></li>
               ))}

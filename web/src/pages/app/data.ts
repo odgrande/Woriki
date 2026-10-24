@@ -7,7 +7,7 @@ export type VariantRowDb = {
 };
 export type ProductRowDb = {
   id: string; name: string; description: string | null; wholesale_moq: number; is_active: boolean; created_at: string;
-  featured: boolean; sort_order: number; is_digital?: boolean; digital_url?: string | null;
+  featured: boolean; sort_order: number; is_digital?: boolean; digital_url?: string | null; weight_kg?: number | string | null;
   product_variants: VariantRowDb[];
 };
 export type OrderRowDb = {
@@ -17,7 +17,9 @@ export type OrderRowDb = {
   courier_order_id: string | null; tracking_url: string | null;
   /** 'woriki': the buyer paid Woriki Delivery and Woriki books the courier. */ delivery_by?: string;
   customers: { name: string; phone: string; wholesale_status: string } | null;
-  order_items: { quantity: number; unit_price_kobo: number; price_tier: string; product_variants: { label: string; sku: string; products: { name: string } | null } | null }[];
+  order_items: { quantity: number; unit_price_kobo: number; price_tier: string; bundle_id?: string | null; product_variants: { label: string; sku: string; products: { name: string } | null } | null }[];
+  /** Bundles as sold; their pieces carry the bundle_id. */
+  order_bundles?: { bundle_id: string | null; name: string; price_kobo: number; quantity: number }[];
   order_events: { status: string; courier: string | null; waybill_number: string | null; created_at: string }[];
 };
 export type CustomerRowDb = {
@@ -47,12 +49,12 @@ const must = <T,>(r: { data: T | null; error: unknown }) => { if (r.error) throw
 
 export const useProducts = (merchantId?: string) => useLoad(merchantId, async (id) =>
   (must(await supabase!.from('products')
-    .select('id, name, description, wholesale_moq, is_active, created_at, featured, sort_order, is_digital, digital_url, product_variants(id, sku, label, swatch_hex, image_path, retail_price_kobo, wholesale_price_kobo, stock_on_hand, stock_reserved, is_active)')
+    .select('id, name, description, wholesale_moq, is_active, created_at, featured, sort_order, is_digital, digital_url, weight_kg, product_variants(id, sku, label, swatch_hex, image_path, retail_price_kobo, wholesale_price_kobo, stock_on_hand, stock_reserved, is_active)')
     .eq('merchant_id', id).is('archived_at', null).order('featured', { ascending: false }).order('sort_order').order('created_at', { ascending: false })) as unknown as ProductRowDb[])
     // A removed colour or size is inactive: kept for order history, gone from the dashboard.
     .map((p) => ({ ...p, product_variants: p.product_variants.filter((v) => v.is_active) })), 20_000);
 
-const ORDER_COLUMNS = 'id, reference, tracking_token, channel, status, subtotal_kobo, created_at, hold_expires_at, delivery, delivery_by, courier_order_id, tracking_url, customers(name, phone, wholesale_status), order_items(quantity, unit_price_kobo, price_tier, product_variants(label, sku, products(name))), order_events(status, courier, waybill_number, created_at)';
+const ORDER_COLUMNS = 'id, reference, tracking_token, channel, status, subtotal_kobo, created_at, hold_expires_at, delivery, delivery_by, courier_order_id, tracking_url, customers(name, phone, wholesale_status), order_items(quantity, unit_price_kobo, price_tier, bundle_id, product_variants(label, sku, products(name))), order_bundles(bundle_id, name, price_kobo, quantity), order_events(status, courier, waybill_number, created_at)';
 /**
  * Busy stores have thousands of orders. The dashboard loads every order that
  * still needs something done (up to 3,000) and the latest finished ones;

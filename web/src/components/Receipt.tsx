@@ -3,7 +3,9 @@ import QR from './QR';
 
 export type ReceiptData = {
   reference: string; merchant: string; merchant_logo?: string | null; subtotal_kobo: number;
-  items: { name: string; label: string; quantity: number; unit_price_kobo: number; price_tier?: string; image_path?: string | null; digital?: boolean; download_url?: string | null }[];
+  items: { name: string; label: string; quantity: number; unit_price_kobo: number; price_tier?: string; image_path?: string | null; digital?: boolean; download_url?: string | null; bundle_id?: string | null }[];
+  /** Bundles as sold; their pieces carry the bundle_id. */
+  bundles?: { bundle_id: string | null; name: string; price_kobo: number; quantity: number }[];
   events?: { status: string; at: string; courier?: string | null; waybill_number?: string | null }[];
   tracking_token?: string; created_at?: string;
   customer?: { name: string; phone?: string | null } | null;
@@ -53,7 +55,14 @@ export default function Receipt({ data, format, kind = 'receipt' }: { data: Rece
           </tr>
         </thead>
         <tbody>
-          {data.items.map((i, k) => (
+          {kind === 'receipt' && (data.bundles ?? []).map((b, k) => (
+            <tr key={`b${k}`} style={{ borderBottom: '1px dotted #999', verticalAlign: 'top' }}>
+              <td style={{ padding: '3px 0' }}>{b.name} · bundle<br /><span style={{ opacity: 0.7 }}>{data.items.filter((i) => i.bundle_id && i.bundle_id === b.bundle_id).map((i) => `${Math.round(i.quantity / Math.max(b.quantity, 1))} × ${i.name}${i.label ? ` (${i.label})` : ''}`).join(', ')}</span></td>
+              <td style={{ textAlign: 'right' }}>{b.quantity}</td>
+              <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>{naira(b.price_kobo * b.quantity)}</td>
+            </tr>
+          ))}
+          {data.items.filter((i) => kind !== 'receipt' || !i.bundle_id || !(data.bundles ?? []).some((b) => b.bundle_id === i.bundle_id)).map((i, k) => (
             <tr key={k} style={{ borderBottom: '1px dotted #999', verticalAlign: 'top' }}>
               {kind === 'packing' && <td>☐</td>}
               <td style={{ padding: '3px 0' }}>{i.name}<br /><span style={{ opacity: 0.7 }}>{i.label}{i.price_tier === 'wholesale' ? ' · wholesale' : ''}{kind === 'receipt' && !thermal ? ` · ${naira(i.unit_price_kobo)} each` : ''}</span></td>
@@ -63,7 +72,7 @@ export default function Receipt({ data, format, kind = 'receipt' }: { data: Rece
           ))}
         </tbody>
       </table>
-      {kind === 'receipt' && data.items.reduce((t, i) => t + i.unit_price_kobo * i.quantity, 0) > data.subtotal_kobo && (
+      {kind === 'receipt' && !(data.bundles ?? []).length && data.items.reduce((t, i) => t + i.unit_price_kobo * i.quantity, 0) > data.subtotal_kobo && (
         <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 6 }}>
           <span>Bundle saving</span><span>−{naira(data.items.reduce((t, i) => t + i.unit_price_kobo * i.quantity, 0) - data.subtotal_kobo)}</span>
         </div>

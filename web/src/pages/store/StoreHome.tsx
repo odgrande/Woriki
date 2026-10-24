@@ -5,7 +5,7 @@ import { naira } from '../../lib/money';
 import { filterShop, shopColours, type ShopFilters } from '../../lib/listFilter';
 import { GRID_COLS_DESKTOP, GRID_COLS_MOBILE, SECTION_COLS, SPAN_BUT_LAST, sortProducts, type SortOrder } from '../../lib/design';
 import { SOCIALS } from '../../components/Socials';
-import { imageUrl, useStore } from './context';
+import { imageUrl, useStore, type Product } from './context';
 import ProductTile from './ProductTile';
 import Bundles from './Bundles';
 import { useT } from '../../lib/i18n';
@@ -82,7 +82,8 @@ export default function StoreHome() {
       {featured.length > 0 && !filtering && (
         <section aria-labelledby="featured" className="border-beam-b">
           <h2 id="featured" className="px-4 lg:px-6 py-4 border-beam-b label text-[11px] flex items-center gap-2"><Star className="w-3.5 h-3.5 text-[var(--accent)]" /> {t('Featured')}</h2>
-          <BeamGrid count={featured.length} className={`grid ${GRID_COLS_MOBILE[design.colsMobile]} ${GRID_COLS_DESKTOP[design.colsDesktop]} border-l-2 border-black -mb-0.5`}>{featured.map((p) => tile(p))}</BeamGrid>
+          {featured.length === 1 ? <Spotlight p={featured[0]} href={`${base}/p/${featured[0].id}`} />
+            : <BeamGrid count={featured.length} className={`grid ${GRID_COLS_MOBILE[design.colsMobile]} ${featured.length === 2 ? 'md:grid-cols-2' : featured.length === 3 ? 'md:grid-cols-3' : GRID_COLS_DESKTOP[design.colsDesktop]} border-l-2 border-black -mb-0.5`}>{featured.map((p) => tile(p))}</BeamGrid>}
         </section>
       )}
 
@@ -265,6 +266,27 @@ function HeroShow({ slides, base }: { slides: Slide[]; base: string }) {
         )}
       </div>
     </div>
+  );
+}
+
+/** A single featured product, full width: the photo on one side, the name, price and button on the other. */
+function Spotlight({ p, href }: { p: Product; href: string }) {
+  const { t } = useT();
+  const v = p.variants.find((x) => x.image_url) ?? p.variants[0];
+  const price = v?.you_are_wholesaler && v.wholesale_price_kobo !== null ? v.wholesale_price_kobo : p.price;
+  return (
+    <Link to={href} className="group grid md:grid-cols-2 border-b-2 border-black -mb-0.5 hover:bg-slab">
+      <span className="relative aspect-square md:aspect-auto md:min-h-[360px] bg-slab border-b-2 md:border-b-0 md:border-r-2 border-black overflow-hidden">
+        {v?.image_url && <img src={v.image_url} alt={p.name} loading="lazy" className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />}
+      </span>
+      <span className="p-6 lg:p-10 grid content-center gap-4">
+        <span className="label text-[11px] text-[var(--accent)]">{t('Featured')}</span>
+        <span className="text-3xl lg:text-5xl font-extrabold uppercase tracking-tightest leading-[0.95]">{p.name}</span>
+        {p.description && <span className="opacity-75 max-w-[48ch] line-clamp-3">{p.description}</span>}
+        <span className="text-2xl font-extrabold tabular-nums">{naira(price)}</span>
+        <span className="justify-self-start bg-black text-white px-7 py-3.5 font-bold uppercase group-hover:bg-[var(--accent)]">{t('View')}</span>
+      </span>
+    </Link>
   );
 }
 

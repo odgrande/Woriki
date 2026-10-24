@@ -109,3 +109,19 @@ test('a bundle order shows its saving so the lines add up to what was paid', () 
   assert.match(e.html, /−₦3,000/);
   assert.match(e.html, /₦12,000/);
 });
+
+test('bundles show as bundles in the email, with what is inside, and the pieces are not listed twice', () => {
+  const e = render('order_update', { status: 'paid', store: { name: 'Ada', slug: 'ada' }, customer: { name: 'Bo', business: null, phone: '0803' },
+    order: { reference: 'WRK-2', tracking_token: 't', subtotal_kobo: 1700000, channel: 'web',
+      bundles: [{ bundle_id: 'b1', name: 'Starter set', price_kobo: 1200000, quantity: 1 }],
+      items: [
+        { name: 'Necklace', label: 'Gold', quantity: 2, unit_price_kobo: 600000, bundle_id: 'b1' },
+        { name: 'Bracelet', label: '', quantity: 1, unit_price_kobo: 300000, bundle_id: 'b1' },
+        { name: 'Earrings', label: 'Silver', quantity: 1, unit_price_kobo: 500000, bundle_id: null }] } }, site)!;
+  assert.match(e.html, /1 × <b>Starter set<\/b>/);
+  assert.match(e.html, /2 × Necklace \(Gold\), 1 × Bracelet/);
+  assert.match(e.html, /₦12,000/);
+  assert.match(e.html, /Earrings/);
+  assert.ok(!/Bundle saving/.test(e.html), 'no saving line when the bundle is shown at its own price');
+  assert.match(e.html, /₦17,000/);
+});

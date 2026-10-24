@@ -23,6 +23,8 @@ export type Tracking = ReceiptData & {
   delivery: { method: 'delivery' | 'pickup'; city?: string; state?: string; pickup?: string; courier?: string } | null;
   /** Woriki Delivery: what the buyer paid for the courier, and goods + delivery. */
   delivery_fee_kobo?: number; total_kobo?: number;
+  /** Bundles as sold; their pieces carry the bundle_id. */
+  bundles?: { bundle_id: string | null; name: string; price_kobo: number; quantity: number }[];
   tracking_url: string | null; eta: string | null;
   ship_from: { lat: number; lng: number; label?: string } | null; ship_to: { lat: number; lng: number; label?: string } | null;
   last_location: { lat: number; lng: number; label?: string; at?: string } | null;
@@ -152,7 +154,14 @@ function TrackView({ t, updated }: { t: Tracking; updated: Date | null }) {
         <section className="border-beam bg-concrete mb-6">
           <h2 className="label px-4 py-3 border-beam-b">{tr('Items')}</h2>
           <ul className="divide-y divide-black/10">
-            {t.items.map((i, k) => (
+            {(t.bundles ?? []).map((b, k) => (
+              <li key={`b${k}`} className="px-4 py-3 flex items-start justify-between gap-3 text-sm">
+                <span className="min-w-0">{b.quantity} × <b>{b.name}</b> <span className="font-tech text-[10px] uppercase opacity-60">· {tr('Bundle')}</span>
+                  <span className="block text-xs opacity-60">{t.items.filter((i) => i.bundle_id && i.bundle_id === b.bundle_id).map((i) => `${Math.round(i.quantity / Math.max(b.quantity, 1))} × ${i.name}${i.label ? ` (${i.label})` : ''}`).join(', ')}</span></span>
+                <span className="font-tech [font-variant-numeric:tabular-nums] shrink-0">{naira(b.quantity * Number(b.price_kobo))}</span>
+              </li>
+            ))}
+            {t.items.filter((i) => !i.bundle_id || !(t.bundles ?? []).some((b) => b.bundle_id === i.bundle_id)).map((i, k) => (
               <li key={k} className="px-4 py-3 flex items-center justify-between gap-3 text-sm">
                 <span className="flex items-center gap-3 min-w-0">
                   {i.image_path && <img src={imageUrl(i.image_path)!} alt="" className="w-10 h-10 object-cover border-2 border-black bg-concrete shrink-0" />}

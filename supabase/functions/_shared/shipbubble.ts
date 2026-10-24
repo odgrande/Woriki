@@ -1,3 +1,4 @@
+import { guessWeight } from './weight.ts';
 // Shipbubble (shipbubble.com) helpers: one API in front of many Nigerian
 // couriers (GIG, DHL, Kwik and others). Docs: https://docs.shipbubble.com
 //   - Base URL https://api.shipbubble.com/v1, Bearer API key.
@@ -66,11 +67,30 @@ export function updateFromShipbubble(payload: Record<string, unknown>): CourierU
 }
 
 /** Shipbubble wants items with a weight in kg; we estimate small goods at 0.2 kg each unless told. */
-export function packageItems(items: { name: string; quantity: number; unit_price_kobo: number }[], unitWeightKg = 0.2) {
+/** Used when a product has no weight set and its name gives no clue. */
+export const DEFAULT_WEIGHT_KG = 1;
+// A product saved without a weight: guessed from its name ("Rice 50kg", "earrings").
+const weightOf = (i: { name: string; weight_kg?: number | null }, fallback: number) => (i.weight_kg && i.weight_kg > 0 ? i.weight_kg : i.name ? guessWeight(i.name).kg : fallback);
+
+export function packageItems(items: { name: string; quantity: number; unit_price_kobo: number; weight_kg?: number | null }[], unitWeightKg = DEFAULT_WEIGHT_KG) {
   return items.map((i) => ({
     name: i.name.slice(0, 80), description: i.name.slice(0, 80),
-    unit_weight: String(unitWeightKg), unit_amount: String(Math.round(i.unit_price_kobo / 100)), quantity: String(i.quantity),
+    unit_weight: String(weightOf(i, unitWeightKg)), unit_amount: String(Math.round(i.unit_price_kobo / 100)), quantity: String(i.quantity),
   }));
+}
+
+/** The whole order in kg (products without a weight are guessed from their name). */
+export const totalWeight = (items: { name?: string; quantity: number; weight_kg?: number | null }[], unitWeightKg = DEFAULT_WEIGHT_KG) =>
+  items.reduce((t, i) => t + i.quantity * weightOf({ name: i.name ?? '', weight_kg: i.weight_kg }, unitWeightKg), 0);
+
+/** A parcel size that fits the total weight, used when Shipbubble's own box list cannot be read. */
+export function parcelFor(items: { name?: string; quantity: number; weight_kg?: number | null }[], unitWeightKg = DEFAULT_WEIGHT_KG) {
+  const kg = totalWeight(items, unitWeightKg);
+  if (kg <= 1) return { length: 20, width: 15, height: 10 };
+  if (kg <= 5) return { length: 35, width: 25, height: 20 };
+  if (kg <= 15) return { length: 50, width: 40, height: 30 };
+  if (kg <= 30) return { length: 60, width: 50, height: 40 };
+  return { length: 80, width: 60, height: 50 };
 }
 
 /** Today in Lagos as yyyy-mm-dd (Shipbubble books after 6pm for the next day itself). */

@@ -8,12 +8,12 @@
 //     address registered under Woriki (woriki_pickups). Its key is the
 //     SHIPBUBBLE_PLATFORM_KEY secret and never leaves the server.
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
-import { lagosDate, packageItems, SHIPBUBBLE_API, updateFromShipbubble } from './shipbubble.ts';
+import { lagosDate, packageItems, parcelFor, SHIPBUBBLE_API, totalWeight, updateFromShipbubble } from './shipbubble.ts';
 import { fullAddress, pickAfterPayment, shipbubbleEmail } from './delivery.ts';
 
 export type Ship = { api_key: string; sender_address_code: number; category_id: number | null; auto_book?: boolean };
 export type Order = Record<string, unknown>;
-export const ORDER_FIELDS = 'id, merchant_id, reference, status, delivery, courier_order_id, subtotal_kobo, delivery_by, delivery_fee_kobo, courier_choice, customers(name, phone, email), order_items(quantity, unit_price_kobo, product_variants(label, products(name)))';
+export const ORDER_FIELDS = 'id, merchant_id, reference, status, delivery, courier_order_id, subtotal_kobo, delivery_by, delivery_fee_kobo, courier_choice, customers(name, phone, email), order_items(quantity, unit_price_kobo, product_variants(label, products(name, weight_kg)))';
 
 /** Woriki's own Shipbubble key (plan 2), or '' when it is not set up. */
 export const platformKey = () => (globalThis as { Deno?: { env: { get(k: string): string | undefined } } }).Deno?.env.get('SHIPBUBBLE_PLATFORM_KEY')?.trim() ?? '';
@@ -62,15 +62,39 @@ export type Quote = { ok: true; request_token: string; couriers: Courier[]; chea
 
 export type Buyer = { name: string; phone: string; email: string | null };
 export type Place = { address?: string; city?: string; state?: string };
-export type Item = { name: string; quantity: number; unit_price_kobo: number };
+export type Item = { name: string; quantity: number; unit_price_kobo: number; weight_kg?: number | null };
 
 export async function quote(ship: Ship, order: Order): Promise<Quote> {
-  const items = ((order.order_items ?? []) as { quantity: number; unit_price_kobo: number; product_variants: { label: string; products: { name: string } } }[])
-    .map((i) => ({ name: `${i.product_variants.products.name} ${i.product_variants.label}`.trim(), quantity: i.quantity, unit_price_kobo: i.unit_price_kobo }));
+  const items = ((order.order_items ?? []) as { quantity: number; unit_price_kobo: number; product_variants: { label: string; products: { name: string; weight_kg?: number | null } } }[])
+    .map((i) => ({ name: `${i.product_variants.products.name} ${i.product_variants.label}`.trim(), quantity: i.quantity, unit_price_kobo: i.unit_price_kobo, weight_kg: i.product_variants.products.weight_kg == null ? null : Number(i.product_variants.products.weight_kg) }));
   return quoteTo(ship, (order.customers ?? {}) as Buyer, (order.delivery ?? {}) as Place, items, String(order.reference));
 }
 
 /** Live prices to one address, before or after an order exists. */
+// Shipbubble's own standard boxes (GET /shipping/labels/boxes), kept for an hour per key.
+type Box = { length: number; width: number; height: number; max_weight: number };
+const boxes = new Map<string, { at: number; list: Box[] }>();
+async function boxFor(key: string, items: Item[]): Promise<{ length: number; width: number; height: number }> {
+  let cached = boxes.get(key);
+  if (!cached || Date.now() - cached.at > 36e5) {
+    const r = await sb(key, '/shipping/labels/boxes').catch(() => null);
+    const list = r?.ok && Array.isArray(r.data.data)
+      ? (r.data.data as Record<string, unknown>[]).map((b) => ({ length: Number(b.length), width: Number(b.width), height: Number(b.height), max_weight: Number(b.max_weight) }))
+          .filter((b) => b.length > 0 && b.width > 0 && b.height > 0 && b.max_weight > 0).sort((a, b) => a.max_weight - b.max_weight)
+      : [];
+    cached = { at: Date.now(), list };
+    if (list.length) boxes.set(key, cached);
+  }
+  return pickBox(cached.list, items) ?? parcelFor(items);
+}
+
+/** The smallest Shipbubble box that holds the order's weight; none if no box is big enough. */
+export function pickBox(list: Box[], items: Item[]): { length: number; width: number; height: number } | null {
+  const kg = totalWeight(items);
+  const b = list.find((x) => x.max_weight >= kg);
+  return b ? { length: b.length, width: b.width, height: b.height } : null;
+}
+
 export async function quoteTo(ship: Ship, buyer: Buyer, delivery: Place, items: Item[], ref: string): Promise<Quote> {
   const to = await sb(ship.api_key, '/shipping/address/validate', {
     name: buyer.name, phone: buyer.phone, email: shipbubbleEmail(ship.api_key === platformKey(), buyer.email),
@@ -80,7 +104,7 @@ export async function quoteTo(ship: Ship, buyer: Buyer, delivery: Place, items: 
   const r = await sb(ship.api_key, '/shipping/fetch_rates', {
     sender_address_code: ship.sender_address_code, reciever_address_code: (to.data.data as Record<string, unknown>).address_code,
     pickup_date: lagosDate(), category_id: ship.category_id, package_items: packageItems(items),
-    package_dimension: { length: 20, width: 15, height: 10 },
+    package_dimension: await boxFor(ship.api_key, items),
   });
   if (!r.ok) return { ok: false, error: reason(r) };
   const data = r.data.data as Record<string, unknown>;
