@@ -26,6 +26,7 @@ const groups: { title: string; links: { label: string; to: string }[] }[] = [
       { label: 'My orders', to: '/me' },
       { label: 'About Woriki', to: '/about' },
       { label: 'Contact', to: '/contact' },
+      { label: 'Report a problem', to: '/report' },
       { label: 'Updates', to: '/updates' },
       { label: 'Sign in', to: '/login?next=/app' },
     ],

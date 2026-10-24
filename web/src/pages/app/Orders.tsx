@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Check, ChevronDown, Copy, Download, MessageCircle, Package, Printer, Trash2, Truck, X } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Check, ChevronDown, Copy, Download, Flag, MessageCircle, Package, Printer, Trash2, Truck, X } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useMerchant } from '../../lib/merchant';
 import { friendlyError } from '../../lib/auth';
@@ -43,6 +43,13 @@ export default function Orders() {
   const [bulk, setBulk] = useState<string | null>(null);
   const [shipping, setShipping] = useState(false);
   const pro = has(current?.plan, 'bulk_orders');
+  const [flags, setFlags] = useState<Record<string, string>>({});
+  const loadFlags = useCallback(() => {
+    if (!current || !supabase) return;
+    supabase.from('reports').select('order_id, status').eq('merchant_id', current.id).eq('kind', 'buyer').order('created_at').limit(1000)
+      .then(({ data: r }) => setFlags(Object.fromEntries(((r ?? []) as { order_id: string; status: string }[]).filter((x) => x.order_id).map((x) => [x.order_id, x.status]))));
+  }, [current]);
+  useEffect(() => { loadFlags(); }, [loadFlags]);
   useEffect(() => {
     if (!current || !supabase) return;
     supabase.rpc('shipping_status', { p_merchant: current.id }).then(({ data: s }) => setShipping(((s as unknown[]) ?? []).length > 0));
@@ -160,7 +167,7 @@ export default function Orders() {
       {data && list.length === 0 && (filtered ? <NoMatch onClear={clearF} /> : <p className="px-5 lg:px-8 py-6 muted">Nothing here.</p>)}
       {page.length > 0 && (
         <ul className="divide-y-2 divide-ink border-b-2 border-ink">
-          {page.map((o) => <OrderRow key={o.id} o={o} onChange={reload} picked={picked.has(o.id)} onPick={() => toggle(o.id)} shipping={shipping} />)}
+          {page.map((o) => <OrderRow key={o.id} o={o} onChange={reload} picked={picked.has(o.id)} onPick={() => toggle(o.id)} shipping={shipping} flag={flags[o.id]} onFlagged={loadFlags} />)}
         </ul>
       )}
       {more}
@@ -171,7 +178,8 @@ export default function Orders() {
 
 type Rate = { courier_id: string; service_code: string; name: string; image?: string; fee_kobo: number; eta?: string };
 
-function OrderRow({ o, onChange, picked, onPick, shipping }: { o: OrderRowDb; onChange: () => void; picked: boolean; onPick: () => void; shipping: boolean }) {
+function OrderRow({ o, onChange, picked, onPick, shipping, flag, onFlagged }: { o: OrderRowDb; onChange: () => void; picked: boolean; onPick: () => void; shipping: boolean; flag?: string; onFlagged: () => void }) {
+  const [flagging, setFlagging] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [courier, setCourier] = useState('');
@@ -240,6 +248,7 @@ function OrderRow({ o, onChange, picked, onPick, shipping }: { o: OrderRowDb; on
           <span className="flex items-center gap-2 min-w-0">
             <span className="font-semibold truncate">{o.customers?.name ?? 'Buyer'}</span>
             {wholesale && <span className="font-tech text-[9px] uppercase border-2 border-signal text-signal px-1.5 shrink-0">Wholesale</span>}
+            {flag && <span className="font-tech text-[9px] uppercase bg-signal text-white px-1.5 shrink-0" title="You flagged this buyer to Woriki">{flag === 'open' || flag === 'reviewing' ? 'Flagged' : flag === 'actioned' ? 'Flagged · acted on' : 'Flagged · reviewed'}</span>}
             <ChevronDown className={`w-3.5 h-3.5 opacity-40 shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
           </span>
           <span className="block font-tech text-[10px] uppercase opacity-60 truncate">{o.reference} · {when(o.created_at)} · {o.channel === 'whatsapp' ? 'WhatsApp' : 'Website'}{place ? ` · ${place}` : ''}</span>
@@ -270,8 +279,10 @@ function OrderRow({ o, onChange, picked, onPick, shipping }: { o: OrderRowDb; on
             <a href={`/app/print?kind=receipt&orders=${o.id}`} target="_blank" rel="noreferrer"><Printer className="w-4 h-4" /> Print receipt</a>
             {canBook && nextStep === 'dispatched' && <button onClick={() => setOpen(true)}><Truck className="w-4 h-4" /> Type waybill myself</button>}
             {o.tracking_url && <a href={o.tracking_url} target="_blank" rel="noreferrer"><Truck className="w-4 h-4" /> Courier tracking page</a>}
+            {!flag && <button onClick={() => setFlagging(true)}><Flag className="w-4 h-4" /> Flag buyer to Woriki</button>}
             {canDelete && <button onClick={() => setDeleting(true)} className="text-signal"><Trash2 className="w-4 h-4" /> Delete order</button>}
           </Menu>
+          {flagging && <FlagBuyer o={o} onClose={() => setFlagging(false)} onDone={() => { setFlagging(false); onFlagged(); }} />}
           {deleting && (
             <div className="fixed inset-0 z-[60] bg-black/60 grid place-items-center p-4" onClick={() => setDeleting(false)}>
               <div role="alertdialog" aria-modal="true" onClick={(e) => e.stopPropagation()} className="w-full max-w-sm bg-concrete text-rebar border-2 border-ink shadow-[6px_6px_0_#000] grid">
@@ -340,6 +351,54 @@ function OrderRow({ o, onChange, picked, onPick, shipping }: { o: OrderRowDb; on
         </div>
       )}
     </li>
+  );
+}
+
+const FLAG_REASONS = [
+  ['fake_payment', 'Sent fake payment proof'],
+  ['chargeback', 'Paid, then reversed the payment'],
+  ['no_show', 'Booked and never collected or answered'],
+  ['fake_order', 'Fake order or fake details'],
+  ['abusive', 'Rude, threatening or abusive'],
+  ['other', 'Something else'],
+] as const;
+
+/** Tell Woriki about a buyer you think is a fraud. Only Woriki sees it; the buyer is not told. */
+function FlagBuyer({ o, onClose, onDone }: { o: OrderRowDb; onClose: () => void; onDone: () => void }) {
+  const [reason, setReason] = useState('');
+  const [details, setDetails] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  async function send() {
+    if (!reason) { setErr('Choose what happened.'); return; }
+    setBusy(true); setErr(null);
+    const { error } = await supabase!.rpc('report_buyer', { p_order_id: o.id, p_reason: reason, p_details: details });
+    setBusy(false);
+    if (error) setErr(friendlyError(error.message)); else onDone();
+  }
+  return (
+    <div className="fixed inset-0 z-[60] bg-black/60 grid place-items-center p-4" onClick={onClose}>
+      <div role="dialog" aria-modal="true" aria-label={`Flag the buyer of ${o.reference}`} onClick={(e) => e.stopPropagation()} className="w-full max-w-md max-h-[90vh] overflow-y-auto bg-concrete text-rebar border-2 border-ink shadow-[6px_6px_0_#000] grid">
+        <p className="px-5 py-3 label text-[11px] bg-ink text-concrete">Flag buyer to Woriki · {o.reference}</p>
+        <div className="p-5 grid gap-4">
+          <p className="text-sm opacity-80">{o.customers?.name ?? 'This buyer'}{o.customers?.phone ? ` · ${o.customers.phone}` : ''}. Only the Woriki team sees this; the buyer is not told. Woriki looks at it and tells you what it did.</p>
+          <div className="grid gap-1.5" role="radiogroup" aria-label="What happened">
+            {FLAG_REASONS.map(([v, label]) => (
+              <label key={v} className={`flex items-center gap-3 border-2 border-ink px-3 py-2.5 text-sm cursor-pointer ${reason === v ? 'bg-ink text-concrete' : 'bg-paper'}`}>
+                <input type="radio" name={`flag-${o.id}`} checked={reason === v} onChange={() => setReason(v)} className="w-4 h-4 accent-[#FF3300]" /> {label}
+              </label>
+            ))}
+          </div>
+          <label className="grid gap-1"><span className="label text-[10px]">What happened</span>
+            <textarea value={details} onChange={(e) => setDetails(e.target.value)} rows={4} maxLength={2000} placeholder="e.g. Sent a transfer screenshot; no money arrived in my account." className="field" /></label>
+          {err && <p role="alert" className="text-sm text-signal font-bold">{err}</p>}
+          <div className="flex gap-2 justify-end">
+            <button onClick={onClose} className="btn">Cancel</button>
+            <button disabled={busy} onClick={send} className="btn btn-accent">{busy ? 'Sending…' : 'Send to Woriki'}</button>
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }
 

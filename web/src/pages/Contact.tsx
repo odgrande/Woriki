@@ -15,6 +15,7 @@ const reasons = [
   ['A problem with an order', 'The order reference (it starts with WRK-) from your tracking link.'],
   ['A payment that went wrong', 'The order reference and the time you paid. Never send card numbers or PINs.'],
   ['Partnerships and press', 'Who you are and what you have in mind.'],
+  ['A store you think is a scam', 'Use the Report page (woriki.app/report): it goes straight to the Woriki team.'],
 ];
 
 export default function Contact() {

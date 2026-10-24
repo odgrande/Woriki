@@ -96,6 +96,12 @@ test('going-live emails: approved, declined with the reason, reminders name what
   const digest = render('admin_digest', { day: '2026-10-25', pending: 9, pending_finished: 4, oldest_waiting_hours: 30, new_stores: 12, paid_orders: 1, paid_kobo: 450000, new_accounts: 20, on_hold: 0 }, site)!;
   assert.equal(digest.subject, 'Woriki today: 4 stores to approve, 1 paid order');
   assert.match(digest.html, /₦4,500/);
+  assert.match(render('admin_digest', { day: 'x', open_reports: 3, new_reports: 1 }, site)!.html, /3 waiting \(1 new\)/);
+  const flag = render('admin_report', { report: { kind: 'buyer', reason: 'fake_payment', details: 'Sent <script>x</script>', store: 'Ada', buyer: 'Tunde · 0803', order: 'WRK-1' } }, site)!;
+  assert.equal(flag.subject, 'Fraud flag: Fake payment proof (Ada)');
+  assert.ok(flag.html.includes('&lt;script&gt;') && !flag.html.includes('<script>x'), 'details escaped');
+  assert.match(flag.html, /admin\/reports/);
+  assert.equal(render('admin_report', {}, site), null);
   const welcome = render('welcome_merchant', { store }, site)!;
   assert.match(welcome.subject, /almost there/);
   assert.ok(!/is live/.test(welcome.html), 'a new store is not live until approved');

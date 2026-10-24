@@ -6,7 +6,7 @@ import { friendlyError } from '../../lib/auth';
 import { naira } from '../../lib/money';
 
 type Eligibility = {
-  ok: boolean; verified: boolean; open: boolean; delivered: number; enough_deliveries: boolean; rested: boolean;
+  ok: boolean; clean?: boolean; verified: boolean; open: boolean; delivered: number; enough_deliveries: boolean; rested: boolean;
   markets: string[]; min_bid_kobo: number; week: string; closes: string;
 };
 type Board = { market: string; top_bid_kobo: number | null; bidders: number; min_bid_kobo: number; closes: string };
@@ -88,6 +88,7 @@ export default function Throne({ owner }: { owner: boolean }) {
     [e.open, 'Store open and finished'],
     [e.enough_deliveries, `5 delivered orders (${e.delivered} so far)`],
     [e.rested, 'Not crowned two weeks running'],
+    ...(e.clean === false ? [[false, 'No fraud review open with Woriki'] as [boolean, string]] : []),
   ];
   return (
     <section id="throne" className="p-5 lg:p-8 max-w-3xl grid gap-4 border-beam-b scroll-mt-20">

@@ -78,6 +78,13 @@ async function fn<T>(body: Record<string, unknown>): Promise<T> {
   return data as T;
 }
 
+export type ReportRow = {
+  id: string; kind: 'buyer' | 'store' | 'feedback'; reason: string; status: string; details: string; admin_note: string | null;
+  created_at: string; resolved_at: string | null; buyer_name: string | null; buyer_phone: string | null; buyer_email: string | null;
+  store_text: string | null; reporter_email: string | null; merchant_id: string | null; store: string | null; slug: string | null;
+  store_status: string | null; order_reference: string | null; same_buyer: number; same_store: number;
+};
+
 export type ThroneBid = { id: string; store: string; slug: string; market: string; week: string; amount_kobo: number; status: string; paid_at: string | null; created_at: string };
 
 export const api = {
@@ -109,6 +116,9 @@ export const api = {
   setVerified: (id: string, on: boolean, reason?: string) => rpc<number>('admin_set_verified', { p_id: id, p_on: on, p_reason: reason || null }),
   setStore: (id: string, patch: Record<string, unknown>, reason?: string) => rpc<number>('admin_set_store', { p_id: id, p_patch: patch, p_reason: reason || null }),
   enterStore: (id: string) => rpc<number>('admin_enter_store', { p_id: id }),
+  reports: (status: string | null, kind: string | null, size = 50, offset = 0) =>
+    rpc<{ counts: Record<string, number>; rows: ReportRow[] }>('admin_reports', { p_status: status, p_kind: kind, p_size: size, p_offset: offset }),
+  setReport: (id: string, status: string, note?: string) => rpc<number>('admin_set_report', { p_id: id, p_status: status, p_note: note || null }),
   throne: (week?: string) => rpc<ThroneBid[]>('admin_throne', { p_week: week ?? null }),
   setSetting: (key: string, value: unknown) => rpc<number>('admin_set_setting', { p_key: key, p_value: value }),
   announce: (a: { audience: Audience; title: string; body: string; level: string; require_ack: boolean; merchant?: string | null; user?: string | null; link_url?: string; link_label?: string; ends_at?: string | null }) =>

@@ -2128,3 +2128,60 @@ test('Featured spots: listed verified stores buy weeks at Woriki’s price; week
   await assert.rejects(asAdmin(boss, (c) => c.query(`select public.admin_set_setting('featured_week_kobo', '50'::jsonb)`)), /bad_value/);
   await asAdmin(boss, (c) => c.query(`select public.admin_set_setting('featured_max', '12'::jsonb)`));
 });
+
+test('reports: a store flags a buyer, anyone reports a store or sends feedback, Woriki answers; a fraud review holds the Throne', async () => {
+  const boss = await makeAdmin('boss-reports@example.com');
+  const s = await ownedStore('rep-shop');
+  const other = await ownedStore('rep-other');
+  const { rows: [cu] } = await admin.query(`insert into customers (merchant_id, name, phone, email) values ($1, 'Tunde Fake', '08031112222', 'tunde@example.com') returning id`, [s.m.id]);
+  const { rows: [o] } = await admin.query(`insert into orders (merchant_id, customer_id, channel, status, subtotal_kobo) values ($1, $2, 'whatsapp', 'pending_payment', 500000) returning id, reference`, [s.m.id, cu.id]);
+  const flag = (who, reason = 'fake_payment', details = 'Sent a fake transfer screenshot twice.') =>
+    user(who, (c) => q1(c, 'select public.report_buyer($1, $2, $3) id', [o.id, reason, details])).then((r) => r.id);
+  // F1: only the store's team; a real reason; enough words; once while open.
+  await assert.rejects(flag(other.owner), /order_not_found/);
+  await assert.rejects(flag(s.owner, 'fraud'), /bad_reason/);
+  await assert.rejects(flag(s.owner, 'no_show', 'bad'), /say_more/);
+  const id = await flag(s.owner);
+  await assert.rejects(flag(s.owner, 'no_show'), /already_flagged/);
+  // A serious flag emails every admin at once; feedback waits for the digest.
+  const alert = await admin.query("select data from notifications where kind = 'admin_report' and to_email = 'boss-reports@example.com'").then((r) => r.rows);
+  assert.equal(alert.length, 1);
+  assert.deepEqual(alert[0].data.report, { kind: 'buyer', reason: 'fake_payment', details: 'Sent a fake transfer screenshot twice.', store: 'Shop rep-shop', buyer: 'Tunde Fake · 08031112222 · tunde@example.com', order: o.reference });
+  const mine = await user(s.owner, (c) => c.query('select order_id, status, reason from reports')).then((r) => r.rows);
+  assert.deepEqual(mine, [{ order_id: o.id, status: 'open', reason: 'fake_payment' }]);
+  assert.equal(await user(other.owner, (c) => c.query('select id from reports')).then((r) => r.rows.length), 0);
+  await assert.rejects(user(s.owner, (c) => c.query('select buyer_phone, ip_hash from reports')), /permission denied/);
+  await assert.rejects(anon((c) => c.query('select id from reports')), /permission denied/);
+  // F2: a store by its link, feedback, and a cap per connection.
+  const report = (kind, reason, store = null, email = null) => anon((c) => q1(c, 'select public.submit_report($1, $2, $3, $4, null, $5) id',
+    [kind, reason, 'They took my money and never sent the goods.', store, email])).then((r) => r.id);
+  await assert.rejects(report('store', 'fraud'), /which_store/);
+  await assert.rejects(report('store', 'bug', 'rep-other'), /bad_reason/);
+  await assert.rejects(report('feedback', 'idea', null, 'not-an-email'), /bad_email/);
+  const storeReport = await report('store', 'fraud', 'https://woriki.app/s/rep-other?x=1', 'Buyer@Example.com');
+  const row = await admin.query('select merchant_id, reporter_email, store_text from reports where id = $1', [storeReport]).then((r) => r.rows[0]);
+  assert.deepEqual(row, { merchant_id: other.m.id, reporter_email: 'buyer@example.com', store_text: null });
+  await report('store', 'wrong_item', 'Some shop not on Woriki');
+  assert.equal(await admin.query(`select store_text from reports where store_text is not null`).then((r) => r.rows[0].store_text), 'Some shop not on Woriki');
+  await report('feedback', 'idea');
+  await report('feedback', 'bug');
+  await report('feedback', 'other');
+  await assert.rejects(report('feedback', 'idea'), /too_many_reports/);
+  assert.equal(await admin.query("select count(*)::int n from notifications where kind = 'admin_report' and data->'report'->>'kind' = 'feedback'").then((r) => r.rows[0].n), 0);
+  // Woriki Control.
+  await assert.rejects(user(s.owner, (c) => c.query('select public.admin_reports()')), /admin_only/);
+  const list = (await asAdmin(boss, (c) => q1(c, `select public.admin_reports('open', null) r`))).r;
+  assert.ok(list.rows.some((x) => x.id === id && x.buyer_phone === '08031112222' && x.order_reference === o.reference));
+  assert.ok(Number(list.counts.open) >= 6);
+  // A report alone does not hold the Throne; a fraud review does; dismissing clears it.
+  const clean = () => user(other.owner, (c) => q1(c, 'select public.throne_eligibility($1) e', [other.m.id])).then((r) => r.e.clean);
+  assert.equal(await clean(), true);
+  await asAdmin(boss, (c) => c.query(`select public.admin_set_report($1, 'reviewing', 'Asked the store for proof of posting')`, [storeReport]));
+  assert.equal(await clean(), false);
+  await asAdmin(boss, (c) => c.query(`select public.admin_set_report($1, 'dismissed', 'Courier proof received')`, [storeReport]));
+  assert.equal(await clean(), true);
+  // The store that flagged hears back.
+  await asAdmin(boss, (c) => c.query(`select public.admin_set_report($1, 'actioned', 'We blocked this buyer''s account.')`, [id]));
+  assert.deepEqual(await user(s.owner, (c) => q1(c, 'select status, admin_note from reports where id = $1', [id])), { status: 'actioned', admin_note: 'We blocked this buyer\'s account.' });
+  await assert.rejects(asAdmin(boss, (c) => c.query(`select public.admin_set_report($1, 'gone')`, [id])), /bad_value/);
+});

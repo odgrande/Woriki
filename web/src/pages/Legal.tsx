@@ -36,12 +36,13 @@ const privacy: Section[] = [
   { h: 'What we collect', p: [
     'When you ask for early access: your business name, phone number, the market you trade in and what you sell.',
     'When you check out: your name, phone number and email address, the items and quantities you order, and the order\'s status and delivery steps. The payment provider collects your payment details and may collect your email address; they share with us the outcome of the payment, the amount, and limited payment details such as the payment method.',
+    'When something goes wrong: if a store flags an order to us as fraud, we keep that order\'s buyer name, phone number and email with the store\'s account of what happened. If you report a store or send us feedback, we keep what you write and your email if you give it.',
     'Automatically: your device stores your cart for the store you are viewing (see Cookies). Our hosting and database providers keep short-lived technical logs, such as IP addresses, to run and protect the service.',
   ] },
   { h: 'Why we use it', p: [
     'To take and fill orders, hold stock for you and show you your tracking page (performance of a contract).',
     'To contact merchants who asked for early access (your request, and our legitimate interest in setting up their store).',
-    'To prevent fraud and abuse, such as repeated holds, and to keep records the law requires (legal obligation and legitimate interest).',
+    'To prevent fraud and abuse, such as repeated holds, fake payment proof or stores that do not deliver, to review reports, and to keep records the law requires (legal obligation and legitimate interest). Reports are read by the Woriki team only; a store never sees who reported it.',
     'To count visits, so we know how busy the site is: which pages are opened and roughly how many devices a day. No cookies are used, nothing is stored on your device, and the count cannot be linked to you or followed from one day to the next (legitimate interest).',
     'We do not sell personal data, and we do not use it for advertising.',
   ] },

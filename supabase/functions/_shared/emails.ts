@@ -14,6 +14,8 @@ export type EmailData = {
   joined?: string;
   reason?: string; missing?: string[]; days?: number;
   pending?: number; pending_finished?: number; oldest_waiting_hours?: number | null; new_stores?: number; paid_orders?: number; paid_kobo?: number; new_accounts?: number; on_hold?: number;
+  open_reports?: number; new_reports?: number;
+  report?: { kind: string; reason: string; details: string; store: string | null; buyer: string | null; order: string | null };
 };
 export type Email = { subject: string; html: string; text: string };
 
@@ -89,6 +91,11 @@ const PRO_LIST = `<ul style="margin:0;padding-left:18px">${[
 ].map((x) => `<li>${x}</li>`).join('')}</ul>`;
 const when = (iso?: string) => (iso ? new Date(iso).toLocaleString('en-NG', { timeZone: 'Africa/Lagos', weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : 'soon');
 
+const REPORT_REASONS: Record<string, string> = {
+  fake_payment: 'Fake payment proof', chargeback: 'Payment reversed', fake_order: 'Fake order',
+  fraud: 'Scam', not_delivered: 'Paid, never delivered', counterfeit: 'Fake goods',
+};
+
 export function render(kind: string, d: EmailData, site: string, demoFor?: string[]): Email | null {
   const store = d.store?.name ?? 'your store';
   const track = d.order ? `${site}/t/${d.order.tracking_token}` : site;
@@ -131,6 +138,19 @@ export function render(kind: string, d: EmailData, site: string, demoFor?: strin
       ], cta: { label: 'Finish my store', url: `${site}/app` } });
       break;
     }
+    case 'admin_report': {
+      const r = d.report;
+      if (!r) return null;
+      const what = REPORT_REASONS[r.reason] ?? r.reason;
+      subject = r.kind === 'buyer' ? `Fraud flag: ${what} (${r.store ?? 'a store'})` : `Report about ${r.store ?? 'a store'}: ${what}`;
+      html = layout({ kicker: 'Woriki Control · Reports', title: r.kind === 'buyer' ? 'A store flagged a buyer' : 'Someone reported a store', demoFor, lines: [
+        `<b>${esc(what)}</b>${r.store ? ` · ${esc(r.store)}` : ''}${r.order ? ` · order ${esc(r.order)}` : ''}`,
+        ...(r.buyer ? [`Buyer: ${esc(r.buyer)}`] : []),
+        `“${esc(r.details.length > 600 ? r.details.slice(0, 600) + '…' : r.details)}”`,
+        'Open Reports to start a review, act on it, or dismiss it. A store under a fraud review cannot win the Throne.',
+      ], cta: { label: 'Open Reports', url: `${site}/admin/reports` } });
+      break;
+    }
     case 'admin_digest': {
       const n = (x?: number | null) => esc(String(x ?? 0));
       subject = `Woriki today: ${n(d.pending_finished)} store${d.pending_finished === 1 ? '' : 's'} to approve, ${n(d.paid_orders)} paid order${d.paid_orders === 1 ? '' : 's'}`;
@@ -138,6 +158,7 @@ export function render(kind: string, d: EmailData, site: string, demoFor?: strin
         `<b>Waiting for approval:</b> ${n(d.pending)} (${n(d.pending_finished)} finished and ready to look at${d.oldest_waiting_hours ? `, the oldest for ${n(d.oldest_waiting_hours)} hours` : ''})`,
         `<b>Last 24 hours:</b> ${n(d.new_stores)} new stores · ${n(d.new_accounts)} new accounts · ${n(d.paid_orders)} paid orders (${naira(d.paid_kobo ?? 0)})`,
         `<b>On hold:</b> ${n(d.on_hold)} stores`,
+        `<b>Reports:</b> ${n(d.open_reports)} waiting (${n(d.new_reports)} new) · <a href="${site}/admin/reports">open Reports</a>`,
       ], cta: { label: 'Open Approvals', url: `${site}/admin/approvals` } });
       break;
     }

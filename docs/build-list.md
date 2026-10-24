@@ -16,7 +16,7 @@ Done in order, top to bottom. ✅ built and live · 🔨 in progress · ⏳ wait
 ## B. Going live
 - ✅ B1 Live switch in the dashboard: Live, or off as Maintenance / Coming soon / Restocking; buyers see the matching page.
 - ✅ B2 Admin approval before a store can go live. Sellers set up and use the dashboard meanwhile, with a "waiting for approval" note. Approval queue in Woriki Control for both founders: counts, filters, pages, one-tap approve/decline, so thousands of sign-ups stay manageable.
-- ✅ B3 Admin emails: one daily digest per admin at 8am Lagos (stores waiting, new stores, accounts, paid orders) plus the live count on Approvals. Instant alerts for fraud flags and deletions come with F1 and F3.
+- ✅ B3 Admin emails: one daily digest per admin at 8am Lagos (stores waiting, new stores, accounts, paid orders) plus the live count on Approvals. Instant alerts for fraud flags and store reports are on (F1); deletions come with F3. The digest also counts open reports.
 - ✅ B4 Profile and store completion meter (%) in the dashboard and Settings.
 - ✅ B5 Reminders for unfinished stores: dashboard banner (done) plus email nudges after 1, 3 and 7 days.
 
@@ -37,12 +37,12 @@ Done in order, top to bottom. ✅ built and live · 🔨 in progress · ⏳ wait
 - ✅ E2 Top spots earned only by paid orders and deliveries (90 days); nobody can pay to be Top.
 - ✅ E3 "Enter a market": browse by market (Balogun, Trade Fair, Computer Village, Onitsha, Kano…).
 - ✅ E4 Verified and Wholesale-only badges on store cards.
-- ✅ E5 THRONE (approved): one sponsored crown spot per market, weekly bids (close Sunday 8pm Lagos), verified + open stores with 5+ deliveries, max 2 weeks in a row, winner pays within 24h (Bachs, THR- reference); bidding panel in Market & Pro; crowns on /market labelled Sponsored; admin minimum bid, on/off switch and bids list; terms updated. Free weekly Spotlight for the strongest growth. The no-fraud-flag rule is added with F1.
+- ✅ E5 THRONE (approved): one sponsored crown spot per market, weekly bids (close Sunday 8pm Lagos), verified + open stores with 5+ deliveries, max 2 weeks in a row, winner pays within 24h (Bachs, THR- reference); bidding panel in Market & Pro; crowns on /market labelled Sponsored; admin minimum bid, on/off switch and bids list; terms updated. Free weekly Spotlight for the strongest growth. A store under a Woriki fraud review cannot bid or win (F1).
 - ✅ E6 Market earnings (approved): Throne bids (E5); Featured spots bought by the week (1, 2 or 4 weeks, ₦3,000/week to start, at most 12 stores at once; both set in Woriki Control → Switches; FEA- payments through Bachs); Pro. Later: a small fee on Market-brought sales and sponsored search.
 
 ## F. Trust and messages
-- ☐ F1 Seller flags a buyer as fraud → Woriki Control.
-- ☐ F2 Feedback / report page for everyone → Woriki Control inbox.
+- ✅ F1 Seller flags a buyer as fraud from any order (fake payment proof, reversed payment, no-show, fake order, abuse) → Woriki Control → Reports. Serious flags email every admin at once (capped at 40/hour); the store sees a Flagged tag and Woriki’s answer.
+- ✅ F2 /report for everyone: report a store (scam, not delivered, fake goods, wrong item, abuse) or send feedback (bug, idea). Linked from the site footer, every store footer (“Report this store”) and Contact; 5 per connection per hour. A store under a fraud review (or acted on in 90 days) cannot bid for or win the Throne.
 - ☐ F3 Delete store: typed confirmation, reason form, 30 days to change your mind, permanent deletion on request.
 - ☐ F4 Seller sends a message to a buyer's account.
 - ☐ F5 Buyer map for sellers (which states and cities buy from them).

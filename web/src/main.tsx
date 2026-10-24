@@ -58,6 +58,8 @@ const AdminOverview = lazyPage(() => import('./pages/admin/Overview'));
 const AdminTraffic = lazyPage(() => import('./pages/admin/Traffic'));
 const AdminStores = lazyPage(() => import('./pages/admin/Stores'));
 const AdminApprovals = lazyPage(() => import('./pages/admin/Approvals'));
+const AdminReports = lazyPage(() => import('./pages/admin/Reports'));
+const Report = lazyPage(() => import('./pages/Report'));
 const AdminUsers = lazyPage(() => import('./pages/admin/Users'));
 const AdminOrders = lazyPage(() => import('./pages/admin/Orders'));
 const AdminBroadcast = lazyPage(() => import('./pages/admin/Broadcast'));
@@ -133,6 +135,7 @@ createRoot(document.getElementById('root')!).render(
             <Route path="approvals" element={<AdminApprovals />} />
             <Route path="stores" element={<AdminStores />} />
             <Route path="users" element={<AdminUsers />} />
+            <Route path="reports" element={<AdminReports />} />
             <Route path="orders" element={<AdminOrders />} />
             <Route path="broadcast" element={<AdminBroadcast />} />
             <Route path="settings" element={<AdminSettings />} />
@@ -142,6 +145,7 @@ createRoot(document.getElementById('root')!).render(
         <Route path="/t/:token" element={<TrackByToken />} />
         <Route path="/app/print" element={<PrintPage />} />
         <Route path="/contact" element={<Contact />} />
+        <Route path="/report" element={<Report />} />
         <Route path="/faq" element={<Faq />} />
         <Route path="/terms" element={<Legal page="terms" />} />
         <Route path="/privacy" element={<Legal page="privacy" />} />
