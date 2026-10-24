@@ -43,6 +43,7 @@ export default function Settings() {
   const [markup, setMarkup] = useState({ flat: '200', pct: '0' });
   const [banner, setBanner] = useState<{ text: string; level: 'info' | 'warning' }>({ text: '', level: 'info' });
   const [minBid, setMinBid] = useState('5000');
+  const [feat, setFeat] = useState({ price: '3000', max: '12' });
   const bids = useLoad(() => api.throne(), []);
 
   useEffect(() => {
@@ -52,6 +53,8 @@ export default function Settings() {
     if (b) setBanner(b);
     const mb = s.data?.throne_min_bid_kobo?.value;
     if (typeof mb === 'number') setMinBid(String(mb / 100));
+    const fp = s.data?.featured_week_kobo?.value, fm = s.data?.featured_max?.value;
+    if (typeof fp === 'number' && typeof fm === 'number') setFeat({ price: String(fp / 100), max: String(fm) });
   }, [s.data]);
 
   const val = (k: string) => s.data?.[k]?.value;
@@ -99,6 +102,15 @@ export default function Settings() {
           </div>
         </Panel>
       </div>
+      <Panel title="Featured spots" note="stores pay by the week to show first on Market">
+        <div className="flex flex-wrap items-end gap-2">
+          <label className="grid gap-1"><span className="muted">Price a week, in naira</span><input value={feat.price} onChange={(e) => setFeat({ ...feat, price: e.target.value.replace(/[^0-9]/g, '') })} inputMode="numeric" className="field w-40" /></label>
+          <button className="btn btn-dark" disabled={!feat.price || Number(feat.price) < 100} onClick={() => setAsk({ key: 'featured_week_kobo', value: Number(feat.price) * 100, title: 'Change the Featured price', body: `New Featured spots cost ${naira(Number(feat.price) * 100)} a week. Spots already paid for are not affected.` })}>Save price</button>
+          <label className="grid gap-1"><span className="muted">Stores featured at once</span><input value={feat.max} onChange={(e) => setFeat({ ...feat, max: e.target.value.replace(/[^0-9]/g, '') })} inputMode="numeric" className="field w-24" /></label>
+          <button className="btn" disabled={!feat.max || Number(feat.max) < 1 || Number(feat.max) > 100} onClick={() => setAsk({ key: 'featured_max', value: Number(feat.max), title: 'Change how many stores can be featured', body: `Up to ${feat.max} stores can be featured at the same time. Stores already featured keep their spot and can add weeks.` })}>Save limit</button>
+        </div>
+        <p className="muted">Sellers buy 1, 2 or 4 weeks in Market &amp; Pro. You can still feature a store by hand from Stores.</p>
+      </Panel>
       <Panel title="The Throne" note="one sponsored crown per market per week">
         <div className="flex flex-wrap items-end gap-2">
           <label className="grid gap-1"><span className="muted">Minimum bid, in naira</span><input value={minBid} onChange={(e) => setMinBid(e.target.value.replace(/[^0-9]/g, ''))} inputMode="numeric" className="field w-40" /></label>

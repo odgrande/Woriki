@@ -6,6 +6,7 @@ import { supabase } from './supabase';
 export type PublicSettings = {
   signups_open?: boolean; checkout_open?: boolean; market_open?: boolean; woriki_delivery?: boolean;
   site_banner?: { text: string; level: 'info' | 'warning' } | null;
+  featured_week_kobo?: number; featured_max?: number; throne_open?: boolean; throne_min_bid_kobo?: number;
 };
 
 let cache: Promise<PublicSettings> | null = null;

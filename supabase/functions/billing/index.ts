@@ -1,12 +1,13 @@
 // POST /functions/v1/billing   (store owner)
 //   Body: { merchant_id, period: 'month' | 'year', coupon? }   Woriki Pro
 //   Body: { throne_bid_id }                                     a won Throne bid
+//   Body: { merchant_id, featured_weeks: 1 | 2 | 4 }            a Featured spot on Market
 //
 // Opens a naira checkout for Woriki Pro (₦25,000 a month or ₦240,000 a
-// year), or for the Throne bid a store won. The price is set in the
+// year), a Featured spot on Market by the week, or the Throne bid a store won. The price is set in the
 // database, never by the browser. When Bachs confirms the payment,
 // bachs-webhook switches Pro on (activate_pro) or puts the crown on
-// (pay_throne). A coupon (e.g. 20% off from an invite) is checked and
+// (pay_throne) or features the store (activate_featured). A coupon (e.g. 20% off from an invite) is checked and
 // applied in the database too.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { BACHS_LIVE_API, BACHS_SANDBOX_API, koboToDecimal } from '../_shared/bachs.ts';
@@ -23,7 +24,7 @@ Deno.serve(async (req) => {
   const caller = createClient(SUPABASE_URL, Deno.env.get('SUPABASE_ANON_KEY')!, { auth: { persistSession: false }, global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } } });
   const { data: { user } } = await caller.auth.getUser();
   if (!user) return json(req, 401, { error: 'Sign in again.' });
-  let input: { merchant_id?: unknown; period?: unknown; coupon?: unknown; throne_bid_id?: unknown };
+  let input: { merchant_id?: unknown; period?: unknown; coupon?: unknown; throne_bid_id?: unknown; featured_weeks?: unknown };
   try { input = await req.json(); } catch { return json(req, 400, { error: 'Send JSON.' }); }
 
   // The checkout page itself, the same for Pro and the Throne.
@@ -55,6 +56,16 @@ Deno.serve(async (req) => {
     if (error || !pay) return json(req, 403, { error: 'Only the store owner can pay for the Throne.' });
     const p = pay as { reference: string; amount_kobo: number; market: string; merchant_id: string };
     return open(p, p.merchant_id, { kind: 'woriki_throne', market: p.market }, '/app/grow?throne=paid#throne', '/app/grow#throne');
+  }
+
+  if (input.featured_weeks !== undefined) {
+    const weeks = Number(input.featured_weeks);
+    if (![1, 2, 4].includes(weeks) || typeof input.merchant_id !== 'string') return json(req, 400, { error: 'Choose 1, 2 or 4 weeks.' });
+    const { data: pay, error } = await admin.rpc('start_featured_payment', { p_merchant: input.merchant_id, p_weeks: weeks, p_user: user.id });
+    if (error?.message.includes('list_first')) return json(req, 409, { error: 'List your store on Woriki Market first. Only verified stores can be listed.' });
+    if (error?.message.includes('featured_full')) return json(req, 409, { error: 'Every Featured spot is taken right now. Try again when one frees up.' });
+    if (error || !pay) return json(req, 403, { error: 'Only the store owner can pay for a Featured spot.' });
+    return open(pay as { reference: string; amount_kobo: number }, input.merchant_id, { kind: 'woriki_featured', weeks }, '/app/grow?featured=paid', '/app/grow');
   }
 
   const period = input.period === 'year' ? 'year' : input.period === 'month' ? 'month' : null;

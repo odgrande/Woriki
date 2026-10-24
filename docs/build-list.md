@@ -38,7 +38,7 @@ Done in order, top to bottom. ✅ built and live · 🔨 in progress · ⏳ wait
 - ✅ E3 "Enter a market": browse by market (Balogun, Trade Fair, Computer Village, Onitsha, Kano…).
 - ✅ E4 Verified and Wholesale-only badges on store cards.
 - ✅ E5 THRONE (approved): one sponsored crown spot per market, weekly bids (close Sunday 8pm Lagos), verified + open stores with 5+ deliveries, max 2 weeks in a row, winner pays within 24h (Bachs, THR- reference); bidding panel in Market & Pro; crowns on /market labelled Sponsored; admin minimum bid, on/off switch and bids list; terms updated. Free weekly Spotlight for the strongest growth. The no-fraud-flag rule is added with F1.
-- 🔶 E6 Market earnings (approved): Throne bids live with E5; Featured spots and Pro at launch (Featured pricing setting still to build); a small fee on Market-brought sales and sponsored search later.
+- ✅ E6 Market earnings (approved): Throne bids (E5); Featured spots bought by the week (1, 2 or 4 weeks, ₦3,000/week to start, at most 12 stores at once; both set in Woriki Control → Switches; FEA- payments through Bachs); Pro. Later: a small fee on Market-brought sales and sponsored search.
 
 ## F. Trust and messages
 - ☐ F1 Seller flags a buyer as fraud → Woriki Control.

@@ -2082,3 +2082,49 @@ test('the Spotlight: free, weekly, for the listed verified store that grew the m
   assert.equal(await service((c) => q1(c, 'select public.pick_spotlight() id')).then((r) => r.id), s.m.id); // once a week
   assert.deepEqual(await anon((c) => c.query('select slug from public.spotlight_current()')).then((r) => r.rows), [{ slug: 'spot-shop' }]);
 });
+
+test('Featured spots: listed verified stores buy weeks at Woriki’s price; weeks add on; a cap keeps spots scarce', async () => {
+  const boss = await makeAdmin('boss-featured@example.com');
+  const s = await ownedStore('feat-shop');
+  await fillStore(s.m.id, 3);
+  const status = () => user(s.owner, (c) => q1(c, 'select public.featured_status($1) f', [s.m.id])).then((r) => r.f);
+  const start = (weeks, who = s.owner) => service((c) => q1(c, 'select public.start_featured_payment($1, $2, $3) p', [s.m.id, weeks, who])).then((r) => r.p);
+  const activate = (ref, amt) => service((c) => q1(c, 'select public.activate_featured($1, $2) r', [ref, amt])).then((r) => r.r);
+  // Not on Market yet: list first.
+  await assert.rejects(start(1), /list_first/);
+  await user(s.owner, (c) => c.query('update merchants set listed = true where id = $1', [s.m.id]));
+  assert.equal((await status()).week_kobo, 300000);
+  // Only the owner, only 1, 2 or 4 weeks, only through the checkout server.
+  const stranger = await newUser('feat-stranger@example.com');
+  await assert.rejects(start(1, stranger), /owner_only/);
+  await assert.rejects(start(3), /invalid_weeks/);
+  await assert.rejects(user(s.owner, (c) => c.query('select public.start_featured_payment($1, 1, $2)', [s.m.id, s.owner])), /permission denied/);
+  await assert.rejects(user(s.owner, (c) => c.query(`update merchants set featured_until = now() + interval '1 year' where id = $1`, [s.m.id])), /permission denied/);
+  assert.equal((await user(stranger, (c) => q1(c, 'select public.featured_status($1) f', [s.m.id]))).f, null);
+  // Two weeks: the price is Woriki's; a wrong amount does not switch it on.
+  const p = await start(2);
+  assert.match(p.reference, /^FEA-[0-9A-F]{10}$/);
+  assert.equal(Number(p.amount_kobo), 600000);
+  const bad = await start(1);
+  assert.equal(await activate(bad.reference, 100), 'mismatch');
+  assert.equal((await status()).until, null);
+  assert.equal(await activate(p.reference, 600000), 'paid');
+  assert.equal(await activate(p.reference, 600000), 'already_paid');
+  const days = async () => (Date.parse((await status()).until) - Date.now()) / 864e5;
+  assert.ok(Math.abs(await days() - 14) < 0.01);
+  const inMarket = () => anon((c) => c.query('select slug, featured from public.market_directory()')).then((r) => r.rows.find((x) => x.slug === 'feat-shop'));
+  assert.equal((await inMarket()).featured, true);
+  // Paying again adds on.
+  const more = await start(1);
+  await activate(more.reference, 300000);
+  assert.ok(Math.abs(await days() - 21) < 0.01);
+  // The cap: with every spot taken, a new store waits; a featured store can still extend.
+  await asAdmin(boss, (c) => c.query(`select public.admin_set_setting('featured_max', '1'::jsonb)`));
+  const t = await ownedStore('feat-two');
+  await fillStore(t.m.id, 3);
+  await user(t.owner, (c) => c.query('update merchants set listed = true where id = $1', [t.m.id]));
+  await assert.rejects(service((c) => c.query('select public.start_featured_payment($1, 1, $2)', [t.m.id, t.owner])), /featured_full/);
+  assert.ok(await start(1));
+  await assert.rejects(asAdmin(boss, (c) => c.query(`select public.admin_set_setting('featured_week_kobo', '50'::jsonb)`)), /bad_value/);
+  await asAdmin(boss, (c) => c.query(`select public.admin_set_setting('featured_max', '12'::jsonb)`));
+});
