@@ -15,7 +15,7 @@ Done in order, top to bottom. ✅ built and live · 🔨 in progress · ⏳ wait
 ## B. Going live
 - ✅ B1 Live switch in the dashboard: Live, or off as Maintenance / Coming soon / Restocking; buyers see the matching page.
 - ✅ B2 Admin approval before a store can go live. Sellers set up and use the dashboard meanwhile, with a "waiting for approval" note. Approval queue in Woriki Control for both founders: counts, filters, pages, one-tap approve/decline, so thousands of sign-ups stay manageable.
-- ✅ B3 Admin emails about store events: instant for what needs action (approvals waiting, fraud flags, deletions), a daily digest for the rest.
+- ✅ B3 Admin emails: one daily digest per admin at 8am Lagos (stores waiting, new stores, accounts, paid orders) plus the live count on Approvals. Instant alerts for fraud flags and deletions come with F1 and F3.
 - ✅ B4 Profile and store completion meter (%) in the dashboard and Settings.
 - ✅ B5 Reminders for unfinished stores: dashboard banner (done) plus email nudges after 1, 3 and 7 days.
 
