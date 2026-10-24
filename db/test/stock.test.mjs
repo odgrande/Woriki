@@ -2180,8 +2180,13 @@ test('reports: a store flags a buyer, anyone reports a store or sends feedback, 
   assert.equal(await clean(), false);
   await asAdmin(boss, (c) => c.query(`select public.admin_set_report($1, 'dismissed', 'Courier proof received')`, [storeReport]));
   assert.equal(await clean(), true);
-  // The store that flagged hears back.
+  // The store that flagged hears back: when the review starts (once), and when it is closed.
+  const notices = () => admin.query('select title from announcements where merchant_id = $1 order by created_at', [s.m.id]).then((r) => r.rows.map((x) => x.title));
+  await asAdmin(boss, (c) => c.query(`select public.admin_set_report($1, 'reviewing')`, [id]));
+  await asAdmin(boss, (c) => c.query(`select public.admin_set_report($1, 'reviewing')`, [id]));
+  assert.deepEqual(await notices(), ['Woriki is looking into the buyer you flagged']);
   await asAdmin(boss, (c) => c.query(`select public.admin_set_report($1, 'actioned', 'We blocked this buyer''s account.')`, [id]));
   assert.deepEqual(await user(s.owner, (c) => q1(c, 'select status, admin_note from reports where id = $1', [id])), { status: 'actioned', admin_note: 'We blocked this buyer\'s account.' });
+  assert.deepEqual(await notices(), ['Woriki is looking into the buyer you flagged', 'Woriki acted on the buyer you flagged']);
   await assert.rejects(asAdmin(boss, (c) => c.query(`select public.admin_set_report($1, 'gone')`, [id])), /bad_value/);
 });

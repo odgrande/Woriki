@@ -12,7 +12,7 @@ export const REASONS: Record<string, string> = {
 const KIND: Record<string, string> = { buyer: 'Store flags a buyer', store: 'About a store', feedback: 'Feedback' };
 const NEXT: Record<string, { to: string; label: string; body: string; danger?: boolean }[]> = {
   open: [
-    { to: 'reviewing', label: 'Start review', body: 'Marks it as being looked at. A store under a fraud review cannot bid for or win the Throne.' },
+    { to: 'reviewing', label: 'Start review', body: 'Marks it as being looked at. A store that flagged a buyer is told you are looking into it. A store under a fraud review cannot bid for or win the Throne.' },
     { to: 'actioned', label: 'Action taken', body: 'You acted on it (warned, suspended, refunded…). Write what you did.' },
     { to: 'dismissed', label: 'Dismiss', body: 'No action needed. Write why.', danger: true },
   ],
@@ -92,7 +92,7 @@ export default function Reports() {
       {list.data && rows.length === 0 && <Empty>{status === 'open' ? 'No open reports. All caught up.' : 'Nothing here.'}</Empty>}
       <Pager offset={offset} total={total} size={size} onPage={setOffset} onSize={setSize} />
       {ask && (
-        <Confirm title={`${ask.label}: ${REASONS[ask.r.reason] ?? ask.r.reason}`} body={ask.body + (ask.r.kind === 'buyer' && ['actioned', 'dismissed'].includes(ask.to) ? ' The store that flagged this buyer sees your note.' : '')}
+        <Confirm title={`${ask.label}: ${REASONS[ask.r.reason] ?? ask.r.reason}`} body={ask.body + (ask.r.kind === 'buyer' && ask.to !== 'open' ? ' The store that flagged this buyer sees your note (or a standard message if you leave it empty).' : '')}
           danger={ask.danger} reason={ask.to !== 'open'} confirm={ask.label} onCancel={() => setAsk(null)}
           onConfirm={async (note) => {
             await api.setReport(ask.r.id, ask.to, note);
