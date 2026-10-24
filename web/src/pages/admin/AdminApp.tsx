@@ -56,7 +56,8 @@ function Wait() {
  * type the 6 digits the app shows.
  */
 function SecondStep({ onDone }: { onDone: () => void }) {
-  const [factor, setFactor] = useState<{ id: string; qr?: string; secret?: string } | null>(null);
+  const [factor, setFactor] = useState<{ id: string; qr?: string; secret?: string; since?: string } | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -67,15 +68,15 @@ function SecondStep({ onDone }: { onDone: () => void }) {
       if (!supabase) return;
       const { data } = await supabase.auth.mfa.listFactors();
       const ready = data?.totp?.find((f) => f.status === 'verified');
-      if (ready) { setFactor({ id: ready.id }); setLoading(false); return; }
+      if (ready) { setFactor({ id: ready.id, since: ready.created_at }); setLoading(false); return; }
       // A half-finished set-up from before: start it again cleanly.
       for (const f of data?.all ?? []) if (f.factor_type === 'totp' && f.status !== 'verified') await supabase.auth.mfa.unenroll({ factorId: f.id });
       const { data: e, error } = await supabase.auth.mfa.enroll({ factorType: 'totp', friendlyName: `Woriki Control ${new Date().toISOString().slice(0, 10)}` });
-      if (error || !e) setErr('Could not start the set-up. Refresh the page.');
+      if (error || !e) setErr('Could not start the authenticator set-up. Try again in a moment.');
       else setFactor({ id: e.id, qr: e.totp.qr_code, secret: e.totp.secret });
       setLoading(false);
     })();
-  }, []);
+  }, [attempt]);
 
   async function verify(e: React.FormEvent) {
     e.preventDefault();
@@ -106,11 +107,23 @@ function SecondStep({ onDone }: { onDone: () => void }) {
               <div className="bg-white p-3 justify-self-center border-2 border-ink"><img src={factor.qr} alt="Code to scan with your authenticator app" className="w-48 h-48" /></div>
               <details className="text-xs opacity-70"><summary className="cursor-pointer">Cannot scan? Type this key instead</summary><code className="block mt-2 break-all font-tech">{factor.secret}</code></details>
             </>
-          ) : <p className="text-sm opacity-80">Type the 6-digit code from your authenticator app.</p>}
+          ) : factor ? (
+            <div className="grid gap-1 text-sm">
+              <p className="opacity-80">Your authenticator is already set up{factor.since ? ` (since ${new Date(factor.since).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' })})` : ''}. Open the app on your phone and type the 6 digits shown for Woriki.</p>
+              <p className="text-xs opacity-60">No Woriki entry in your app (new phone, deleted)? Ask the other founder to reset your authenticator, then come back here to scan a new code.</p>
+            </div>
+          ) : (
+            <div className="grid gap-3">
+              <p className="text-sm text-signal font-bold">{err ?? 'Could not start the authenticator set-up.'}</p>
+              <button type="button" onClick={() => { setErr(null); setLoading(true); setAttempt((n) => n + 1); }} className="btn justify-center">Try again</button>
+            </div>
+          )}
+          {factor && <>
           <input value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" autoComplete="one-time-code"
             placeholder="000000" aria-label="6-digit code" className="field text-center text-2xl tracking-[0.5em]" autoFocus />
           {err && <p className="text-sm text-signal font-bold">{err}</p>}
           <button disabled={busy || code.length !== 6} className="btn btn-accent justify-center">{busy ? 'Checking…' : 'Open Control'}</button>
+          </>}
           <button type="button" onClick={() => signOut()} className="label text-[10px] opacity-60 hover:opacity-100 justify-self-center">Sign out</button>
         </form>
       </div>
