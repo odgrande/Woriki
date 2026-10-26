@@ -170,3 +170,30 @@ createRoot(document.getElementById('root')!).render(
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').catch(() => {}); });
 }
+
+// Lift the Woriki cover (index.html, shown by boot.js) once a real page has
+// drawn, not the loading placeholder. First visit: at least 0.7s so the mark
+// is seen; later pages in the visit, or reduced motion: at once. Never more than 4s.
+(() => {
+  const el = document.getElementById('boot');
+  const html = document.documentElement;
+  if (!el) return;
+  if (!html.classList.contains('boot')) { el.remove(); return; }
+  const quick = html.classList.contains('boot-quick') || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const root = document.getElementById('root')!;
+  let done = false;
+  const lift = () => {
+    if (done) return;
+    done = true;
+    observer.disconnect();
+    window.setTimeout(() => {
+      el.classList.add('out');
+      window.setTimeout(() => { el.remove(); html.classList.remove('boot', 'boot-dark', 'boot-quick'); }, quick ? 0 : 650);
+    }, quick ? 0 : Math.max(0, 700 - performance.now()));
+  };
+  const ready = () => root.querySelector('header, main, nav, aside, [role="main"]') !== null;
+  const observer = new MutationObserver(() => { if (ready()) lift(); });
+  observer.observe(root, { childList: true, subtree: true });
+  if (ready()) lift();
+  window.setTimeout(lift, 4000);
+})();

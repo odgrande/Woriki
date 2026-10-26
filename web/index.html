@@ -22,9 +22,41 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" />
-    <link rel="preload" as="image" href="/img/market-aerial.webp" />
+    <link rel="preload" as="image" href="/img/hero-trader.webp" />
+    <script src="/boot.js"></script>
+    <style>
+      /* The Woriki cover: shown only when boot.js says so, lifted by the app. */
+      #boot { display: none; }
+      html.boot #boot { position: fixed; inset: 0; z-index: 9999; display: grid; place-content: center; justify-items: center; gap: 2.2vh;
+        background: #E6E6E6; color: #1A1A1A; padding: 6vw; transition: clip-path .6s cubic-bezier(.7,0,.2,1); clip-path: inset(0 0 0 0);
+        animation: boot-giveup 0s linear 8s forwards; }
+      html.boot-dark #boot { background: #0E0E0E; color: #E6E6E6; }
+      #boot .boot-mark { width: min(82vw, 1100px); aspect-ratio: 244 / 116.3; background: currentColor;
+        -webkit-mask: url(/woriki-wordmark.svg) center / contain no-repeat; mask: url(/woriki-wordmark.svg) center / contain no-repeat;
+        animation: boot-rise .7s cubic-bezier(.2,.8,.2,1) both; }
+      #boot .boot-sub { margin: 0; font: 800 clamp(16px, 3.6vw, 52px)/1.05 Inter, system-ui, sans-serif; text-transform: uppercase;
+        letter-spacing: .02em; text-align: center; animation: boot-rise .7s .12s cubic-bezier(.2,.8,.2,1) both; }
+      #boot .boot-sub span { color: #FF3300; }
+      #boot .boot-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 8px; background: #FF3300; transform-origin: left;
+        animation: boot-load 1.6s cubic-bezier(.6,0,.3,1) infinite; }
+      #boot.out { clip-path: inset(0 0 100% 0); }
+      html.boot-quick #boot .boot-mark, html.boot-quick #boot .boot-sub { animation: none; }
+      @keyframes boot-rise { from { opacity: 0; transform: translateY(6vh); } to { opacity: 1; transform: none; } }
+      @keyframes boot-load { 0% { transform: scaleX(0); } 60% { transform: scaleX(1); opacity: 1; } 100% { transform: scaleX(1); opacity: 0; } }
+      /* If the app never starts, the cover gets out of the way by itself. */
+      @keyframes boot-giveup { to { visibility: hidden; } }
+      @media (prefers-reduced-motion: reduce) {
+        #boot .boot-mark, #boot .boot-sub, #boot .boot-bar { animation: none; }
+        html.boot #boot { transition: none; }
+      }
+    </style>
   </head>
   <body>
+    <div id="boot" aria-hidden="true">
+      <div class="boot-mark"></div>
+      <p class="boot-sub">Merchant Operating System<span>.</span></p>
+      <div class="boot-bar"></div>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
