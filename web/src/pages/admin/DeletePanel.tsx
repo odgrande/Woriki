@@ -36,7 +36,7 @@ export default function DeletePanel({ what, confirmText, deleteAfter, blockedRea
       <h3 className="label text-[11px] text-signal flex items-center gap-2"><Trash2 className="w-3.5 h-3.5" /> Delete this {thing}</h3>
       {blockedReason ? <p className="text-sm opacity-80">{blockedReason}</p> : deleteAfter ? (
         <>
-          <p className="text-sm">Deletes on <b>{new Date(deleteAfter).toLocaleDateString('en-NG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</b>. {what === 'store' ? 'Closed to buyers until then.' : 'Signed out and blocked until then.'}</p>
+          <p className="text-sm">Deletes on <b>{new Date(deleteAfter).toLocaleDateString('en-NG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</b>. {what === 'store' ? 'Closed to buyers until then.' : 'Blocked until then.'}</p>
           <div className="flex flex-wrap gap-2">
             <button disabled={busy} className="btn" onClick={() => run(onCancel, 'Deletion cancelled. It is in the audit log.')}><RotateCcw className="w-3.5 h-3.5" /> Cancel deletion</button>
             <button disabled={busy} className="btn btn-accent" onClick={() => setMode('now')}>Erase now…</button>
@@ -46,7 +46,7 @@ export default function DeletePanel({ what, confirmText, deleteAfter, blockedRea
         <>
           <p className="text-sm opacity-80">{what === 'store'
             ? 'Closes it to buyers at once. Erased after 30 days: link, products, photos, team, courier keys and buyers’ details. Order and payment amounts and dates stay, without anyone’s details.'
-            : 'Signs them out and blocks the account at once. Stores they own alone are closed with it. After 30 days the account is erased. Staff places in other stores end now.'}</p>
+            : 'Blocks the account at once: no dashboard, no store data. Stores they own alone close with it. Staff places in other stores end now. After 30 days the account is erased and can no longer sign in.'}</p>
           <div className="flex flex-wrap gap-2">
             <button className="btn btn-dark" onClick={() => setMode('later')}>Delete in 30 days…</button>
             <button className="btn btn-accent" onClick={() => setMode('now')}>Erase now…</button>
