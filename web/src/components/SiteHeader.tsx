@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { ArrowRight, Menu, X } from 'lucide-react';
 import { LogoA } from './Logo';
-import MarketClock from './MarketClock';
+import LivePulse from './LivePulse';
 import SiteBanner from './SiteBanner';
 import { readSeller, type SellerHint } from '../lib/sellerHint';
 
@@ -36,7 +36,7 @@ export default function SiteHeader({ fixed = false }: { fixed?: boolean }) {
           ))}
         </nav>
         {/* The visitor's time and Lagos market hours, where there is room. */}
-        <div className="hidden xl:flex items-center px-6 mr-auto min-w-0"><MarketClock /></div>
+        <div className="hidden xl:flex items-center px-6 mr-auto min-w-0"><LivePulse /></div>
         <div className="flex items-stretch label ml-auto xl:ml-0">
           {me ? (
             // Same shape as "Sign in | Start free": the store, then one clear action.

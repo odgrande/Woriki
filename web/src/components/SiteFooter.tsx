@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowUpRight, Rss } from 'lucide-react';
 import { Wordmark } from './Logo';
 import { COMPANY } from '../lib/company';
-import MarketClock from './MarketClock';
+import LivePulse from './LivePulse';
 
 // One footer for every page. The email address is never printed, only linked.
 const groups: { title: string; links: { label: string; to: string }[] }[] = [
@@ -76,7 +76,7 @@ export default function SiteFooter({ children }: { children?: ReactNode }) {
             </EmailLink>
             <EmailLink show className="block mt-2 font-tech text-xs opacity-70 hover:opacity-100 hover:text-signal break-all" />
           </div>
-          <div className="grid gap-2"><MarketClock /><p className="font-tech text-[10px] uppercase opacity-50">Built in Lagos, Nigeria</p></div>
+          <div className="grid gap-2"><LivePulse /><p className="font-tech text-[10px] uppercase opacity-50">Built in Lagos, Nigeria</p></div>
         </div>
       </div>
       <div className="px-4 sm:px-6 lg:px-10 pt-10 pb-6">

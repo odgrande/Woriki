@@ -65,8 +65,8 @@ export default function Landing() {
         <Colours />
         <Boxes />
         <Waybill />
-        <MarketSection />
         <Receipt />
+        <MarketSection />
         <SwitchStrip />
       </main>
 
@@ -100,12 +100,12 @@ function Hero() {
   return (
     <section className="border-beam-b grid lg:grid-cols-[1.35fr_1fr]">
       <div className="p-5 sm:p-8 lg:p-12 lg:border-beam-r border-beam-b lg:border-b-0 flex flex-col justify-center gap-8 min-w-0">
-        <RevealText className="text-[15vw] sm:text-[11vw] lg:text-[7.4vw] font-extrabold uppercase tracking-tightest leading-[0.84]" stagger={0.09}>
-          Your shop.<br />Now <span className="text-signal">online</span>.
+        <RevealText className="text-[13vw] sm:text-[10vw] lg:text-[6.6vw] font-extrabold uppercase tracking-tightest leading-[0.86]" stagger={0.09}>
+          Wholesale.<br />Retail.<br /><span className="text-signal">One store.</span>
         </RevealText>
         <p className="text-lg lg:text-xl font-medium leading-relaxed max-w-xl">
-          Woriki gives your business its own online store. Buyers order and pay by card or transfer, the money comes to you,
-          and your stock stays right everywhere you sell.
+          Sell to walk-in buyers and resellers from one link. Each sees their own price and pays by card or transfer, every sale
+          comes off the same stock, and couriers are booked from your dashboard while buyers follow their delivery live.
         </p>
         <div className="flex flex-wrap items-center gap-3">
           <Link to={START_URL} className="flex items-center gap-3 bg-signal text-white px-7 py-4 font-bold uppercase hover:bg-black">Start free <ArrowRight className="w-4 h-4" /></Link>
@@ -348,12 +348,26 @@ function MarketSection() {
           ))}
         </ul>
       ) : (
-        <div className="relative min-h-[280px] overflow-hidden bg-rebar">
-          <img src="/img/market-street.webp" alt="" loading="lazy" className="mono-img absolute inset-0 w-full h-full object-cover opacity-80" />
-          <div className="absolute left-5 bottom-5 right-5 sm:right-auto sm:w-80 bg-concrete border-beam shadow-[6px_6px_0_#000] p-4 grid gap-2">
-            <p className="label text-[10px]">Market · Balogun · Wholesale</p>
-            <p className="font-extrabold uppercase tracking-tight">Your store here</p>
-            <p className="text-sm opacity-80">Get verified, list it, and buyers searching your market find you.</p>
+        <div className="bg-paper p-5 lg:p-8 grid gap-4 content-center" aria-hidden>
+          <div className="flex flex-wrap gap-2">
+            {['Balogun', 'Trade Fair', 'Onitsha Main', 'Computer Village', 'Kurmi, Kano', 'Wuse, Abuja'].map((m, i) => (
+              <span key={m} className={`font-tech text-[10px] uppercase px-2.5 py-1.5 border-2 border-black ${i === 0 ? 'bg-black text-white' : 'bg-white'}`}>{m}</span>
+            ))}
+          </div>
+          <div className="grid grid-cols-2 border-beam label text-[10px] max-w-xs">
+            <span className="py-2 text-center bg-black text-white">Wholesale</span>
+            <span className="py-2 text-center border-l-2 border-black">Retail</span>
+          </div>
+          <div className="grid sm:grid-cols-2 gap-3">
+            <div className="border-2 border-dashed border-black bg-white p-4 grid gap-2">
+              <span className="flex items-center gap-2"><span className="w-10 h-10 border-beam bg-concrete grid place-items-center"><Store className="w-5 h-5" /></span>
+                <span><b className="block uppercase leading-tight">Your store here</b><span className="font-tech text-[10px] uppercase opacity-70 flex items-center gap-1"><BadgeCheck className="w-3 h-3 text-emerald-600" /> Verified · Balogun</span></span></span>
+              <span className="text-sm opacity-80">Get verified and list it. Buyers searching your market find you.</span>
+            </div>
+            <div className="hidden sm:grid border-2 border-black bg-white p-4 gap-2 content-start">
+              <span className="label text-[10px] text-signal">Top this week</span>
+              <span className="text-sm">Ranked by real paid orders and deliveries. Nobody can buy a place.</span>
+            </div>
           </div>
         </div>
       )}

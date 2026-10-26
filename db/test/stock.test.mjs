@@ -2586,3 +2586,16 @@ test('messages on Free: 20 new conversations a month, replies always free; Pro h
   assert.equal((await user(s.owner, (c) => q1(c, 'select public.message_allowance($1) a', [s.m.id]))).a.limit, null);
   await assert.rejects(anon((c) => c.query('select public.message_allowance($1)', [s.m.id])), /permission denied/);
 });
+
+test('the live line: anyone can read Woriki’s totals (open stores, orders paid today), never a store’s own figures', async () => {
+  const before = await anon((c) => q1(c, 'select public.woriki_pulse() p')).then((r) => r.p);
+  assert.deepEqual(Object.keys(before).sort(), ['orders_today', 'stores_open']);
+  const m = await makeMerchant('pulse-shop');
+  await fillStore(m.id, 3);
+  await admin.query(`update merchants set whatsapp_phone = '08030000000', city = 'Lagos', approval = 'approved' where id = $1`, [m.id]);
+  const { rows: [cu] } = await admin.query(`insert into customers (merchant_id, name, phone) values ($1, 'B', $2) returning id`, [m.id, nextPhone()]);
+  await admin.query(`insert into orders (merchant_id, customer_id, channel, status, subtotal_kobo, paid_at) values ($1, $2, 'web', 'paid', 100000, now()), ($1, $2, 'web', 'pending_payment', 100000, null)`, [m.id, cu.id]);
+  const after = await anon((c) => q1(c, 'select public.woriki_pulse() p')).then((r) => r.p);
+  assert.equal(after.orders_today, before.orders_today + 1, 'unpaid orders do not count');
+  assert.ok(after.stores_open >= before.stores_open);
+});
