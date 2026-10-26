@@ -2565,3 +2565,24 @@ test('messages: a store writes to the buyer of its order; the buyer reads and an
   await assert.rejects(user(s.owner, (c) => c.query('select public.store_reply($1, $2, $3)', [s.m.id, thread, 'Hi'])), /store_on_hold/);
   void boss;
 });
+
+test('messages on Free: 20 new conversations a month, replies always free; Pro has no limit', async () => {
+  const s = await ownedStore('msg-free');
+  await admin.query(`update merchants set plan = 'free', enterprise = false where id = $1`, [s.m.id]);
+  const { rows: [cu] } = await admin.query(`insert into customers (merchant_id, name, phone) values ($1, 'Ade', $2) returning id`, [s.m.id, nextPhone()]);
+  const order = (email) => admin.query(`insert into orders (merchant_id, customer_id, channel, status, subtotal_kobo, buyer_email) values ($1, $2, 'web', 'paid', 100000, $3) returning id`, [s.m.id, cu.id, email]).then((r) => r.rows[0].id);
+  const send = (id) => user(s.owner, (c) => q1(c, 'select public.send_buyer_message($1, $2, $3) t', [s.m.id, id, 'Hello'])).then((r) => r.t);
+  const first = await order('b0@example.com');
+  await send(first);
+  // 19 more this month (made directly), and one from last month that does not count.
+  await admin.query(`insert into buyer_threads (merchant_id, buyer_email) select $1, 'b' || g || '@example.com' from generate_series(1, 19) g`, [s.m.id]);
+  await admin.query(`insert into buyer_threads (merchant_id, buyer_email, created_at) values ($1, 'old@example.com', now() - interval '40 days')`, [s.m.id]);
+  const a = await user(s.owner, (c) => q1(c, 'select public.message_allowance($1) a', [s.m.id])).then((r) => r.a);
+  assert.deepEqual([a.pro, a.limit, a.used], [false, 20, 20]);
+  await assert.rejects(send(await order('new@example.com')), /free_message_limit/);
+  assert.ok(await send(first), 'writing again to a buyer already in a conversation is free');
+  await admin.query(`update merchants set plan = 'pro' where id = $1`, [s.m.id]);
+  assert.ok(await send(await order('new2@example.com')));
+  assert.equal((await user(s.owner, (c) => q1(c, 'select public.message_allowance($1) a', [s.m.id]))).a.limit, null);
+  await assert.rejects(anon((c) => c.query('select public.message_allowance($1)', [s.m.id])), /permission denied/);
+});

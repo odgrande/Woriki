@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, MessagesSquare } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useMerchant } from '../../lib/merchant';
@@ -10,6 +10,7 @@ import { PageHead } from './AppLayout';
 type Thread = { id: string; buyer_email: string; buyer_name: string | null; last_at: string; preview: string | null; unread: number };
 type Open = { id: string; buyer_email: string; buyer_name: string | null; messages: Message[] };
 type NewTo = { orderId: string; reference: string; name: string };
+type Allowance = { pro: boolean; limit: number | null; used: number; resets: string };
 
 const ago = (iso: string) => {
   const m = Math.round((Date.now() - Date.parse(iso)) / 60000);
@@ -26,11 +27,13 @@ export default function Messages() {
   const [threads, setThreads] = useState<Thread[] | null>(null);
   const [open, setOpen] = useState<Open | null>(null);
   const [newTo, setNewTo] = useState<NewTo | null>(null);
+  const [allow, setAllow] = useState<Allowance | null>(null);
 
   const load = useCallback(async () => {
     if (!current) return;
-    const { data } = await supabase!.rpc('store_threads', { p_merchant: current.id });
+    const [{ data }, a] = await Promise.all([supabase!.rpc('store_threads', { p_merchant: current.id }), supabase!.rpc('message_allowance', { p_merchant: current.id })]);
     setThreads((data as Thread[]) ?? []);
+    setAllow((a.data as Allowance | null) ?? null);
   }, [current]);
   const show = useCallback(async (id: string) => {
     if (!current) return;
@@ -67,6 +70,7 @@ export default function Messages() {
   const pane = newTo ? (
     <div className="grid gap-3 p-4">
       <p className="text-sm">New message to <b>{newTo.name}</b>{newTo.reference ? <> about <b>{newTo.reference}</b></> : null}. They get an email and read it in My orders.</p>
+      {allow && allow.limit !== null && allow.used >= allow.limit && <p className="text-sm font-semibold">This month’s {allow.limit} new conversations are used (if you have written to this buyer before, it still goes). <Link to="/app/grow" className="underline">Go Pro</Link> for unlimited.</p>}
       <Conversation me="store" messages={[]} placeholder="Write to the buyer…" onSend={async (body) => {
         const { data, error } = await supabase!.rpc('send_buyer_message', { p_merchant: current.id, p_order: newTo.orderId, p_body: body });
         if (error) return friendlyError(error.message);
@@ -92,7 +96,11 @@ export default function Messages() {
 
   return (
     <>
-      <PageHead title="Messages" sub="Write to buyers about their orders. They read and answer in My orders, and get an email." />
+      <PageHead title="Messages" sub="Write to buyers about their orders. They read and answer in My orders, and get an email.">
+        {allow && allow.limit !== null && (
+          <p className="text-sm text-right"><b className="tabular-nums">{allow.used} of {allow.limit}</b> new conversations this month<span className="block text-xs opacity-70">Replies are always free. {allow.used >= allow.limit ? <Link to="/app/grow" className="underline font-semibold">Go Pro for unlimited</Link> : `Resets ${new Date(allow.resets).toLocaleDateString('en-NG', { day: 'numeric', month: 'short' })}.`}</span></p>
+        )}
+      </PageHead>
       {threads && threads.length === 0 && !pane ? (
         <div className="p-5 lg:p-8 max-w-xl grid gap-2">
           <MessagesSquare className="w-8 h-8 opacity-40" />

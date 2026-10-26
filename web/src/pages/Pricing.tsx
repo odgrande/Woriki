@@ -34,6 +34,7 @@ export default function Pricing() {
               {li(`Up to ${FREE_LIMITS.products} products on sale, unlimited orders`)}
               {li(`${FREE_LIMITS.bundles} bundle, ${FREE_LIMITS.featured} featured product, WhatsApp + ${FREE_LIMITS.socials} social account`)}
               {li(`You and ${FREE_LIMITS.locations} shop location`)}
+              {li(`Message buyers: ${FREE_LIMITS.conversations} new conversations a month, replies always free`)}
               {li('Delivery tracked by courier name and waybill you type')}
               {li('"Store built with Woriki" line on your store')}
             </ul>
@@ -54,6 +55,7 @@ export default function Pricing() {
               {li('Everything in Free')}
               {li('Unlimited products and orders')}
               {li('No product limit, unlimited bundles, every social account')}
+              {li('Message as many buyers as you like')}
               {li(`Up to ${PRO_LIMITS.featured} featured products and ${PRO_LIMITS.staff} staff`)}
               {Object.entries(PRO_FEATURES).map(([k, t]) => li(t, k))}
             </ul>

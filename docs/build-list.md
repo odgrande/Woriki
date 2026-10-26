@@ -4,6 +4,7 @@ Done in order, top to bottom. ✅ built and live · 🔨 in progress · ⏳ wait
 
 ## A. Quick fixes
 - ✅ A11 Signed-in seller button in the site header redesigned: store initial + name, then an orange Dashboard button (same shape as Sign in | Start free); compact between 1024 and 1279px.
+- ☐ A12 Home page rewrite: same style, calmer and lighter. A first-time visitor (even a beginner) understands what Woriki does within seconds; every key point still there but not crowded; cut what is not needed; add a Woriki Market section (a few real listed sellers, and what Market is).
 - ✅ A1 Store product photos fill their box on desktop and phone (no empty space around them).
 - 🔨 A2 Print / download pages fit on phones (✅ the print preview now scales to the screen); the full phone + tablet sweep of every page is done with I5.
 - ✅ A3 Suspended store: buyers see a neutral "taking a short break" page, never "suspended".

@@ -54,6 +54,7 @@ export function friendlyError(message: string | undefined): string {
     bad_account_name: 'Type the account name as your bank shows it.',
     not_open: 'That withdrawal is not waiting any more. Refresh the page.',
     transfer_ref_required: 'Paste the bank transfer reference first.',
+    free_message_limit: 'Free starts 20 new conversations a month, and you have used them. Replies stay free. Go Pro to message as many buyers as you like.',
     no_buyer_email: 'This buyer gave no email, so they cannot get messages. Use WhatsApp.',
     too_many_messages: 'That is a lot of messages in a short time. Wait a little, then send again.',
     store_on_hold: 'Your store is on hold, so it cannot send messages. Email support@woriki.app.',
