@@ -44,3 +44,18 @@ test('payout safety emails: the code, the bank account to check, and the decisio
   assert.match(no.html, /Personal account/);
   assert.match(render('payout_bank_reviewed', { store_name: 'Ada', approved: true, ready_at: '2026-10-28T10:00:00Z' }, site)!.subject, /approved for Ada/);
 });
+
+test('Bachs money, destinations and payouts are read safely', async () => {
+  const { decimalKobo, koboDecimal, destinationOf, payoutState } = await import('./payout.ts');
+  assert.equal(decimalKobo('29581.15'), 2958115);
+  assert.equal(decimalKobo('7000'), 700000);
+  assert.equal(decimalKobo('-1'), null);
+  assert.equal(koboDecimal(700005), '7000.05');
+  assert.deepEqual(destinationOf({ id: 'pd_1', is_usable: true }), { id: 'pd_1', usable: true });
+  assert.deepEqual(destinationOf({ data: { id: 'pd_2', is_usable: false, status: 'pending_review' } }), { id: 'pd_2', usable: false });
+  assert.equal(destinationOf({ id: 'acct_x' }), null);
+  assert.deepEqual(payoutState({ id: 'pay_1', status: 'pending', fee: '50.00' }), { status: 'processing', id: 'pay_1', fee_kobo: 5000, note: null });
+  assert.equal(payoutState({ data: { withdrawal_id: 'pay_1', status: 'completed' } })!.status, 'paid');
+  assert.match(payoutState({ id: 'pay_1', status: 'failed', failure_reason: 'Account closed.' })!.note!, /^Account closed\. The money is back/);
+  assert.equal(payoutState({}), null);
+});

@@ -83,7 +83,7 @@ async function fn<T>(body: Record<string, unknown>): Promise<T> {
 
 export type PayoutBank = { bank: string; account_number: string; account_name: string };
 export type PayoutRequest = {
-  id: number; reference: string; amount_kobo: number; status: 'requested' | 'paid' | 'declined' | 'cancelled'; bank: PayoutBank;
+  id: number; reference: string; amount_kobo: number; status: 'requested' | 'processing' | 'paid' | 'declined' | 'cancelled' | 'failed'; bank: PayoutBank; via: 'woriki' | 'bachs';
   requested_at: string; decided_at: string | null; transfer_ref: string | null; note: string | null;
   store: { id: string; name: string; slug: string }; spare_kobo: number | null; on_hold: boolean;
   bank_now: { status: string; same: boolean } | null;

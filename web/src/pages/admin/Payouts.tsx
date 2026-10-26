@@ -5,7 +5,7 @@ import { api, when, type BankReview, type PayoutRequest } from '../../lib/admin'
 import { naira } from '../../lib/money';
 import { Chips, Confirm, Empty, Err, Head, Panel, Pill, Scroll, Tile, useFlash, useLoad } from './ui';
 
-const STATUS: Record<string, string> = { requested: 'To send', paid: 'Sent', declined: 'Declined', cancelled: 'Cancelled by the store' };
+const STATUS: Record<string, string> = { requested: 'To send', processing: 'Bachs sending', paid: 'Sent', declined: 'Declined', cancelled: 'Cancelled by the store', failed: 'Failed' };
 
 /**
  * Until a store's own payment account is ready, buyers pay into Woriki's
@@ -21,10 +21,10 @@ export default function Payouts() {
   const [flash, say] = useFlash();
   const list = useLoad(() => api.payouts(), [], 60_000);
   const all = list.data?.requests ?? [];
-  const rows = status ? all.filter((r) => r.status === status) : all;
+  const waiting = all.filter((r) => r.status === 'requested' && r.via === 'woriki');
+  const rows = status === 'requested' ? waiting : status ? all.filter((r) => r.status === status) : all;
   const stores = list.data?.stores ?? [];
   const banks = list.data?.banks ?? [];
-  const waiting = all.filter((r) => r.status === 'requested');
   const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
   const copy = (text: string) => { navigator.clipboard?.writeText(text).then(() => say('Copied'), () => {}); };
 
@@ -78,7 +78,7 @@ export default function Payouts() {
       )}
       <ul className="divide-y-2 divide-ink border-beam-b">
         {rows.map((p) => {
-          const short = p.status === 'requested' && p.spare_kobo !== null && p.spare_kobo < 0;
+          const short = p.status === 'requested' && p.via === 'woriki' && p.spare_kobo !== null && p.spare_kobo < 0;
           return (
             <li key={p.id} className="p-5 lg:px-8 grid gap-3">
               <div className="flex flex-wrap items-center gap-2">
@@ -98,11 +98,12 @@ export default function Payouts() {
                 <span><span className="label text-[10px] block">Account name</span><b>{p.bank.account_name}</b></span>
               </div>
               {p.status === 'requested' && p.on_hold && <p className="text-sm font-bold text-signal flex items-center gap-2"><AlertTriangle className="w-4 h-4" /> A fraud report about this store is under review. Hold this until it is settled.</p>}
-              {p.status === 'requested' && p.bank_now && (!p.bank_now.same || p.bank_now.status !== 'approved') && <p className="text-sm font-bold text-signal flex items-center gap-2"><AlertTriangle className="w-4 h-4" /> The store’s bank account changed or is not approved now. Do not send: decline it.</p>}
+              {p.status === 'requested' && p.via === 'woriki' && p.bank_now && (!p.bank_now.same || p.bank_now.status !== 'approved') && <p className="text-sm font-bold text-signal flex items-center gap-2"><AlertTriangle className="w-4 h-4" /> The store’s bank account changed or is not approved now. Do not send: decline it.</p>}
               {short && <p className="text-sm font-bold text-signal flex items-center gap-2"><AlertTriangle className="w-4 h-4" /> An order was refunded since: the store now has less ready than this. Decline it and ask them to request again.</p>}
               {p.transfer_ref && <p className="text-sm">Transfer reference <b className="font-tech">{p.transfer_ref}</b></p>}
               {p.note && <p className="text-sm">“{p.note}”</p>}
-              {p.status === 'requested' && (
+              {p.via === 'bachs' && <p className="text-sm">From the store’s own payment account: Bachs sends it, nothing to do here.</p>}
+              {p.status === 'requested' && p.via === 'woriki' && (
                 <div className="flex flex-wrap gap-2">
                   <button className="btn btn-dark" onClick={() => { setRef(''); setAsk({ p, to: 'paid' }); }}>I sent it…</button>
                   <button className="btn" onClick={() => setAsk({ p, to: 'declined' })}>Decline…</button>

@@ -38,3 +38,35 @@ export function feeFromEvent(data: Record<string, unknown> | undefined): bigint 
   const [n, k = ''] = fee.split('.');
   return BigInt(n) * 100n + BigInt(k.padEnd(2, '0'));
 }
+
+/** "29581.15" -> 2958115 kobo (a number, for the dashboard), or null. */
+export function decimalKobo(v: unknown): number | null {
+  const s = typeof v === 'number' ? v.toFixed(2) : typeof v === 'string' ? v.trim() : '';
+  const m = /^(\d+)(?:\.(\d{1,2}))?$/.exec(s);
+  return m ? Number(m[1]) * 100 + Number((m[2] ?? '').padEnd(2, '0')) : null;
+}
+
+/** 500000 kobo -> "5000.00" (Bachs takes decimal strings). */
+export const koboDecimal = (kobo: number) => `${Math.floor(kobo / 100)}.${String(kobo % 100).padStart(2, '0')}`;
+
+/** { id, usable } from a payout destination answer, wherever Bachs nests it. */
+export function destinationOf(data: unknown): { id: string; usable: boolean } | null {
+  const o = obj(data);
+  const d = obj(o?.data) ?? obj(o?.destination) ?? o;
+  const id = typeof d?.id === 'string' && d.id.startsWith('pd_') ? d.id : null;
+  if (!id) return null;
+  const st = typeof d?.status === 'string' ? d.status.toLowerCase() : '';
+  return { id, usable: d?.is_usable === true || (d?.is_usable === undefined && ['active', 'approved', 'verified'].includes(st)) };
+}
+
+/** Where a Bachs payout is: processing, paid or failed, with its id and fee. Null if unreadable. */
+export function payoutState(data: unknown): { status: 'processing' | 'paid' | 'failed'; id: string | null; fee_kobo: number | null; note: string | null } | null {
+  const o = obj(data);
+  const d = obj(o?.data) ?? o;
+  const raw = typeof d?.status === 'string' ? d.status.toLowerCase() : '';
+  if (!raw) return null;
+  const status = ['completed', 'paid', 'succeeded'].includes(raw) ? 'paid' : ['failed', 'reversed', 'returned', 'cancelled', 'canceled'].includes(raw) ? 'failed' : 'processing';
+  const id = typeof d?.id === 'string' ? d.id : typeof d?.withdrawal_id === 'string' ? d.withdrawal_id : null;
+  const reason = typeof d?.failure_reason === 'string' ? d.failure_reason : null;
+  return { status, id, fee_kobo: decimalKobo(d?.fee ?? d?.withdrawal_fee), note: status === 'failed' ? `${reason ?? 'The bank transfer did not go through.'} The money is back in your balance.` : null };
+}

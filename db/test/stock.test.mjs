@@ -2433,3 +2433,58 @@ test('payouts: Woriki holds the money, less Bachs’s fee; owners withdraw to an
   await service((c) => c.query('select public.attach_checkout($1, $2, $3, $4, $5)', [p.reference, 'chk_pay_1', 'https://pay.example/1', 'acct_store', 5000]));
   assert.deepEqual(await admin.query(`select paid_into, platform_fee_kobo::int fee from orders where reference = $1`, [p.reference]).then((r) => r.rows[0]), { paid_into: 'acct_store', fee: 5000 });
 });
+
+test('verified stores withdraw from their own Bachs balance: the same approved account, an emailed code, and Bachs sends it', async () => {
+  const boss = await makeAdmin('boss-direct@example.com');
+  const s = await ownedStore('kemi-own');
+  await admin.query(`update merchants set name = 'Kemi Wigs', bachs_account_id = 'acct_direct', payments = '{"payouts":"active","ngn_card_collection":"active"}' where id = $1`, [s.m.id]);
+  const begin = (kobo) => service((c) => q1(c, 'select public.direct_withdraw_begin($1, $2, $3) r', [s.owner, s.m.id, kobo])).then((r) => r.r);
+  await assert.rejects(user(s.owner, (c) => c.query('select public.direct_withdraw_begin($1, $2, 100000)', [s.owner, s.m.id])), /permission denied/);
+  await assert.rejects(begin(100000), /no_bank/);
+  // The bank account goes through the same checks and Woriki's approval.
+  await service((c) => c.query(`select public.payout_bank_begin($1, $2, 'GTBank', '058', '0123456780', 'KEMI WIGS ENTERPRISES', null, null)`, [s.owner, s.m.id]));
+  const code1 = (await admin.query(`select data from notifications where kind = 'payout_code' and to_email = 'kemi-own-owner@example.com' order by id desc limit 1`)).rows[0].data.code;
+  assert.equal((await user(s.owner, (c) => q1(c, 'select public.payout_bank_confirm($1, $2) r', [s.m.id, code1]))).r.ok, true);
+  await assert.rejects(begin(100000), /bank_not_approved/);
+  await asAdmin(boss, (c) => c.query(`select public.admin_review_payout_bank($1, 'approved')`, [s.m.id]));
+  await admin.query(`update store_payout_banks set changed_at = now() - interval '49 hours' where merchant_id = $1`, [s.m.id]);
+  await assert.rejects(begin(50000), /bad_amount/);
+  assert.match((await begin(500000)).sent_to, /^ke•••@example\.com$/);
+  const code = (await admin.query(`select data from notifications where kind = 'payout_code' order by id desc limit 1`)).rows[0].data;
+  assert.equal(code.amount_kobo, 500000);
+  const confirm = (c) => service((x) => q1(x, 'select public.direct_withdraw_confirm($1, $2, $3) r', [s.owner, s.m.id, c])).then((r) => r.r);
+  // Not yet registered with Bachs: refused, and the code is kept for after.
+  await assert.rejects(confirm(code.code), /destination_missing/);
+  await service((c) => c.query(`select public.set_bachs_destination($1, 'pd_kemi', '0123456780')`, [s.m.id]));
+  assert.equal((await confirm('000000' === code.code ? '111111' : '000000')).why, 'bad_code');
+  const ok = await confirm(code.code);
+  assert.deepEqual([ok.ok, ok.amount_kobo, ok.destination], [true, 500000, 'pd_kemi']);
+  // One at a time; a Woriki withdrawal code cannot be used for it, nor the other way round.
+  await assert.rejects(begin(100000), /payout_open/);
+  const view = () => user(s.owner, (c) => q1(c, 'select public.payout_overview($1) v', [s.m.id])).then((r) => r.v);
+  const v = await view();
+  assert.deepEqual([v.direct, v.bank.with_bachs, v.payouts[0].via, v.payouts[0].status], [true, true, 'bachs', 'requested']);
+  assert.equal(v.paid_out_kobo, 0, 'a Bachs withdrawal is not taken from what Woriki holds');
+  // Bachs reports it; the owners are emailed when it lands.
+  await assert.rejects(user(s.owner, (c) => c.query(`select public.direct_payout_update($1, 'paid')`, [ok.reference])), /permission denied/);
+  await service((c) => c.query(`select public.direct_payout_update($1, 'processing', 'pay_kemi', 5000)`, [ok.reference]));
+  assert.equal((await view()).payouts[0].status, 'processing');
+  const list = (await asAdmin(boss, (c) => q1(c, 'select public.admin_payouts() p'))).p.requests.find((x) => x.reference === ok.reference);
+  assert.equal(list.via, 'bachs');
+  await assert.rejects(asAdmin(boss, (c) => c.query(`select public.admin_set_payout($1, 'paid', 'X-123')`, [list.id])), /not_open/, 'Woriki does not mark Bachs withdrawals');
+  await service((c) => c.query(`select public.direct_payout_update($1, 'paid', 'pay_kemi')`, [ok.reference]));
+  const after = (await view()).payouts[0];
+  assert.deepEqual([after.status, after.fee_kobo, after.transfer_ref], ['paid', 5000, 'pay_kemi']);
+  assert.equal((await admin.query(`select count(*)::int n from notifications where kind = 'payout_sent' and merchant_id = $1`, [s.m.id])).rows[0].n, 1);
+  await service((c) => c.query(`select public.direct_payout_update($1, 'failed')`, [ok.reference]));
+  assert.equal((await view()).payouts[0].status, 'paid', 'a finished withdrawal does not change again');
+  // A failed one gives the money back and says why.
+  await begin(200000);
+  const c2 = (await admin.query(`select data from notifications where kind = 'payout_code' order by id desc limit 1`)).rows[0].data.code;
+  const ok2 = await confirm(c2);
+  await service((c) => c.query(`select public.direct_payout_update($1, 'failed', 'pay_x', null, 'Account closed. The money is back in your balance.')`, [ok2.reference]));
+  assert.equal((await admin.query(`select data from notifications where kind = 'payout_declined' and merchant_id = $1`, [s.m.id])).rows[0].data.note, 'Account closed. The money is back in your balance.');
+  // A store that is not verified cannot use this way.
+  await admin.query(`update merchants set payments = '{}' where id = $1`, [s.m.id]);
+  await assert.rejects(begin(100000), /not_direct/);
+});

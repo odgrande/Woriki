@@ -5,7 +5,7 @@
 // a second line of defence. Returning non-2xx makes Bachs retry.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { capabilityFromEvent, paymentFromEvent, verifyBachsSignature } from '../_shared/bachs.ts';
-import { feeFromEvent } from '../_shared/payout.ts';
+import { feeFromEvent, payoutState } from '../_shared/payout.ts';
 import { autoBook, bookPaid, ORDER_FIELDS, platformKey, type Ship } from '../_shared/courier.ts';
 
 const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
@@ -69,6 +69,15 @@ Deno.serve(async (req) => {
       p_account: capability.account, p_capability: capability.capability, p_status: capability.status,
     });
     if (error) { console.error('set_payment_capability failed', event.id, error); return new Response('Retry later', { status: 500 }); }
+  }
+
+  // A verified store's withdrawal (PAY-...) landed or failed.
+  if ((event.type === 'payout.paid' || event.type === 'payout.failed') && typeof event.data?.reference === 'string' && event.data.reference.startsWith('PAY-')) {
+    const st = payoutState(event.data);
+    if (st) {
+      const { error } = await admin.rpc('direct_payout_update', { p_reference: event.data.reference, p_status: event.type === 'payout.paid' ? 'paid' : 'failed', p_bachs_id: st.id, p_fee_kobo: st.fee_kobo, p_note: event.type === 'payout.failed' ? st.note : null });
+      if (error) { console.error('direct_payout_update failed', event.id, error); return new Response('Retry later', { status: 500 }); }
+    }
   }
 
   const payment = paymentFromEvent(event);
