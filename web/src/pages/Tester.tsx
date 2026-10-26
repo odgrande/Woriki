@@ -84,7 +84,7 @@ export default function Tester() {
                 {mine ? <>You’re in, {info.name}.</> : <>Hi {info.name}. Help us test Woriki.</>}
               </h1>
               <p className="text-lg opacity-80 max-w-2xl">
-                {mine ? 'Use Woriki the way you normally would. Whenever something is easy, confusing or broken, tap Feedback on the left edge of the page.'
+                {mine ? 'Use Woriki the way you normally would. Whenever something is easy, confusing or broken, tap Feedback on the right edge of the page.'
                   : 'You are one of a few people trying Woriki before everyone else. Use it like you normally would and tell us how it went. Every word is read by the founders.'}
               </p>
               {info.focus && (
@@ -116,7 +116,7 @@ export default function Tester() {
                   {[
                     ['Join below', 'This device remembers you are testing.'],
                     ['Use the real Woriki', 'Open a store or shop as a buyer. Orders and payments are real, so only pay for what you really want.'],
-                    ['Tap Feedback', 'On the left edge of every page. Say what you were doing and how it felt; add a screenshot if it helps.'],
+                    ['Tap Feedback', 'On the right edge of every page. Say what you were doing and how it felt; add a screenshot if it helps.'],
                   ].map(([h, b], i) => (
                     <li key={h} className="bg-concrete p-4 grid grid-cols-[auto_1fr] gap-4 items-start">
                       <span className="font-extrabold text-3xl text-signal leading-none">{String(i + 1).padStart(2, '0')}</span>

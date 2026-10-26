@@ -19,7 +19,7 @@ const device = () => `${navigator.userAgent.match(/\(([^)]+)\)/)?.[1] ?? 'unknow
 
 /**
  * For invited testers only (J3): counts the pages they open (path only) and
- * puts a Feedback tab on the left edge of every page. Nothing shows for
+ * puts a small Feedback tab on the right edge of every page. Nothing shows for
  * anyone else.
  */
 export default function TesterKit() {
@@ -49,8 +49,8 @@ export default function TesterKit() {
   return (
     <>
       <button type="button" onClick={() => setOpen(true)} aria-label="Send feedback to the Woriki team"
-        className="fixed left-0 top-1/2 -translate-y-1/2 z-[60] bg-signal text-white font-tech text-[10px] uppercase tracking-wider px-1.5 py-3 flex flex-col items-center gap-2 shadow-[3px_3px_0_#000] hover:bg-black print:hidden">
-        <MessageSquareText className="w-4 h-4" aria-hidden />
+        className="fixed right-0 top-1/2 -translate-y-1/2 z-[60] bg-signal text-white font-tech text-[9px] uppercase tracking-wider px-1 py-2 flex flex-col items-center gap-1.5 shadow-[-2px_2px_0_#000] opacity-90 hover:opacity-100 hover:bg-black print:hidden">
+        <MessageSquareText className="w-3 h-3" aria-hidden />
         <span className="[writing-mode:vertical-rl] rotate-180">Feedback</span>
       </button>
       {open && <FeedbackSheet code={code} page={pathname} client={client} onClose={() => setOpen(false)} />}
