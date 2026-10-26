@@ -5,9 +5,9 @@ import { useMerchant } from '../../lib/merchant';
 import { naira } from '../../lib/money';
 import { PageHead } from './AppLayout';
 import { useProducts } from './data';
+import { waLink } from '../../lib/whatsapp';
 
 type Line = { variant_id: string; quantity: string };
-const waPhone = (p: string) => p.replace(/[^\d]/g, '').replace(/^0/, '234');
 
 /**
  * A buyer asked on WhatsApp. Staff put the order in here: stock is held at
@@ -66,7 +66,7 @@ export default function WhatsAppOrder() {
             <textarea value={message} onChange={(e) => { setText(e.target.value); setCopied(false); }} rows={9}
               className="w-full min-w-0 border-beam bg-paper p-4 font-tech text-xs leading-relaxed resize-y [overflow-wrap:anywhere]" /></label>
           <div className="grid sm:flex sm:flex-wrap gap-2">
-            <a href={`https://wa.me/${waPhone(phone)}?text=${encodeURIComponent(message)}`} target="_blank" rel="noreferrer"
+            <a href={waLink(phone, message)} target="_blank" rel="noreferrer"
               className="bg-[#25D366] text-black px-5 py-3 label font-bold flex items-center justify-center gap-2"><MessageCircle className="w-4 h-4" /> Open WhatsApp chat</a>
             <button onClick={async () => { try { await navigator.clipboard.writeText(message); setCopied(true); } catch { /* manual */ } }}
               className="border-beam px-5 py-3 label flex items-center justify-center gap-2 hover:bg-ink hover:text-concrete"><Copy className="w-4 h-4" /> {copied ? 'Copied' : 'Copy message'}</button>

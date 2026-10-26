@@ -11,6 +11,7 @@ import { PageHead } from './AppLayout';
 import { findOrders, ORDER_LIMIT, useCustomers, useOrders, type OrderRowDb } from './data';
 import { filterCustomers, filterOrders, type OrderFilters } from '../../lib/listFilter';
 import { FilterBar, Menu, NoMatch, Pick, useFilters, usePage } from './Filters';
+import { orderUpdate, saveWaLang, savedWaLang, waLink, WA_LANGS, type WaLang } from '../../lib/whatsapp';
 
 const steps = [
   { key: 'paid', label: 'Paid' },
@@ -29,7 +30,6 @@ const filters = [
 ];
 const OTHER: Record<string, string> = { pending_payment: 'Waiting for payment', refund_due: 'Refund due', refunded: 'Refunded', expired: 'Expired', cancelled: 'Cancelled' };
 
-const waPhone = (p: string) => p.replace(/[^\d]/g, '').replace(/^0/, '234');
 const when = (iso: string) => new Date(iso).toLocaleString('en-NG', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const where = (o: OrderRowDb) => o.delivery?.method === 'pickup' ? `Pickup · ${o.delivery.pickup ?? ''}` : o.delivery?.city ? `${o.delivery.city}${o.delivery.state ? `, ${o.delivery.state}` : ''}` : null;
 
@@ -180,6 +180,9 @@ type Rate = { courier_id: string; service_code: string; name: string; image?: st
 
 function OrderRow({ o, onChange, picked, onPick, shipping, flag, onFlagged }: { o: OrderRowDb; onChange: () => void; picked: boolean; onPick: () => void; shipping: boolean; flag?: string; onFlagged: () => void }) {
   const [flagging, setFlagging] = useState(false);
+  // After a step: the one-tap WhatsApp message for the buyer, until sent or closed.
+  const [nudge, setNudge] = useState<string | null>(null);
+  const [lang, setLang] = useState<WaLang>(savedWaLang);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [courier, setCourier] = useState('');
@@ -212,7 +215,7 @@ function OrderRow({ o, onChange, picked, onPick, shipping, flag, onFlagged }: { 
       p_waybill: nextStep === 'dispatched' ? waybill.trim() : null,
     });
     setBusy(false);
-    if (error) setErr(friendlyError(error.message)); else onChange();
+    if (error) setErr(friendlyError(error.message)); else { if (o.customers?.phone) setNudge(nextStep); onChange(); }
   }
   async function call(body: Record<string, unknown>) {
     const { data, error } = await supabase!.functions.invoke('shipping', { body });
@@ -239,7 +242,9 @@ function OrderRow({ o, onChange, picked, onPick, shipping, flag, onFlagged }: { 
     setBusy(false);
   }
 
-  const msg = `Hi ${o.customers?.name.split(' ')[0] ?? ''}, your order ${o.reference} is now "${steps[Math.max(at, 0)]?.label ?? o.status}". Track it here: ${trackUrl}`;
+  const msg = orderUpdate({ ...o, courier: lastWaybill?.courier ?? null, waybill: lastWaybill?.waybill_number ?? null },
+    { name: current?.name ?? '', slug: current?.slug ?? '' }, window.location.origin, lang);
+  const first = (o.customers?.name ?? '').trim().split(/\s+/)[0] || 'the buyer';
   return (
     <li className={picked ? 'bg-paper' : ''}>
       <div className="grid grid-cols-[auto_1fr_auto] lg:grid-cols-[auto_1.2fr_1fr_auto] gap-x-3 lg:gap-x-4 gap-y-2 items-center px-5 lg:px-8 py-4">
@@ -274,7 +279,7 @@ function OrderRow({ o, onChange, picked, onPick, shipping, flag, onFlagged }: { 
             <button onClick={async () => { try { await navigator.clipboard.writeText(trackUrl); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { /* manual */ } }}>
               <Copy className="w-4 h-4" /> {copied ? 'Copied' : 'Copy tracking link'}
             </button>
-            {o.customers?.phone && <a href={`https://wa.me/${waPhone(o.customers.phone)}?text=${encodeURIComponent(msg)}`} target="_blank" rel="noreferrer"><MessageCircle className="w-4 h-4" /> Tell buyer on WhatsApp</a>}
+            {o.customers?.phone && <a href={waLink(o.customers.phone, msg)} target="_blank" rel="noreferrer"><MessageCircle className="w-4 h-4" /> Send “{steps[Math.max(at, 0)]?.label ?? OTHER[o.status] ?? 'update'}” on WhatsApp</a>}
             <a href={`/app/print?kind=packing&orders=${o.id}`} target="_blank" rel="noreferrer"><Printer className="w-4 h-4" /> Print packing slip</a>
             <a href={`/app/print?kind=receipt&orders=${o.id}`} target="_blank" rel="noreferrer"><Printer className="w-4 h-4" /> Print receipt</a>
             {canBook && nextStep === 'dispatched' && <button onClick={() => setOpen(true)}><Truck className="w-4 h-4" /> Type waybill myself</button>}
@@ -300,6 +305,18 @@ function OrderRow({ o, onChange, picked, onPick, shipping, flag, onFlagged }: { 
           )}
         </div>
       </div>
+      {nudge && nudge === o.status && o.customers?.phone && (
+        <div className="mx-5 lg:mx-8 mb-3 lg:ml-[60px] flex flex-wrap items-center gap-2 bg-[#25D366]/15 border-2 border-[#25D366] px-3 py-2">
+          <span className="text-sm flex-1 min-w-[180px]">Tell <b>{first}</b> it is <b>{steps.find((s) => s.key === o.status)?.label.toLowerCase() ?? 'updated'}</b>:</span>
+          <span className="flex border-2 border-ink" role="group" aria-label="Message language">
+            {WA_LANGS.map((l) => <button key={l.v} type="button" aria-pressed={lang === l.v} onClick={() => { setLang(l.v); saveWaLang(l.v); }}
+              className={`px-2 py-1 font-tech text-[10px] uppercase ${lang === l.v ? 'bg-ink text-concrete' : 'bg-paper'}`}>{l.label}</button>)}
+          </span>
+          <a href={waLink(o.customers.phone, msg)} target="_blank" rel="noreferrer" onClick={() => setNudge(null)}
+            className="bg-[#25D366] text-black border-2 border-ink px-3 py-1.5 label text-[10px] flex items-center gap-1.5"><MessageCircle className="w-3.5 h-3.5" /> Send on WhatsApp</a>
+          <button type="button" onClick={() => setNudge(null)} aria-label="Not now" className="p-1 opacity-60 hover:opacity-100"><X className="w-4 h-4" /></button>
+        </div>
+      )}
       {(open || (nextStep === 'dispatched' && !canBook && !o.courier_order_id) || rates) && (
         <div className="px-5 lg:px-8 pb-4 grid gap-3 text-sm lg:pl-[60px]">
           {open && (

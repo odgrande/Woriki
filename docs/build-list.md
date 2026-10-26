@@ -49,7 +49,8 @@ Done in order, top to bottom. ✅ built and live · 🔨 in progress · ⏳ wait
 - ✅ F6 Welcome email rewritten in the style of the screenshot (founders to resend the image).
 
 ## G. WhatsApp automation
-- ⏳ G1 Order alerts on WhatsApp (seller: new order; buyer: paid, shipped, delivered) and WhatsApp orders. Needs the WhatsApp Business Platform (Meta) account in Woriki's name.
+- ✅ G1 One-tap WhatsApp updates to buyers: after each step (packed, sent, at the park, delivered) a green “Send on WhatsApp” bar on the order with the message written (status, courier, waybill, tracking link; English or Pidgin, remembered); every order’s menu sends the message for where it is now, including “waiting for payment” with the pay link.
+- ☐ G2 Automatic WhatsApp messages (seller: new order; buyer: paid, sent, delivered) through the WhatsApp Business Platform once Woriki’s Meta account is approved. Pro includes an allowance; more by top-up.
 
 ## H. Getting paid
 - ⏳ H1 "Verify & get paid" page live with Bachs Connect (Bachs must switch Connect on for Woriki's account).
