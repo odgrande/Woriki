@@ -24,7 +24,7 @@ export type StoreHead = {
   /** Woriki Delivery is on for this store: buyers pick a courier at checkout. */ woriki_delivery?: boolean;
   /** The owner passed the identity check with the payment provider. */ verified?: boolean;
   /** Why buyers cannot shop now: break (on hold), maintenance, coming_soon, restocking, opening_soon; null when open. */
-  closed?: 'break' | 'maintenance' | 'coming_soon' | 'restocking' | 'opening_soon' | null;
+  closed?: 'break' | 'maintenance' | 'coming_soon' | 'restocking' | 'opening_soon' | 'closing' | null;
   mode_note?: string | null; mode_until?: string | null;
   /** The team only: Woriki's review of the store. */ approval?: 'pending' | 'approved' | 'declined' | null;
 };

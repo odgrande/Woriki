@@ -2190,3 +2190,105 @@ test('reports: a store flags a buyer, anyone reports a store or sends feedback, 
   assert.deepEqual(await notices(), ['Woriki is looking into the buyer you flagged', 'Woriki acted on the buyer you flagged']);
   await assert.rejects(asAdmin(boss, (c) => c.query(`select public.admin_set_report($1, 'gone')`, [id])), /bad_value/);
 });
+
+test('deleting a store: typed name, not while buyers wait, closed for 30 days with one-tap restore, then erased keeping only the money record', async () => {
+  const boss = await makeAdmin('boss-delete@example.com');
+  const s = await ownedStore('gone-shop');
+  await fillStore(s.m.id, 3);
+  const staff = await newUser('gone-staff@example.com');
+  await admin.query(`insert into merchant_members (merchant_id, user_id, role) values ($1, $2, 'staff')`, [s.m.id, staff]);
+  const { rows: [cu] } = await admin.query(`insert into customers (merchant_id, name, phone, email) values ($1, 'Kemi Buyer', '08035556666', 'kemi@example.com') returning id`, [s.m.id]);
+  const { rows: [o] } = await admin.query(`insert into orders (merchant_id, customer_id, channel, status, subtotal_kobo, paid_amount_kobo, paid_at, buyer_email, delivery)
+    values ($1, $2, 'web', 'paid', 500000, 500000, now(), 'kemi@example.com', '{"method":"delivery","address":"12 Allen Ave","city":"Ikeja","phone":"08035556666"}') returning id, reference`, [s.m.id, cu.id]);
+  const del = (who, confirm, reason = 'not_selling') => user(who, (c) => q1(c, 'select public.request_store_deletion($1, $2, $3, $4) at', [s.m.id, confirm, reason, 'Moving to a shop.'])).then((r) => r.at);
+  await assert.rejects(del(staff, 'Shop gone-shop'), /owner_only/);
+  await assert.rejects(del(s.owner, 'Wrong name'), /confirm_mismatch/);
+  await assert.rejects(del(s.owner, 'shop gone-shop', 'woriki'), /bad_reason/);
+  // A paid order still on its way: deliver it first.
+  await assert.rejects(del(s.owner, 'shop gone-shop'), /open_orders/);
+  assert.equal((await user(s.owner, (c) => q1(c, 'select public.store_deletion_status($1) d', [s.m.id]))).d.open_orders, 1);
+  await admin.query(`update orders set status = 'delivered' where id = $1`, [o.id]);
+  const at = await del(s.owner, '  SHOP GONE-SHOP ');
+  assert.ok(Math.abs((Date.parse(at) - Date.now()) / 864e5 - 30) < 0.01);
+  assert.equal(+(await del(s.owner, 'Shop gone-shop')), +at, 'asking twice keeps the first date');
+  // Closed to buyers at once, with the reason; owners and admins are emailed.
+  const head = await anon((c) => q1(c, `select ready, closed from public.storefront_merchant('gone-shop')`));
+  assert.deepEqual(head, { ready: false, closed: 'closing' });
+  const mails = await admin.query(`select kind, to_email from notifications where kind in ('store_deleting', 'admin_deletion') and data->>'store_name' = 'Shop gone-shop' order by kind, to_email`).then((r) => r.rows);
+  assert.ok(mails.some((m) => m.kind === 'store_deleting' && m.to_email === 'gone-shop-owner@example.com'));
+  assert.ok(mails.some((m) => m.kind === 'admin_deletion' && m.to_email === 'boss-delete@example.com'));
+  // One tap to restore.
+  await user(s.owner, (c) => c.query('select public.cancel_store_deletion($1)', [s.m.id]));
+  assert.equal((await anon((c) => q1(c, `select ready from public.storefront_merchant('gone-shop')`))).ready, true);
+  await del(s.owner, 'Shop gone-shop');
+  // The daily job only acts when the 30 days are up; then the store is erased.
+  await assert.rejects(anon((c) => c.query('select public.purge_due_deletions()')), /permission denied/);
+  assert.equal(await service((c) => q1(c, 'select public.purge_due_deletions() n')).then((r) => r.n), 0);
+  await admin.query(`update merchants set delete_after = now() - interval '1 minute' where id = $1`, [s.m.id]);
+  assert.equal(await service((c) => q1(c, 'select public.purge_due_deletions() n')).then((r) => r.n), 1);
+  const m = await admin.query('select name, slug, status, whatsapp_phone, city, listed, deleted_at from merchants where id = $1', [s.m.id]).then((r) => r.rows[0]);
+  assert.equal(m.name, 'Deleted store');
+  assert.match(m.slug, /^deleted-[0-9a-f]{12}$/);
+  assert.equal(m.status, 'deleted');
+  assert.equal(m.whatsapp_phone, null);
+  assert.ok(m.deleted_at);
+  assert.equal(await admin.query('select count(*)::int n from merchant_members where merchant_id = $1', [s.m.id]).then((r) => r.rows[0].n), 0);
+  const c = await admin.query('select name, phone, email from customers where id = $1', [cu.id]).then((r) => r.rows[0]);
+  assert.deepEqual(c, { name: 'Removed', phone: '00000000001', email: null });
+  const kept = await admin.query('select reference, subtotal_kobo, paid_at, buyer_email, delivery from orders where id = $1', [o.id]).then((r) => r.rows[0]);
+  assert.equal(kept.reference, o.reference);
+  assert.equal(Number(kept.subtotal_kobo), 500000);
+  assert.ok(kept.paid_at);
+  assert.equal(kept.buyer_email, null);
+  assert.deepEqual(kept.delivery, { method: 'delivery', city: 'Ikeja' });
+  assert.equal(await admin.query(`select count(*)::int n from storage_purges where prefix = $1 and status = 'queued'`, [s.m.id]).then((r) => r.rows[0].n), 1);
+  assert.ok(await admin.query(`select 1 from notifications where kind = 'store_deleted' and to_email = 'gone-shop-owner@example.com'`).then((r) => r.rows.length));
+  assert.equal(await anon((c) => c.query(`select * from public.storefront_merchant('gone-shop')`)).then((r) => r.rows.length), 0, 'the old link no longer finds it');
+  // The photos queue: the email sender claims it and reports back.
+  const claimed = await service((c) => c.query('select * from public.claim_storage_purges(5)')).then((r) => r.rows);
+  assert.ok(claimed.some((x) => x.prefix === s.m.id));
+  await assert.rejects(anon((c) => c.query('select public.claim_storage_purges(5)')), /permission denied/);
+  await service((c) => c.query('select public.finish_storage_purge($1, true)', [claimed.find((x) => x.prefix === s.m.id).id]));
+  await assert.rejects(asAdmin(boss, (c) => c.query(`insert into storage_purges (prefix) values ('../everything')`)), /permission denied|violates/);
+});
+
+test('Woriki Control deletes stores and accounts: typed name or email, a reason, 30 days or now; never a founder', async () => {
+  const boss = await makeAdmin('boss-k1@example.com');
+  const other = await makeAdmin('boss-k1b@example.com');
+  const a = await ownedStore('k1-shop');
+  const b = await ownedStore('k1-gone');
+  const deleteStore = (s, confirm, now = false) => asAdmin(boss, (c) => c.query('select public.admin_delete_store($1, $2, $3, $4)', [s.m.id, confirm, 'Counterfeit goods, confirmed', now]));
+  await assert.rejects(user(a.owner, (c) => c.query('select public.admin_delete_store($1, $2, $3)', [a.m.id, 'Shop k1-shop', 'x'])), /admin_only/);
+  await assert.rejects(deleteStore(a, 'nope'), /confirm_mismatch/);
+  await assert.rejects(asAdmin(boss, (c) => c.query('select public.admin_delete_store($1, $2, $3)', [a.m.id, 'Shop k1-shop', ''])), /reason_required/);
+  // In 30 days: the owner sees why and cannot undo it themselves.
+  await deleteStore(a, 'Shop k1-shop');
+  const st = (await user(a.owner, (c) => q1(c, 'select public.store_deletion_status($1) d', [a.m.id]))).d;
+  assert.equal(st.by_woriki, true);
+  await assert.rejects(user(a.owner, (c) => c.query('select public.cancel_store_deletion($1)', [a.m.id])), /woriki_closing/);
+  await asAdmin(boss, (c) => c.query('select public.admin_cancel_store_deletion($1)', [a.m.id]));
+  assert.equal(await admin.query('select delete_after from merchants where id = $1', [a.m.id]).then((r) => r.rows[0].delete_after), null);
+  // Now: erased at once.
+  await deleteStore(b, 'Shop k1-gone', true);
+  assert.equal(await admin.query('select status from merchants where id = $1', [b.m.id]).then((r) => r.rows[0].status), 'deleted');
+  // Accounts: never a founder; the email typed to confirm; their own stores go too.
+  await assert.rejects(asAdmin(boss, (c) => c.query('select public.admin_delete_account($1, $2, $3)', [other, 'boss-k1b@example.com', 'test'])), /is_admin/);
+  await assert.rejects(asAdmin(boss, (c) => c.query('select public.admin_delete_account($1, $2, $3)', [a.owner, 'wrong@example.com', 'Fraud ring'])), /confirm_mismatch/);
+  await asAdmin(boss, (c) => c.query('select public.admin_delete_account($1, $2, $3)', [a.owner, 'K1-Shop-Owner@example.com', 'Fraud ring']));
+  assert.equal(await admin.query('select delete_reason from merchants where id = $1', [a.m.id]).then((r) => r.rows[0].delete_reason), 'account_closed');
+  // Blocked during the 30 days; Woriki can still change its mind.
+  await assert.rejects(user(a.owner, (c) => c.query(`select public.create_merchant('Another', 'another-k1')`)), /account_blocked/);
+  assert.ok((await asAdmin(boss, (c) => q1(c, 'select public.admin_account_deletion($1) d', [a.owner]))).d.delete_after);
+  await asAdmin(boss, (c) => c.query('select public.admin_cancel_account_deletion($1)', [a.owner]));
+  assert.equal(await admin.query('select delete_after from merchants where id = $1', [a.m.id]).then((r) => r.rows[0].delete_after), null);
+  assert.equal(await admin.query('select count(*)::int n from user_flags where user_id = $1', [a.owner]).then((r) => r.rows[0].n), 0);
+  // Again, and the 30 days pass: the account is gone, its store erased.
+  await asAdmin(boss, (c) => c.query('select public.admin_delete_account($1, $2, $3)', [a.owner, 'k1-shop-owner@example.com', 'Fraud ring']));
+  await admin.query(`update account_deletions set delete_after = now() - interval '1 minute' where user_id = $1`, [a.owner]);
+  await admin.query(`update merchants set delete_after = now() - interval '1 minute' where id = $1`, [a.m.id]);
+  await service((c) => c.query('select public.purge_due_deletions()'));
+  assert.equal(await admin.query('select count(*)::int n from auth.users where id = $1', [a.owner]).then((r) => r.rows[0].n), 0);
+  assert.equal(await admin.query('select status from merchants where id = $1', [a.m.id]).then((r) => r.rows[0].status), 'deleted');
+  const log = await admin.query(`select action from admin_audit where target_id in ($1, $2, $3) order by id`, [a.m.id, b.m.id, a.owner]).then((r) => r.rows.map((x) => x.action));
+  assert.deepEqual(log, ['store.delete', 'store.restore', 'store.erase', 'account.delete', 'account.restore', 'account.delete']);
+});

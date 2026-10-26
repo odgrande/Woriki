@@ -4,6 +4,7 @@ import { ExternalLink, LayoutDashboard, Search } from 'lucide-react';
 import { naira } from '../../lib/money';
 import { actAsStore, api, when, type StoreRow } from '../../lib/admin';
 import { Chips, Confirm, Drawer, Empty, Err, Head, Pager, Pill, Scroll, useDebounced, useFlash, useLoad } from './ui';
+import DeletePanel from './DeletePanel';
 
 type Ask = { title: string; body?: string; danger?: boolean; reason?: boolean; confirm: string; run: (reason: string) => Promise<unknown>; extra?: React.ReactNode };
 
@@ -81,7 +82,7 @@ export function StoreDetail({ id, onClose }: { id: string; onClose: () => void }
   const [proUntil, setProUntil] = useState('');
   const [featured, setFeatured] = useState('');
   const [msg, setMsg] = useState({ title: '', body: '', level: 'info', ack: false });
-  const s = d.data?.store as (StoreRow & { delivery_mode: string; whatsapp_phone: string | null; tagline: string | null; status_changed_at: string | null; verified_at: string | null; payments: Record<string, string> | null }) | undefined;
+  const s = d.data?.store as (StoreRow & { delivery_mode: string; whatsapp_phone: string | null; tagline: string | null; status_changed_at: string | null; verified_at: string | null; payments: Record<string, string> | null; delete_after: string | null; deleted_at: string | null; delete_reason: string | null; delete_note: string | null }) | undefined;
   const counts = (d.data?.counts ?? {}) as Record<string, number>;
   const members = (d.data?.members ?? []) as { user_id: string; email: string; role: string; blocked: boolean }[];
   const orders = (d.data?.orders ?? []) as { id: string; reference: string; status: string; subtotal_kobo: number; created_at: string; customer: string }[];
@@ -224,6 +225,14 @@ export function StoreDetail({ id, onClose }: { id: string; onClose: () => void }
             <span className="truncate opacity-70">{o.customer}</span><span className="tabular-nums">{naira(Number(o.subtotal_kobo))}</span><Pill v={o.status} /></li>
         ))}</ul>}
       </section>
+
+      {s.delete_after && !s.deleted_at && s.delete_reason && !['woriki', 'account_closed'].includes(s.delete_reason) && (
+        <p className="text-sm border-l-4 border-signal pl-3">The owner is deleting this store: <b>{s.delete_reason.replace('_', ' ')}</b>{s.delete_note ? ` · “${s.delete_note}”` : ''}</p>
+      )}
+      <DeletePanel what="store" confirmText={s.name} deleteAfter={s.deleted_at ? null : s.delete_after} say={say}
+        blockedReason={s.deleted_at ? `Erased on ${new Date(s.deleted_at).toLocaleDateString('en-NG')}.` : null}
+        onDelete={async (typed, reason, now) => { await api.deleteStore(id, typed, reason, now); d.reload(); }}
+        onCancel={async () => { await api.cancelStoreDeletion(id); d.reload(); }} />
 
       <section className="grid gap-2">
         <h3 className="label text-[11px]">Admin history for this store</h3>

@@ -5,6 +5,7 @@ import { naira } from '../../lib/money';
 import { api, when } from '../../lib/admin';
 import { AuditList } from './Stores';
 import { Chips, Confirm, Drawer, Empty, Err, Head, Pager, Pill, Scroll, useDebounced, useFlash, useLoad } from './ui';
+import DeletePanel from './DeletePanel';
 
 export default function Users() {
   const [params, setParams] = useSearchParams();
@@ -82,6 +83,7 @@ function UserDetail({ id, onClose }: { id: string; onClose: () => void }) {
   const orders = (d.data?.orders ?? []) as { id: string; reference: string; status: string; subtotal_kobo: number; created_at: string; store: string }[];
   const audit = (d.data?.audit ?? []) as { id: number; action: string; summary: string; reason: string | null; created_at: string; undoable: boolean; undone_at: string | null }[];
   const status = flag && (!flag.until || Date.parse(flag.until) > Date.now()) ? flag.status : 'active';
+  const closing = useLoad(() => api.accountDeletion(id), [id]);
 
   const setStatus = (s: string, title: string, body: string) => setAsk({
     title, body, danger: s !== 'active', reason: s !== 'active', confirm: title.split(' ')[0],
@@ -154,6 +156,11 @@ function UserDetail({ id, onClose }: { id: string; onClose: () => void }) {
             <span className="truncate opacity-70">{o.store}</span><span className="tabular-nums">{naira(Number(o.subtotal_kobo))}</span><Pill v={o.status} /></li>
         ))}</ul>}
       </section>
+
+      <DeletePanel what="account" confirmText={u.email} deleteAfter={closing.data?.delete_after ?? null} say={say}
+        blockedReason={isAdmin ? 'A founder’s account cannot be deleted from here.' : null}
+        onDelete={async (typed, reason, now) => { await api.deleteAccount(id, typed, reason, now); if (now) onClose(); else { d.reload(); closing.reload(); } }}
+        onCancel={async () => { await api.cancelAccountDeletion(id); d.reload(); closing.reload(); }} />
 
       <section className="grid gap-2">
         <h3 className="label text-[11px]">Admin history for this account</h3>

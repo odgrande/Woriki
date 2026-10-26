@@ -22,8 +22,28 @@ const SITE = (Deno.env.get('SITE_URL') ?? 'https://woriki.app').trim().replace(/
 
 type Claimed = { id: number; kind: string; recipients: string[]; data: EmailData };
 
+// A deleted store's photos: every file in its folder, through the storage service.
+async function purgePhotos() {
+  const { data } = await admin.rpc('claim_storage_purges', { p_limit: 5 });
+  let removed = 0;
+  for (const p of (data ?? []) as { id: number; bucket: string; prefix: string }[]) {
+    let err = '', done = false;
+    for (let round = 0; round < 50; round++) {
+      const { data: files, error } = await admin.storage.from(p.bucket).list(p.prefix, { limit: 100 });
+      if (error) { err = error.message; break; }
+      if (!files?.length) { done = true; break; }
+      const { error: rm } = await admin.storage.from(p.bucket).remove(files.map((f) => `${p.prefix}/${f.name}`));
+      if (rm) { err = rm.message; break; }
+      removed += files.length;
+    }
+    await admin.rpc('finish_storage_purge', { p_id: p.id, p_done: done, p_error: err || null });
+  }
+  return removed;
+}
+
 Deno.serve(async () => {
-  if (!KEY) return Response.json({ ok: true, skipped: 'RESEND_API_KEY not set; queue kept' });
+  const photos = await purgePhotos().catch((e) => { console.error('photo purge failed', e); return 0; });
+  if (!KEY) return Response.json({ ok: true, photos, skipped: 'RESEND_API_KEY not set; queue kept' });
 
   const { data, error } = await admin.rpc('claim_notifications', { p_limit: 20 });
   if (error) return Response.json({ ok: false, error: error.message }, { status: 500 });
@@ -50,5 +70,5 @@ Deno.serve(async () => {
       failed++;
     }
   }
-  return Response.json({ ok: true, sent, skipped, failed, demo: !!DEMO_TO });
+  return Response.json({ ok: true, sent, skipped, failed, photos, demo: !!DEMO_TO });
 });

@@ -116,6 +116,11 @@ export const api = {
   setVerified: (id: string, on: boolean, reason?: string) => rpc<number>('admin_set_verified', { p_id: id, p_on: on, p_reason: reason || null }),
   setStore: (id: string, patch: Record<string, unknown>, reason?: string) => rpc<number>('admin_set_store', { p_id: id, p_patch: patch, p_reason: reason || null }),
   enterStore: (id: string) => rpc<number>('admin_enter_store', { p_id: id }),
+  deleteStore: (id: string, confirm: string, reason: string, now: boolean) => rpc<number>('admin_delete_store', { p_id: id, p_confirm: confirm, p_reason: reason, p_now: now }),
+  cancelStoreDeletion: (id: string) => rpc<number>('admin_cancel_store_deletion', { p_id: id }),
+  deleteAccount: (id: string, confirm: string, reason: string, now: boolean) => rpc<number>('admin_delete_account', { p_user: id, p_confirm: confirm, p_reason: reason, p_now: now }),
+  cancelAccountDeletion: (id: string) => rpc<number>('admin_cancel_account_deletion', { p_user: id }),
+  accountDeletion: (id: string) => rpc<{ delete_after: string; reason: string | null } | null>('admin_account_deletion', { p_user: id }),
   reports: (status: string | null, kind: string | null, size = 50, offset = 0) =>
     rpc<{ counts: Record<string, number>; rows: ReportRow[] }>('admin_reports', { p_status: status, p_kind: kind, p_size: size, p_offset: offset }),
   setReport: (id: string, status: string, note?: string) => rpc<number>('admin_set_report', { p_id: id, p_status: status, p_note: note || null }),

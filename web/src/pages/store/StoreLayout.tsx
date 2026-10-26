@@ -138,6 +138,7 @@ const CLOSED = {
   coming_soon: ['Coming soon', '{store} is opening here soon.'],
   restocking: ['Restocking', 'New stock is on the way at {store}. Check back soon.'],
   opening_soon: ['Opening soon', '{store} is getting its store ready. Check back soon.'],
+  closing: ['This store has closed', '{store} is no longer taking orders on Woriki. Already ordered? You can still track your order.'],
 } as const;
 
 /** What buyers see while the store is off: its name, the seller's note, when it is back, and a way to reach it. */

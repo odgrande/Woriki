@@ -14,6 +14,7 @@ import { supabase } from '../../lib/supabase';
 import { actAsStore } from '../../lib/admin';
 import Announcements from '../../components/Announcements';
 import { GoingLiveStrip } from './GoingLive';
+import { ClosingBanner } from './DeleteStore';
 import SiteBanner from '../../components/SiteBanner';
 import { EmailLink } from '../../components/SiteFooter';
 
@@ -165,6 +166,7 @@ function Shell({ email }: { email: string }) {
             </div>
           ) : null;
         })()}
+        <ClosingBanner />
         <FinishStore />
         <GoingLiveStrip />
         <VerifyOwner />

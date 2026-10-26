@@ -8,6 +8,7 @@ import { photoUrl, uploadPhoto } from './ProductForm';
 import { cleanHandle, SOCIALS, type Socials } from '../../components/Socials';
 import { STATES } from '../store/ui';
 import { Completion, LiveSwitch } from './GoingLive';
+import DeleteStore from './DeleteStore';
 
 export default function Settings() {
   const { current, reload } = useMerchant();
@@ -125,6 +126,7 @@ export default function Settings() {
       <Delivery merchantId={current.id} owner={owner} name={current.name} whatsapp={current.whatsapp_phone} />
       <Locations merchantId={current.id} owner={owner} pro={current.plan === 'pro'} />
       <Team merchantId={current.id} owner={owner} store={current.name} />
+      <DeleteStore />
     </>
   );
 }

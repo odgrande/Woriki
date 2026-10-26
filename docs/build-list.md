@@ -16,7 +16,7 @@ Done in order, top to bottom. ✅ built and live · 🔨 in progress · ⏳ wait
 ## B. Going live
 - ✅ B1 Live switch in the dashboard: Live, or off as Maintenance / Coming soon / Restocking; buyers see the matching page.
 - ✅ B2 Admin approval before a store can go live. Sellers set up and use the dashboard meanwhile, with a "waiting for approval" note. Approval queue in Woriki Control for both founders: counts, filters, pages, one-tap approve/decline, so thousands of sign-ups stay manageable.
-- ✅ B3 Admin emails: one daily digest per admin at 8am Lagos (stores waiting, new stores, accounts, paid orders) plus the live count on Approvals. Instant alerts for fraud flags and store reports are on (F1); deletions come with F3. The digest also counts open reports.
+- ✅ B3 Admin emails: one daily digest per admin at 8am Lagos (stores waiting, new stores, accounts, paid orders) plus the live count on Approvals. Instant alerts for fraud flags and store reports are on (F1); deletions are on too (F3). The digest also counts open reports.
 - ✅ B4 Profile and store completion meter (%) in the dashboard and Settings.
 - ✅ B5 Reminders for unfinished stores: dashboard banner (done) plus email nudges after 1, 3 and 7 days.
 
@@ -43,7 +43,7 @@ Done in order, top to bottom. ✅ built and live · 🔨 in progress · ⏳ wait
 ## F. Trust and messages
 - ✅ F1 Seller flags a buyer as fraud from any order (fake payment proof, reversed payment, no-show, fake order, abuse) → Woriki Control → Reports. Serious flags email every admin at once (capped at 40/hour); the store sees a Flagged tag and Woriki’s answer.
 - ✅ F2 /report for everyone: report a store (scam, not delivered, fake goods, wrong item, abuse) or send feedback (bug, idea). Linked from the site footer, every store footer (“Report this store”) and Contact; 5 per connection per hour. A store under a fraud review (or acted on in 90 days) cannot bid for or win the Throne.
-- ☐ F3 Delete store: typed confirmation, reason form, 30 days to change your mind, permanent deletion on request.
+- ✅ F3 Delete store (Settings → Delete this store): reason + note + store name typed; not while paid orders are open or refunds due; closed to buyers at once with a dashboard banner and one-tap Restore for 30 days; then erased (link, products, photos, team, courier keys, buyers’ details); order and payment amounts and dates kept without anyone’s details (tax law). Emails to the owner (closing, deleted) and to admins.
 - ☐ F4 Seller sends a message to a buyer's account.
 - ☐ F5 Buyer map for sellers (which states and cities buy from them).
 - ✅ F6 Welcome email rewritten in the style of the screenshot (founders to resend the image).
@@ -67,6 +67,6 @@ Done in order, top to bottom. ✅ built and live · 🔨 in progress · ⏳ wait
 - ☐ J2 Export of user details from Woriki Control for email marketing (CSV). Under the NDPA it includes only people who said yes to marketing emails: a "Send me Woriki news and offers" tick at sign-up, and an unsubscribe link in every marketing email.
 
 ## K. Woriki Control (God mode)
-- ☐ K1 Delete an account or a store from Woriki Control, with a typed confirmation, the reason logged, and the same 30-day safety window as sellers' own deletions (permanent after that, or at once on request).
+- ✅ K1 Delete an account or a store from Woriki Control, with a typed confirmation, the reason logged, and the same 30-day safety window as sellers' own deletions (permanent after that, or at once on request).
 - ✅ A9 Store page: no separate Featured and Bundles sections. Bundles sit in the shop grid like products with a BUNDLE sticker before the name; featured products get a FEATURED sticker before the name (and come first).
 - ✅ A10 Live switch that works at a glance: one real on/off switch that saves the moment you tap it and shows the result on the switch itself; turning it off asks which mode (maintenance, coming soon, restocking) right there.

@@ -102,6 +102,16 @@ test('going-live emails: approved, declined with the reason, reminders name what
   assert.ok(flag.html.includes('&lt;script&gt;') && !flag.html.includes('<script>x'), 'details escaped');
   assert.match(flag.html, /admin\/reports/);
   assert.equal(render('admin_report', {}, site), null);
+  const going = render('store_deleting', { store_name: 'Ada <Beads>', delete_after: '2026-11-25T10:00:00Z' }, site)!;
+  assert.equal(going.subject, 'Ada <Beads> will be deleted on Wednesday, 25 November 2026');
+  assert.ok(going.html.includes('Ada &lt;Beads&gt;') && going.html.includes('/app/settings#delete'));
+  const closing = render('store_deleting', { store_name: 'Ada', delete_after: '2026-11-25T10:00:00Z', by_woriki: true, note: 'Fake goods' }, site)!;
+  assert.equal(closing.subject, 'Woriki is closing Ada');
+  assert.ok(closing.html.includes('Fake goods') && !closing.html.includes('Restore my store'));
+  assert.equal(render('store_deleted', { store_name: 'Ada' }, site)!.subject, 'Ada has been deleted');
+  const told = render('admin_deletion', { store_name: 'Ada', store_id: 'abc', delete_after: '2026-11-25T10:00:00Z', reason: 'too_expensive', note: 'Pro costs too much' }, site)!;
+  assert.equal(told.subject, 'Store deleting: Ada');
+  assert.ok(told.html.includes('Too expensive') && told.html.includes('stores?id=abc'));
   const welcome = render('welcome_merchant', { store }, site)!;
   assert.match(welcome.subject, /almost there/);
   assert.ok(!/is live/.test(welcome.html), 'a new store is not live until approved');

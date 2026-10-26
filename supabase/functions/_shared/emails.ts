@@ -15,6 +15,7 @@ export type EmailData = {
   reason?: string; missing?: string[]; days?: number;
   pending?: number; pending_finished?: number; oldest_waiting_hours?: number | null; new_stores?: number; paid_orders?: number; paid_kobo?: number; new_accounts?: number; on_hold?: number;
   open_reports?: number; new_reports?: number;
+  store_name?: string; store_id?: string; delete_after?: string; by_woriki?: boolean; note?: string | null;
   report?: { kind: string; reason: string; details: string; store: string | null; buyer: string | null; order: string | null };
 };
 export type Email = { subject: string; html: string; text: string };
@@ -91,6 +92,13 @@ const PRO_LIST = `<ul style="margin:0;padding-left:18px">${[
 ].map((x) => `<li>${x}</li>`).join('')}</ul>`;
 const when = (iso?: string) => (iso ? new Date(iso).toLocaleString('en-NG', { timeZone: 'Africa/Lagos', weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : 'soon');
 
+const DELETE_REASONS: Record<string, string> = {
+  not_selling: 'Not selling any more', too_expensive: 'Too expensive', missing_features: 'Missing something they need',
+  hard_to_use: 'Hard to use', switching: 'Moving to another platform', other: 'Something else',
+  woriki: 'Closed by Woriki', account_closed: 'Owner’s account closed by Woriki',
+};
+const longDay = (iso?: string) => iso ? new Date(iso).toLocaleDateString('en-NG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Lagos' }) : 'in 30 days';
+
 const REPORT_REASONS: Record<string, string> = {
   fake_payment: 'Fake payment proof', chargeback: 'Payment reversed', fake_order: 'Fake order',
   fraud: 'Scam', not_delivered: 'Paid, never delivered', counterfeit: 'Fake goods',
@@ -149,6 +157,43 @@ export function render(kind: string, d: EmailData, site: string, demoFor?: strin
         `“${esc(r.details.length > 600 ? r.details.slice(0, 600) + '…' : r.details)}”`,
         'Open Reports to start a review, act on it, or dismiss it. A store under a fraud review cannot win the Throne.',
       ], cta: { label: 'Open Reports', url: `${site}/admin/reports` } });
+      break;
+    }
+    case 'store_deleting': {
+      const name = d.store_name ?? 'Your store';
+      const day = longDay(d.delete_after);
+      subject = d.by_woriki ? `Woriki is closing ${name}` : `${name} will be deleted on ${day}`;
+      html = layout({ kicker: name, title: d.by_woriki ? 'Your store is closing' : 'Your store is closing in 30 days', demoFor, lines: d.by_woriki ? [
+        `Woriki is closing <b>${esc(name)}</b>. It is closed to buyers now and will be deleted on <b>${esc(day)}</b>.`,
+        ...(d.note ? [`Reason: <b>${esc(d.note)}</b>`] : []),
+        'If you think this is a mistake, reply to this email or write to support@woriki.app before that day.',
+        'Until then you can still open your dashboard and export your orders.',
+      ] : [
+        `You asked to delete <b>${esc(name)}</b>. It is closed to buyers now and leaves Woriki Market.`,
+        `On <b>${esc(day)}</b> we erase it: its link, products and photos, team, and your buyers’ details. We keep only what tax law requires: order and payment amounts and dates, with no names or numbers.`,
+        'Changed your mind? Restore it in one tap from your dashboard before then. Want a copy of your orders? Export them from Orders first.',
+      ], cta: d.by_woriki ? { label: 'Open my dashboard', url: `${site}/app` } : { label: 'Restore my store', url: `${site}/app/settings#delete` } });
+      break;
+    }
+    case 'store_deleted': {
+      const name = d.store_name ?? 'Your store';
+      subject = `${name} has been deleted`;
+      html = layout({ kicker: 'Woriki', title: 'Your store has been deleted', demoFor, lines: [
+        `<b>${esc(name)}</b> and its link, products, photos, team and buyers’ details have been erased from Woriki.`,
+        'Order and payment amounts and dates stay in our records, without anyone’s details, because tax law requires it.',
+        'Thank you for selling with Woriki. You can open a new store any time.',
+      ], cta: { label: 'Open a new store', url: `${site}/login?next=/app/start` } });
+      break;
+    }
+    case 'admin_deletion': {
+      const name = d.store_name ?? 'A store';
+      const why = DELETE_REASONS[d.reason ?? ''] ?? d.reason ?? '';
+      subject = d.reason === 'woriki' || d.reason === 'account_closed' ? `Closing: ${name} (by Woriki)` : `Store deleting: ${name}`;
+      html = layout({ kicker: 'Woriki Control · Stores', title: 'A store is being deleted', demoFor, lines: [
+        `<b>${esc(name)}</b> deletes on <b>${esc(longDay(d.delete_after))}</b>.`,
+        `Why: <b>${esc(why)}</b>${d.note ? ` · “${esc(d.note)}”` : ''}`,
+        'You can cancel it, or erase it now if the owner asks, from the store in Woriki Control.',
+      ], cta: { label: 'Open the store', url: `${site}/admin/stores${d.store_id ? `?id=${encodeURIComponent(d.store_id)}` : ''}` } });
       break;
     }
     case 'admin_digest': {
