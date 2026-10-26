@@ -33,6 +33,7 @@ export type Notice = {
   id: string; audience: string; target: string | null; title: string; body: string; level: string; require_ack: boolean; link_url: string | null;
   created_at: string; ends_at: string | null; revoked_at: string | null; seen: number; acked: number; author: string | null;
 };
+export type NoticeRow = Omit<Notice, 'seen' | 'acked'> & { seen: number; acked: number; for: number };
 export type Audience = 'everyone' | 'sellers' | 'buyers' | 'store' | 'user';
 
 /** Database codes to sentences. */
@@ -132,7 +133,6 @@ export const api = {
   order: (id: string) => rpc<Record<string, unknown>>('admin_order', { p_id: id }),
   audit: (offset = 0, size = 50, search = '', type: string | null = null, from: string | null = null) =>
     rpc<AuditRow[]>('admin_audit_log', { p_limit: size, p_offset: offset, p_search: search || null, p_type: type, p_from: from }),
-  notices: () => rpc<Notice[]>('admin_announcements', { p_limit: 100 }),
   settings: () => rpc<Record<string, { value: unknown; updated_at: string; by: string | null }>>('admin_settings'),
 
   approvals: (state: string, finished: boolean | null, q: string, size = 50, offset = 0) =>
@@ -162,6 +162,10 @@ export const api = {
       p_audience: a.audience, p_title: a.title, p_body: a.body, p_level: a.level, p_require_ack: a.require_ack,
       p_merchant: a.merchant ?? null, p_user: a.user ?? null, p_link_url: a.link_url || null, p_link_label: a.link_label || null, p_ends_at: a.ends_at || null,
     }),
+  sentNotices: (q: string, audience: string | null, state: string | null, limit: number, offset: number) =>
+    rpc<{ total: number; rows: NoticeRow[] }>('admin_notices', { p_search: q || null, p_audience: audience, p_state: state, p_limit: limit, p_offset: offset }),
+  noticePeople: (id: string, which: 'unseen' | 'seen' | 'not_agreed', limit: number, offset: number) =>
+    rpc<{ total: number; rows: { id: string; email: string; seen_at: string | null; acked_at: string | null }[] }>('admin_notice_people', { p_id: id, p_which: which, p_limit: limit, p_offset: offset }),
   revokeNotice: (id: string) => rpc<number>('admin_revoke_announcement', { p_id: id }),
   testers: () => rpc<TesterRow[]>('admin_testers'),
   tester: (id: string) => rpc<{ usage: { path: string; views: number; last_day: string }[]; by_day: { day: string; views: number; pages: number }[]; shots: string[] }>('admin_tester', { p_id: id }),

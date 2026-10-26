@@ -2729,3 +2729,39 @@ test('testers: own link, join, pages counted, feedback, switch off', async () =>
   assert.equal(await admin.query('select count(*)::int n from tester_feedback where tester_id = $1', [id]).then((x) => x.rows[0].n), 0);
   assert.equal(await admin.query(`select count(*)::int n from admin_audit where target_id = $1`, [id]).then((x) => x.rows[0].n), 3, 'added, switched off, deleted');
 });
+
+test('sent notices: search, filters, pages, and who has not seen one', async () => {
+  const founder = await makeAdmin('k2-founder@example.com');
+  const a = await ownedStore('k2-shop-a');
+  const b = await ownedStore('k2-shop-b');
+  const send = (aud, title, extra = {}) => asAdmin(founder, (c) => q1(c,
+    `select public.admin_announce(p_audience => $1, p_title => $2, p_body => 'Body of ' || $2, p_level => 'info', p_require_ack => $3,
+       p_merchant => $4, p_user => $5, p_link_url => null, p_link_label => null, p_ends_at => $6) r`,
+    [aud, title, extra.ack ?? false, extra.merchant ?? null, extra.user ?? null, extra.ends ?? null])).then((x) => x.r);
+  const rule = await send('sellers', 'K2 new delivery rules', { ack: true });
+  for (let i = 0; i < 30; i++) await send('user', `K2 hello ${i}`, { user: a.owner });
+  const old = await send('store', 'K2 old promo', { merchant: b.m.id, ends: new Date(Date.now() + 1000).toISOString() });
+  await admin.query(`update announcements set ends_at = now() - interval '1 day' where id = $1`, [old]);
+
+  await assert.rejects(user(a.owner, (c) => c.query(`select public.admin_notices()`)), /admin_only/);
+  const list = (args) => asAdmin(founder, (c) => q1(c, 'select public.admin_notices($1, $2, $3, $4, $5) r', args)).then((x) => x.r);
+
+  const p1 = await list(['K2 hello', null, null, 25, 0]);
+  assert.equal(p1.total, 30); assert.equal(p1.rows.length, 25);
+  assert.equal((await list(['K2 hello', null, null, 25, 25])).rows.length, 5, 'page two');
+  assert.equal((await list(['k2-shop-b', null, null, 25, 0])).rows[0].title, 'K2 old promo', 'search finds the store it went to');
+  assert.deepEqual((await list(['K2', null, 'ended', 25, 0])).rows.map((r) => r.title), ['K2 old promo']);
+  assert.equal((await list(['K2', 'sellers', null, 25, 0])).total, 1);
+
+  // Seen by 1 of the sellers; the others are listed as not seen.
+  await user(a.owner, (c) => c.query('select public.mark_announcement($1, false)', [rule]));
+  const r = (await list(['K2 new delivery rules', null, null, 25, 0])).rows[0];
+  assert.ok(r.for >= 2); assert.equal(r.seen, 1); assert.equal(r.acked, 0);
+  const people = (which) => asAdmin(founder, (c) => q1(c, `select public.admin_notice_people($1, $2, 200, 0) r`, [rule, which])).then((x) => x.r);
+  const unseen = await people('unseen');
+  assert.ok(unseen.rows.some((p) => p.email === 'k2-shop-b-owner@example.com'));
+  assert.ok(!unseen.rows.some((p) => p.email === 'k2-shop-a-owner@example.com'));
+  assert.equal(unseen.total, r.for - 1);
+  assert.ok((await people('not_agreed')).rows.some((p) => p.email === 'k2-shop-a-owner@example.com'), 'seen but not agreed yet');
+  await assert.rejects(asAdmin(founder, (c) => c.query(`select public.admin_notice_people($1, 'everyone', 10, 0)`, [rule])), /bad_value/);
+});

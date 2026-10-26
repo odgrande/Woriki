@@ -2,11 +2,12 @@ import { useState } from 'react';
 import { Download } from 'lucide-react';
 import { api, when, type Audience } from '../../lib/admin';
 import { toCsv } from '../../lib/importers';
+import SentNotices from './SentNotices';
 
 // Store names are typed by sellers: a cell starting with = + - @ would run as a formula in a spreadsheet.
 const noFormula = (v: string) => (/^[=+\-@\t\r]/.test(v) ? `'${v}` : v);
 import { NoticeCard } from '../../components/Announcements';
-import { Confirm, Empty, Err, Head, Panel, Pill, useFlash, useLoad } from './ui';
+import { Confirm, Err, Head, Panel, useFlash, useLoad } from './ui';
 
 const AUDIENCES: { v: Audience; label: string; note: string }[] = [
   { v: 'sellers', label: 'All sellers', note: 'Everyone on a store team, in their dashboard' },
@@ -17,14 +18,13 @@ const AUDIENCES: { v: Audience; label: string; note: string }[] = [
 ];
 
 export default function Broadcast() {
-  const list = useLoad(() => api.notices(), []);
+  const [sent, setSent] = useState(0);
   const [flash, say] = useFlash();
   const [f, setF] = useState({ audience: 'sellers' as Audience, title: '', body: '', level: 'info', ack: false, link: '', linkLabel: '', ends: '' });
   const [target, setTarget] = useState<{ id: string; name: string } | null>(null);
   const [find, setFind] = useState('');
   const [found, setFound] = useState<{ id: string; name: string }[]>([]);
   const [sure, setSure] = useState(false);
-  const [down, setDown] = useState<string | null>(null);
   const mkt = useLoad(() => api.marketingCount(), []);
   const [exporting, setExporting] = useState(false);
   const needsTarget = f.audience === 'store' || f.audience === 'user';
@@ -43,7 +43,7 @@ export default function Broadcast() {
       link_url: f.link, link_label: f.linkLabel, ends_at: f.ends ? new Date(`${f.ends}T23:59:00+01:00`).toISOString() : null,
     });
     setF({ ...f, title: '', body: '', link: '', linkLabel: '', ends: '' }); setTarget(null); setFound([]); setFind('');
-    say('Sent. It pops up the next time they open Woriki.'); list.reload();
+    say('Sent. It pops up the next time they open Woriki.'); setSent((n) => n + 1);
   }
 
   return (
@@ -96,22 +96,7 @@ export default function Broadcast() {
           <NoticeCard n={{ id: 'preview', title: f.title || 'Your title', body: f.body || 'Your message appears here.', level: f.level, require_ack: f.ack || f.level === 'rule', link_url: f.link || null, link_label: f.linkLabel || null, created_at: new Date().toISOString() }} onClose={() => {}} preview />
         </Panel>
       </div>
-      <Panel title="Sent notices" note="seen · agreed">
-        {list.error && <Err>{list.error}</Err>}
-        {list.data?.length === 0 && <Empty>Nothing sent yet.</Empty>}
-        <ul className="grid max-h-[560px] overflow-y-auto pr-1">
-          {(list.data ?? []).map((n) => (
-            <li key={n.id} className={`grid grid-cols-[1fr_auto] gap-3 py-3 border-b border-ink/15 ${n.revoked_at ? 'opacity-50' : ''}`}>
-              <span className="min-w-0">
-                <span className="flex flex-wrap items-center gap-2"><Pill v={n.level} /><b>{n.title}</b></span>
-                <span className="block text-sm opacity-75 line-clamp-2 whitespace-pre-line">{n.body}</span>
-                <span className="muted">To {n.target ?? n.audience} · {n.author ?? 'Admin'} · {when(n.created_at)} · seen by {n.seen}{n.require_ack ? ` · agreed ${n.acked}` : ''}{n.revoked_at ? ' · taken down' : ''}</span>
-              </span>
-              {!n.revoked_at && <button className="btn py-1 self-start" onClick={() => setDown(n.id)}>Take down</button>}
-            </li>
-          ))}
-        </ul>
-      </Panel>
+      <SentNotices refresh={sent} say={say} />
       <Panel title="Email list for news and offers" note={mkt.data?.last_export ? `last export ${when(mkt.data.last_export)}` : undefined}>
         {mkt.error && <Err>{mkt.error}</Err>}
         <p className="text-sm max-w-[70ch]">Only people who ticked “Send me Woriki news and offers” when they opened a store or signed in, or turned it on later, and who are not suspended or banned. Nobody is on it by default.</p>
@@ -138,8 +123,6 @@ export default function Broadcast() {
         }} />}
       {sure && <Confirm title={`Send to ${target?.name ?? AUDIENCES.find((a) => a.v === f.audience)?.label}`} body="It pops up for them right away. You can take it down later." reason={false} confirm="Send"
         onCancel={() => setSure(false)} onConfirm={async () => { await send(); setSure(false); }} />}
-      {down && <Confirm title="Take this notice down" reason={false} confirm="Take down" body="It stops showing. You can undo this from the audit log."
-        onCancel={() => setDown(null)} onConfirm={async () => { await api.revokeNotice(down); setDown(null); say('Taken down.'); list.reload(); }} />}
       {flash}
     </>
   );
