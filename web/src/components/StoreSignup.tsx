@@ -28,7 +28,12 @@ export default function StoreSignup() {
     const { supabase } = await import('../lib/supabase');
     if (!supabase) { setState({ kind: 'error', message: 'Sign-up is not connected yet. Please try again later.' }); return; }
     const { error } = await supabase.from('early_access').insert({ business_name: business, phone, sells: String(data.get('sells') ?? '').trim() || null, market: market || null });
-    if (error) { setState({ kind: 'error', message: 'That did not go through. Check your connection and try again.' }); return; }
+    if (error) {
+      setState({ kind: 'error', message: error.message.includes('too_many_requests')
+        ? 'We already have your request. We will call you soon; you can also start free now.'
+        : 'That did not go through. Check your connection and try again.' });
+      return;
+    }
     try { sessionStorage.setItem('woriki-signup', JSON.stringify({ business, market, phone })); } catch { /* fine */ }
     // Already signed in? Go straight to set-up.
     const { data: s } = await supabase.auth.getSession();

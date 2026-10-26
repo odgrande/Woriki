@@ -2765,3 +2765,10 @@ test('sent notices: search, filters, pages, and who has not seen one', async () 
   assert.ok((await people('not_agreed')).rows.some((p) => p.email === 'k2-shop-a-owner@example.com'), 'seen but not agreed yet');
   await assert.rejects(asAdmin(founder, (c) => c.query(`select public.admin_notice_people($1, 'everyone', 10, 0)`, [rule])), /bad_value/);
 });
+
+test('early access: a bot cannot flood the founders', async () => {
+  const ask = (phone) => anon((c) => c.query(`insert into early_access (business_name, phone, sells, market) values ('Flood Co', $1, null, null)`, [phone]));
+  for (let i = 0; i < 3; i++) await ask('+2348031119999');
+  await assert.rejects(ask('0803 111 9999'.replace(/ /g, '')), /too_many_requests/, 'the same number in another format still counts');
+  await assert.rejects(anon((c) => c.query(`update early_access set ip_hash = 'x'`)), /permission denied/);
+});
