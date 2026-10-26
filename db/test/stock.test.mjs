@@ -2636,3 +2636,46 @@ test('clean-up: old closed reports, set-up or old early-access requests, old unp
   assert.equal(await admin.query(`select count(*)::int n from notifications where dedupe_key like 'old-queued-%'`).then((x) => x.rows[0].n), 1, 'emails not yet sent are kept');
   assert.equal(await admin.query(`select count(*)::int n from payout_codes where merchant_id = $1`, [s.m.id]).then((x) => x.rows[0].n), 1, 'the live code stays');
 });
+
+test('marketing emails: only people who said yes, with their own unsubscribe link', async () => {
+  const founder = await makeAdmin('mkt-founder@example.com');
+  const { owner } = await ownedStore('mkt-shop');
+  const shopper = await newUser('mkt-buyer@example.com');
+  const quiet = await newUser('mkt-quiet@example.com');
+  const banned = await newUser('mkt-banned@example.com');
+
+  await assert.rejects(anon((c) => c.query(`select public.set_marketing_consent(true, 'buyer_signup')`)), /permission denied/);
+  await assert.rejects(user(owner, (c) => c.query(`select public.set_marketing_consent(true, 'unsubscribe_link')`)), /bad_choice/);
+  assert.equal(await user(quiet, (c) => q1(c, 'select public.my_marketing_consent() r')).then((x) => x.r.said_yes), false, 'never ticked is a no');
+
+  await user(owner, (c) => c.query(`select public.set_marketing_consent(true, 'seller_signup')`));
+  await user(shopper, (c) => c.query(`select public.set_marketing_consent(true, 'buyer_signup')`));
+  await user(banned, (c) => c.query(`select public.set_marketing_consent(true, 'buyer_signup')`));
+  await user(quiet, (c) => c.query(`select public.set_marketing_consent(false, 'buyer_signup')`));
+  await admin.query(`insert into user_flags (user_id, status) values ($1, 'banned')`, [banned]);
+  // Signing in again with the box unticked keeps the earlier yes.
+  await user(shopper, (c) => c.query(`select public.set_marketing_consent(false, 'buyer_signup')`));
+  assert.equal(await user(shopper, (c) => q1(c, 'select public.my_marketing_consent() r')).then((x) => x.r.said_yes), true);
+
+  await assert.rejects(user(owner, (c) => c.query(`select * from public.admin_marketing_export('newsletter')`)), /admin_only/);
+  await assert.rejects(asAdmin(founder, (c) => c.query(`select * from public.admin_marketing_export('')`)), /reason_needed/);
+  const rows = await asAdmin(founder, (c) => c.query(`select * from public.admin_marketing_export('October newsletter')`)).then((r) => r.rows);
+  const mine = rows.filter((r) => r.email.startsWith('mkt-'));
+  assert.deepEqual(mine.map((r) => [r.email, r.kind]).sort(), [['mkt-buyer@example.com', 'buyer'], ['mkt-shop-owner@example.com', 'seller']]);
+  assert.equal(mine.find((r) => r.kind === 'seller').stores, 'Shop mkt-shop');
+  const link = mine.find((r) => r.kind === 'buyer').unsubscribe_url;
+  assert.match(link, /^https:\/\/woriki\.app\/unsubscribe\?t=[0-9a-f]{64}$/);
+  assert.equal(await admin.query(`select count(*)::int n from admin_audit where action = 'marketing.export' and reason = 'October newsletter'`).then((x) => x.rows[0].n), 1, 'the export is logged');
+
+  // The link works without signing in, once, and shows only part of the address.
+  const token = new URL(link).searchParams.get('t');
+  assert.deepEqual(await anon((c) => q1(c, 'select public.marketing_unsubscribe($1) r', ['0'.repeat(64)])).then((x) => x.r), { ok: false });
+  const out = await anon((c) => q1(c, 'select public.marketing_unsubscribe($1) r', [token])).then((x) => x.r);
+  assert.deepEqual(out, { ok: true, email: 'mk•••@example.com' });
+  assert.equal(await user(shopper, (c) => q1(c, 'select public.my_marketing_consent() r')).then((x) => x.r.said_yes), false);
+  const after = await asAdmin(founder, (c) => c.query(`select * from public.admin_marketing_export('check')`)).then((r) => r.rows.map((x) => x.email));
+  assert.ok(!after.includes('mkt-buyer@example.com'), 'gone from the next export');
+  const log = await admin.query(`select source, said_yes from marketing_consent_log where user_id = $1 order by id`, [shopper]).then((x) => x.rows);
+  assert.deepEqual(log, [{ source: 'buyer_signup', said_yes: true }, { source: 'unsubscribe_link', said_yes: false }]);
+  await assert.rejects(user(shopper, (c) => c.query('select * from marketing_consents')), /permission denied/);
+});

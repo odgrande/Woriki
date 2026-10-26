@@ -73,7 +73,7 @@ Done in order, top to bottom. ✅ built and live · 🔨 in progress · ⏳ wait
 
 ## J. Growth
 - ✅ J1 A "start your store" landing page (woriki.app/start) in the Woriki style, made for promoting on its own (ads, WhatsApp, flyers): one message, one button, sign-up right there.
-- ☐ J2 Export of user details from Woriki Control for email marketing (CSV). Under the NDPA it includes only people who said yes to marketing emails: a "Send me Woriki news and offers" tick at sign-up, and an unsubscribe link in every marketing email.
+- ✅ J2 Export of user details from Woriki Control for email marketing (CSV). Under the NDPA it includes only people who said yes to marketing emails: a "Send me Woriki news and offers" tick at sign-up, and an unsubscribe link in every marketing email. Built: optional tick at store setup and buyer sign-in (never pre-ticked), switch in Settings and on /me, consent log with the wording, /unsubscribe?t= link (one tap, no sign-in), Woriki Control → Broadcast → Download CSV (said-yes only, not suspended/banned, unsubscribe_url column, logged with a reason). Migration 50.
 
 - ☐ J3 Invite-only testers, after go-live and before ads: a private page the founders send to people they pick (one link per person, or a code), testers join and use the real site, and give feedback through their own link (what they were doing, a screenshot, how it felt). Founders see who joined, what they used, and every piece of feedback in Woriki Control; links can be switched off.
 

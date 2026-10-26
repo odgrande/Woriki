@@ -9,6 +9,7 @@ import { CATEGORIES, type Kind } from '../../lib/directory';
 import { Photos, PriceList } from './Switch';
 import ProductForm, { blankVariant } from './ProductForm';
 import { clearInvite, readInvite } from '../../lib/invite';
+import { NewsTick, saveNews } from '../../components/NewsConsent';
 
 // Opening a store, as easy as ABC: A, tell us about the store; B, bring in
 // products (an example does it in two taps); C, go live and share the link.
@@ -68,6 +69,7 @@ function StoreStep({ onDone }: { onDone: (merchantId: string) => void }) {
   const [category, setCategory] = useState('');
   const [busy, setBusy] = useState(false);
   const [agreed, setAgreed] = useState(false);
+  const [news, setNews] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const timer = useRef<number>();
 
@@ -93,6 +95,7 @@ function StoreStep({ onDone }: { onDone: (merchantId: string) => void }) {
     const { data, error } = await supabase.rpc('create_merchant', { p_name: name, p_slug: slug, p_whatsapp: wa, p_market: market || null, p_referral: readInvite() });
     if (error) { setBusy(false); setError(friendlyError(error.message)); return; }
     clearInvite();
+    if (news) await saveNews(supabase, true, 'seller_signup');
     const id = (data as { id: string }).id;
     await supabase.from('merchants').update({ city: city.trim(), kind, category: category || null }).eq('id', id);
     setBusy(false);
@@ -157,6 +160,7 @@ function StoreStep({ onDone }: { onDone: (merchantId: string) => void }) {
         <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-0.5 w-5 h-5 shrink-0 accent-[#FF3300]" />
         <span className="text-sm leading-snug">I agree to Woriki’s <a href="/terms" target="_blank" className="underline">terms of use</a>, <a href="/privacy" target="_blank" className="underline">privacy policy</a> and <a href="/refunds" target="_blank" className="underline">refunds & returns</a> rules, and to describe my goods honestly and deliver what buyers pay for.</span>
       </label>
+      <NewsTick checked={news} onChange={setNews} className="px-3 -mt-3" />
       {error && <p role="alert" className="font-tech text-xs text-signal">{error}</p>}
       <button disabled={busy} className="justify-self-start bg-signal text-white px-8 py-4 font-bold uppercase hover:bg-ink hover:text-concrete disabled:opacity-60">
         {busy ? 'Creating…' : 'Next: B · add products'}

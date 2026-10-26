@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from 'react';
 import { Lock } from 'lucide-react';
-import { buyer } from '../lib/supabase';
+import { buyer, NEWS_PENDING } from '../lib/supabase';
 import { friendlyError } from '../lib/auth';
 import { useT } from '../lib/i18n';
 import { rememberReturn } from './AuthReturn';
+import { NewsTick, saveNews } from './NewsConsent';
 
 /**
  * A shopper's sign-in: an email, then the code from that email. It signs in
@@ -23,6 +24,7 @@ export default function BuyerSignIn({ back, email: initial = '', onDone, submitL
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [news, setNews] = useState(false);
   const field = 'w-full h-12 border-2 border-black bg-concrete px-4 font-tech text-sm outline-none focus:border-[var(--accent)]';
 
   async function send(e?: FormEvent) {
@@ -32,6 +34,7 @@ export default function BuyerSignIn({ back, email: initial = '', onDone, submitL
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) { setErr(t('Enter your email address.')); return; }
     setBusy(true); setErr(null);
     try { rememberReturn(new URL(back, window.location.origin).pathname); } catch { /* the code still works */ }
+    try { if (news) localStorage.setItem(NEWS_PENDING, to.toLowerCase()); else localStorage.removeItem(NEWS_PENDING); } catch { /* the code path still saves it */ }
     const { error } = await buyer.auth.signInWithOtp({ email: to, options: { shouldCreateUser: true, emailRedirectTo: back } });
     setBusy(false);
     if (error) setErr(/rate|seconds/i.test(error.message) ? t('Wait a minute, then ask for a new code.') : t(friendlyError(error.message)));
@@ -43,14 +46,17 @@ export default function BuyerSignIn({ back, email: initial = '', onDone, submitL
     setBusy(true); setErr(null);
     const { error } = await buyer.auth.verifyOtp({ email: email.trim(), token: code.trim(), type: 'email' });
     setBusy(false);
-    if (error) setErr(t('That code did not work. Check the latest email, or send a new code.'));
-    else onDone?.();
+    if (error) { setErr(t('That code did not work. Check the latest email, or send a new code.')); return; }
+    try { localStorage.removeItem(NEWS_PENDING); } catch { /* fine */ }
+    if (news) await saveNews(buyer, true, 'buyer_signup');
+    onDone?.();
   }
 
   return !sent ? (
     <form onSubmit={send} className="grid gap-3" noValidate>
       <label className="grid gap-1.5"><span className="label text-[10px]">{t('Email address')}</span>
         <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" autoComplete="email" className={field} /></label>
+      <NewsTick checked={news} onChange={setNews} />
       <button disabled={busy} className="bg-black text-white h-12 font-bold uppercase hover:bg-[var(--accent)] disabled:opacity-60">{busy ? t('Sending…') : (submitLabel ?? t('Email me a sign-in code'))}</button>
       <p className="font-tech text-[10px] uppercase opacity-60 flex items-center gap-1.5"><Lock className="w-3 h-3 shrink-0" /> {t('No password. A new email gets an account, free.')}</p>
       {err && <p role="alert" className="font-tech text-xs uppercase text-[var(--accent)]">{err}</p>}

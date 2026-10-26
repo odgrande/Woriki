@@ -9,6 +9,7 @@ import { naira } from '../lib/money';
 import TrackForm from '../components/TrackForm';
 import Announcements from '../components/Announcements';
 import BuyerMessages from '../components/BuyerMessages';
+import { NewsSetting } from '../components/NewsConsent';
 
 const REORDER = new Set(['paid', 'packaged', 'dispatched', 'arrived', 'delivered']);
 
@@ -105,6 +106,10 @@ export default function Me() {
           <h2 className="text-2xl font-extrabold uppercase tracking-tight">Track an order number</h2>
           <p className="opacity-70 -mt-2">Bought without signing in, or have a number from a receipt? Track any Woriki order here.</p>
           <TrackForm />
+        </section>
+        <section className="grid gap-4 border-t-2 border-ink pt-8">
+          <h2 className="text-2xl font-extrabold uppercase tracking-tight">Emails to you</h2>
+          <NewsSetting client={supabase} source="buyer_account" />
         </section>
       </div>
     </PageShell>

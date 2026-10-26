@@ -45,6 +45,7 @@ const ERRORS: Record<string, string> = {
   reactivate_first: 'Reactivate it first, then suspend or ban. Each step is its own logged change.',
   coupon_in_use: 'That coupon is already being used.',
   bad_value: 'That value is not allowed.',
+  reason_needed: 'Write what the list is for first, e.g. October newsletter.',
   bad_change: 'That change is not allowed.',
   only_unpaid_orders: 'Only unpaid orders can be cancelled here.',
   only_refund_due: 'Only orders waiting for a refund can be marked refunded.',
@@ -61,6 +62,8 @@ const ERRORS: Record<string, string> = {
 };
 export const adminError = (e: { message?: string } | null | undefined) =>
   !e ? null : ERRORS[e.message ?? ''] ?? (e.message?.includes('check constraint') ? 'Check what you typed: one value is not allowed.' : 'That did not work. Try again.');
+
+export type MarketingRow = { email: string; kind: 'seller' | 'buyer'; stores: string | null; city: string | null; said_yes_at: string; source: string; unsubscribe_url: string };
 
 async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
   if (!supabase) throw new Error('Not connected.');
@@ -157,6 +160,8 @@ export const api = {
       p_merchant: a.merchant ?? null, p_user: a.user ?? null, p_link_url: a.link_url || null, p_link_label: a.link_label || null, p_ends_at: a.ends_at || null,
     }),
   revokeNotice: (id: string) => rpc<number>('admin_revoke_announcement', { p_id: id }),
+  marketingCount: () => rpc<{ yes: number; stopped: number; last_export: string | null }>('admin_marketing_count'),
+  marketingExport: (reason: string) => rpc<MarketingRow[]>('admin_marketing_export', { p_reason: reason }),
   giveCoupon: (merchant: string, kind: 'free_month' | 'percent_off', percent: number | null, days: number, reason?: string) =>
     rpc<string>('admin_give_coupon', { p_merchant: merchant, p_kind: kind, p_percent: percent, p_days: days, p_reason: reason || null }),
   wholesaler: (customer: string, status: string) => rpc<number>('admin_wholesaler', { p_customer: customer, p_status: status }),

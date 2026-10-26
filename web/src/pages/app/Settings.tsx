@@ -2,16 +2,18 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { ImagePlus } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useMerchant } from '../../lib/merchant';
-import { friendlyError } from '../../lib/auth';
+import { friendlyError, useSession } from '../../lib/auth';
 import { PageHead } from './AppLayout';
 import { photoUrl, uploadPhoto } from './ProductForm';
 import { cleanHandle, SOCIALS, type Socials } from '../../components/Socials';
 import { STATES } from '../store/ui';
 import { Completion, LiveSwitch } from './GoingLive';
 import DeleteStore from './DeleteStore';
+import { NewsSetting } from '../../components/NewsConsent';
 
 export default function Settings() {
   const { current, reload } = useMerchant();
+  const session = useSession();
   const [name, setName] = useState('');
   const [market, setMarket] = useState('');
   const [whatsapp, setWhatsapp] = useState('');
@@ -126,6 +128,13 @@ export default function Settings() {
       <Delivery merchantId={current.id} owner={owner} name={current.name} whatsapp={current.whatsapp_phone} />
       <Locations merchantId={current.id} owner={owner} pro={current.plan === 'pro'} />
       <Team merchantId={current.id} owner={owner} store={current.name} />
+      <section className="p-5 lg:p-8 max-w-2xl grid gap-4 border-beam-t">
+        <div>
+          <h2 className="text-xl font-extrabold uppercase tracking-tight">Emails to you</h2>
+          <p className="text-sm opacity-70">Just for you ({session?.user.email ?? 'this account'}), not your whole team.</p>
+        </div>
+        <NewsSetting client={supabase} source="seller_settings" />
+      </section>
       <DeleteStore />
     </>
   );

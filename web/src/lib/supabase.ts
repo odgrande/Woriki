@@ -5,6 +5,8 @@ export { isShopperPath };
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
+/** The email a buyer ticked news and offers for, until their sign-in finishes. */
+export const NEWS_PENDING = 'woriki-news-yes';
 const here = typeof window === 'undefined' ? '/' : window.location.pathname;
 
 /**
@@ -28,5 +30,16 @@ export const buyer: SupabaseClient | null = url && anonKey
 if (typeof window !== 'undefined') {
   const tell = () => window.dispatchEvent(new Event('woriki-auth-changed'));
   supabase?.auth.onAuthStateChange((e) => { if (e === 'SIGNED_IN' || e === 'SIGNED_OUT') tell(); });
-  buyer?.auth.onAuthStateChange((e) => { if (e === 'SIGNED_IN' || e === 'SIGNED_OUT') tell(); });
+  buyer?.auth.onAuthStateChange((e, session) => {
+    if (e === 'SIGNED_IN' || e === 'SIGNED_OUT') tell();
+    // A buyer who ticked news and offers, then tapped the button in the email instead of typing the code.
+    if (e === 'SIGNED_IN' && session?.user.email) {
+      let pending: string | null = null;
+      try { pending = localStorage.getItem(NEWS_PENDING); } catch { /* no storage */ }
+      if (pending && pending === session.user.email.toLowerCase()) {
+        try { localStorage.removeItem(NEWS_PENDING); } catch { /* no storage */ }
+        setTimeout(() => { buyer?.rpc('set_marketing_consent', { p_yes: true, p_source: 'buyer_signup' }); }, 0);
+      }
+    }
+  });
 }

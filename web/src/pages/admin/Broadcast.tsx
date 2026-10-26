@@ -1,5 +1,10 @@
 import { useState } from 'react';
+import { Download } from 'lucide-react';
 import { api, when, type Audience } from '../../lib/admin';
+import { toCsv } from '../../lib/importers';
+
+// Store names are typed by sellers: a cell starting with = + - @ would run as a formula in a spreadsheet.
+const noFormula = (v: string) => (/^[=+\-@\t\r]/.test(v) ? `'${v}` : v);
 import { NoticeCard } from '../../components/Announcements';
 import { Confirm, Empty, Err, Head, Panel, Pill, useFlash, useLoad } from './ui';
 
@@ -20,6 +25,8 @@ export default function Broadcast() {
   const [found, setFound] = useState<{ id: string; name: string }[]>([]);
   const [sure, setSure] = useState(false);
   const [down, setDown] = useState<string | null>(null);
+  const mkt = useLoad(() => api.marketingCount(), []);
+  const [exporting, setExporting] = useState(false);
   const needsTarget = f.audience === 'store' || f.audience === 'user';
   const ready = f.title.trim() && f.body.trim() && (!needsTarget || target) && (!f.link || /^(https:\/\/|\/)\S+$/.test(f.link));
 
@@ -105,6 +112,30 @@ export default function Broadcast() {
           ))}
         </ul>
       </Panel>
+      <Panel title="Email list for news and offers" note={mkt.data?.last_export ? `last export ${when(mkt.data.last_export)}` : undefined}>
+        {mkt.error && <Err>{mkt.error}</Err>}
+        <p className="text-sm max-w-[70ch]">Only people who ticked “Send me Woriki news and offers” when they opened a store or signed in, or turned it on later, and who are not suspended or banned. Nobody is on it by default.</p>
+        <div className="flex flex-wrap items-center gap-4">
+          <span className="text-3xl font-extrabold tabular-nums">{mkt.data ? Number(mkt.data.yes) : '…'}</span>
+          <span className="muted">said yes{mkt.data && Number(mkt.data.stopped) > 0 ? ` · ${Number(mkt.data.stopped)} stopped` : ''}</span>
+          <button className="btn btn-dark ml-auto flex items-center gap-2" disabled={!mkt.data || Number(mkt.data.yes) === 0} onClick={() => setExporting(true)}><Download className="w-4 h-4" /> Download CSV</button>
+        </div>
+        <ul className="muted grid gap-1 list-disc pl-5">
+          <li>Every email you send to this list must carry the person’s own unsubscribe link: it is in the <b>unsubscribe_url</b> column (use it as a merge field in your email tool).</li>
+          <li>Download a fresh list before each send: people who unsubscribed drop off it straight away.</li>
+          <li>Keep the file only in the email tool. Each download is written to the audit log with the reason.</li>
+        </ul>
+      </Panel>
+      {exporting && <Confirm title="Download the email list" body="Say what it is for. It goes in the audit log." confirm="Download"
+        onCancel={() => setExporting(false)} onConfirm={async (reason) => {
+          const rows = await api.marketingExport(reason);
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(new Blob([toCsv([['email', 'kind', 'stores', 'city', 'said_yes_at', 'source', 'unsubscribe_url'],
+            ...rows.map((r) => [r.email, r.kind, r.stores ?? '', r.city ?? '', r.said_yes_at, r.source, r.unsubscribe_url].map(noFormula))])], { type: 'text/csv;charset=utf-8' }));
+          a.download = `woriki-email-list-${new Date().toISOString().slice(0, 10)}.csv`;
+          a.click(); URL.revokeObjectURL(a.href);
+          setExporting(false); say(`Downloaded ${rows.length} people.`); mkt.reload();
+        }} />}
       {sure && <Confirm title={`Send to ${target?.name ?? AUDIENCES.find((a) => a.v === f.audience)?.label}`} body="It pops up for them right away. You can take it down later." reason={false} confirm="Send"
         onCancel={() => setSure(false)} onConfirm={async () => { await send(); setSure(false); }} />}
       {down && <Confirm title="Take this notice down" reason={false} confirm="Take down" body="It stops showing. You can undo this from the audit log."
