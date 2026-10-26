@@ -1,9 +1,9 @@
 # Security headers for every page (Cloudflare Pages).
 # - No other site can put Woriki inside a frame (stops click-jacking).
-# - Scripts only from Woriki itself; data only to Woriki's database.
+# - Scripts only from Woriki itself (and Cloudflare's "I am human" check); data only to Woriki's database.
 # - Browsers always use HTTPS and never guess file types.
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://otftabzkboedhzxusxtv.supabase.co wss://otftabzkboedhzxusxtv.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://otftabzkboedhzxusxtv.supabase.co wss://otftabzkboedhzxusxtv.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src https://challenges.cloudflare.com; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin

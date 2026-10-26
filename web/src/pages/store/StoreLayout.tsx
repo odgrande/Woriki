@@ -57,9 +57,9 @@ function Frame({ children, allowClosed }: { children: React.ReactNode; allowClos
 
       {/* The store's own header, in beams: its logo or name, its menu, its cart. */}
       <header className="sticky top-0 z-40 bg-concrete border-beam-b flex items-stretch justify-between h-16">
-        <Link to={`${base}/`} className="flex items-center gap-3 px-4 lg:px-6 min-w-0 lg:border-r-2 border-black" aria-label={`${name} home`}>
-          {logo && <img src={logo} alt="" className="h-10 w-10 object-contain bg-concrete border-2 border-black shrink-0" />}
-          <span className="font-extrabold uppercase tracking-tight text-[15px] sm:text-lg lg:text-xl leading-[1.05] line-clamp-2 [overflow-wrap:anywhere]">{name}</span>
+        <Link to={`${base}/`} className="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 lg:px-6 min-w-0 lg:border-r-2 border-black" aria-label={`${name} home`}>
+          {logo && <img src={logo} alt="" className="h-8 w-8 sm:h-10 sm:w-10 object-contain bg-concrete border-2 border-black shrink-0" />}
+          <span className="font-extrabold uppercase tracking-tight text-[13px] min-[360px]:text-[15px] sm:text-lg lg:text-xl leading-[1.05] line-clamp-2 min-w-0 [overflow-wrap:break-word]">{name}</span>
           {head?.verified && <span title={t('Verified seller')} className="shrink-0 text-[var(--accent)]"><ShieldCheck className="w-5 h-5" aria-hidden /><span className="sr-only">{t('Verified seller')}</span></span>}
         </Link>
         <nav aria-label={`${name} menu`} className="hidden lg:flex items-stretch mr-auto">
@@ -72,8 +72,8 @@ function Frame({ children, allowClosed }: { children: React.ReactNode; allowClos
         <div className="flex items-stretch">
           <LangSwitch className="hidden md:flex" />
           <Link to={`${base}/account`} className="hidden sm:flex px-4 items-center border-l-2 border-black hover:bg-black hover:text-white" aria-label="Your account and orders"><User className="w-5 h-5" /></Link>
-          <button onClick={() => setMenu(!menu)} className="lg:hidden px-4 border-l-2 border-black" aria-label="Menu" aria-expanded={menu}>{menu ? <X className="w-5 h-5" /> : <MenuIcon className="w-5 h-5" />}</button>
-          <button onClick={() => setCartOpen(true)} className="flex items-center gap-3 px-5 border-l-2 border-black bg-black text-white hover:bg-[var(--accent)] label" aria-label={`Open cart, ${count} pieces`}>
+          <button onClick={() => setMenu(!menu)} className="lg:hidden px-3 sm:px-4 border-l-2 border-black" aria-label="Menu" aria-expanded={menu}>{menu ? <X className="w-5 h-5" /> : <MenuIcon className="w-5 h-5" />}</button>
+          <button onClick={() => setCartOpen(true)} className="flex items-center gap-2 sm:gap-3 px-3 sm:px-5 border-l-2 border-black bg-black text-white hover:bg-[var(--accent)] label" aria-label={`Open cart, ${count} pieces`}>
             <ShoppingBag className="w-4 h-4" /> <span className="hidden sm:inline">{t('Cart')}</span> <span className="bg-[var(--accent)] px-1.5 tabular-nums">{count}</span>
           </button>
         </div>
@@ -157,7 +157,7 @@ function Closed() {
     <div className="storefront min-h-screen grid place-items-center p-5 bg-concrete text-black">
       <div className="w-full max-w-md border-beam bg-concrete shadow-[6px_6px_0_#000] grid">
         <div className="border-beam-b px-5 py-4 flex items-center gap-3 min-w-0">
-          {logo && <img src={logo} alt="" className="h-10 w-10 object-contain border-2 border-black bg-concrete shrink-0" />}
+          {logo && <img src={logo} alt="" className="h-8 w-8 sm:h-10 sm:w-10 object-contain border-2 border-black bg-concrete shrink-0" />}
           <span className="font-extrabold uppercase tracking-tight leading-tight [overflow-wrap:anywhere]">{head.name}</span>
         </div>
         <div className="p-6 grid gap-4">

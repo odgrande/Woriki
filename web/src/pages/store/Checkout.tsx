@@ -10,6 +10,7 @@ import { STATES, Thumb } from './ui';
 import { rememberHeld } from './Held';
 import { useT } from '../../lib/i18n';
 import Couriers, { quoteFresh, type Quote } from './Couriers';
+import { useHumanCheck, WAIT_FOR_CHECK } from '../../lib/humanCheck';
 
 type Details = { name: string; phone: string; email: string; address: string; city: string; state: string };
 const SAVED = 'woriki-buyer-details';
@@ -35,6 +36,7 @@ export default function Checkout() {
   const [pickup, setPickup] = useState('');
   const [note, setNote] = useState('');
   const [state, setState] = useState<{ kind: 'idle' | 'sending' } | { kind: 'error'; message: string }>({ kind: 'idle' });
+  const human = useHumanCheck();
   const [showSummary, setShowSummary] = useState(false);
   // Guest checkout or sign in. Either way the order is on the buyer's email, so it is on their account.
   const [acct, setAcct] = useState<'guest' | 'signin'>('guest');
@@ -100,14 +102,17 @@ export default function Checkout() {
       ? { method, pickup: pickup || pickups[0]?.name || '' }
       : { method, address: d.address.trim(), city: d.city.trim(), state: d.state, note: note.trim() };
     try { if (remember) localStorage.setItem(SAVED, JSON.stringify(d)); else localStorage.removeItem(SAVED); } catch { /* private mode */ }
+    if (!human.ready) return setState({ kind: 'error', message: t(WAIT_FOR_CHECK) });
     setState({ kind: 'sending' });
     const { data: res, error } = await supabase.functions.invoke('create-checkout', {
       body: {
         merchant: slug, name: d.name.trim(), phone, email: d.email.trim(),
         items: orderItems, delivery,
         courier: wd && quote && courier ? { quote_id: quote.id, courier_id: courier.courier_id } : undefined,
+        human: human.token || undefined,
       },
     });
+    human.reset();   // a check works once; a retry gets a fresh one
     if (error || !res?.checkout_url) {
       let message = 'Could not open the payment page. Nothing was charged. Try again.';
       let code = '';
@@ -233,6 +238,7 @@ export default function Checkout() {
             {short.length > 0 && (
               <p role="alert" className="border-2 border-[var(--accent)] p-3 text-sm">{t('This store sells wholesale only: reach the minimum for each product to check out.')} {short.map((x) => `${x.product.name}: ${x.have} of ${x.need}`).join(' · ')}. <Link to={`${base}/`} className="underline">{t('Keep shopping')}</Link></p>
             )}
+            {human.node}
             <button disabled={busy || short.length > 0} className="bg-[var(--accent)] text-white h-14 font-bold uppercase text-base flex items-center justify-center gap-3 hover:bg-black disabled:opacity-60">
               <Lock className="w-4 h-4" /> {busy ? t('Holding your items…') : t('Pay {price}', { price: naira(grand) })}
             </button>

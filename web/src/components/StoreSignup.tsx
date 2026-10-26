@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Phone } from 'lucide-react';
 import { rememberReturn } from './AuthReturn';
+import { CHECK_FAILED, isCaptchaError, useHumanCheck, WAIT_FOR_CHECK } from '../lib/humanCheck';
 
 type FormState = { kind: 'idle' } | { kind: 'sending' } | { kind: 'email' } | { kind: 'code'; email: string } | { kind: 'error'; message: string; back?: 'details' | 'email' };
 
@@ -11,6 +12,7 @@ type FormState = { kind: 'idle' } | { kind: 'sending' } | { kind: 'email' } | { 
  * then straight into store set-up with the details filled in.
  */
 export default function StoreSignup() {
+  const human = useHumanCheck();
   const navigate = useNavigate();
   const [state, setState] = useState<FormState>({ kind: 'idle' });
   const [code, setCode] = useState('');
@@ -45,11 +47,13 @@ export default function StoreSignup() {
     e.preventDefault();
     const addr = String(new FormData(e.currentTarget).get('email') ?? '').trim();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(addr)) { setState({ kind: 'error', message: 'Enter your email address.', back: 'email' }); return; }
+    if (!human.ready) { setState({ kind: 'error', message: WAIT_FOR_CHECK, back: 'email' }); return; }
+    const captchaToken = human.token || undefined;   // read before the step changes: the widget goes with it
     setState({ kind: 'sending' });
     const { supabase } = await import('../lib/supabase');
     rememberReturn('/app/start'); // wherever the link lands, it brings them to their new store
-    const { error } = await supabase!.auth.signInWithOtp({ email: addr, options: { shouldCreateUser: true, emailRedirectTo: `${window.location.origin}/app/start` } });
-    setState(error ? { kind: 'error', message: 'We could not send the code. Try again in a minute.', back: 'email' } : { kind: 'code', email: addr });
+    const { error } = await supabase!.auth.signInWithOtp({ email: addr, options: { shouldCreateUser: true, emailRedirectTo: `${window.location.origin}/app/start`, captchaToken } });
+    setState(error ? { kind: 'error', message: isCaptchaError(error.message) ? CHECK_FAILED : 'We could not send the code. Try again in a minute.', back: 'email' } : { kind: 'code', email: addr });
   }
 
   async function verify(e: FormEvent) {
@@ -74,6 +78,7 @@ export default function StoreSignup() {
           <input name="email" type="email" required autoComplete="email" aria-label="Email" placeholder="Email address" className={field} />
           <button className={btn}>Email me a link</button>
         </div>
+        {human.node}
         {err}
       </form>
     );

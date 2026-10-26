@@ -10,7 +10,7 @@ Done in order, top to bottom. ✅ built and live · 🔨 in progress · ⏳ wait
 - ✅ A15 Site header knows a signed-in buyer: after signing in on /me (or a store account), the header shows My orders and the buyer’s name instead of Sign in.
 - ✅ A16 Text animations site-wide with GSAP: headings and key lines reveal as they come into view, in one consistent Woriki style; light (loaded only where used), smooth on cheap phones, off for people who turn animations off. Built: one ScrollReveal for the Woriki site; big section headings rise word by word as they come into view, smaller headings and data-reveal lines fade up; starts after the opening cover lifts; GSAP loads only when a page has something to reveal; off for reduced motion, dashboards, Woriki Control and stores.
 - ✅ A1 Store product photos fill their box on desktop and phone (no empty space around them).
-- 🔨 A2 Print / download pages fit on phones (✅ the print preview now scales to the screen); the full phone + tablet sweep of every page is done with I5.
+- ✅ A2 Print / download pages fit on phones (the print preview scales to the screen); every page swept at 320, 390 and 768px with I5 (26 Oct).
 - ✅ A3 Suspended store: buyers see a neutral "taking a short break" page, never "suspended".
 - ✅ A4 Woriki Control status rules: suspended ↔ banned only through active (reactivate first); check suspend, ban, reactivate and undo all work.
 - ✅ A5 A signed-in seller sees they are signed in on the Woriki site (name, store, Dashboard button).
@@ -63,7 +63,7 @@ Done in order, top to bottom. ✅ built and live · 🔨 in progress · ⏳ wait
 - ⏳ H3 Once Bachs and a lawyer confirm (licences checklist, item 1): send Woriki-held payouts through Bachs instead of from Woriki's own bank, or move every store to Connect; no real naira held by Woriki until then.
 
 ## I. Launch
-- ⏳ I1 Cloudflare Turnstile ("I am human" check) on sign-up, sign-in and checkout (founders create the widget, then the keys).
+- ⏳ I1 Cloudflare Turnstile ("I am human" check) on sign-up, sign-in and checkout. ✅ Built and switched off (26 Oct): seller sign-in, buyer sign-in, the we-set-it-up form and store checkout carry the check; the checkout function verifies it; the security headers allow it. To switch on, in this order: (1) Cloudflare → Turnstile → add widget for woriki.app (Managed); (2) Cloudflare Pages → Settings → Variables: VITE_TURNSTILE_SITE_KEY = the site key, then redeploy; (3) Supabase → Edge Functions → Secrets: TURNSTILE_SECRET = the secret key; (4) Supabase → Authentication → Attack protection → captcha: Turnstile + the secret key. Doing (4) before (2) would block every sign-in.
 - ☐ I2 Real recipients for every email at launch (remove demo routing).
 - ✅ I3 Legal pages cover every feature (Market bids, approvals, deletion, messages, fraud flags).
 - ✅ I4 Registrations and licences checklist for the founders (private page: https://claude.ai/artifact/4vTMcK3PZAtisDZEEf1rgd).

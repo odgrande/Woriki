@@ -5,6 +5,7 @@ import { ArrowLeft, Mail } from 'lucide-react';
 import { LogoA } from '../components/Logo';
 import { supabase } from '../lib/supabase';
 import { useSession } from '../lib/auth';
+import { CHECK_FAILED, isCaptchaError, useHumanCheck, WAIT_FOR_CHECK } from '../lib/humanCheck';
 
 // Google sign-in shows only once the Google provider is configured in Supabase.
 const GOOGLE = import.meta.env.VITE_GOOGLE_SIGNIN === 'on';
@@ -23,6 +24,7 @@ export default function Login() {
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const human = useHumanCheck();
 
   useEffect(() => { if (session) navigate(next, { replace: true }); }, [session, next, navigate]);
   const starting = next.startsWith('/app/start');
@@ -31,14 +33,17 @@ export default function Login() {
   async function sendCode(e: FormEvent) {
     e.preventDefault();
     if (!supabase) return;
+    if (!human.ready) { setError(WAIT_FOR_CHECK); return; }
     setBusy(true); setError(null);
     rememberReturn(`/login?next=${encodeURIComponent(next)}`);
     const { error } = await supabase.auth.signInWithOtp({
       email: email.trim(),
-      options: { shouldCreateUser: true, emailRedirectTo: `${window.location.origin}/login?next=${encodeURIComponent(next)}` },
+      options: { shouldCreateUser: true, emailRedirectTo: `${window.location.origin}/login?next=${encodeURIComponent(next)}`, captchaToken: human.token || undefined },
     });
     setBusy(false);
-    if (error) setError(error.status === 429 ? 'Too many codes requested. Wait a minute and try again.' : 'We could not send the code. Check the email address.');
+    human.reset();
+    if (error && isCaptchaError(error.message)) setError(CHECK_FAILED);
+    else if (error) setError(error.status === 429 ? 'Too many codes requested. Wait a minute and try again.' : 'We could not send the code. Check the email address.');
     else setStep('code');
   }
 
@@ -100,6 +105,7 @@ export default function Login() {
               <label htmlFor="login-email" className="label text-[10px]">Email address</label>
               <input id="login-email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com" className="border-beam bg-paper px-4 py-3 font-tech text-sm" />
+              {human.node}
               <button disabled={busy} className="bg-signal text-white py-3.5 font-bold uppercase flex items-center justify-center gap-2 hover:bg-ink hover:text-concrete disabled:opacity-60">
                 <Mail className="w-4 h-4" /> {busy ? 'Sending…' : 'Email me a sign-in code'}
               </button>

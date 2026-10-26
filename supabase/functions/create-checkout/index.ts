@@ -16,6 +16,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { BACHS_LIVE_API, BACHS_SANDBOX_API, checkoutSessionBody, koboToDecimal, platformFeeKobo } from '../_shared/bachs.ts';
 import { corsHeaders, foreignOrigin, json, SITE_URL, trustOrigin } from '../_shared/http.ts';
+import { isHuman } from '../_shared/turnstile.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY')!;
@@ -23,6 +24,7 @@ const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const BACHS_API_KEY = Deno.env.get('BACHS_API_KEY') ?? '';
 // Woriki's cut in basis points (150 = 1.5%). Unset = 0: no cut during early access.
 const PLATFORM_FEE_BPS = Number(Deno.env.get('PLATFORM_FEE_BPS') ?? '0');
+const TURNSTILE_SECRET = Deno.env.get('TURNSTILE_SECRET') ?? '';   // I1: empty = the human check is off
 
 const admin = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
 
@@ -64,7 +66,7 @@ Deno.serve(async (req) => {
   if (req.method !== 'POST') return json(req, 405, { error: 'Use POST.' });
   if (!BACHS_API_KEY) return json(req, 503, { error: 'Payments are not set up yet.' });
 
-  let input: { merchant?: unknown; name?: unknown; phone?: unknown; items?: unknown; channel?: unknown; delivery?: unknown; email?: unknown; courier?: unknown };
+  let input: { merchant?: unknown; name?: unknown; phone?: unknown; items?: unknown; channel?: unknown; delivery?: unknown; email?: unknown; courier?: unknown; human?: unknown };
   try { input = await req.json(); } catch { return json(req, 400, { error: 'Send JSON.' }); }
 
   const merchant = typeof input.merchant === 'string' ? input.merchant : '';
@@ -79,6 +81,10 @@ Deno.serve(async (req) => {
   const ip = req.headers.get('cf-connecting-ip') ?? req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? '';
   const ipHash = ip ? Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`woriki-checkout:${ip}`))))
     .map((b) => b.toString(16).padStart(2, '0')).join('') : null;
+  // Buyers on the store page pass the human check; staff orders (WhatsApp, shop) are signed in and checked as team members.
+  if (channel === 'web' && !(await isHuman(input.human, ip, TURNSTILE_SECRET))) {
+    return json(req, 403, { error: 'Tick the “I am human” check, then tap Pay again.', code: 'human_check' });
+  }
   const { data: gate } = await admin.rpc('allow_checkout', { p_merchant_slug: merchant, p_ip_hash: ipHash, p_channel: channel });
   if (gate === 'store_not_open') return json(req, 403, { error: 'This store is not open for orders yet.' });
   if (gate === 'checkout_paused') return json(req, 503, { error: 'Online payments are paused for a short while. Please try again soon, or order on WhatsApp.' });
