@@ -5,6 +5,7 @@ import { useMerchant } from '../../lib/merchant';
 import { naira } from '../../lib/money';
 import { FREE_LIMITS } from '../../lib/plan';
 import { channelSplit, dailySales, PAID, tierSplit, topProducts, weekOnWeek } from '../../lib/insights';
+import BuyerMap from './BuyerMap';
 import { stockState } from '../../lib/listFilter';
 import { DayBars, Donut, RankBars } from '../../components/Charts';
 import { PageHead } from './AppLayout';
@@ -81,6 +82,7 @@ export default function Today() {
           <p className="muted">Stall sales you record in Stock (with the money received) count here and come off the same stock count.</p>
         </Card>
       </div>
+      <div className="border-beam-b"><BuyerMap orders={orders.data ?? []} /></div>
       {current?.plan !== 'pro' && (
         <div className="border-beam-b">
           <Card title="Free plan" action={{ to: '/pricing', label: 'See plans', external: true }}>
