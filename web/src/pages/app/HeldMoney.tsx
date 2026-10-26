@@ -18,6 +18,9 @@ export type Overview = {
 };
 type CodeResult = { ok: boolean; why?: string; left?: number; reference?: string; amount_kobo?: number };
 type Bank = { code: string; name: string };
+// The banks and money apps most sellers use, shown first (matched on the provider's names).
+const POPULAR = [/^opay/i, /^moniepoint/i, /^gtbank plc/i, /^access bank nigeria/i, /^zenith bank/i, /^united bank for africa/i, /^first bank of nigeria/i,
+  /^kuda/i, /^palmpay/i, /^wema/i, /^fidelity bank$/i, /^fcmb plc/i, /^sterling bank$/i, /^stanbic ibtc bank/i, /^union bank/i, /^polaris/i, /^providus/i, /^ecobank$/i];
 /** The store's own Bachs balance (verified stores), from connect-payouts. */
 type Own = { available_kobo: number; pending_kobo: number; disputes_kobo: number; next: { date: string; kobo: number }[]; fee_kobo: number };
 
@@ -380,7 +383,9 @@ function BankForm({ merchantId, storeName, minutes, waitHours, onDone, onCancel 
         <label className="grid gap-1"><span className="label text-[10px]">Bank</span>
           <select value={bankCode} onChange={(e) => setBankCode(e.target.value)} className="field" required disabled={!banks}>
             <option value="">{banks ? 'Choose your bank' : 'Loading banks…'}</option>
-            {banks?.map((b) => <option key={b.code} value={b.code}>{b.name}</option>)}
+            {banks && <optgroup label="Most used">{POPULAR.map((re) => banks.find((b) => re.test(b.name))).filter((b): b is Bank => !!b)
+              .map((b) => <option key={'top-' + b.code} value={b.code}>{b.name}</option>)}</optgroup>}
+            {banks && <optgroup label="All banks">{banks.map((b) => <option key={b.code} value={b.code}>{b.name}</option>)}</optgroup>}
           </select></label>
         <label className="grid gap-1"><span className="label text-[10px]">Account number (10 digits)</span>
           <input value={num} onChange={(e) => setNum(e.target.value)} inputMode="numeric" autoComplete="off" maxLength={13} className="field tracking-widest" required /></label>
