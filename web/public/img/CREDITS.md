@@ -19,4 +19,5 @@ merchant photography.
 ## Generated for Woriki (October 2026)
 Made by the Woriki founders with an image generator for this site; no real people or brands.
 hero-trader, step-photo, step-share, step-deliver, park-cartons, market-buyer (cropped),
-login-warehouse, market-header, og-share, colour-gold, colour-silver, colour-rose, colour-black.
+login-warehouse, market-header, og-share, colour-gold, colour-silver, colour-rose, colour-black,
+pass-reseller, pass-buyer, pass-staff (cropped).

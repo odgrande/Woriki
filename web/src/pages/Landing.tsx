@@ -161,9 +161,9 @@ function Ticker() {
 }
 
 const people = [
-  { img: '/img/buyer-gold.webp', pass: 'Wholesale', name: 'The reseller', lines: ['Wholesale price, any quantity', 'Registers once, you approve'] },
-  { img: '/img/buyer-beads.webp', pass: 'Retail', name: 'The walk-in buyer', lines: ['Retail price, no account needed', 'Wholesale from your minimum'] },
-  { img: '/img/stall-turquoise.webp', pass: 'Staff', name: 'Your shop staff', lines: ['Records stall sales, even offline', 'Ticks each delivery step'] },
+  { img: '/img/pass-reseller.webp', pass: 'Wholesale', name: 'The reseller', lines: ['Wholesale price, any quantity', 'Registers once, you approve'] },
+  { img: '/img/pass-buyer.webp', pass: 'Retail', name: 'The walk-in buyer', lines: ['Retail price, no account needed', 'Wholesale from your minimum'] },
+  { img: '/img/pass-staff.webp', pass: 'Staff', name: 'Your shop staff', lines: ['Records stall sales, even offline', 'Ticks each delivery step'] },
 ];
 
 /** One store, three kinds of people: each card turns orange with what they get. */
