@@ -68,7 +68,7 @@ Done in order, top to bottom. ✅ built and live · 🔨 in progress · ⏳ wait
 - ☐ I4 Registrations and licences checklist for the founders.
 - ☐ I5 Full audit of every page and function; load and attack tests.
 - ⏳ I6 Supabase Pro before launch (founders pay).
-- ☐ I7 Clean-up jobs that match the Privacy page: reports and fraud flags 2 years after closing, early-access requests and unpaid expired orders after 12 months, used or expired codes cleared.
+- ✅ I7 Clean-up jobs that match the Privacy page: reports and fraud flags 2 years after closing, early-access requests and unpaid expired orders after 12 months, used or expired codes cleared.
 
 ## J. Growth
 - ☐ J1 A "start your store" landing page in the Woriki style, made for promoting on its own (ads, WhatsApp, flyers): one message, one button, sign-up right there.

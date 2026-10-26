@@ -2599,3 +2599,40 @@ test('the live line: anyone can read Woriki’s totals (open stores, orders paid
   assert.equal(after.orders_today, before.orders_today + 1, 'unpaid orders do not count');
   assert.ok(after.stores_open >= before.stores_open);
 });
+
+test('clean-up: old closed reports, set-up or old early-access requests, old unpaid orders, old emails and used codes go; everything else stays', async () => {
+  const s = await ownedStore('clean-shop');
+  await admin.query(`update merchants set whatsapp_phone = '08035550101' where id = $1`, [s.m.id]);
+  const { rows: [cu] } = await admin.query(`insert into customers (merchant_id, name, phone) values ($1, 'B', $2) returning id`, [s.m.id, nextPhone()]);
+  const ord = (status, ago, paid = false) => admin.query(
+    `insert into orders (merchant_id, customer_id, channel, status, subtotal_kobo, created_at, paid_at, payment_reference)
+     values ($1, $2, 'web', $3, 100000, now() - $4::interval, case when $5 then now() - $4::interval end, case when $5 then 'pay-' || gen_random_uuid() end) returning id`,
+    [s.m.id, cu.id, status, ago, paid]).then((r) => r.rows[0].id);
+  const oldExpired = await ord('expired', '13 months');
+  const newExpired = await ord('expired', '2 months');
+  const oldPaid = await ord('delivered', '3 years', true);
+  const oldRefunded = await ord('refunded', '3 years', true);
+  await admin.query(`insert into order_events (order_id, merchant_id, status) values ($1, $2, 'expired')`, [oldExpired, s.m.id]);
+  await admin.query(`insert into early_access (business_name, phone, created_at) values ('Old Co', '08030000001', now() - interval '13 months'), ('Set Up Co', '+234 803 555 0101', now()), ('New Co', '08030000002', now())`);
+  await admin.query(`insert into reports (kind, merchant_id, reason, details, status, resolved_at) values
+    ('store', $1, 'fraud', 'Closed two years ago, long enough.', 'dismissed', now() - interval '25 months'),
+    ('store', $1, 'fraud', 'Closed last month, still kept.', 'actioned', now() - interval '1 month'),
+    ('store', $1, 'fraud', 'Still open after three years.', 'open', null)`, [s.m.id]);
+  await admin.query(`insert into notifications (kind, dedupe_key, to_email, status, created_at) values
+    ('welcome_merchant', 'old-sent-' || gen_random_uuid(), 'a@example.com', 'sent', now() - interval '100 days'),
+    ('welcome_merchant', 'new-sent-' || gen_random_uuid(), 'a@example.com', 'sent', now() - interval '10 days'),
+    ('welcome_merchant', 'old-queued-' || gen_random_uuid(), 'a@example.com', 'queued', now() - interval '100 days')`);
+  await admin.query(`insert into payout_codes (merchant_id, user_id, purpose, payload, code_hash, expires_at, used_at, created_at) values
+    ($1, $2, 'bank', '{}', 'x', now() - interval '2 days', now() - interval '2 days', now() - interval '2 days'),
+    ($1, $2, 'bank', '{}', 'x', now() + interval '5 minutes', null, now())`, [s.m.id, s.owner]);
+  await assert.rejects(user(s.owner, (c) => c.query('select public.purge_old_records()')), /permission denied/);
+  const r = await service((c) => q1(c, 'select public.purge_old_records() r')).then((x) => x.r);
+  assert.ok(r.reports >= 1 && r.early_access >= 2 && r.orders >= 1 && r.emails >= 1 && r.codes >= 1);
+  const ids = await admin.query('select id from orders where id = any($1)', [[oldExpired, newExpired, oldPaid, oldRefunded]]).then((x) => x.rows.map((y) => y.id).sort());
+  assert.deepEqual(ids, [newExpired, oldPaid, oldRefunded].sort(), 'only the old unpaid order goes; paid and refunded orders are payment records');
+  assert.equal(await admin.query('select count(*)::int n from order_events where order_id = $1', [oldExpired]).then((x) => x.rows[0].n), 0, 'its steps went with it');
+  assert.deepEqual(await admin.query(`select business_name from early_access where business_name in ('Old Co', 'Set Up Co', 'New Co') order by 1`).then((x) => x.rows.map((y) => y.business_name)), ['New Co']);
+  assert.deepEqual(await admin.query(`select details from reports where merchant_id = $1 order by details`, [s.m.id]).then((x) => x.rows.map((y) => y.details)), ['Closed last month, still kept.', 'Still open after three years.']);
+  assert.equal(await admin.query(`select count(*)::int n from notifications where dedupe_key like 'old-queued-%'`).then((x) => x.rows[0].n), 1, 'emails not yet sent are kept');
+  assert.equal(await admin.query(`select count(*)::int n from payout_codes where merchant_id = $1`, [s.m.id]).then((x) => x.rows[0].n), 1, 'the live code stays');
+});
