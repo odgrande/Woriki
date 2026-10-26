@@ -3,7 +3,7 @@
 -- month (Lagos time); Pro starts as many as it needs.
 
 -- This month's new conversations, and the Free limit (null on Pro).
-create function public.message_allowance(p_merchant uuid) returns jsonb
+create or replace function public.message_allowance(p_merchant uuid) returns jsonb
 language sql stable security definer set search_path = '' as $$
   select jsonb_build_object(
     'pro', public.is_pro(p_merchant),
