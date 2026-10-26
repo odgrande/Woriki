@@ -1,29 +1,36 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { BadgeCheck, Banknote, Check, Circle, ExternalLink } from 'lucide-react';
+import { BadgeCheck, Check, Circle, Clock, ExternalLink, ShieldAlert, XCircle } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useMerchant } from '../../lib/merchant';
 import { PageHead } from './AppLayout';
 import HeldMoney from './HeldMoney';
 
-type Status = { connected: boolean; ready: boolean; payments: Record<string, string> };
+export type Verification = {
+  verified: boolean; by_woriki: boolean; connected: boolean; payments: boolean;
+  identity: 'missing' | 'pending' | 'passed' | 'failed'; bvn: 'ok' | 'due' | 'pending' | 'failed' | 'unknown' | null;
+  mode: 'live' | 'sandbox' | null; due: string[]; checked_at: string | null; bank: 'pending' | 'approved' | 'rejected' | null;
+};
 
-// Get paid straight into the store's own payment account (Bachs), or, until
-// that is ready, through Woriki. Either way the money leaves only to the
-// store's approved business bank account (HeldMoney).
+type Step = { state: 'done' | 'wait' | 'todo' | 'bad'; label: string; note: string };
+const ICON = { done: Check, wait: Clock, todo: Circle, bad: XCircle };
+
+// The verified badge means three checks passed: the owner's identity (the
+// payment provider's ID-and-selfie check), a business bank account in the
+// store's name approved by Woriki, and payments switched on. The money
+// itself (HeldMoney) works before and after.
 export default function Payouts() {
   const { current } = useMerchant();
   const [params, setParams] = useSearchParams();
-  const [status, setStatus] = useState<Status | null>(null);
+  const [v, setV] = useState<Verification | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!current || !supabase) return;
-    const { data } = await supabase.rpc('payout_status', { p_merchant: current.id });
-    setStatus((data as Status[] | null)?.[0] ?? { connected: false, ready: false, payments: {} });
+    const { data } = await supabase.rpc('verification_status', { p_merchant: current.id });
+    setV(data as Verification | null);
   }, [current]);
-  useEffect(() => { load(); }, [load]);
 
   const call = useCallback(async (action: 'start' | 'refresh' | 'update') => {
     if (!current || !supabase) return;
@@ -39,7 +46,17 @@ export default function Payouts() {
     load();
   }, [current, load]);
 
-  // Back from Bachs: re-read the account; an expired link opens a new one.
+  // Read what the payment provider has checked each time the page opens.
+  // Only for a store that already has its payment account: refresh never creates one.
+  useEffect(() => {
+    if (!current || !supabase) return;
+    supabase.rpc('verification_status', { p_merchant: current.id }).then(({ data }) => {
+      setV(data as Verification | null);
+      if (current.role === 'owner' && (data as Verification | null)?.connected) call('refresh');
+    });
+  }, [current]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Back from the payment provider: re-read; an expired link opens a new one.
   useEffect(() => {
     const step = params.get('step');
     if (!step || !current) return;
@@ -49,58 +66,79 @@ export default function Payouts() {
 
   if (!current) return null;
   const owner = current.role === 'owner';
-  const p = status?.payments ?? {};
-  const verified = !!status?.ready;
+  if (!v) return <PageHead title="Verify & get paid" sub="Loading…" />;
+
+  const steps: Step[] = [
+    v.identity === 'passed' ? { state: 'done', label: 'Your identity is checked', note: 'Your ID and a selfie, checked by the payment provider.' }
+      : v.identity === 'pending' ? { state: 'wait', label: 'Your identity is being checked', note: 'Usually within a day. We email you when it is done.' }
+      : v.identity === 'failed' ? { state: 'bad', label: 'Your identity check did not pass', note: 'Try again with a clear photo of a valid ID (NIN slip, passport or driver’s licence).' }
+      : { state: 'todo', label: 'Check your identity', note: 'A government ID and a selfie, on the payment provider’s secure page. About 10 minutes.' },
+    ...(v.bvn === 'due' || v.bvn === 'failed' || v.bvn === 'pending' ? [{
+      state: v.bvn === 'pending' ? 'wait' : v.bvn === 'failed' ? 'bad' : 'todo',
+      label: v.bvn === 'failed' ? 'Your BVN did not match' : v.bvn === 'pending' ? 'Your BVN is being checked' : 'Add your BVN',
+      note: 'Checked against the national BVN register: the name must match your ID.',
+    } as Step] : []),
+    v.bank === 'approved' ? { state: 'done', label: 'Business bank account approved', note: 'In your store’s name, checked with your bank and approved by Woriki.' }
+      : v.bank === 'pending' ? { state: 'wait', label: 'Woriki is checking your bank account', note: 'Usually within 1 working day.' }
+      : v.bank === 'rejected' ? { state: 'bad', label: 'Bank account not approved', note: 'Add a business account in your store’s name below.' }
+      : { state: 'todo', label: 'Add your business bank account', note: 'In your store’s name or your CAC business name. Below.' },
+    v.payments ? { state: 'done', label: 'Payments switched on', note: 'Buyers pay into your own payment account.' }
+      : { state: v.connected ? 'wait' : 'todo', label: 'Payments switched on', note: 'Comes on by itself once your identity is checked.' },
+  ];
+  const identityAction = v.identity === 'passed' ? null : v.identity === 'pending' ? null
+    : { label: v.connected ? (v.identity === 'failed' ? 'Try the identity check again' : 'Continue the identity check') : 'Check my identity', action: (v.connected ? 'update' : 'start') as 'update' | 'start' };
 
   return (
     <>
-      <PageHead title="Verify & get paid" sub={verified ? 'Your money, your balance, your bank account.' : 'Pass a quick identity check, then buyers pay into your own account and you withdraw to your bank.'} />
+      <PageHead title="Verify & get paid" sub={v.verified ? 'Your money, your balance, your bank account.' : 'Get the verified badge, then get paid straight to your own account.'} />
       <div className="p-5 lg:p-8 max-w-3xl grid gap-6">
-        {verified ? (
+        {v.verified ? (
           <div className="border-beam bg-paper p-5 flex flex-wrap items-center gap-4">
             <span className="w-14 h-14 bg-emerald-600 text-white grid place-items-center shrink-0"><BadgeCheck className="w-8 h-8" /></span>
             <div className="flex-1 min-w-[200px]">
               <p className="label text-[10px] text-emerald-700 dark:text-emerald-400">Verified store</p>
-              <p className="text-xl font-extrabold uppercase tracking-tight">Paid straight to you</p>
-              <p className="text-sm opacity-80">Buyers pay into your own payment account. Your store shows the verified badge.</p>
+              <p className="text-xl font-extrabold uppercase tracking-tight">{v.payments ? 'Paid straight to you' : 'Checked by Woriki'}</p>
+              <p className="text-sm opacity-80">{v.by_woriki && v.identity !== 'passed' ? 'Woriki checked your ID or CAC papers.' : 'Identity checked, business bank account approved.'} Your store shows the verified badge.</p>
             </div>
-            {owner && <button onClick={() => call('update')} disabled={busy} className="border-beam px-4 py-2.5 label text-[10px] flex items-center gap-1.5 hover:bg-ink hover:text-concrete disabled:opacity-60">
+            {owner && v.connected && <button onClick={() => call('update')} disabled={busy} className="border-beam px-4 py-2.5 label text-[10px] flex items-center gap-1.5 hover:bg-ink hover:text-concrete disabled:opacity-60">
               {busy ? 'Opening…' : <>Update my details <ExternalLink className="w-3 h-3" /></>}</button>}
           </div>
         ) : (
-          <>
-            <div className="border-beam bg-paper p-5 grid gap-1">
-              <p className="label text-signal">Not verified yet</p>
-              <p className="text-xl font-extrabold uppercase tracking-tight flex items-center gap-2"><Banknote className="w-5 h-5" /> Payments reach Woriki first</p>
-              <p className="text-sm opacity-80">Buyers still pay safely. Woriki holds the money for you and you withdraw it below. Verify to be paid straight to you and get the badge buyers trust.</p>
+          <section className="border-beam bg-paper grid">
+            <div className="p-5 grid gap-1 border-b-2 border-ink">
+              <p className="label text-signal flex items-center gap-1.5"><ShieldAlert className="w-3.5 h-3.5" /> Not verified yet</p>
+              <p className="text-xl font-extrabold uppercase tracking-tight">{v.payments ? 'Paid straight to you, not verified' : 'Three checks to the badge'}</p>
+              <p className="text-sm opacity-80">Verified stores show a badge buyers trust and can list on Woriki Market. Buyers can pay you meanwhile, and you can still withdraw.</p>
             </div>
-            <ol className="border-beam bg-paper divide-y-2 divide-ink/10">
-              {[
-                { done: !!status?.connected, label: 'Your own payment account is created' },
-                { done: p.ngn_card_collection === 'active' || p.bank_transfer === 'active', label: 'Cards and bank transfers are switched on' },
-                { done: p.payouts === 'active', label: 'Withdrawals are allowed' },
-              ].map((s) => (
-                <li key={s.label} className="flex items-center gap-3 px-4 py-3">
-                  {s.done ? <Check className="w-5 h-5 text-signal shrink-0" /> : <Circle className="w-5 h-5 opacity-40 shrink-0" />}
-                  <span className={s.done ? 'font-semibold' : ''}>{s.label}</span>
-                </li>
-              ))}
+            <ol className="divide-y-2 divide-ink/10">
+              {steps.map((s) => {
+                const Icon = ICON[s.state];
+                return (
+                  <li key={s.label} className="flex items-start gap-3 px-5 py-3">
+                    <Icon className={`w-5 h-5 mt-0.5 shrink-0 ${s.state === 'done' ? 'text-emerald-600' : s.state === 'bad' ? 'text-signal' : 'opacity-50'}`} />
+                    <span><b className={s.state === 'done' ? '' : 'font-semibold'}>{s.label}</b><span className="block text-sm opacity-75">{s.note}</span></span>
+                  </li>
+                );
+              })}
             </ol>
-            {owner && (
-              <div className="grid gap-2">
-                <p className="text-sm opacity-80">You give your name, ID and business details on the payment provider’s own secure page, not on Woriki. It takes about 10 minutes.</p>
-                <div className="flex flex-wrap gap-3">
-                  <button onClick={() => call('start')} disabled={busy} className="bg-signal text-white px-8 py-3.5 font-bold uppercase hover:bg-ink hover:text-concrete disabled:opacity-60">
-                    {busy ? 'Opening…' : status?.connected ? 'Continue verification' : 'Verify my store'}</button>
-                  {status?.connected && <button onClick={() => call('refresh')} disabled={busy} className="border-beam px-6 py-3.5 label hover:bg-ink hover:text-concrete">Check status</button>}
-                </div>
+            {v.due.length > 0 && v.identity !== 'passed' && (
+              <p className="px-5 py-3 border-t-2 border-ink/10 text-sm">Still needed by the payment provider: <b>{v.due.join(', ')}</b>.</p>
+            )}
+            {owner && identityAction && (
+              <div className="p-5 border-t-2 border-ink flex flex-wrap items-center gap-3">
+                <button onClick={() => call(identityAction.action)} disabled={busy} className="bg-signal text-white px-7 py-3.5 font-bold uppercase hover:bg-ink hover:text-concrete disabled:opacity-60">
+                  {busy ? 'Opening…' : identityAction.label}</button>
+                <span className="text-xs opacity-70 flex-1 min-w-[200px]">You type your details on the payment provider’s secure page, not on Woriki. Woriki never sees your ID.</span>
               </div>
             )}
-          </>
+          </section>
+        )}
+        {v.mode === 'sandbox' && (
+          <p className="text-xs border-2 border-dashed border-ink/40 p-3">Test mode: the payment provider’s test system switches payments on without checking anyone, so the badge here waits for the identity check itself. Real ID checks happen once Woriki is live.</p>
         )}
 
         {msg && <p role="alert" className="font-tech text-xs">{msg}</p>}
-        {owner ? (status && <HeldMoney merchantId={current.id} direct={verified} />)
+        {owner ? <HeldMoney merchantId={current.id} direct={v.payments} />
           : <p className="text-sm opacity-70">Only the store owner can see the balance and withdraw.</p>}
       </div>
     </>

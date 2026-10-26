@@ -68,6 +68,8 @@ Done in order, top to bottom. ✅ built and live · 🔨 in progress · ⏳ wait
 - ☐ J1 A "start your store" landing page in the Woriki style, made for promoting on its own (ads, WhatsApp, flyers): one message, one button, sign-up right there.
 - ☐ J2 Export of user details from Woriki Control for email marketing (CSV). Under the NDPA it includes only people who said yes to marketing emails: a "Send me Woriki news and offers" tick at sign-up, and an unsubscribe link in every marketing email.
 
+- ☐ J3 Invite-only testers, after go-live and before ads: a private page the founders send to people they pick (one link per person, or a code), testers join and use the real site, and give feedback through their own link (what they were doing, a screenshot, how it felt). Founders see who joined, what they used, and every piece of feedback in Woriki Control; links can be switched off.
+
 ## K. Woriki Control (God mode)
 - ✅ K1 Delete an account or a store from Woriki Control, with a typed confirmation, the reason logged, and the same 30-day safety window as sellers' own deletions (permanent after that, or at once on request).
 - ✅ A9 Store page: no separate Featured and Bundles sections. Bundles sit in the shop grid like products with a BUNDLE sticker before the name; featured products get a FEATURED sticker before the name (and come first).

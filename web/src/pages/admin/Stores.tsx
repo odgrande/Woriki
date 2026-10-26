@@ -132,7 +132,7 @@ export function StoreDetail({ id, onClose }: { id: string; onClose: () => void }
       {/* Verified: the payment provider's identity check, or Woriki's own check of the owner's ID or CAC papers. */}
       <section className="grid gap-2">
         <h3 className="label text-[11px]">Verified</h3>
-        <p className="text-sm">{s.payments?.payouts === 'active' ? 'Verified by the payment provider (payouts on).' : s.verified_at ? `Verified by Woriki on ${when(s.verified_at)}.` : 'Not verified. It cannot be listed on Woriki Market.'}</p>
+        <p className="text-sm">{s.verified_at ? `Verified by Woriki on ${when(s.verified_at)}.` : 'Not verified by Woriki.'} Identity check by the payment provider: <b>{(s as unknown as { identity_status?: string; identity_mode?: string }).identity_status ?? 'missing'}</b>{(s as unknown as { identity_status?: string; identity_mode?: string }).identity_mode === 'sandbox' ? ' (test mode: not a real check)' : ''}. Payouts: {s.payments?.payouts ?? 'off'}. The badge needs a passed identity check and an approved bank account, or your own check.</p>
         <div className="flex flex-wrap gap-2">
           {!s.verified_at && <button className="btn btn-dark" onClick={() => setAsk({ title: 'Mark this store verified', confirm: 'Verify', reason: true,
             body: 'Only after you have checked the owner: a valid ID (NIN slip, passport, licence) or CAC papers that match the store. Write what you checked.',

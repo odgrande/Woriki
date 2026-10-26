@@ -70,3 +70,41 @@ export function payoutState(data: unknown): { status: 'processing' | 'paid' | 'f
   const reason = typeof d?.failure_reason === 'string' ? d.failure_reason : null;
   return { status, id, fee_kobo: decimalKobo(d?.fee ?? d?.withdrawal_fee), note: status === 'failed' ? `${reason ?? 'The bank transfer did not go through.'} The money is back in your balance.` : null };
 }
+
+export type Verification = {
+  mode: 'live' | 'sandbox';
+  identity: 'passed' | 'pending' | 'failed' | 'missing';   // the owner's ID and selfie, checked by Bachs (Smile ID)
+  bvn: 'ok' | 'due' | 'pending' | 'failed' | 'unknown';     // the BVN against the national register
+  due: string[];                                            // what Bachs still needs, in plain words
+  errors: string[];                                         // why something was refused, for the owner
+};
+
+const FIELD: [RegExp, string][] = [
+  [/bvn/, 'Your BVN'], [/id_document/, 'A photo of your ID'], [/id_number/, 'Your NIN or ID number'], [/dob/, 'Your date of birth'],
+  [/proof_of_address/, 'Proof of address'], [/\.name|first_name|last_name/, 'Your full name'], [/registration_number/, 'Your CAC number'],
+  [/payout_destination/, 'A bank account'], [/company\./, 'Your business details'], [/business_profile/, 'About your business'],
+];
+const plain = (key: string) => FIELD.find(([r]) => r.test(key))?.[1] ?? 'More details';
+
+/** The verification summary from GET /v1/accounts/{id} and its /persons. */
+export function verificationOf(account: unknown, persons: unknown, mode: 'live' | 'sandbox'): Verification {
+  const a = obj(account) ?? {};
+  const req = obj(a.requirements) ?? {};
+  const list = (k: string) => (Array.isArray(req[k]) ? (req[k] as unknown[]).filter((x): x is string => typeof x === 'string') : []);
+  const outstanding = [...list('currently_due'), ...list('past_due')];
+  const pending = list('pending_verification');
+  const errs = (Array.isArray(req.errors) ? req.errors : []).map((e) => obj(e)).filter(Boolean) as Record<string, unknown>[];
+  const p = obj(persons);
+  const people = (Array.isArray(p?.items) ? p!.items : Array.isArray(persons) ? persons : []).map((x) => obj(x)).filter(Boolean) as Record<string, unknown>[];
+  const rep = people.find((x) => obj(x.relationship)?.representative === true) ?? people[0];
+  const st = typeof obj(rep?.verification)?.status === 'string' ? String(obj(rep!.verification)!.status) : '';
+  const identity: Verification['identity'] = !rep ? 'missing' : st === 'passed' || st === 'verified' ? 'passed' : st === 'failed' ? 'failed' : 'pending';
+  const bvnErr = errs.some((e) => typeof e.field === 'string' && /bvn/.test(e.field));
+  const bvn: Verification['bvn'] = bvnErr ? 'failed' : outstanding.some((k) => /bvn/.test(k)) ? 'due' : pending.some((k) => /bvn/.test(k)) ? 'pending'
+    : list('eventually_due').some((k) => /bvn/.test(k)) ? 'unknown' : 'ok';
+  return {
+    mode, identity, bvn,
+    due: [...new Set(outstanding.map(plain))],
+    errors: errs.map((e) => (typeof e.reason === 'string' ? e.reason : '')).filter(Boolean).slice(0, 5),
+  };
+}

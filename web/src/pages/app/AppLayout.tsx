@@ -280,13 +280,13 @@ function VerifyOwner() {
   const [ready, setReady] = useState<boolean | null>(null);
   useEffect(() => {
     if (!current || !supabase || current.role !== 'owner' || current.adminView) return;
-    supabase.rpc('payout_status', { p_merchant: current.id }).then(({ data }) => setReady(Boolean((data as { ready: boolean }[] | null)?.[0]?.ready)));
+    supabase.rpc('verification_status', { p_merchant: current.id }).then(({ data }) => setReady(Boolean((data as { verified: boolean } | null)?.verified)));
   }, [current]);
   if (ready !== false) return null;
   return (
     <div className="border-beam-b bg-ink text-concrete px-5 lg:px-8 py-3 flex flex-wrap items-center gap-x-4 gap-y-2">
-      <span className="font-extrabold uppercase flex items-center gap-2"><ShieldAlert className="w-4 h-4 text-signal shrink-0" /> Verify your identity to withdraw</span>
-      <span className="text-sm flex-1 min-w-[220px] opacity-80">Buyers can still pay you. Your money is held safely until you pass a quick identity check, about 10 minutes. Verified stores get a badge buyers can see.</span>
+      <span className="font-extrabold uppercase flex items-center gap-2"><ShieldAlert className="w-4 h-4 text-signal shrink-0" /> Get your store verified</span>
+      <span className="text-sm flex-1 min-w-[220px] opacity-80">A quick ID check and your business bank account. Verified stores get a badge buyers trust and can list on Woriki Market. Buyers can pay you meanwhile.</span>
       <Link to="/app/payouts" className="bg-signal text-white px-4 h-9 grid place-items-center label text-[10px] hover:bg-white hover:text-black">Verify now</Link>
     </div>
   );

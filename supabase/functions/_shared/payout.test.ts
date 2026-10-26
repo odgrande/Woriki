@@ -59,3 +59,16 @@ test('Bachs money, destinations and payouts are read safely', async () => {
   assert.match(payoutState({ id: 'pay_1', status: 'failed', failure_reason: 'Account closed.' })!.note!, /^Account closed\. The money is back/);
   assert.equal(payoutState({}), null);
 });
+
+test('what Bachs has checked is read as statuses only, in plain words', async () => {
+  const { verificationOf } = await import('./payout.ts');
+  // Your store today: nothing submitted, everything still due.
+  const none = verificationOf({ requirements: { currently_due: ['persons.representative.first_name', 'persons.representative.dob', 'persons.representative.id_document', 'payout_destination'], eventually_due: [], past_due: [], pending_verification: [], errors: [] } }, { items: [] }, 'sandbox');
+  assert.deepEqual([none.mode, none.identity, none.due], ['sandbox', 'missing', ['Your full name', 'Your date of birth', 'A photo of your ID', 'A bank account']]);
+  const passed = verificationOf({ requirements: { currently_due: [], eventually_due: [], past_due: [], pending_verification: [], errors: [] } },
+    { items: [{ id: 'per_1', relationship: { representative: true }, verification: { status: 'passed' } }] }, 'live');
+  assert.deepEqual([passed.identity, passed.bvn, passed.due], ['passed', 'ok', []]);
+  const bvnBad = verificationOf({ requirements: { currently_due: ['persons.per_1.bvn'], errors: [{ field: 'persons.per_1.bvn', reason: 'The name does not match the BVN.' }] } },
+    { items: [{ relationship: { representative: true }, verification: { status: 'pending' } }] }, 'live');
+  assert.deepEqual([bvnBad.identity, bvnBad.bvn, bvnBad.errors], ['pending', 'failed', ['The name does not match the BVN.']]);
+});

@@ -14,7 +14,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { BACHS_LIVE_API, BACHS_SANDBOX_API, connectAccountBody } from '../_shared/bachs.ts';
 import { corsHeaders, json, SITE_URL } from '../_shared/http.ts';
-import { decimalKobo, destinationOf, koboDecimal, payoutState } from '../_shared/payout.ts';
+import { decimalKobo, destinationOf, koboDecimal, payoutState, verificationOf } from '../_shared/payout.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY')!;
@@ -107,6 +107,17 @@ async function syncPayouts(account: string, merchantId: string) {
   }
 }
 
+/** Who Bachs has checked, and what is still due: statuses only, never ID numbers or documents. Saved for the badge. */
+async function readVerification(account: string, merchantId: string) {
+  const [acct, persons] = await Promise.all([bachs(`/v1/accounts/${account}`), bachs(`/v1/accounts/${account}/persons`)]);
+  const v = verificationOf(acct.data, persons.data, KEY.startsWith('sk_live_') ? 'live' : 'sandbox');
+  if (acct.ok) {
+    const { error } = await admin.rpc('set_store_identity', { p_merchant: merchantId, p_identity: v.identity, p_bvn: v.bvn, p_mode: v.mode, p_due: v.due });
+    if (error) console.error('set_store_identity failed', error);
+  }
+  return v;
+}
+
 const sendNow = () => fetch(`${SUPABASE_URL}/functions/v1/send-notifications`, { method: 'POST', headers: { Authorization: `Bearer ${ANON_KEY}`, 'Content-Type': 'application/json' }, body: '{}' })
   .catch((e) => console.error('send-notifications kick failed', e));
 
@@ -144,9 +155,9 @@ Deno.serve(async (req) => {
   if (input.action === 'overview') {
     if (!account) return json(req, 404, { error: 'This store has no payment account yet.' });
     await syncPayouts(account, merchantId);
-    const bal = await balanceOf(account);
+    const [bal, verification] = await Promise.all([balanceOf(account), readVerification(account, merchantId)]);
     if (!bal.ok) return json(req, 502, { error: 'Could not read your balance from the payment provider. Try again.' });
-    return json(req, 200, { ...bal, fee_kobo: WITHDRAW_FEE_KOBO });
+    return json(req, 200, { ...bal, fee_kobo: WITHDRAW_FEE_KOBO, verification });
   }
 
   if (input.action === 'withdraw_begin') {
@@ -198,6 +209,8 @@ Deno.serve(async (req) => {
     return json(req, 200, { url: link.data.url });
   }
 
+  // Only 'start' creates the store's payment account; a refresh never does.
+  if (!account && input.action !== 'start') return json(req, 200, { connected: false, payments: {} });
   if (!account) {
     const created = await bachs('/v1/accounts', connectAccountBody({ email: user.email, storeName: m.name, merchantId }), `woriki-account-${merchantId}`);
     if (!created.ok || typeof created.data.id !== 'string') {
@@ -220,6 +233,7 @@ Deno.serve(async (req) => {
   }
 
   if (input.action === 'refresh') {
+    await readVerification(account, merchantId);
     const { data: status } = await admin.from('merchants').select('payments').eq('id', merchantId).single();
     return json(req, 200, { connected: true, payments: status?.payments ?? {} });
   }

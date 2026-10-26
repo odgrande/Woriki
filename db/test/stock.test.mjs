@@ -1749,7 +1749,7 @@ test('buyer accounts: a guest order is on its email; signing in with that email 
   assert.equal(await hint('acct-shop', 'ngozi@example.com'), false);
 });
 
-test('verified sellers: the badge shows only once the payment provider has checked the owner and turned payouts on', async () => {
+test('verified sellers: the badge needs the owner’s identity checked, an approved business bank account and payments on', async () => {
   const m = await makeMerchant('kyc-shop');
   await admin.query('update merchants set verified_at = null where id = $1', [m.id]); // only the payment provider here
   await fillStore(m.id, 3);
@@ -1759,9 +1759,18 @@ test('verified sellers: the badge shows only once the payment provider has check
   await service((c) => c.query(`select public.set_payment_capability('acct_kyc', 'ngn_card_collection', 'active')`));
   assert.equal(await verified(), false, 'taking cards is not the identity check');
   await service((c) => c.query(`select public.set_payment_capability('acct_kyc', 'payouts', 'active')`));
+  assert.equal(await verified(), false, 'payouts switched on (as the sandbox does for everyone) is not a check');
+  await service((c) => c.query(`select public.set_store_identity($1, 'passed', 'ok', 'live', '{}')`, [m.id]));
+  assert.equal(await verified(), false, 'still needs the business bank account');
+  await admin.query(`insert into store_payout_banks (merchant_id, bank, bank_code, account_number, account_name, status) values ($1, 'GTBank', '058', '0123400001', 'KYC SHOP LTD', 'pending')`, [m.id]);
+  assert.equal(await verified(), false, 'not until Woriki approves it');
+  await admin.query(`update store_payout_banks set status = 'approved' where merchant_id = $1`, [m.id]);
   assert.equal(await verified(), true);
-  // The owner cannot mark themselves verified.
+  await service((c) => c.query(`select public.set_store_identity($1, 'passed', 'failed', 'live', '{"Your BVN"}')`, [m.id]));
+  assert.equal(await verified(), false, 'a BVN that does not match takes it away');
+  // The owner cannot mark themselves verified, nor write what Bachs checked.
   await assert.rejects(anon((c) => c.query(`update merchants set payments = '{"payouts":"active"}' where id = $1`, [m.id])), /permission denied/);
+  await assert.rejects(anon((c) => c.query(`select public.set_store_identity($1, 'passed', 'ok', 'live', '{}')`, [m.id])), /permission denied/);
 });
 
 test('admin: suspended and banned only change through active (stores and accounts)', async () => {
@@ -1979,9 +1988,14 @@ test('Woriki Market: only verified stores are listed; Woriki can verify a store 
   // Undo: verification goes, and so does the Market listing (the flag stays for later).
   await asAdmin(boss, (c) => c.query('select public.admin_undo($1)', [audit]));
   assert.equal(await inMarket(), undefined);
-  // Verified through the payment provider counts too.
+  // Payouts switched on alone does not list it; a passed identity check and an approved business account do.
   await admin.query(`update merchants set payments = '{"payouts":"active"}' where id = $1`, [m.id]);
+  assert.equal(await inMarket(), undefined);
+  await admin.query(`update merchants set identity_status = 'passed' where id = $1`, [m.id]);
+  await admin.query(`insert into store_payout_banks (merchant_id, bank, bank_code, account_number, account_name, status) values ($1, 'GTBank', '058', '0123400002', 'VERIFY SHOP LTD', 'approved')`, [m.id]);
   assert.ok(await inMarket());
+  const st = await user(owner, (c) => q1(c, 'select public.verification_status($1) v', [m.id])).then((r) => r.v);
+  assert.deepEqual([st.verified, st.identity, st.bank, st.payments], [true, 'passed', 'approved', false]);
 });
 
 // Delivered orders, made directly (the Throne needs a delivery record).
