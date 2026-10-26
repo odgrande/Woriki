@@ -60,12 +60,13 @@ Done in order, top to bottom. ✅ built and live · 🔨 in progress · ⏳ wait
 ## H. Getting paid
 - ✅ H1 Get paid now: Woriki holds each store's money (less Bachs's fee) and pays it out to an approved business account in the store's name (bank name check, CAC number, emailed codes, 48-hour wait, admin approval).
 - ⏳ H2 Paid directly through Bachs Connect (Bachs must switch Connect on for Woriki's account; the Verify page is ready).
+- ⏳ H3 Once Bachs and a lawyer confirm (licences checklist, item 1): send Woriki-held payouts through Bachs instead of from Woriki's own bank, or move every store to Connect; no real naira held by Woriki until then.
 
 ## I. Launch
 - ⏳ I1 Cloudflare Turnstile ("I am human" check) on sign-up, sign-in and checkout (founders create the widget, then the keys).
 - ☐ I2 Real recipients for every email at launch (remove demo routing).
 - ✅ I3 Legal pages cover every feature (Market bids, approvals, deletion, messages, fraud flags).
-- ☐ I4 Registrations and licences checklist for the founders.
+- ✅ I4 Registrations and licences checklist for the founders (private page: https://claude.ai/artifact/4vTMcK3PZAtisDZEEf1rgd).
 - ☐ I5 Full audit of every page and function; load and attack tests.
 - ⏳ I6 Supabase Pro before launch (founders pay).
 - ✅ I7 Clean-up jobs that match the Privacy page: reports and fraud flags 2 years after closing, early-access requests and unpaid expired orders after 12 months, used or expired codes cleared.
