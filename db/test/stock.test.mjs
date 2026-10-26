@@ -2502,3 +2502,66 @@ test('verified stores withdraw from their own Bachs balance: the same approved a
   await admin.query(`update merchants set payments = '{}' where id = $1`, [s.m.id]);
   await assert.rejects(begin(100000), /not_direct/);
 });
+
+test('messages: a store writes to the buyer of its order; the buyer reads and answers in My orders, and can report it', async () => {
+  const boss = await makeAdmin('boss-msg@example.com');
+  const s = await ownedStore('msg-shop');
+  const other = await ownedStore('msg-other');
+  const staff = await newUser('msg-staff@example.com');
+  await admin.query(`insert into merchant_members (merchant_id, user_id, role) values ($1, $2, 'staff')`, [s.m.id, staff]);
+  const { rows: [cu] } = await admin.query(`insert into customers (merchant_id, name, phone) values ($1, 'Kemi Ade', $2) returning id`, [s.m.id, nextPhone()]);
+  const { rows: [o] } = await admin.query(`insert into orders (merchant_id, customer_id, channel, status, subtotal_kobo, buyer_email) values ($1, $2, 'web', 'paid', 500000, 'kemi@example.com') returning id, reference`, [s.m.id, cu.id]);
+  const { rows: [noMail] } = await admin.query(`insert into orders (merchant_id, customer_id, channel, status, subtotal_kobo) values ($1, $2, 'whatsapp', 'paid', 500000) returning id`, [s.m.id, cu.id]);
+  const send = (who, order, body) => user(who, (c) => q1(c, 'select public.send_buyer_message($1, $2, $3) t', [s.m.id, order, body])).then((r) => r.t);
+  await assert.rejects(send(other.owner, o.id, 'Hello'), /not_member/);
+  await assert.rejects(send(s.owner, o.id, '   '), /say_more/);
+  await assert.rejects(send(s.owner, noMail.id, 'Hello'), /no_buyer_email/);
+  await assert.rejects(user(other.owner, (c) => c.query('select public.send_buyer_message($1, $2, $3)', [other.m.id, o.id, 'Hi'])), /order_not_found/, 'not their order');
+  const thread = await send(staff, o.id, 'Your beads are packed. Delivery tomorrow.');
+  assert.equal(await send(s.owner, o.id, 'Ring us if you are not home.'), thread, 'one conversation per buyer');
+  // The buyer is emailed (at most once per 15 minutes per conversation).
+  const mails = await admin.query(`select to_email, merchant_id, data from notifications where kind = 'buyer_message'`).then((r) => r.rows);
+  assert.equal(mails.length, 1);
+  assert.deepEqual([mails[0].to_email, mails[0].data.store_name, mails[0].data.order_ref], ['kemi@example.com', 'Shop msg-shop', o.reference]);
+  // The buyer signs in with that email (confirmed) and sees it; nobody else does.
+  const { rows: [kemi] } = await admin.query(`insert into auth.users (email, email_confirmed_at) values ('Kemi@example.com', now()) returning id`);
+  const { rows: [stranger] } = await admin.query(`insert into auth.users (email, email_confirmed_at) values ('other@example.com', now()) returning id`);
+  const { rows: [unconfirmed] } = await admin.query(`insert into auth.users (email) values ('kemi2@example.com') returning id`);
+  const mine = await user(kemi.id, (c) => q1(c, 'select public.my_threads() t')).then((r) => r.t);
+  assert.deepEqual([mine.length, mine[0].store, mine[0].unread], [1, 'Shop msg-shop', 2]);
+  assert.deepEqual(await user(stranger.id, (c) => q1(c, 'select public.my_threads() t')).then((r) => r.t), []);
+  assert.deepEqual(await user(unconfirmed.id, (c) => q1(c, 'select public.my_threads() t')).then((r) => r.t), []);
+  await assert.rejects(user(stranger.id, (c) => c.query('select public.my_thread($1)', [thread])), /thread_not_found/);
+  const t = await user(kemi.id, (c) => q1(c, 'select public.my_thread($1) t', [thread])).then((r) => r.t);
+  assert.deepEqual(t.messages.map((m) => m.sender), ['store', 'store']);
+  assert.equal((await user(kemi.id, (c) => q1(c, 'select public.my_threads() t'))).t[0].unread, 0, 'opening it marks it read');
+  // The buyer answers; the store's owners are emailed and the store sees it unread.
+  await assert.rejects(user(stranger.id, (c) => c.query('select public.buyer_reply($1, $2)', [thread, 'Hi'])), /thread_not_found/);
+  await user(kemi.id, (c) => c.query('select public.buyer_reply($1, $2)', [thread, 'Thank you, I will be home after 4.']));
+  assert.equal(await user(s.owner, (c) => q1(c, 'select public.store_unread_messages($1) n', [s.m.id])).then((r) => r.n), 1);
+  assert.equal(await admin.query(`select count(*)::int n from notifications where kind = 'store_message' and to_email = 'msg-shop-owner@example.com'`).then((r) => r.rows[0].n), 1);
+  const list = await user(staff, (c) => q1(c, 'select public.store_threads($1) t', [s.m.id])).then((r) => r.t);
+  assert.deepEqual([list[0].buyer_name, list[0].unread, list[0].preview], ['Kemi Ade', 1, 'Thank you, I will be home after 4.']);
+  await assert.rejects(user(other.owner, (c) => c.query('select public.store_thread($1, $2)', [s.m.id, thread])), /not_member/);
+  const st = await user(s.owner, (c) => q1(c, 'select public.store_thread($1, $2) t', [s.m.id, thread])).then((r) => r.t);
+  assert.equal(st.messages.length, 3);
+  assert.equal(await user(s.owner, (c) => q1(c, 'select public.store_unread_messages($1) n', [s.m.id])).then((r) => r.n), 0);
+  await user(s.owner, (c) => c.query('select public.store_reply($1, $2, $3)', [s.m.id, thread, 'See you then.']));
+  // Nothing is readable directly; anonymous callers get nothing.
+  await assert.rejects(user(kemi.id, (c) => c.query('select * from buyer_messages')), /permission denied/);
+  await assert.rejects(anon((c) => c.query('select public.my_threads()')), /permission denied/);
+  // No flooding one buyer: 10 an hour from the store.
+  for (let i = 0; i < 7; i++) await user(s.owner, (c) => c.query('select public.store_reply($1, $2, $3)', [s.m.id, thread, `Update ${i}`]));
+  await assert.rejects(user(s.owner, (c) => c.query('select public.store_reply($1, $2, $3)', [s.m.id, thread, 'One more'])), /too_many_messages/);
+  // The buyer reports it: Woriki gets the last messages, and admins are alerted.
+  const rep = await user(kemi.id, (c) => q1(c, 'select public.report_thread($1, $2) id', [thread, 'They asked me to pay into a personal account.'])).then((r) => r.id);
+  const { rows: [r] } = await admin.query('select kind, reason, merchant_id, details from reports where id = $1', [rep]);
+  assert.deepEqual([r.kind, r.reason, r.merchant_id], ['store', 'fraud', s.m.id]);
+  assert.match(r.details, /personal account[\s\S]*Reported from Woriki messages:[\s\S]*store: See you then\./);
+  assert.equal(await admin.query(`select count(*)::int n from notifications where kind = 'admin_report' and to_email = 'boss-msg@example.com'`).then((x) => x.rows[0].n), 1);
+  await assert.rejects(user(kemi.id, (c) => c.query('select public.report_thread($1)', [thread])), /already_flagged/);
+  // A store on hold cannot write.
+  await admin.query(`update merchants set status = 'suspended' where id = $1`, [s.m.id]);
+  await assert.rejects(user(s.owner, (c) => c.query('select public.store_reply($1, $2, $3)', [s.m.id, thread, 'Hi'])), /store_on_hold/);
+  void boss;
+});

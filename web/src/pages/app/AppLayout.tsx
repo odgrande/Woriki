@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { ArrowRightLeft, Compass,
   ArrowLeft, Banknote, Boxes, Layers, ShieldAlert, ClipboardList, ExternalLink, LayoutGrid, LogOut, Menu as MenuIcon, MessageCircle, Moon, Package, Palette,
-  Rocket, Settings, Sun, Users, X,
+  Rocket, Settings, Sun, Users, X, MessagesSquare,
 } from 'lucide-react';
 import { LogoC } from '../../components/Logo';
 import { signOut, useSession } from '../../lib/auth';
@@ -25,6 +25,7 @@ type Item = { to: string; label: string; icon: typeof LayoutGrid; end?: boolean 
 const daily: Item[] = [
   { to: '/app', label: 'Today', icon: LayoutGrid, end: true },
   { to: '/app/orders', label: 'Orders', icon: ClipboardList },
+  { to: '/app/messages', label: 'Messages', icon: MessagesSquare },
   { to: '/app/stock', label: 'Stock', icon: Boxes },
   { to: '/app/products', label: 'Products', icon: Package },
   { to: '/app/bundles', label: 'Bundles', icon: Layers },
@@ -38,7 +39,8 @@ const setup: Item[] = [
   { to: '/app/payouts', label: 'Verify & get paid', icon: Banknote },
   { to: '/app/settings', label: 'Settings', icon: Settings },
 ];
-const tabs = daily.slice(0, 4); // phone bottom bar
+// Phone bottom bar: the four used most.
+const tabs = daily.filter((i) => ['/app', '/app/orders', '/app/stock', '/app/products'].includes(i.to));
 
 export default function AppLayout() {
   const session = useSession();
@@ -61,6 +63,15 @@ function Shell({ email }: { email: string }) {
   const [drawer, setDrawer] = useState(false);
 
   useEffect(() => { setDrawer(false); }, [location.pathname]);
+  // Conversations with an unread buyer reply: the number on Messages.
+  const [unread, setUnread] = useState(0);
+  useEffect(() => {
+    if (!current || !supabase) return;
+    const load = () => supabase!.rpc('store_unread_messages', { p_merchant: current.id }).then(({ data }) => setUnread(Number(data ?? 0)));
+    load();
+    const id = window.setInterval(() => { if (document.visibilityState === 'visible') load(); }, 60_000);
+    return () => window.clearInterval(id);
+  }, [current, location.pathname]);
   // First visit to the dashboard: the tour opens by itself, once.
   const [tour, setTour] = useState(false);
   // What Woriki has put on hold for this account or its stores, with the reason.
@@ -97,6 +108,7 @@ function Shell({ email }: { email: string }) {
     <NavLink key={to} to={to} end={end} data-tour={to}
       className={({ isActive }) => `flex items-center gap-3 px-5 py-3.5 border-b-2 border-ink label text-[11px] ${isActive ? 'bg-ink text-concrete' : 'hover:bg-paper'}`}>
       <Icon className="w-4 h-4" /> {label}
+      {to === '/app/messages' && unread > 0 && <span className="ml-auto bg-signal text-white min-w-6 h-6 px-1.5 grid place-items-center text-[10px] tabular-nums" aria-label={`${unread} unread`}>{unread}</span>}
     </NavLink>
   ));
 

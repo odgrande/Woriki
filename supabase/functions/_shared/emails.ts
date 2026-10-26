@@ -18,6 +18,7 @@ export type EmailData = {
   store_name?: string; store_id?: string; delete_after?: string; by_woriki?: boolean; note?: string | null;
   reference?: string; amount_kobo?: number; bank?: string; last4?: string; account_name?: string; transfer_ref?: string | null; ready_at?: string; first?: boolean;
   payouts_waiting?: number; payouts_waiting_kobo?: number; banks_to_review?: number;
+  preview?: string; order_ref?: string | null; store_slug?: string; buyer_name?: string | null;
   code?: string; purpose?: string; minutes?: number; approved?: boolean; match?: string; business_name?: string | null; business_number?: string | null;
   report?: { kind: string; reason: string; details: string; store: string | null; buyer: string | null; order: string | null };
 };
@@ -197,6 +198,25 @@ export function render(kind: string, d: EmailData, site: string, demoFor?: strin
         `Why: <b>${esc(why)}</b>${d.note ? ` · “${esc(d.note)}”` : ''}`,
         'You can cancel it, or erase it now if the owner asks, from the store in Woriki Control.',
       ], cta: { label: 'Open the store', url: `${site}/admin/stores${d.store_id ? `?id=${encodeURIComponent(d.store_id)}` : ''}` } });
+      break;
+    }
+    case 'buyer_message': {
+      const name = d.store_name ?? 'A store';
+      subject = `New message from ${name}${d.order_ref ? ` about ${d.order_ref}` : ''}`;
+      html = layout({ kicker: name, title: 'You have a message', demoFor, lines: [
+        `Hi ${esc(first(d.buyer_name))}, <b>${esc(name)}</b> wrote to you${d.order_ref ? ` about order <b>${esc(d.order_ref)}</b>` : ''}:`,
+        `<span style="display:block;border-left:4px solid #000;padding:8px 12px;background:#F2F2F2">${esc(d.preview ?? '').replace(/\n/g, '<br>')}</span>`,
+        'Read and answer in My orders, signed in with this email.',
+        '<b>Stay safe:</b> pay only on the store’s Woriki checkout page. Never pay into a bank account someone sends you in a message. Something not right? Tap “Report” in the conversation.',
+      ], cta: { label: 'Read and reply', url: `${site}/me#messages` } });
+      break;
+    }
+    case 'store_message': {
+      subject = `${d.buyer_name ?? 'A buyer'} replied to ${d.store_name ?? 'your store'}`;
+      html = layout({ kicker: d.store_name ?? 'Your store', title: 'A buyer replied', demoFor, lines: [
+        `<b>${esc(d.buyer_name ?? 'A buyer')}</b> wrote:`,
+        `<span style="display:block;border-left:4px solid #000;padding:8px 12px;background:#F2F2F2">${esc(d.preview ?? '').replace(/\n/g, '<br>')}</span>`,
+      ], cta: { label: 'Open messages', url: `${site}/app/messages` } });
       break;
     }
     case 'payout_code': {

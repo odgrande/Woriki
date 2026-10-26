@@ -47,6 +47,7 @@ const Market = lazyPage(() => import('./pages/Market'));
 const DomainStore = lazyPage(() => import('./pages/DomainStore'));
 const Grow = lazyPage(() => import('./pages/app/Grow'));
 const Payouts = lazyPage(() => import('./pages/app/Payouts'));
+const Messages = lazyPage(() => import('./pages/app/Messages'));
 const Switch = lazyPage(() => import('./pages/app/Switch'));
 const SwitchPage = lazyPage(() => import('./pages/Switch'));
 const Security = lazyPage(() => import('./pages/Security'));
@@ -116,6 +117,7 @@ createRoot(document.getElementById('root')!).render(
           <Route path="grow" element={<Grow />} />
           <Route path="switch" element={<Switch />} />
           <Route path="payouts" element={<Payouts />} />
+          <Route path="messages" element={<Messages />} />
         </Route>
         <Route path="/login" element={<Login />} />
         <Route path="/auth/confirm" element={<AuthConfirm />} />

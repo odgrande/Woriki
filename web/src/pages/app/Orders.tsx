@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Check, ChevronDown, Copy, Download, Flag, MessageCircle, Package, Printer, Trash2, Truck, X } from 'lucide-react';
+import { Check, ChevronDown, Copy, Download, Flag, MessageCircle, Package, Printer, Trash2, Truck, X, MessagesSquare } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useMerchant } from '../../lib/merchant';
 import { friendlyError } from '../../lib/auth';
@@ -284,6 +284,7 @@ function OrderRow({ o, onChange, picked, onPick, shipping, flag, onFlagged }: { 
             <a href={`/app/print?kind=receipt&orders=${o.id}`} target="_blank" rel="noreferrer"><Printer className="w-4 h-4" /> Print receipt</a>
             {canBook && nextStep === 'dispatched' && <button onClick={() => setOpen(true)}><Truck className="w-4 h-4" /> Type waybill myself</button>}
             {o.tracking_url && <a href={o.tracking_url} target="_blank" rel="noreferrer"><Truck className="w-4 h-4" /> Courier tracking page</a>}
+            {o.buyer_email && <Link to={`/app/messages?order=${o.id}&ref=${encodeURIComponent(o.reference)}&name=${encodeURIComponent(first)}`}><MessagesSquare className="w-4 h-4" /> Message buyer</Link>}
             {!flag && <button onClick={() => setFlagging(true)}><Flag className="w-4 h-4" /> Flag buyer to Woriki</button>}
             {canDelete && <button onClick={() => setDeleting(true)} className="text-signal"><Trash2 className="w-4 h-4" /> Delete order</button>}
           </Menu>

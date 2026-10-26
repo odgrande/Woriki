@@ -12,7 +12,7 @@ export type ProductRowDb = {
 };
 export type OrderRowDb = {
   id: string; reference: string; tracking_token: string; channel: string; status: string; subtotal_kobo: number;
-  created_at: string; hold_expires_at: string | null; payment_url?: string | null;
+  created_at: string; hold_expires_at: string | null; payment_url?: string | null; buyer_email?: string | null;
   delivery: { method?: string; address?: string; city?: string; state?: string; note?: string; pickup?: string; courier?: string } | null;
   courier_order_id: string | null; tracking_url: string | null;
   /** 'woriki': the buyer paid Woriki Delivery and Woriki books the courier. */ delivery_by?: string;
@@ -54,7 +54,7 @@ export const useProducts = (merchantId?: string) => useLoad(merchantId, async (i
     // A removed colour or size is inactive: kept for order history, gone from the dashboard.
     .map((p) => ({ ...p, product_variants: p.product_variants.filter((v) => v.is_active) })), 20_000);
 
-const ORDER_COLUMNS = 'id, reference, tracking_token, channel, status, subtotal_kobo, created_at, hold_expires_at, payment_url, delivery, delivery_by, courier_order_id, tracking_url, customers(name, phone, wholesale_status), order_items(quantity, unit_price_kobo, price_tier, bundle_id, product_variants(label, sku, products(name))), order_bundles(bundle_id, name, price_kobo, quantity), order_events(status, courier, waybill_number, created_at)';
+const ORDER_COLUMNS = 'id, reference, tracking_token, channel, status, subtotal_kobo, created_at, hold_expires_at, payment_url, buyer_email, delivery, delivery_by, courier_order_id, tracking_url, customers(name, phone, wholesale_status), order_items(quantity, unit_price_kobo, price_tier, bundle_id, product_variants(label, sku, products(name))), order_bundles(bundle_id, name, price_kobo, quantity), order_events(status, courier, waybill_number, created_at)';
 /**
  * Busy stores have thousands of orders. The dashboard loads every order that
  * still needs something done (up to 3,000) and the latest finished ones;

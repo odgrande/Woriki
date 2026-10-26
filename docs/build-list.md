@@ -44,7 +44,7 @@ Done in order, top to bottom. ✅ built and live · 🔨 in progress · ⏳ wait
 - ✅ F1 Seller flags a buyer as fraud from any order (fake payment proof, reversed payment, no-show, fake order, abuse) → Woriki Control → Reports. Serious flags email every admin at once (capped at 40/hour); the store sees a Flagged tag and Woriki’s answer.
 - ✅ F2 /report for everyone: report a store (scam, not delivered, fake goods, wrong item, abuse) or send feedback (bug, idea). Linked from the site footer, every store footer (“Report this store”) and Contact; 5 per connection per hour. A store under a fraud review (or acted on in 90 days) cannot bid for or win the Throne.
 - ✅ F3 Delete store (Settings → Delete this store): reason + note + store name typed; not while paid orders are open or refunds due; closed to buyers at once with a dashboard banner and one-tap Restore for 30 days; then erased (link, products, photos, team, courier keys, buyers’ details); order and payment amounts and dates kept without anyone’s details (tax law). Emails to the owner (closing, deleted) and to admins.
-- ☐ F4 Seller sends a message to a buyer's account.
+- ✅ F4 Messages: a store writes to the buyer of its order (email + My orders), the buyer answers or reports it in one tap; scam warnings on pay-outside requests; limits against flooding.
 - ☐ F5 Buyer map for sellers (which states and cities buy from them).
 - ✅ F6 Welcome email rewritten in the style of the screenshot (founders to resend the image).
 

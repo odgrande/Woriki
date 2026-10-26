@@ -8,6 +8,7 @@ import BuyerSignIn from '../components/BuyerSignIn';
 import { naira } from '../lib/money';
 import TrackForm from '../components/TrackForm';
 import Announcements from '../components/Announcements';
+import BuyerMessages from '../components/BuyerMessages';
 
 const REORDER = new Set(['paid', 'packaged', 'dispatched', 'arrived', 'delivered']);
 
@@ -75,6 +76,7 @@ export default function Me() {
             <button onClick={() => signOut(supabase)} className="border-beam px-4 py-2.5 label hover:bg-ink hover:text-concrete">Sign out</button>
           </div>
         </div>
+        <BuyerMessages />
         {orders === null && <p className="font-tech text-xs uppercase">Loading…</p>}
         {orders?.length === 0 && (
           <div className="border-beam bg-slab p-6 grid gap-2">

@@ -72,3 +72,15 @@ test('what Bachs has checked is read as statuses only, in plain words', async ()
     { items: [{ relationship: { representative: true }, verification: { status: 'pending' } }] }, 'live');
   assert.deepEqual([bvnBad.identity, bvnBad.bvn, bvnBad.errors], ['pending', 'failed', ['The name does not match the BVN.']]);
 });
+
+test('message emails: the buyer gets the store’s words, a safety line and a way back; the store gets the reply', () => {
+  const site = 'https://woriki.app';
+  const b = render('buyer_message', { store_name: 'Ada Beads', preview: 'Packed!\nDelivery <tomorrow>', order_ref: 'WRK-1', buyer_name: 'Kemi Ade' }, site)!;
+  assert.equal(b.subject, 'New message from Ada Beads about WRK-1');
+  assert.match(b.html, /Packed!<br>Delivery &lt;tomorrow&gt;/);
+  assert.match(b.html, /Never pay into a bank account/);
+  assert.match(b.html, /\/me#messages/);
+  const st = render('store_message', { store_name: 'Ada Beads', buyer_name: 'Kemi', preview: 'Thanks' }, site)!;
+  assert.equal(st.subject, 'Kemi replied to Ada Beads');
+  assert.match(st.html, /\/app\/messages/);
+});
