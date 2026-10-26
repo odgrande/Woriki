@@ -144,7 +144,7 @@ function Shell({ label, email }: { label: string; email: string }) {
     const load = () => {
       api.approvals('pending', true, '', 1, 0).then((a) => setWaiting(Number(a.counts.pending_finished))).catch(() => {});
       api.reports('open', null, 1, 0).then((r) => setReports(Number(r.counts.open ?? 0))).catch(() => {});
-      api.payouts().then((p) => setPayouts(p.requests.filter((r) => r.status === 'requested').length)).catch(() => {});
+      api.payouts().then((p) => setPayouts(p.requests.filter((r) => r.status === 'requested').length + p.banks.length)).catch(() => {});
     };
     load();
     const id = window.setInterval(load, 3 * 60_000);
@@ -167,7 +167,7 @@ function Shell({ label, email }: { label: string; email: string }) {
             className={({ isActive }) => `flex items-center gap-3 px-5 py-3.5 border-b-2 border-ink label text-[11px] ${isActive ? 'bg-ink text-concrete' : 'hover:bg-paper'}`}>
             <Icon className="w-4 h-4" /> {l}
             {to === '/admin/approvals' && waiting > 0 && <span className="ml-auto bg-signal text-white min-w-6 h-6 px-1.5 grid place-items-center text-[10px] tabular-nums" aria-label={`${waiting} finished stores waiting`}>{waiting > 99 ? '99+' : waiting}</span>}
-            {to === '/admin/payouts' && payouts > 0 && <span className="ml-auto bg-signal text-white min-w-6 h-6 px-1.5 grid place-items-center text-[10px] tabular-nums" aria-label={`${payouts} withdrawals to send`}>{payouts}</span>}
+            {to === '/admin/payouts' && payouts > 0 && <span className="ml-auto bg-signal text-white min-w-6 h-6 px-1.5 grid place-items-center text-[10px] tabular-nums" aria-label={`${payouts} withdrawals to send or bank accounts to check`}>{payouts}</span>}
             {to === '/admin/reports' && reports > 0 && <span className="ml-auto bg-signal text-white min-w-6 h-6 px-1.5 grid place-items-center text-[10px] tabular-nums" aria-label={`${reports} open reports`}>{reports > 99 ? '99+' : reports}</span>}
           </NavLink>
         ))}

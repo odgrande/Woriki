@@ -1,0 +1,46 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { bankList, feeFromEvent, resolvedName } from './payout.ts';
+import { render } from './emails.ts';
+
+test('the bank list is read whichever way it is wrapped, sorted, without duplicates or bad codes', () => {
+  const raw = [{ code: '058', name: 'GTBank' }, { code: '044', name: 'Access Bank' }, { code: '058', name: 'GTBank again' }, { code: 'x y', name: 'Bad' }, { name: 'No code' }];
+  const want = [{ code: '044', name: 'Access Bank' }, { code: '058', name: 'GTBank' }];
+  assert.deepEqual(bankList(raw), want);
+  assert.deepEqual(bankList({ data: raw }), want);
+  assert.deepEqual(bankList({ data: { banks: raw } }), want);
+  assert.deepEqual(bankList({ banks: [{ bank_code: '999992', bank_name: 'Opay' }] }), [{ code: '999992', name: 'Opay' }]);
+  assert.deepEqual(bankList(null), []);
+});
+
+test('the account name comes from the bank’s answer, tidied; nothing when there is none', () => {
+  assert.equal(resolvedName({ account_name: ' ADA  BEADS ENTERPRISES ' }), 'ADA BEADS ENTERPRISES');
+  assert.equal(resolvedName({ data: { account_name: 'ADA BEADS LTD', account_number: '0123456789' } }), 'ADA BEADS LTD');
+  assert.equal(resolvedName({ data: { name: 'KEMI WIGS' } }), 'KEMI WIGS');
+  assert.equal(resolvedName({ data: {} }), null);
+  assert.equal(resolvedName({ error: { message: 'not found' } }), null);
+});
+
+test('Bachs’s processing fee is read in kobo from the payment event, only in naira', () => {
+  assert.equal(feeFromEvent({ processing_fee: '1125.00', processing_fee_currency: 'NGN' }), 112500n);
+  assert.equal(feeFromEvent({ processing_fee: '300', processing_fee_currency: 'NGN' }), 30000n);
+  assert.equal(feeFromEvent({ processing_fee: '1.5', processing_fee_currency: 'NGN' }), 150n);
+  assert.equal(feeFromEvent({ processing_fee: null, processing_fee_currency: null }), null);
+  assert.equal(feeFromEvent({ processing_fee: '1.85', processing_fee_currency: 'USD' }), null);
+  assert.equal(feeFromEvent(undefined), null);
+});
+
+test('payout safety emails: the code, the bank account to check, and the decision', () => {
+  const site = 'https://woriki.app';
+  const code = render('payout_code', { store_name: 'Ada', code: '048213', purpose: 'withdraw', amount_kobo: 1000000, bank: 'GTBank', last4: '6789', account_name: 'ADA BEADS ENT', minutes: 10 }, site)!;
+  assert.equal(code.subject, '048213 is your Woriki code to withdraw ₦10,000');
+  assert.match(code.html, /never ask you for this code/);
+  assert.match(render('payout_code', { code: '1', purpose: 'bank' }, site)!.subject, /to save a bank account/);
+  const check = render('admin_payout_bank', { store_name: 'Odgrande Digital', bank: 'GTBank', account_name: 'ODGRANDE NIGERIA LIMITED', match: 'business', business_name: 'Odgrande Nigeria Limited', business_number: 'RC1029807', first: true }, site)!;
+  assert.match(check.html, /CAC search/);
+  assert.match(check.html, /RC1029807/);
+  const no = render('payout_bank_reviewed', { store_name: 'Ada', approved: false, account_name: 'CHIDI OKAFOR', bank: 'Opay', last4: '1234', note: 'Personal account' }, site)!;
+  assert.equal(no.subject, 'Bank account not approved for Ada');
+  assert.match(no.html, /Personal account/);
+  assert.match(render('payout_bank_reviewed', { store_name: 'Ada', approved: true, ready_at: '2026-10-28T10:00:00Z' }, site)!.subject, /approved for Ada/);
+});

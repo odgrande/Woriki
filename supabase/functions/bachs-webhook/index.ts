@@ -5,6 +5,7 @@
 // a second line of defence. Returning non-2xx makes Bachs retry.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { capabilityFromEvent, paymentFromEvent, verifyBachsSignature } from '../_shared/bachs.ts';
+import { feeFromEvent } from '../_shared/payout.ts';
 import { autoBook, bookPaid, ORDER_FIELDS, platformKey, type Ship } from '../_shared/courier.ts';
 
 const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
@@ -107,6 +108,12 @@ Deno.serve(async (req) => {
     }
     if (error) console.warn('payment for unknown order', payment.orderReference);
     if (payment.note) await admin.rpc('add_order_note', { p_order_reference: payment.orderReference, p_note: payment.note });
+    // Paid into Woriki's own account: Bachs's real fee comes off what Woriki owes the store.
+    const fee = (event as { account?: unknown }).account ? null : feeFromEvent(event.data);
+    if (!error && fee !== null) {
+      const { error: feeError } = await admin.rpc('set_order_processing_fee', { p_order_reference: payment.orderReference, p_fee_kobo: Number(fee) });
+      if (feeError) console.error('set_order_processing_fee failed', event.id, feeError);
+    }
     // Keep the buyer's email (collected on the payment page) for delivery updates.
     const buyerEmail = (event.data?.customer as { email?: unknown } | undefined)?.email;
     if (typeof buyerEmail === 'string') await admin.rpc('set_buyer_email', { p_order_reference: payment.orderReference, p_email: buyerEmail });

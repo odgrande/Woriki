@@ -57,6 +57,7 @@ const ERRORS: Record<string, string> = {
   bad_decision: 'That decision is not allowed.',
   not_open: 'That withdrawal is not waiting any more. Refresh.',
   transfer_ref_required: 'Paste the bank transfer reference first.',
+  bank_changed: 'The store’s bank account changed or is not approved now. Decline this one; they can ask again.',
 };
 export const adminError = (e: { message?: string } | null | undefined) =>
   !e ? null : ERRORS[e.message ?? ''] ?? (e.message?.includes('check constraint') ? 'Check what you typed: one value is not allowed.' : 'That did not work. Try again.');
@@ -85,10 +86,17 @@ export type PayoutRequest = {
   id: number; reference: string; amount_kobo: number; status: 'requested' | 'paid' | 'declined' | 'cancelled'; bank: PayoutBank;
   requested_at: string; decided_at: string | null; transfer_ref: string | null; note: string | null;
   store: { id: string; name: string; slug: string }; spare_kobo: number | null; on_hold: boolean;
+  bank_now: { status: string; same: boolean } | null;
+};
+export type BankReview = {
+  store: { id: string; name: string; slug: string; created_at: string; status: string }; owners: string[];
+  bank: string; bank_code: string; account_number: string; account_name: string; match: 'store' | 'business';
+  business_name: string | null; business_number: string | null; changed_at: string; looks_personal: boolean; renamed: boolean;
+  changes_30_days: number; other_stores: string[]; fraud_hold: boolean;
 };
 export type HeldStore = {
   id: string; name: string; slug: string; on_the_way_kobo: number; clearing_kobo: number; cleared_kobo: number;
-  paid_out_kobo: number; requested_kobo: number; available_kobo: number; held_kobo: number; has_bank: boolean;
+  paid_out_kobo: number; requested_kobo: number; available_kobo: number; held_kobo: number; fees_kobo: number; bank_status: string | null;
 };
 export type ReportRow = {
   id: string; kind: 'buyer' | 'store' | 'feedback'; reason: string; status: string; details: string; admin_note: string | null;
@@ -136,7 +144,9 @@ export const api = {
   reports: (status: string | null, kind: string | null, size = 50, offset = 0) =>
     rpc<{ counts: Record<string, number>; rows: ReportRow[] }>('admin_reports', { p_status: status, p_kind: kind, p_size: size, p_offset: offset }),
   setReport: (id: string, status: string, note?: string) => rpc<number>('admin_set_report', { p_id: id, p_status: status, p_note: note || null }),
-  payouts: () => rpc<{ requests: PayoutRequest[]; stores: HeldStore[] }>('admin_payouts'),
+  payouts: () => rpc<{ banks: BankReview[]; requests: PayoutRequest[]; stores: HeldStore[] }>('admin_payouts'),
+  reviewBank: (merchant: string, decision: 'approved' | 'rejected', note: string | null) =>
+    rpc<number>('admin_review_payout_bank', { p_merchant: merchant, p_decision: decision, p_note: note }),
   setPayout: (id: number, status: 'paid' | 'declined', transferRef: string | null, note: string | null) =>
     rpc<number>('admin_set_payout', { p_id: id, p_status: status, p_transfer_ref: transferRef, p_note: note }),
   throne: (week?: string) => rpc<ThroneBid[]>('admin_throne', { p_week: week ?? null }),

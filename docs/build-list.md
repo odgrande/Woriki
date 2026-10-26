@@ -53,7 +53,8 @@ Done in order, top to bottom. ✅ built and live · 🔨 in progress · ⏳ wait
 - ☐ G2 Automatic WhatsApp messages (seller: new order; buyer: paid, sent, delivered) through the WhatsApp Business Platform once Woriki’s Meta account is approved. Pro includes an allowance; more by top-up.
 
 ## H. Getting paid
-- ⏳ H1 "Verify & get paid" page live with Bachs Connect (Bachs must switch Connect on for Woriki's account).
+- ✅ H1 Get paid now: Woriki holds each store's money (less Bachs's fee) and pays it out to an approved business account in the store's name (bank name check, CAC number, emailed codes, 48-hour wait, admin approval).
+- ⏳ H2 Paid directly through Bachs Connect (Bachs must switch Connect on for Woriki's account; the Verify page is ready).
 
 ## I. Launch
 - ⏳ I1 Cloudflare Turnstile ("I am human" check) on sign-up, sign-in and checkout (founders create the widget, then the keys).

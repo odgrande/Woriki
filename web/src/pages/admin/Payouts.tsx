@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertTriangle, Copy } from 'lucide-react';
-import { api, when, type PayoutRequest } from '../../lib/admin';
+import { AlertTriangle, BadgeCheck, Copy, ExternalLink } from 'lucide-react';
+import { api, when, type BankReview, type PayoutRequest } from '../../lib/admin';
 import { naira } from '../../lib/money';
 import { Chips, Confirm, Empty, Err, Head, Panel, Pill, Scroll, Tile, useFlash, useLoad } from './ui';
 
@@ -17,11 +17,13 @@ export default function Payouts() {
   const [status, setStatus] = useState<string | null>('requested');
   const [ask, setAsk] = useState<{ p: PayoutRequest; to: 'paid' | 'declined' } | null>(null);
   const [ref, setRef] = useState('');
+  const [review, setReview] = useState<{ b: BankReview; to: 'approved' | 'rejected' } | null>(null);
   const [flash, say] = useFlash();
   const list = useLoad(() => api.payouts(), [], 60_000);
   const all = list.data?.requests ?? [];
   const rows = status ? all.filter((r) => r.status === status) : all;
   const stores = list.data?.stores ?? [];
+  const banks = list.data?.banks ?? [];
   const waiting = all.filter((r) => r.status === 'requested');
   const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
   const copy = (text: string) => { navigator.clipboard?.writeText(text).then(() => say('Copied'), () => {}); };
@@ -40,6 +42,40 @@ export default function Payouts() {
           { v: 'cancelled', label: 'Cancelled' }, { v: null, label: 'All' }]} />
       </div>
       {list.error && <Err>{list.error}</Err>}
+      {banks.length > 0 && (
+        <section className="border-beam-b" aria-labelledby="banks-to-check">
+          <h2 id="banks-to-check" className="px-5 lg:px-8 pt-5 label text-[11px] text-signal">Bank accounts to check · {banks.length}</h2>
+          <ul className="divide-y-2 divide-ink">
+            {banks.map((b) => (
+              <li key={b.store.id} className="p-5 lg:px-8 grid gap-3">
+                <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+                  <Link to={`/admin/stores?id=${encodeURIComponent(b.store.id)}`} className="text-lg font-extrabold underline">{b.store.name}</Link>
+                  <span className="muted">since {when(b.store.created_at)} · owner {b.owners.join(', ') || 'none'} · saved {when(b.changed_at)}</span>
+                </div>
+                <div className="border-2 border-ink bg-paper p-3 grid sm:grid-cols-3 gap-2 text-sm">
+                  <span><span className="label text-[10px] block">Name the bank gave</span><b>{b.account_name}</b></span>
+                  <span><span className="label text-[10px] block">Bank</span>{b.bank}</span>
+                  <span><span className="label text-[10px] block">Account number</span><span className="font-tech tracking-widest">{b.account_number}</span></span>
+                </div>
+                <p className="text-sm flex items-center gap-2"><BadgeCheck className="w-4 h-4 text-emerald-600" />
+                  {b.match === 'store' ? 'Matches the store’s name.' : <>Matches the registered business name <b>{b.business_name}</b>.</>}
+                  {b.business_number && <> CAC <b className="font-tech">{b.business_number}</b> · <a href="https://search.cac.gov.ng/" target="_blank" rel="noreferrer" className="underline inline-flex items-center gap-1">check on CAC <ExternalLink className="w-3 h-3" /></a></>}
+                </p>
+                {b.looks_personal && <p className="text-sm font-bold text-signal flex items-center gap-2"><AlertTriangle className="w-4 h-4" /> No business word in the name: it may be a person’s own account. Approve only if CAC shows it is this business.</p>}
+                {b.other_stores.length > 0 && <p className="text-sm font-bold text-signal flex items-center gap-2"><AlertTriangle className="w-4 h-4" /> The same account is on: {b.other_stores.join(', ')} (same owner).</p>}
+                {b.changes_30_days > 1 && <p className="text-sm font-bold text-signal flex items-center gap-2"><AlertTriangle className="w-4 h-4" /> Bank changed {b.changes_30_days} times in 30 days.</p>}
+                {b.renamed && <p className="text-sm font-bold flex items-center gap-2"><AlertTriangle className="w-4 h-4" /> Back for checking because the store was renamed.</p>}
+                {b.fraud_hold && <p className="text-sm font-bold text-signal flex items-center gap-2"><AlertTriangle className="w-4 h-4" /> A fraud report about this store is under review.</p>}
+                {b.store.status !== 'active' && <p className="text-sm font-bold text-signal">Store is {b.store.status}.</p>}
+                <div className="flex flex-wrap gap-2">
+                  <button className="btn btn-dark" onClick={() => setReview({ b, to: 'approved' })}>Approve…</button>
+                  <button className="btn" onClick={() => setReview({ b, to: 'rejected' })}>Reject…</button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <ul className="divide-y-2 divide-ink border-beam-b">
         {rows.map((p) => {
           const short = p.status === 'requested' && p.spare_kobo !== null && p.spare_kobo < 0;
@@ -62,6 +98,7 @@ export default function Payouts() {
                 <span><span className="label text-[10px] block">Account name</span><b>{p.bank.account_name}</b></span>
               </div>
               {p.status === 'requested' && p.on_hold && <p className="text-sm font-bold text-signal flex items-center gap-2"><AlertTriangle className="w-4 h-4" /> A fraud report about this store is under review. Hold this until it is settled.</p>}
+              {p.status === 'requested' && p.bank_now && (!p.bank_now.same || p.bank_now.status !== 'approved') && <p className="text-sm font-bold text-signal flex items-center gap-2"><AlertTriangle className="w-4 h-4" /> The store’s bank account changed or is not approved now. Do not send: decline it.</p>}
               {short && <p className="text-sm font-bold text-signal flex items-center gap-2"><AlertTriangle className="w-4 h-4" /> An order was refunded since: the store now has less ready than this. Decline it and ask them to request again.</p>}
               {p.transfer_ref && <p className="text-sm">Transfer reference <b className="font-tech">{p.transfer_ref}</b></p>}
               {p.note && <p className="text-sm">“{p.note}”</p>}
@@ -75,7 +112,7 @@ export default function Payouts() {
           );
         })}
       </ul>
-      {list.data && rows.length === 0 && <Empty>{status === 'requested' ? 'Nothing to send. Stores ask for their money from Verify & get paid.' : 'Nothing here.'}</Empty>}
+      {list.data && rows.length === 0 && <Empty>{status === 'requested' ? 'No withdrawals to send. Stores ask for their money from Verify & get paid.' : 'Nothing here.'}</Empty>}
 
       <Panel title="What Woriki holds, store by store" note="Biggest first" className="border-beam-b">
         {stores.length === 0 ? <p className="muted">No store has money with Woriki.</p> : (
@@ -92,7 +129,7 @@ export default function Payouts() {
                     <td className="py-2 pr-3 text-right tabular-nums">{naira(s.clearing_kobo)}</td>
                     <td className="py-2 pr-3 text-right tabular-nums">{naira(s.on_the_way_kobo)}</td>
                     <td className="py-2 pr-3 text-right tabular-nums">{naira(s.paid_out_kobo)}</td>
-                    <td className="py-2">{s.has_bank ? 'Added' : <span className="text-signal font-bold">None yet</span>}</td>
+                    <td className="py-2">{s.bank_status === 'approved' ? 'Approved' : s.bank_status === 'pending' ? <span className="font-bold">To check</span> : s.bank_status === 'rejected' ? <span className="text-signal font-bold">Rejected</span> : <span className="text-signal font-bold">None yet</span>}</td>
                   </tr>
                 ))}
               </tbody>
@@ -114,6 +151,17 @@ export default function Payouts() {
           body="Nothing is sent and the money stays in the store’s balance. Say why, so they can fix it and ask again."
           onCancel={() => setAsk(null)}
           onConfirm={async (note) => { await api.setPayout(ask.p.id, 'declined', null, note); setAsk(null); say('Declined. The store has been emailed why.'); list.reload(); }} />
+      ))}
+      {review && (review.to === 'approved' ? (
+        <Confirm title={`Approve ${review.b.account_name}`} reason={false} confirm="Approve it"
+          body={`Only if this is ${review.b.store.name}’s own business account${review.b.business_number ? ` and CAC shows ${review.b.business_number} is this business` : ''}. Withdrawals to it open 48 hours after it was saved. The store is emailed.`}
+          onCancel={() => setReview(null)}
+          onConfirm={async () => { await api.reviewBank(review.b.store.id, 'approved', null); setReview(null); say('Approved. The store has been emailed.'); list.reload(); }} />
+      ) : (
+        <Confirm title={`Reject ${review.b.account_name}`} danger confirm="Reject it"
+          body="No money can go to it. Say why, for example a personal account or a name that does not match CAC."
+          onCancel={() => setReview(null)}
+          onConfirm={async (note) => { await api.reviewBank(review.b.store.id, 'rejected', note); setReview(null); say('Rejected. The store has been emailed why.'); list.reload(); }} />
       ))}
       {flash}
     </>

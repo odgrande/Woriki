@@ -17,7 +17,8 @@ export type EmailData = {
   open_reports?: number; new_reports?: number;
   store_name?: string; store_id?: string; delete_after?: string; by_woriki?: boolean; note?: string | null;
   reference?: string; amount_kobo?: number; bank?: string; last4?: string; account_name?: string; transfer_ref?: string | null; ready_at?: string; first?: boolean;
-  payouts_waiting?: number; payouts_waiting_kobo?: number;
+  payouts_waiting?: number; payouts_waiting_kobo?: number; banks_to_review?: number;
+  code?: string; purpose?: string; minutes?: number; approved?: boolean; match?: string; business_name?: string | null; business_number?: string | null;
   report?: { kind: string; reason: string; details: string; store: string | null; buyer: string | null; order: string | null };
 };
 export type Email = { subject: string; html: string; text: string };
@@ -198,6 +199,43 @@ export function render(kind: string, d: EmailData, site: string, demoFor?: strin
       ], cta: { label: 'Open the store', url: `${site}/admin/stores${d.store_id ? `?id=${encodeURIComponent(d.store_id)}` : ''}` } });
       break;
     }
+    case 'payout_code': {
+      const withdraw = d.purpose === 'withdraw';
+      subject = `${d.code ?? ''} is your Woriki code${withdraw ? ' to withdraw ' + naira(d.amount_kobo ?? 0) : ' to save a bank account'}`;
+      html = layout({ kicker: d.store_name ?? 'Woriki', title: withdraw ? 'Confirm your withdrawal' : 'Confirm your bank account', demoFor, lines: [
+        withdraw
+          ? `Type this code in your dashboard to send <b>${naira(d.amount_kobo ?? 0)}</b> to <b>${esc(d.account_name ?? '')}</b> (${esc(d.bank ?? '')} ••••${esc(d.last4 ?? '')}).`
+          : `Type this code in your dashboard to pay out to <b>${esc(d.account_name ?? '')}</b> (${esc(d.bank ?? '')} ••••${esc(d.last4 ?? '')}).`,
+        `<span style="display:inline-block;padding:12px 18px;border:2px solid #000;font:800 30px/1 'Courier New',monospace;letter-spacing:.3em">${esc(d.code ?? '')}</span>`,
+        `It works once, for ${esc(String(d.minutes ?? 10))} minutes. Woriki will never ask you for this code by phone, WhatsApp or email.`,
+        '<b>Did not ask for this?</b> Someone may have your password. Do not share the code: change your password and reply to this email now.',
+      ] });
+      break;
+    }
+    case 'admin_payout_bank': {
+      const name = d.store_name ?? 'A store';
+      subject = `Bank account to check: ${name}`;
+      html = layout({ kicker: 'Woriki Control · Payouts', title: d.first ? 'A store added its bank account' : 'A store changed its bank account', demoFor, lines: [
+        `<b>${esc(name)}</b> wants to be paid into <b>${esc(d.account_name ?? '')}</b> at ${esc(d.bank ?? '')}. The bank gave that name.`,
+        d.match === 'business'
+          ? `It matches the registered business name <b>${esc(d.business_name ?? '')}</b>${d.business_number ? ` (${esc(d.business_number)})` : ''}. Check it on the CAC search before approving.`
+          : `It matches the store's name${d.business_number ? `; CAC number ${esc(d.business_number)}` : ''}.`,
+        'Approve it only if it is the business’s own account. No money can go to it until you do.',
+      ], cta: { label: 'Open Payouts', url: `${site}/admin/payouts` } });
+      break;
+    }
+    case 'payout_bank_reviewed': {
+      const name = d.store_name ?? 'your store';
+      subject = d.approved ? `Bank account approved for ${name}` : `Bank account not approved for ${name}`;
+      html = layout({ kicker: name, title: d.approved ? 'Bank account approved' : 'Bank account not approved', demoFor, lines: d.approved ? [
+        `Woriki checked <b>${esc(d.account_name ?? '')}</b> (${esc(d.bank ?? '')} ••••${esc(d.last4 ?? '')}). Withdrawals to it open on <b>${esc(when(d.ready_at))}</b>.`,
+      ] : [
+        `Woriki did not approve <b>${esc(d.account_name ?? '')}</b> (${esc(d.bank ?? '')} ••••${esc(d.last4 ?? '')}).`,
+        ...(d.note ? [`Why: <b>${esc(d.note)}</b>`] : []),
+        'Payouts go only to a business account in your store’s name or your registered business name. Add one, or reply to this email.',
+      ], cta: { label: 'Open Verify & get paid', url: `${site}/app/payouts` } });
+      break;
+    }
     case 'payout_requested': {
       const name = d.store_name ?? 'A store';
       subject = `Withdrawal to send: ${naira(d.amount_kobo ?? 0)} for ${name}`;
@@ -230,7 +268,7 @@ export function render(kind: string, d: EmailData, site: string, demoFor?: strin
       subject = d.first ? `Bank account added to ${name}` : `The bank account on ${name} was changed`;
       html = layout({ kicker: name, title: d.first ? 'Bank account added' : 'Bank account changed', demoFor, lines: [
         `Withdrawals from <b>${esc(name)}</b> now go to <b>${esc(d.bank ?? '')} ••••${esc(d.last4 ?? '')}</b> (${esc(d.account_name ?? '')}).`,
-        `For your safety, withdrawals to it open on <b>${esc(when(d.ready_at))}</b>.`,
+        `The name above is the one the bank holds. Woriki checks it before any money goes there, and for your safety withdrawals to it open no earlier than <b>${esc(when(d.ready_at))}</b>.`,
         '<b>Was this not you?</b> Reply to this email or write to support@woriki.app now. We will hold the money and lock the store until it is sorted.',
       ], cta: { label: 'Check my bank details', url: `${site}/app/payouts` } });
       break;
@@ -243,7 +281,7 @@ export function render(kind: string, d: EmailData, site: string, demoFor?: strin
         `<b>Last 24 hours:</b> ${n(d.new_stores)} new stores · ${n(d.new_accounts)} new accounts · ${n(d.paid_orders)} paid orders (${naira(d.paid_kobo ?? 0)})`,
         `<b>On hold:</b> ${n(d.on_hold)} stores`,
         `<b>Reports:</b> ${n(d.open_reports)} waiting (${n(d.new_reports)} new) · <a href="${site}/admin/reports">open Reports</a>`,
-        `<b>Withdrawals to send:</b> ${n(d.payouts_waiting)}${d.payouts_waiting ? ` (${naira(d.payouts_waiting_kobo ?? 0)})` : ''} · <a href="${site}/admin/payouts">open Payouts</a>`,
+        `<b>Withdrawals to send:</b> ${n(d.payouts_waiting)}${d.payouts_waiting ? ` (${naira(d.payouts_waiting_kobo ?? 0)})` : ''} · <b>bank accounts to check:</b> ${n(d.banks_to_review)} · <a href="${site}/admin/payouts">open Payouts</a>`,
       ], cta: { label: 'Open Approvals', url: `${site}/admin/approvals` } });
       break;
     }
