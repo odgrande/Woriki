@@ -2679,3 +2679,53 @@ test('marketing emails: only people who said yes, with their own unsubscribe lin
   assert.deepEqual(log, [{ source: 'buyer_signup', said_yes: true }, { source: 'unsubscribe_link', said_yes: false }]);
   await assert.rejects(user(shopper, (c) => c.query('select * from marketing_consents')), /permission denied/);
 });
+
+test('testers: own link, join, pages counted, feedback, switch off', async () => {
+  const founder = await makeAdmin('test-founder@example.com');
+  const stranger = await newUser('test-stranger@example.com');
+  await assert.rejects(user(stranger, (c) => c.query(`select public.admin_add_tester('Ada', null, null)`)), /admin_only/);
+  const { id, code } = await asAdmin(founder, (c) => q1(c, `select public.admin_add_tester('Ada Obi', '0803 000 0000', 'Open a store and add 3 products') r`)).then((x) => x.r);
+  assert.match(code, /^[A-HJKMNP-Z2-9]{10}$/);
+
+  const open = await anon((c) => q1(c, 'select public.tester_open($1) r', [code.toLowerCase().replace(/(.{5})/, '$1-')])).then((x) => x.r);
+  assert.deepEqual(open, { ok: true, name: 'Ada', focus: 'Open a store and add 3 products', joined: false }, 'code typed in lower case with a dash still works; only the first name shows');
+  assert.equal(JSON.stringify(open).includes('0803'), false, 'how we reach them is never shown');
+  assert.deepEqual(await anon((c) => q1(c, 'select public.tester_open($1) r', ['ZZZZZZZZZZ'])).then((x) => x.r), { ok: false });
+
+  // Nothing is counted before they join.
+  assert.equal(await anon((c) => q1(c, 'select public.tester_seen($1, $2) r', [code, '/market'])).then((x) => x.r.ok), false);
+  await anon((c) => c.query('select public.tester_join($1)', [code]));
+  const ada = await newUser('ada@example.com');
+  for (const p of ['/market', '/market?q=beads#top', '/app/products', 'javascript:alert(1)']) {
+    await user(ada, (c) => c.query('select public.tester_seen($1, $2)', [code, p]));
+  }
+  const usage = await admin.query('select path, views from tester_usage where tester_id = $1 order by path', [id]).then((x) => x.rows);
+  assert.deepEqual(usage, [{ path: '/', views: 1 }, { path: '/app/products', views: 1 }, { path: '/market', views: 2 }], 'only the path, counted per day');
+  assert.equal(await admin.query('select user_id from testers where id = $1', [id]).then((x) => x.rows[0].user_id), ada, 'linked to the account they signed in with');
+
+  await assert.rejects(anon((c) => c.query(`select public.tester_feedback_send($1, '/market', '', 'easy', '  ', null, null)`, [code])), /check/);
+  await assert.rejects(anon((c) => c.query(`select public.tester_feedback_send($1, '/market', 'x', 'easy', null, 'OTHERCODE1/a.webp', null)`, [code])), /bad_shot/);
+  await anon((c) => c.query(`select public.tester_feedback_send($1, '/app/products', 'Adding a product', 'confusing', 'Where is the colour button?', null, 'iPhone · 390px')`, [code]));
+  await anon((c) => c.query(`select public.tester_feedback_send($1, '/market', 'Browsing', 'easy', null, null, null)`, [code]));
+  const mails = await admin.query(`select count(*)::int n from notifications where kind = 'tester_feedback' and to_email = 'test-founder@example.com'`).then((x) => x.rows[0].n);
+  assert.equal(mails, 1, 'one email per founder per half hour');
+
+  const list = await asAdmin(founder, (c) => q1(c, 'select public.admin_testers() r')).then((x) => x.r.find((t) => t.id === id));
+  assert.equal(list.email, 'ada@example.com');
+  assert.deepEqual([list.feedback, list.new_feedback, list.pages], [2, 2, 3]);
+  const fb = await asAdmin(founder, (c) => q1(c, `select public.admin_feedback('new', null) r`)).then((x) => x.r.filter((f) => f.tester_id === id));
+  assert.equal(fb[0].felt, 'easy');
+  await asAdmin(founder, (c) => c.query(`select public.admin_set_feedback($1, 'done', 'Fixed in the next release')`, [fb[1].id]));
+
+  // Switched off: the link, the counting and feedback all stop.
+  await asAdmin(founder, (c) => c.query(`select public.admin_set_tester($1, 'off', null)`, [id]));
+  assert.equal(await anon((c) => q1(c, 'select public.tester_open($1) r', [code])).then((x) => x.r.ok), false);
+  assert.equal(await anon((c) => q1(c, 'select public.tester_seen($1, $2) r', [code, '/'])).then((x) => x.r.ok), false);
+  await assert.rejects(anon((c) => c.query(`select public.tester_feedback_send($1, '/', 'x', 'okay', null, null, null)`, [code])), /tester_off/);
+  assert.equal(await anon((c) => q1(c, 'select public.tester_can_upload($1) r', [code])).then((x) => x.r), false);
+
+  await assert.rejects(anon((c) => c.query('select * from tester_feedback')), /permission denied/);
+  await asAdmin(founder, (c) => c.query(`select public.admin_delete_tester($1, 'Testing finished')`, [id]));
+  assert.equal(await admin.query('select count(*)::int n from tester_feedback where tester_id = $1', [id]).then((x) => x.rows[0].n), 0);
+  assert.equal(await admin.query(`select count(*)::int n from admin_audit where target_id = $1`, [id]).then((x) => x.rows[0].n), 3, 'added, switched off, deleted');
+});

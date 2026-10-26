@@ -45,6 +45,7 @@ const ERRORS: Record<string, string> = {
   reactivate_first: 'Reactivate it first, then suspend or ban. Each step is its own logged change.',
   coupon_in_use: 'That coupon is already being used.',
   bad_value: 'That value is not allowed.',
+  name_needed: 'Write the tester’s name first.',
   reason_needed: 'Write what the list is for first, e.g. October newsletter.',
   bad_change: 'That change is not allowed.',
   only_unpaid_orders: 'Only unpaid orders can be cancelled here.',
@@ -63,6 +64,8 @@ const ERRORS: Record<string, string> = {
 export const adminError = (e: { message?: string } | null | undefined) =>
   !e ? null : ERRORS[e.message ?? ''] ?? (e.message?.includes('check constraint') ? 'Check what you typed: one value is not allowed.' : 'That did not work. Try again.');
 
+export type TesterRow = { id: string; name: string; reach: string | null; focus: string | null; code: string; status: 'active' | 'off'; joined_at: string | null; last_seen_at: string | null; created_at: string; email: string | null; stores: string | null; feedback: number; new_feedback: number; pages: number; views: number; days: number };
+export type FeedbackRow = { id: string; tester_id: string; tester: string; page: string; doing: string | null; felt: string; message: string | null; shot_path: string | null; device: string | null; status: 'new' | 'seen' | 'done'; admin_note: string | null; created_at: string };
 export type MarketingRow = { email: string; kind: 'seller' | 'buyer'; stores: string | null; city: string | null; said_yes_at: string; source: string; unsubscribe_url: string };
 
 async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
@@ -160,6 +163,13 @@ export const api = {
       p_merchant: a.merchant ?? null, p_user: a.user ?? null, p_link_url: a.link_url || null, p_link_label: a.link_label || null, p_ends_at: a.ends_at || null,
     }),
   revokeNotice: (id: string) => rpc<number>('admin_revoke_announcement', { p_id: id }),
+  testers: () => rpc<TesterRow[]>('admin_testers'),
+  tester: (id: string) => rpc<{ usage: { path: string; views: number; last_day: string }[]; by_day: { day: string; views: number; pages: number }[]; shots: string[] }>('admin_tester', { p_id: id }),
+  feedback: (status: string | null, tester: string | null = null) => rpc<FeedbackRow[]>('admin_feedback', { p_status: status, p_tester: tester }),
+  addTester: (name: string, reach: string, focus: string) => rpc<{ id: string; code: string }>('admin_add_tester', { p_name: name, p_reach: reach, p_focus: focus }),
+  setTester: (id: string, status: 'active' | 'off', focus: string | null) => rpc<void>('admin_set_tester', { p_id: id, p_status: status, p_focus: focus }),
+  setFeedback: (id: string, status: 'new' | 'seen' | 'done', note: string | null) => rpc<void>('admin_set_feedback', { p_id: id, p_status: status, p_note: note }),
+  deleteTester: (id: string, reason: string) => rpc<void>('admin_delete_tester', { p_id: id, p_reason: reason }),
   marketingCount: () => rpc<{ yes: number; stopped: number; last_export: string | null }>('admin_marketing_count'),
   marketingExport: (reason: string) => rpc<MarketingRow[]>('admin_marketing_export', { p_reason: reason }),
   giveCoupon: (merchant: string, kind: 'free_month' | 'percent_off', percent: number | null, days: number, reason?: string) =>

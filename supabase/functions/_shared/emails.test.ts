@@ -166,3 +166,11 @@ test('payout emails: admins get the request, owners hear when it is sent, declin
   const digest = render('admin_digest', { day: '2026-10-26', payouts_waiting: 2, payouts_waiting_kobo: 1500000 }, site)!;
   assert.match(digest.html, /Withdrawals to send:<\/b> 2 \(₦15,000\)/);
 });
+
+test('tester feedback email for founders: how it felt, the page, escaped words', () => {
+  const e = render('tester_feedback', { tester: 'Ada Obi', felt: 'confusing', page: '/app/products', doing: 'Adding a product', message: '<b>Where</b> is colour?' }, site)!;
+  assert.match(e.subject, /Tester feedback from Ada Obi: Confusing/);
+  assert.match(e.html, /\/app\/products/);
+  assert.match(e.html, /&lt;b&gt;Where/);
+  assert.match(e.html, /\/admin\/testers/);
+});

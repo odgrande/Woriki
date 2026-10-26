@@ -9,6 +9,7 @@ import CookieNotice from './components/CookieNotice';
 import AuthReturn from './components/AuthReturn';
 import PageViews from './components/PageViews';
 import InviteJoin from './components/InviteJoin';
+import TesterKit from './components/TesterKit';
 import { isWorikiHost } from './lib/domain';
 
 // Pages load on demand, so a buyer opening a store link never downloads the dashboard.
@@ -69,6 +70,8 @@ const AdminOrders = lazyPage(() => import('./pages/admin/Orders'));
 const AdminBroadcast = lazyPage(() => import('./pages/admin/Broadcast'));
 const AdminSettings = lazyPage(() => import('./pages/admin/Settings'));
 const AdminAudit = lazyPage(() => import('./pages/admin/Audit'));
+const AdminTesters = lazyPage(() => import('./pages/admin/Testers'));
+const Tester = lazyPage(() => import('./pages/Tester'));
 const StoreNotFound = lazyPage(() => import('./pages/store/StoreNotFound'));
 
 const ownHost = isWorikiHost(window.location.hostname);
@@ -133,6 +136,8 @@ createRoot(document.getElementById('root')!).render(
         {ownHost && <Route path="/join/:code" element={<Join />} />}
         {ownHost && <Route path="/start" element={<StartStore />} />}
         {ownHost && <Route path="/unsubscribe" element={<Unsubscribe />} />}
+        {ownHost && <Route path="/test" element={<Tester />} />}
+        {ownHost && <Route path="/test/:code" element={<Tester />} />}
         {ownHost && <Route path="/track" element={<TrackPage />} />}
         {/* Woriki Control: the owners' admin. Not linked anywhere; useless without an admin account and its authenticator app. */}
         {ownHost && (
@@ -148,6 +153,7 @@ createRoot(document.getElementById('root')!).render(
             <Route path="broadcast" element={<AdminBroadcast />} />
             <Route path="settings" element={<AdminSettings />} />
             <Route path="audit" element={<AdminAudit />} />
+            <Route path="testers" element={<AdminTesters />} />
           </Route>
         )}
         <Route path="/t/:token" element={<TrackByToken />} />
@@ -166,6 +172,7 @@ createRoot(document.getElementById('root')!).render(
       </Suspense>
       </RouteBoundary>
       <CookieNotice />
+      <TesterKit />
     </BrowserRouter>
   </StrictMode>,
 );

@@ -21,6 +21,7 @@ export type EmailData = {
   preview?: string; order_ref?: string | null; store_slug?: string; buyer_name?: string | null;
   code?: string; purpose?: string; minutes?: number; approved?: boolean; match?: string; business_name?: string | null; business_number?: string | null;
   report?: { kind: string; reason: string; details: string; store: string | null; buyer: string | null; order: string | null };
+  tester?: string; felt?: string; page?: string; doing?: string | null; message?: string | null;
 };
 export type Email = { subject: string; html: string; text: string };
 
@@ -148,6 +149,17 @@ export function render(kind: string, d: EmailData, site: string, demoFor?: strin
         `<ul style="margin:0;padding-left:20px">${left.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`,
         'It takes a few minutes on your phone.',
       ], cta: { label: 'Finish my store', url: `${site}/app` } });
+      break;
+    }
+    case 'tester_feedback': {
+      const felt = ({ easy: 'Easy', okay: 'Okay', confusing: 'Confusing', broken: 'Something broke' } as Record<string, string>)[d.felt ?? ''] ?? 'Feedback';
+      subject = `Tester feedback from ${d.tester ?? 'a tester'}: ${felt}`;
+      html = layout({ kicker: 'Woriki Control · Testers', title: `${first(d.tester)} sent feedback`, demoFor, lines: [
+        `<b>${esc(felt)}</b> · on <span style="font-family:monospace">${esc(d.page ?? '/')}</span>`,
+        ...(d.doing ? [`Doing: ${esc(d.doing)}`] : []),
+        ...(d.message ? [`“${esc(d.message)}”`] : []),
+        'More may have come in since; this email goes out at most every half hour per tester. Screenshots are in Woriki Control.',
+      ], cta: { label: 'Open Testers', url: `${site}/admin/testers` } });
       break;
     }
     case 'admin_report': {
