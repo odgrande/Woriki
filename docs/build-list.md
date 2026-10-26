@@ -64,7 +64,7 @@ Done in order, top to bottom. ✅ built and live · 🔨 in progress · ⏳ wait
 ## I. Launch
 - ⏳ I1 Cloudflare Turnstile ("I am human" check) on sign-up, sign-in and checkout (founders create the widget, then the keys).
 - ☐ I2 Real recipients for every email at launch (remove demo routing).
-- ☐ I3 Legal pages cover every feature (Market bids, approvals, deletion, messages, fraud flags).
+- ✅ I3 Legal pages cover every feature (Market bids, approvals, deletion, messages, fraud flags).
 - ☐ I4 Registrations and licences checklist for the founders.
 - ☐ I5 Full audit of every page and function; load and attack tests.
 - ⏳ I6 Supabase Pro before launch (founders pay).
