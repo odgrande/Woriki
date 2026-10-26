@@ -33,12 +33,13 @@ export default function Login() {
   async function sendCode(e: FormEvent) {
     e.preventDefault();
     if (!supabase) return;
-    if (!human.ready) { setError(WAIT_FOR_CHECK); return; }
     setBusy(true); setError(null);
+    const captchaToken = await human.wait();
+    if (captchaToken === null) { setBusy(false); setError(WAIT_FOR_CHECK); return; }
     rememberReturn(`/login?next=${encodeURIComponent(next)}`);
     const { error } = await supabase.auth.signInWithOtp({
       email: email.trim(),
-      options: { shouldCreateUser: true, emailRedirectTo: `${window.location.origin}/login?next=${encodeURIComponent(next)}`, captchaToken: human.token || undefined },
+      options: { shouldCreateUser: true, emailRedirectTo: `${window.location.origin}/login?next=${encodeURIComponent(next)}`, captchaToken: captchaToken || undefined },
     });
     setBusy(false);
     human.reset();

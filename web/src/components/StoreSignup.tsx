@@ -13,6 +13,7 @@ type FormState = { kind: 'idle' } | { kind: 'sending' } | { kind: 'email' } | { 
  */
 export default function StoreSignup() {
   const human = useHumanCheck();
+  const [checking, setChecking] = useState(false);
   const navigate = useNavigate();
   const [state, setState] = useState<FormState>({ kind: 'idle' });
   const [code, setCode] = useState('');
@@ -47,8 +48,11 @@ export default function StoreSignup() {
     e.preventDefault();
     const addr = String(new FormData(e.currentTarget).get('email') ?? '').trim();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(addr)) { setState({ kind: 'error', message: 'Enter your email address.', back: 'email' }); return; }
-    if (!human.ready) { setState({ kind: 'error', message: WAIT_FOR_CHECK, back: 'email' }); return; }
-    const captchaToken = human.token || undefined;   // read before the step changes: the widget goes with it
+    setChecking(true);
+    const token = await human.wait();   // before the step changes: the widget goes with it
+    setChecking(false);
+    if (token === null) { setState({ kind: 'error', message: WAIT_FOR_CHECK, back: 'email' }); return; }
+    const captchaToken = token || undefined;
     setState({ kind: 'sending' });
     const { supabase } = await import('../lib/supabase');
     rememberReturn('/app/start'); // wherever the link lands, it brings them to their new store
@@ -76,7 +80,7 @@ export default function StoreSignup() {
         <p className="opacity-80">We email you a sign-in link. Tap it and your store opens. No password to remember.</p>
         <div className="flex flex-col sm:flex-row gap-3">
           <input name="email" type="email" required autoComplete="email" aria-label="Email" placeholder="Email address" className={field} />
-          <button className={btn}>Email me a link</button>
+          <button disabled={checking} className={btn}>{checking ? 'Checking…' : 'Email me a link'}</button>
         </div>
         {human.node}
         {err}

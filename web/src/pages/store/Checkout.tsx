@@ -102,14 +102,15 @@ export default function Checkout() {
       ? { method, pickup: pickup || pickups[0]?.name || '' }
       : { method, address: d.address.trim(), city: d.city.trim(), state: d.state, note: note.trim() };
     try { if (remember) localStorage.setItem(SAVED, JSON.stringify(d)); else localStorage.removeItem(SAVED); } catch { /* private mode */ }
-    if (!human.ready) return setState({ kind: 'error', message: t(WAIT_FOR_CHECK) });
     setState({ kind: 'sending' });
+    const humanToken = await human.wait();
+    if (humanToken === null) return setState({ kind: 'error', message: t(WAIT_FOR_CHECK) });
     const { data: res, error } = await supabase.functions.invoke('create-checkout', {
       body: {
         merchant: slug, name: d.name.trim(), phone, email: d.email.trim(),
         items: orderItems, delivery,
         courier: wd && quote && courier ? { quote_id: quote.id, courier_id: courier.courier_id } : undefined,
-        human: human.token || undefined,
+        human: humanToken || undefined,
       },
     });
     human.reset();   // a check works once; a retry gets a fresh one

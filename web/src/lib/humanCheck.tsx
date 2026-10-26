@@ -32,12 +32,18 @@ function load(): Promise<void> {
 }
 
 /**
- * Put `node` in the form, send
- * `token` with the request, and call `reset()` after each use: a token works
- * once. With no site key, `ready` is always true and `token` is empty.
+ * Put `node` in the form. On submit, `await wait()` for the token (it
+ * resolves the moment the check finishes, or null if it never does), send
+ * it, then `reset()`: a token works once. With no site key, wait() gives ''.
  */
 export function useHumanCheck() {
-  const [token, setToken] = useState<string | null>(null);
+  const [token, setTokenState] = useState<string | null>(null);
+  const current = useRef<string | null>(null);
+  const waiting = useRef<((t: string | null) => void)[]>([]);
+  const setToken = useCallback((t: string | null) => {
+    current.current = t; setTokenState(t);
+    if (t) { waiting.current.splice(0).forEach((w) => w(t)); }
+  }, []);
   const id = useRef<string | null>(null);
   const el = useRef<HTMLDivElement | null>(null);
 
@@ -54,8 +60,8 @@ export function useHumanCheck() {
         'expired-callback': () => setToken(null),
         'error-callback': () => setToken(null),
       });
-    }).catch(() => { /* the server still decides; the form says what to do */ });
-  }, []);
+    }).catch(() => { waiting.current.splice(0).forEach((w) => w(null)); });
+  }, [setToken]);
 
   useEffect(() => () => { if (id.current) window.turnstile?.remove(id.current); id.current = null; }, []);
 
@@ -63,17 +69,28 @@ export function useHumanCheck() {
     if (!KEY) return;
     setToken(null);
     if (id.current) window.turnstile?.reset(id.current);
+  }, [setToken]);
+
+  const wait = useCallback((ms = 20000): Promise<string | null> => {
+    if (!KEY) return Promise.resolve('');
+    if (current.current) return Promise.resolve(current.current);
+    return new Promise((done) => {
+      const timer = window.setTimeout(() => { waiting.current = waiting.current.filter((w) => w !== go); done(null); }, ms);
+      const go = (t: string | null) => { window.clearTimeout(timer); done(t); };
+      waiting.current.push(go);
+    });
   }, []);
 
   return {
     node: KEY ? <div ref={attach} className="empty:hidden" /> : null,
     token: KEY ? token ?? '' : '',
     ready: !KEY || Boolean(token),
+    wait,
     reset,
   };
 }
 
 /** Sign-in errors that mean the human check failed or ran out. */
 export const isCaptchaError = (m: string | undefined) => /captcha/i.test(m ?? '');
-export const WAIT_FOR_CHECK = 'One second: we are checking you are a person. Tap the button again.';
+export const WAIT_FOR_CHECK = 'We could not finish the “I am human” check. If you see a box, tick it, then tap the button again.';
 export const CHECK_FAILED = 'The “I am human” check did not pass. Tick it, then try again.';

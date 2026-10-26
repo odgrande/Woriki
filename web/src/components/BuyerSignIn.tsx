@@ -34,11 +34,12 @@ export default function BuyerSignIn({ back, email: initial = '', onDone, submitL
     if (!buyer) return;
     const to = email.trim();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) { setErr(t('Enter your email address.')); return; }
-    if (!human.ready) { setErr(t(WAIT_FOR_CHECK)); return; }
     setBusy(true); setErr(null);
+    const captchaToken = await human.wait();
+    if (captchaToken === null) { setBusy(false); setErr(t(WAIT_FOR_CHECK)); return; }
     try { rememberReturn(new URL(back, window.location.origin).pathname); } catch { /* the code still works */ }
     try { if (news) localStorage.setItem(NEWS_PENDING, to.toLowerCase()); else localStorage.removeItem(NEWS_PENDING); } catch { /* the code path still saves it */ }
-    const { error } = await buyer.auth.signInWithOtp({ email: to, options: { shouldCreateUser: true, emailRedirectTo: back, captchaToken: human.token || undefined } });
+    const { error } = await buyer.auth.signInWithOtp({ email: to, options: { shouldCreateUser: true, emailRedirectTo: back, captchaToken: captchaToken || undefined } });
     setBusy(false);
     human.reset();
     if (error && isCaptchaError(error.message)) setErr(t(CHECK_FAILED));
