@@ -15,3 +15,8 @@ merchant photography.
 | buyer-gold.webp | https://images.unsplash.com/photo-1764265149226-f56ed9b5382f |
 | buyer-beads.webp | https://images.unsplash.com/photo-1757140448722-f8511eb97cf1 |
 | stall-turquoise.webp | https://images.unsplash.com/photo-1756792339487-d044709b27f2 |
+
+## Generated for Woriki (October 2026)
+Made by the Woriki founders with an image generator for this site; no real people or brands.
+hero-trader, step-photo, step-share, step-deliver, park-cartons, market-buyer (cropped),
+login-warehouse, market-header, og-share, colour-gold, colour-silver, colour-rose, colour-black.

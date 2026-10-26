@@ -65,6 +65,9 @@ export default function Market() {
   return (
     <PageShell title="Find stores you can trust" kicker="Woriki Market">
       <div className="grid gap-10">
+        <div className="group border-beam overflow-hidden aspect-[21/9] max-h-[360px] w-full bg-rebar">
+          <img src="/img/market-header.webp" alt="A busy open-air market from above: umbrellas, stalls and shoppers" className="mono-img w-full h-full object-cover" fetchPriority="high" />
+        </div>
         <p className="text-lg leading-relaxed max-w-[62ch] opacity-90">
           Wholesalers and retailers that sell on Woriki, by market and by what they sell. Every store here shows its real
           stock and lets you track your order. Resellers can ask any wholesaler for wholesale prices.

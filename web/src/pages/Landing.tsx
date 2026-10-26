@@ -28,18 +28,17 @@ const boxes: [string, string, boolean?][] = [
 ];
 
 const steps = [
-  { icon: Camera, title: 'Add your products', body: 'Take photos, type the prices. Your store is ready in minutes.' },
-  { icon: Share2, title: 'Share your link', body: 'Post it on WhatsApp, Instagram or your shop wall. Buyers order from their phones.' },
-  { icon: Wallet, title: 'Get paid, deliver', body: 'They pay by card or transfer, you send the order, and they follow the delivery.' },
+  { icon: Camera, img: '/img/step-photo.webp', title: 'Add your products', body: 'Take photos, type the prices. Your store is ready in minutes.' },
+  { icon: Share2, img: '/img/step-share.webp', title: 'Share your link', body: 'Post it on WhatsApp, Instagram or your shop wall. Buyers order from their phones.' },
+  { icon: Wallet, img: '/img/step-deliver.webp', title: 'Get paid, deliver', body: 'They pay by card or transfer, a courier picks it up, and they follow the delivery.' },
 ];
 
-// Example colours for the swatch display. The filters stand in for the
-// per-colour photos a merchant uploads.
+// One pair of earrings photographed in each colour, as a seller uploads them.
 const swatches = [
-  { name: 'Gold', hex: '#D4AF37', filter: 'none' },
-  { name: 'Silver', hex: '#C9CCD1', filter: 'grayscale(1) brightness(1.15) contrast(1.05)' },
-  { name: 'Rose gold', hex: '#C98B8B', filter: 'sepia(.35) hue-rotate(-28deg) saturate(1.4)' },
-  { name: 'Gunmetal', hex: '#4A4D52', filter: 'grayscale(1) brightness(.62) contrast(1.25)' },
+  { name: 'Gold', hex: '#D4AF37', img: '/img/colour-gold.webp' },
+  { name: 'Silver', hex: '#C9CCD1', img: '/img/colour-silver.webp' },
+  { name: 'Rose gold', hex: '#C98B8B', img: '/img/colour-rose.webp' },
+  { name: 'Black', hex: '#1F1F1F', img: '/img/colour-black.webp' },
 ];
 
 const waybill = [
@@ -62,6 +61,7 @@ export default function Landing() {
         <Hero />
         <Ticker />
         <HowItWorks />
+        <People />
         <Colours />
         <Boxes />
         <Waybill />
@@ -115,8 +115,8 @@ function Hero() {
       </div>
 
       <div className="relative group min-h-[420px] lg:min-h-[560px] overflow-hidden bg-rebar">
-        <img src="/img/market-aerial.webp" alt="Umbrellas, stalls and traffic in a Lagos market seen from above"
-          className="mono-img absolute inset-0 w-full h-full object-cover" fetchPriority="high" />
+        <img src="/img/hero-trader.webp" alt="A trader at her fabric stall in a Lagos market, checking an order on her phone"
+          className="mono-img absolute inset-0 w-full h-full object-cover object-[50%_25%]" fetchPriority="high" />
         {/* Swing tag: the same item, two prices. */}
         <div className="absolute left-5 bottom-5 right-5 sm:right-auto sm:w-72 bg-concrete border-beam shadow-[6px_6px_0_#000]">
           <div className="flex items-center gap-2 px-4 pt-4">
@@ -160,6 +160,42 @@ function Ticker() {
   );
 }
 
+const people = [
+  { img: '/img/buyer-gold.webp', pass: 'Wholesale', name: 'The reseller', lines: ['Wholesale price, any quantity', 'Registers once, you approve'] },
+  { img: '/img/buyer-beads.webp', pass: 'Retail', name: 'The walk-in buyer', lines: ['Retail price, no account needed', 'Wholesale from your minimum'] },
+  { img: '/img/stall-turquoise.webp', pass: 'Staff', name: 'Your shop staff', lines: ['Records stall sales, even offline', 'Ticks each delivery step'] },
+];
+
+/** One store, three kinds of people: each card turns orange with what they get. */
+function People() {
+  return (
+    <section className="border-beam-b" aria-labelledby="people-title">
+      <div className="px-6 lg:px-12 py-5 border-beam-b flex justify-between items-center bg-white">
+        <h2 id="people-title" className="text-xl font-extrabold uppercase tracking-tight">Three passes, one store</h2>
+        <span className="label text-[10px] hidden sm:inline">Tap or hover a pass</span>
+      </div>
+      <div className="grid md:grid-cols-3 gap-0.5 bg-black">
+        {people.map((p) => (
+          <div key={p.name} tabIndex={0} className="group relative h-[380px] lg:h-[440px] overflow-hidden bg-gray-300 focus:outline-none">
+            <img src={p.img} alt="" loading="lazy" className="mono-img w-full h-full object-cover group-hover:scale-105" />
+            <div className="absolute top-4 left-4 bg-concrete border-beam px-3 py-2 flex items-center gap-2">
+              <span className="w-2.5 h-2.5 rounded-full border-2 border-black" aria-hidden />
+              <span className="font-tech text-[10px] uppercase font-bold">Pass: {p.pass}</span>
+            </div>
+            <div className="absolute inset-0 bg-signal/90 opacity-0 group-hover:opacity-100 group-focus:opacity-100 transition-opacity duration-200 flex flex-col justify-end p-6 text-white">
+              <p className="text-3xl font-extrabold uppercase tracking-tightest leading-none mb-4">{p.name}</p>
+              <ul className="font-tech text-xs uppercase space-y-1 border-t-2 border-white pt-3">
+                {p.lines.map((l) => <li key={l}>{l}</li>)}
+              </ul>
+            </div>
+            <p className="absolute inset-x-0 bottom-0 bg-black text-white px-5 py-3 font-bold uppercase group-hover:opacity-0 group-focus:opacity-0">{p.name}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 function HowItWorks() {
   return (
     <section id="how" className="border-beam-b scroll-mt-20" aria-labelledby="how-title">
@@ -168,14 +204,17 @@ function HowItWorks() {
         <h2 id="how-title" className="text-4xl lg:text-5xl font-extrabold uppercase tracking-tightest leading-[0.9]">Three steps. That is all.</h2>
       </div>
       <ol className="grid md:grid-cols-3 gap-0.5 bg-black border-t-2 border-black">
-        {steps.map(({ icon: Icon, title, body }, i) => (
-          <li key={title} className="bg-concrete p-6 lg:p-10 grid gap-4 content-start">
+        {steps.map(({ icon: Icon, img, title, body }, i) => (
+          <li key={title} className="group bg-concrete grid content-start">
+            <div className="aspect-[4/3] overflow-hidden border-b-2 border-black"><img src={img} alt="" loading="lazy" className="mono-img w-full h-full object-cover group-hover:scale-105" /></div>
+            <div className="p-6 lg:p-8 grid gap-4 content-start">
             <div className="flex items-center justify-between">
               <span className="font-extrabold text-6xl lg:text-7xl tracking-tightest text-signal leading-none">{String(i + 1).padStart(2, '0')}</span>
               <span className="w-12 h-12 border-beam bg-white grid place-items-center"><Icon className="w-5 h-5" aria-hidden /></span>
             </div>
             <h3 className="text-xl lg:text-2xl font-extrabold uppercase tracking-tight">{title}</h3>
             <p className="leading-relaxed opacity-80 max-w-sm">{body}</p>
+            </div>
           </li>
         ))}
       </ol>
@@ -225,7 +264,7 @@ function Colours() {
           </p>
         </div>
         <div>
-          <p className="label text-[10px] mb-3">Twisted hoops · <span className="font-bold">{s.name}</span></p>
+          <p className="label text-[10px] mb-3">Drop earrings · <span className="font-bold">{s.name}</span></p>
           <div className="grid grid-cols-4 gap-0.5 bg-black border-beam" role="radiogroup" aria-label="Colour">
             {swatches.map((sw, i) => (
               <button key={sw.name} role="radio" aria-checked={pick === i} aria-label={sw.name} onClick={() => setPick(i)}
@@ -235,12 +274,14 @@ function Colours() {
               </button>
             ))}
           </div>
-          <p className="font-tech text-[10px] uppercase opacity-50 mt-3">Example item. Merchants upload one photo per colour.</p>
+          <p className="font-tech text-[10px] uppercase opacity-50 mt-3">Example item. Sellers upload one photo per colour.</p>
         </div>
       </div>
       <div className="relative min-h-[420px] overflow-hidden" style={{ background: s.hex }}>
-        <img src="/img/gold-hoops.webp" alt={`Twisted hoop earrings in ${s.name.toLowerCase()}`} loading="lazy"
-          className="absolute inset-0 w-full h-full object-cover transition-[filter] duration-300" style={{ filter: s.filter }} />
+        {swatches.map((sw, i) => (
+          <img key={sw.name} src={sw.img} alt={i === pick ? `Earrings in ${sw.name.toLowerCase()}` : ''} loading="lazy"
+            className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-300 ${i === pick ? 'opacity-100' : 'opacity-0'}`} />
+        ))}
         <span key={pick} className="absolute top-5 right-5 bg-black text-white label text-[10px] px-3 py-2 feed-in">{s.name}</span>
       </div>
     </section>
@@ -251,7 +292,7 @@ function Waybill() {
   return (
     <section id="waybill" className="border-beam-b bg-rebar text-concrete scroll-mt-20 grid lg:grid-cols-[1fr_1.6fr]">
       <div className="relative group min-h-[360px] lg:border-r-2 border-concrete/15 overflow-hidden">
-        <img src="/img/goods-cart.webp" alt="A man pushing a loaded cart past traffic in Lagos" loading="lazy"
+        <img src="/img/park-cartons.webp" alt="Cartons being loaded onto an interstate bus at a Lagos motor park" loading="lazy"
           className="mono-img absolute inset-0 w-full h-full object-cover" />
       </div>
       <div className="p-5 sm:p-8 lg:p-12">
@@ -314,27 +355,32 @@ function MarketSection() {
   const show = stores && stores.length >= MIN_STORES;
 
   return (
-    <section ref={ref} id="market" className="border-beam-b scroll-mt-20 grid lg:grid-cols-[1fr_1.4fr]" aria-labelledby="market-title">
-      <div className="p-6 lg:p-12 flex flex-col justify-center gap-5 lg:border-beam-r border-beam-b lg:border-b-0">
-        <p className="label text-signal">Woriki Market</p>
-        <h2 id="market-title" className="text-4xl lg:text-5xl font-extrabold uppercase tracking-tightest leading-[0.9]">Buyers find you here too.</h2>
-        <p className="leading-relaxed opacity-80 max-w-md">
-          One place where buyers look for stores by market and city: Balogun, Trade Fair, Onitsha and more. Only verified stores are listed,
-          and the top lists are ranked by real orders, never by who paid.
-        </p>
-        <div className="flex flex-wrap gap-3">
-          <Link to="/market" className="flex items-center gap-3 bg-black text-white px-6 py-3.5 font-bold uppercase hover:bg-signal">Browse the Market <ArrowRight className="w-4 h-4" /></Link>
-          <Link to={START_URL} className="border-beam px-5 py-[12px] label hover:bg-black hover:text-white">List my store</Link>
+    <section ref={ref} id="market" className="border-beam-b scroll-mt-20" aria-labelledby="market-title">
+      <div className="group relative min-h-[460px] lg:min-h-[520px] overflow-hidden bg-rebar">
+        <img src="/img/market-buyer.webp" alt="A buyer walking through a busy market lane, looking at her phone" loading="lazy"
+          className="mono-img absolute inset-0 w-full h-full object-cover object-[35%_30%]" />
+        <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/45 to-transparent" aria-hidden />
+        <div className="relative p-6 lg:p-14 max-w-xl text-white grid gap-5 content-end min-h-[460px] lg:min-h-[520px]">
+          <p className="label text-signal">Woriki Market</p>
+          <h2 id="market-title" className="text-4xl lg:text-6xl font-extrabold uppercase tracking-tightest leading-[0.9]">Buyers find you here too.</h2>
+          <p className="leading-relaxed opacity-90">
+            One place where buyers look for stores by market and city: Balogun, Trade Fair, Onitsha and more. Only verified stores
+            are listed, and the top lists are ranked by real orders, never by who paid.
+          </p>
+          <div className="flex flex-wrap gap-3">
+            <Link to="/market" className="flex items-center gap-3 bg-signal text-white px-6 py-3.5 font-bold uppercase hover:bg-white hover:text-black">Browse the Market <ArrowRight className="w-4 h-4" /></Link>
+            <Link to={START_URL} className="border-2 border-white px-5 py-[12px] label hover:bg-white hover:text-black">List my store</Link>
+          </div>
         </div>
       </div>
-      {show ? (
-        <ul className="grid sm:grid-cols-2 gap-0.5 bg-black" aria-label="Stores on Woriki Market">
+      {show && (
+        <ul className="grid sm:grid-cols-2 lg:grid-cols-4 gap-0.5 bg-black border-t-2 border-black" aria-label="Stores on Woriki Market">
           {stores!.map((s) => (
             <li key={s.slug} className="bg-concrete">
-              <Link to={`/s/${s.slug}`} className="group h-full p-5 lg:p-6 grid gap-3 content-start hover:bg-white">
+              <Link to={`/s/${s.slug}`} className="group h-full p-5 grid gap-3 content-start hover:bg-white">
                 <div className="flex items-center gap-3">
-                  <span className="w-14 h-14 border-beam bg-white grid place-items-center overflow-hidden shrink-0">
-                    {s.logo ? <img src={s.logo} alt="" loading="lazy" className="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-[filter]" /> : <Store className="w-6 h-6 opacity-50" aria-hidden />}
+                  <span className="w-12 h-12 border-beam bg-white grid place-items-center overflow-hidden shrink-0">
+                    {s.logo ? <img src={s.logo} alt="" loading="lazy" className="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-[filter]" /> : <Store className="w-5 h-5 opacity-50" aria-hidden />}
                   </span>
                   <div className="min-w-0">
                     <p className="font-extrabold uppercase tracking-tight leading-tight [overflow-wrap:anywhere]">{s.name}</p>
@@ -347,29 +393,6 @@ function MarketSection() {
             </li>
           ))}
         </ul>
-      ) : (
-        <div className="bg-paper p-5 lg:p-8 grid gap-4 content-center" aria-hidden>
-          <div className="flex flex-wrap gap-2">
-            {['Balogun', 'Trade Fair', 'Onitsha Main', 'Computer Village', 'Kurmi, Kano', 'Wuse, Abuja'].map((m, i) => (
-              <span key={m} className={`font-tech text-[10px] uppercase px-2.5 py-1.5 border-2 border-black ${i === 0 ? 'bg-black text-white' : 'bg-white'}`}>{m}</span>
-            ))}
-          </div>
-          <div className="grid grid-cols-2 border-beam label text-[10px] max-w-xs">
-            <span className="py-2 text-center bg-black text-white">Wholesale</span>
-            <span className="py-2 text-center border-l-2 border-black">Retail</span>
-          </div>
-          <div className="grid sm:grid-cols-2 gap-3">
-            <div className="border-2 border-dashed border-black bg-white p-4 grid gap-2">
-              <span className="flex items-center gap-2"><span className="w-10 h-10 border-beam bg-concrete grid place-items-center"><Store className="w-5 h-5" /></span>
-                <span><b className="block uppercase leading-tight">Your store here</b><span className="font-tech text-[10px] uppercase opacity-70 flex items-center gap-1"><BadgeCheck className="w-3 h-3 text-emerald-600" /> Verified · Balogun</span></span></span>
-              <span className="text-sm opacity-80">Get verified and list it. Buyers searching your market find you.</span>
-            </div>
-            <div className="hidden sm:grid border-2 border-black bg-white p-4 gap-2 content-start">
-              <span className="label text-[10px] text-signal">Top this week</span>
-              <span className="text-sm">Ranked by real paid orders and deliveries. Nobody can buy a place.</span>
-            </div>
-          </div>
-        </div>
       )}
     </section>
   );

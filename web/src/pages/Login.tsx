@@ -63,13 +63,15 @@ export default function Login() {
 
   return (
     <div className="min-h-screen grid lg:grid-cols-2">
-      <div className="hidden lg:flex flex-col justify-between bg-ink text-concrete p-12">
-        <Link to="/" aria-label="Woriki home" className="text-concrete"><LogoA className="w-40 text-[14px]" /></Link>
-        <div>
+      <div className="hidden lg:flex flex-col justify-between bg-ink text-concrete p-12 relative overflow-hidden">
+        <img src="/img/login-warehouse.webp" alt="" className="mono-img absolute inset-0 w-full h-full object-cover opacity-45" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black via-black/60 to-black/30" aria-hidden />
+        <Link to="/" aria-label="Woriki home" className="text-concrete relative"><LogoA className="w-40 text-[14px]" /></Link>
+        <div className="relative">
           <p className="label text-signal mb-4">For merchants and resellers</p>
-          <p className="text-5xl font-extrabold uppercase tracking-tightest leading-[0.9]">Your shop.<br />Now <span className="text-signal">online</span>.</p>
+          <p className="text-5xl font-extrabold uppercase tracking-tightest leading-[0.9]">Wholesale.<br />Retail.<br /><span className="text-signal">One store.</span></p>
         </div>
-        <p className="font-tech text-[10px] uppercase opacity-60">No password to remember. We email you a sign-in code.</p>
+        <p className="relative font-tech text-[10px] uppercase opacity-60">No password to remember. We email you a sign-in code.</p>
       </div>
 
       <main className="flex flex-col p-5 sm:p-10">
