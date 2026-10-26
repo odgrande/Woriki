@@ -12,5 +12,5 @@ export const COMPANY = {
     refunds: 'refunds@woriki.app',   // refunds and returns
   },
   whatsapp: null as string | null, // add the number once it is registered
-  legalUpdated: '24 October 2026',
+  legalUpdated: '26 October 2026',
 };
