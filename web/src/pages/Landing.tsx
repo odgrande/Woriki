@@ -299,11 +299,11 @@ function Colours() {
 function Waybill() {
   return (
     <section id="waybill" className="border-beam-b bg-rebar text-concrete scroll-mt-20 grid lg:grid-cols-[1fr_1.6fr]">
-      <div className="relative group min-h-[360px] lg:border-r-2 border-concrete/15 overflow-hidden">
+      <div className="relative group min-h-[360px] min-w-0 lg:border-r-2 border-concrete/15 overflow-hidden">
         <img src="/img/park-cartons.webp" alt="Cartons being loaded onto an interstate bus at a Lagos motor park" loading="lazy"
           className="mono-img absolute inset-0 w-full h-full object-cover" />
       </div>
-      <div className="p-5 sm:p-8 lg:p-12">
+      <div className="p-5 sm:p-8 lg:p-12 min-w-0">
         <p className="label text-signal mb-4">Delivery tracking · what your buyer sees</p>
         <h2 className="text-4xl lg:text-5xl font-extrabold uppercase tracking-tightest leading-[0.9] mb-8">No more<br />"has it left?"</h2>
 
@@ -436,8 +436,8 @@ function Receipt() {
         <ul className="px-6 py-4 font-tech text-xs uppercase space-y-2">
           {receipt.map(([k, v]) => (
             <li key={k} className="flex items-end gap-2">
-              <span className="shrink-0">{k}</span>
-              <span className="flex-1 h-3 leaders opacity-40" aria-hidden />
+              <span className="min-w-0">{k}</span>
+              <span className="flex-1 min-w-[12px] h-3 leaders opacity-40" aria-hidden />
               <span className="shrink-0 font-bold">{v}</span>
             </li>
           ))}

@@ -36,11 +36,11 @@ export default function StoreWholesale() {
   const input = 'border-2 border-black bg-concrete px-4 py-3 font-tech text-sm w-full outline-none focus:border-[var(--accent)]';
 
   return (
-    <div className="grid lg:grid-cols-2 min-h-[calc(100vh-4rem)]">
+    <div className="grid lg:grid-cols-2 min-h-[calc(100vh-4rem)] [&>*]:min-w-0">
       <section className="bg-black text-[#E6E6E6] p-6 sm:p-10 lg:p-14 flex flex-col gap-10">
         <div>
           <p className="font-tech text-[11px] uppercase tracking-widest opacity-60 mb-3">{t('For resellers')}</p>
-          <h1 className="text-5xl lg:text-6xl font-extrabold uppercase tracking-tightest leading-[0.9]">{t('Buy at wholesale prices.')}</h1>
+          <h1 className="text-[11vw] sm:text-5xl lg:text-6xl font-extrabold uppercase tracking-tightest leading-[0.9]">{t('Buy at wholesale prices.')}</h1>
         </div>
         <ul className="grid gap-4 text-base">
           {[

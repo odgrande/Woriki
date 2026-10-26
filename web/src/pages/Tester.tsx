@@ -55,15 +55,15 @@ export default function Tester() {
         <span className="label text-[11px]">Testers · invite only</span>
       </header>
 
-      <main className="flex-1 px-5 sm:px-10 py-10 lg:py-14 grid gap-10 content-start max-w-4xl w-full">
+      <main className="flex-1 px-5 sm:px-10 py-10 lg:py-14 grid gap-10 content-start max-w-4xl w-full [&>*]:min-w-0">
         {!raw ? (
           <section className="grid gap-5 max-w-xl">
             <p className="label text-signal">Invite only</p>
-            <h1 className="text-5xl lg:text-7xl font-extrabold uppercase tracking-tightest leading-[0.88]">Got a tester code?</h1>
+            <h1 className="text-[12vw] sm:text-6xl lg:text-7xl font-extrabold uppercase tracking-tightest leading-[0.88]">Got a tester code?</h1>
             <p className="text-lg opacity-80">Type the code the Woriki team gave you. It looks like ABCDE-12345.</p>
             <form onSubmit={enter} className="flex max-w-md">
               <input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="ABCDE-12345" aria-label="Tester code" autoCapitalize="characters"
-                className="flex-1 min-w-0 h-14 border-2 border-black bg-paper px-4 font-tech text-lg uppercase tracking-widest outline-none focus:border-signal" />
+                className="flex-1 min-w-0 w-0 h-14 border-2 border-black bg-paper px-4 font-tech text-lg uppercase tracking-widest outline-none focus:border-signal" />
               <button disabled={!isCode(normCode(typed))} className="bg-black text-white px-6 font-bold uppercase disabled:opacity-50 hover:bg-signal">Open</button>
             </form>
           </section>
@@ -72,7 +72,7 @@ export default function Tester() {
         ) : !info.ok ? (
           <section className="grid gap-4 max-w-xl">
             <p className="label text-signal">Testers</p>
-            <h1 className="text-5xl lg:text-6xl font-extrabold uppercase tracking-tightest leading-[0.9]">This invite is not active.</h1>
+            <h1 className="text-[11vw] sm:text-5xl lg:text-6xl font-extrabold uppercase tracking-tightest leading-[0.9]">This invite is not active.</h1>
             <p className="text-lg opacity-80">The link may be mistyped, or testing on it has ended. Ask the person from Woriki who sent it to you.</p>
             <Link to="/" className="justify-self-start label text-[11px] border-b-2 border-black pb-1 hover:text-signal hover:border-signal">Go to Woriki</Link>
           </section>
@@ -80,7 +80,7 @@ export default function Tester() {
           <>
             <section className="grid gap-5">
               <p className="label text-signal">You are invited · code {showCode(code)}</p>
-              <h1 className="text-5xl lg:text-7xl font-extrabold uppercase tracking-tightest leading-[0.88] [text-wrap:balance]">
+              <h1 className="text-[11vw] sm:text-6xl lg:text-7xl font-extrabold uppercase tracking-tightest leading-[0.88] [text-wrap:balance]">
                 {mine ? <>You’re in, {info.name}.</> : <>Hi {info.name}. Help us test Woriki.</>}
               </h1>
               <p className="text-lg opacity-80 max-w-2xl">
