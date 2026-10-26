@@ -148,7 +148,8 @@ Deno.serve(async (req) => {
   const { data: account } = await admin.rpc('checkout_account', { p_merchant_slug: merchant });
   // When the store is paid directly, Woriki's share (its fee plus any
   // Woriki Delivery fee, which pays the courier) is taken at payment.
-  const fee = platformFeeKobo(BigInt(order.subtotal_kobo), PLATFORM_FEE_BPS) + deliveryFee;
+  const storeFee = platformFeeKobo(BigInt(order.subtotal_kobo), PLATFORM_FEE_BPS);
+  const fee = storeFee + deliveryFee;
   const payload = typeof account === 'string' && fee > 0n ? { ...body, platform_fee: koboToDecimal(fee) } : body;
 
   const base = BACHS_API_KEY.startsWith('sk_live_') ? BACHS_LIVE_API : BACHS_SANDBOX_API;
@@ -180,6 +181,8 @@ Deno.serve(async (req) => {
 
   const { error: attachError } = await admin.rpc('attach_checkout', {
     p_order_reference: order.order_reference, p_checkout_id: session.checkout_id, p_url: session.checkout_url,
+    // Whose account the money lands in (none = Woriki's, which then owes it to the store) and Woriki's fee from it.
+    p_account: typeof account === 'string' ? account : null, p_fee_kobo: Number(storeFee),
   });
   if (attachError) console.error('attach_checkout failed', attachError); // payment still settles by reference
 

@@ -2208,6 +2208,10 @@ test('deleting a store: typed name, not while buyers wait, closed for 30 days wi
   await assert.rejects(del(s.owner, 'shop gone-shop'), /open_orders/);
   assert.equal((await user(s.owner, (c) => q1(c, 'select public.store_deletion_status($1) d', [s.m.id]))).d.open_orders, 1);
   await admin.query(`update orders set status = 'delivered' where id = $1`, [o.id]);
+  // Woriki still holds the money for it: paid out first.
+  await assert.rejects(del(s.owner, 'shop gone-shop'), /money_held/);
+  assert.equal((await user(s.owner, (c) => q1(c, 'select public.store_deletion_status($1) d', [s.m.id]))).d.held_kobo, 500000);
+  await admin.query(`insert into store_payouts (merchant_id, reference, amount_kobo, bank, status) values ($1, 'PAY-GONE', 500000, '{}', 'paid')`, [s.m.id]);
   const at = await del(s.owner, '  SHOP GONE-SHOP ');
   assert.ok(Math.abs((Date.parse(at) - Date.now()) / 864e5 - 30) < 0.01);
   assert.equal(+(await del(s.owner, 'Shop gone-shop')), +at, 'asking twice keeps the first date');
@@ -2291,4 +2295,92 @@ test('Woriki Control deletes stores and accounts: typed name or email, a reason,
   assert.equal(await admin.query('select status from merchants where id = $1', [a.m.id]).then((r) => r.rows[0].status), 'deleted');
   const log = await admin.query(`select action from admin_audit where target_id in ($1, $2, $3) order by id`, [a.m.id, b.m.id, a.owner]).then((r) => r.rows.map((x) => x.action));
   assert.deepEqual(log, ['store.delete', 'store.restore', 'store.erase', 'account.delete', 'account.restore', 'account.delete']);
+});
+
+test('payouts: Woriki holds the money until a store is paid directly; the owner withdraws what cleared to a bank that waited 48 hours', async () => {
+  const boss = await makeAdmin('boss-payouts@example.com');
+  const s = await ownedStore('pay-shop');
+  const staff = await newUser('pay-staff@example.com');
+  await admin.query(`insert into merchant_members (merchant_id, user_id, role) values ($1, $2, 'staff')`, [s.m.id, staff]);
+  const { rows: [cu] } = await admin.query(`insert into customers (merchant_id, name, phone) values ($1, 'Buyer', $2) returning id`, [s.m.id, nextPhone()]);
+  const order = async (status, kobo, { deliveredAgo = null, into = null, fee = 0, paid = true } = {}) => {
+    const { rows: [o] } = await admin.query(
+      `insert into orders (merchant_id, customer_id, channel, status, subtotal_kobo, paid_amount_kobo, paid_at, paid_into, platform_fee_kobo)
+       values ($1, $2, 'web', $3, $4, $4, case when $5 then now() - interval '5 days' end, $6, $7) returning id`, [s.m.id, cu.id, status, kobo, paid, into, fee]);
+    if (deliveredAgo !== null) await admin.query(`insert into order_events (order_id, merchant_id, status, created_at) values ($1, $2, 'delivered', now() - make_interval(hours => $3))`, [o.id, s.m.id, deliveredAgo]);
+    return o.id;
+  };
+  await order('delivered', 1000000, { deliveredAgo: 72 });            // cleared: ₦10,000
+  await order('delivered', 500000, { deliveredAgo: 72, fee: 50000 }); // cleared after Woriki's fee: ₦4,500
+  await order('delivered', 300000, { deliveredAgo: 5 });              // delivered today: clearing
+  await order('dispatched', 200000);                                   // on the way
+  await order('delivered', 900000, { deliveredAgo: 72, into: 'acct_store' }); // paid straight to the store: not Woriki's to pay
+  await order('refunded', 400000, { deliveredAgo: 72 });              // refunded: never counts
+  await order('cancelled', 400000, { paid: false });
+  const view = (who) => user(who, (c) => q1(c, 'select public.payout_overview($1) v', [s.m.id])).then((r) => r.v);
+  await assert.rejects(view(staff), /owner_only/);
+  const v = await view(s.owner);
+  assert.deepEqual([v.cleared_kobo, v.clearing_kobo, v.on_the_way_kobo, v.available_kobo, v.held_kobo], [1450000, 300000, 200000, 1450000, 1750000]);
+  assert.equal(v.bank, null);
+  const ask = (who, kobo) => user(who, (c) => q1(c, 'select public.request_payout($1, $2) r', [s.m.id, kobo])).then((r) => r.r);
+  await assert.rejects(ask(s.owner, 1000000), /no_bank/);
+  // Bank details: owner only, a real 10-digit number; every owner is emailed; 48 hours before a withdrawal.
+  const bank = (who, num = '0123456789', name = 'Ada Beads Ltd') => user(who, (c) => q1(c, 'select public.set_payout_bank($1, $2, $3, $4) at', [s.m.id, 'GTBank', num, name]));
+  await assert.rejects(bank(staff), /owner_only/);
+  await assert.rejects(bank(s.owner, '12345'), /bad_account_number/);
+  await bank(s.owner, '0123 456 789');
+  const mail = await admin.query(`select data from notifications where kind = 'payout_bank_changed' and merchant_id = $1`, [s.m.id]).then((r) => r.rows);
+  assert.equal(mail.length, 1);
+  assert.equal(mail[0].data.last4, '6789');
+  const v2 = await view(s.owner);
+  assert.deepEqual(v2.bank, { bank: 'GTBank', last4: '6789', account_name: 'Ada Beads Ltd', changed_at: v2.bank.changed_at });
+  assert.ok(v2.bank_ready_at);
+  await assert.rejects(ask(s.owner, 1000000), /bank_waiting/);
+  await admin.query(`update store_payout_banks set changed_at = now() - interval '49 hours' where merchant_id = $1`, [s.m.id]);
+  // Whole naira, at least ₦1,000, no more than what cleared.
+  await assert.rejects(ask(s.owner, 50000), /bad_amount/);
+  await assert.rejects(ask(s.owner, 1000050), /bad_amount/);
+  await assert.rejects(ask(s.owner, 1450100), /bad_amount/);
+  await assert.rejects(ask(staff, 1000000), /owner_only/);
+  const ref = await ask(s.owner, 1000000);
+  assert.match(ref, /^PAY-[0-9A-F]{10}$/);
+  await assert.rejects(ask(s.owner, 100000), /payout_open/);
+  await assert.rejects(bank(s.owner, '9999999999'), /payout_open/, 'the bank cannot change under an open withdrawal');
+  assert.equal((await view(s.owner)).available_kobo, 450000);
+  assert.equal(await admin.query(`select count(*)::int n from notifications where kind = 'payout_requested' and to_email = 'boss-payouts@example.com'`).then((r) => r.rows[0].n), 1);
+  // Woriki Control: sees it with the full bank details, sends it with the transfer reference.
+  const list = await asAdmin(boss, (c) => q1(c, 'select public.admin_payouts() p')).then((r) => r.p);
+  const req = list.requests.find((x) => x.reference === ref);
+  assert.equal(req.bank.account_number, '0123456789');
+  assert.equal(list.stores.find((x) => x.id === s.m.id).held_kobo, 750000);
+  await assert.rejects(user(s.owner, (c) => c.query('select public.admin_payouts()')), /admin_only/);
+  await assert.rejects(asAdmin(boss, (c) => c.query('select public.admin_set_payout($1, $2)', [req.id, 'paid'])), /transfer_ref_required/);
+  await asAdmin(boss, (c) => c.query('select public.admin_set_payout($1, $2, $3)', [req.id, 'paid', 'GTB-778899']));
+  await assert.rejects(asAdmin(boss, (c) => c.query('select public.admin_set_payout($1, $2, $3)', [req.id, 'paid', 'again'])), /not_open/);
+  const sent = await admin.query(`select data from notifications where kind = 'payout_sent' and merchant_id = $1`, [s.m.id]).then((r) => r.rows);
+  assert.equal(sent[0].data.transfer_ref, 'GTB-778899');
+  const v3 = await view(s.owner);
+  assert.deepEqual([v3.paid_out_kobo, v3.available_kobo, v3.payouts[0].status, v3.payouts[0].bank], [1000000, 450000, 'paid', 'GTBank ••••6789']);
+  // A declined one gives the reason; the owner can cancel their own.
+  const ref2 = await ask(s.owner, 450000);
+  const id2 = (await asAdmin(boss, (c) => q1(c, 'select public.admin_payouts() p'))).p.requests.find((x) => x.reference === ref2).id;
+  await assert.rejects(asAdmin(boss, (c) => c.query('select public.admin_set_payout($1, $2)', [id2, 'declined'])), /reason_required/);
+  await asAdmin(boss, (c) => c.query('select public.admin_set_payout($1, $2, null, $3)', [id2, 'declined', 'Account name does not match the store owner.']));
+  assert.equal((await view(s.owner)).payouts[0].note, 'Account name does not match the store owner.');
+  const ref3 = await ask(s.owner, 450000);
+  const id3 = (await view(s.owner)).payouts.find((x) => x.reference === ref3).id;
+  await user(s.owner, (c) => c.query('select public.cancel_payout($1, $2)', [s.m.id, id3]));
+  assert.equal((await view(s.owner)).available_kobo, 450000);
+  // A fraud review holds withdrawals.
+  await admin.query(`insert into reports (kind, merchant_id, reason, details, status) values ('store', $1, 'not_delivered', 'Paid two weeks ago and nothing came.', 'reviewing')`, [s.m.id]);
+  await assert.rejects(ask(s.owner, 450000), /payout_on_hold/);
+  assert.equal((await view(s.owner)).on_hold, true);
+  // The audit log has both decisions; the checkout records whose account each order pays into.
+  const log = await admin.query(`select action from admin_audit where target_id = $1 order by id`, [s.m.id]).then((r) => r.rows.map((x) => x.action));
+  assert.deepEqual(log, ['payout.paid', 'payout.declined']);
+  const { rows: [p] } = await admin.query(`insert into orders (merchant_id, customer_id, channel, status, subtotal_kobo) values ($1, $2, 'web', 'pending_payment', 100000) returning reference`, [s.m.id, cu.id]);
+  await service((c) => c.query('select public.attach_checkout($1, $2, $3, $4, $5)', [p.reference, 'chk_pay_1', 'https://pay.example/1', 'acct_store', 5000]));
+  assert.deepEqual(await admin.query(`select paid_into, platform_fee_kobo::int fee from orders where reference = $1`, [p.reference]).then((r) => r.rows[0]), { paid_into: 'acct_store', fee: 5000 });
+  await service((c) => c.query('select public.attach_checkout(p_order_reference => $1, p_checkout_id => $2, p_url => $3)', [p.reference, 'chk_pay_2', 'https://pay.example/2']));
+  assert.deepEqual(await admin.query(`select paid_into, platform_fee_kobo::int fee from orders where reference = $1`, [p.reference]).then((r) => r.rows[0]), { paid_into: null, fee: 0 });
 });

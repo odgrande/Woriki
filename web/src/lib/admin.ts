@@ -55,6 +55,8 @@ const ERRORS: Record<string, string> = {
   reason_required: 'Write the reason first: the seller sees it.',
   bad_selection: 'Pick between 1 and 100 stores.',
   bad_decision: 'That decision is not allowed.',
+  not_open: 'That withdrawal is not waiting any more. Refresh.',
+  transfer_ref_required: 'Paste the bank transfer reference first.',
 };
 export const adminError = (e: { message?: string } | null | undefined) =>
   !e ? null : ERRORS[e.message ?? ''] ?? (e.message?.includes('check constraint') ? 'Check what you typed: one value is not allowed.' : 'That did not work. Try again.');
@@ -78,6 +80,16 @@ async function fn<T>(body: Record<string, unknown>): Promise<T> {
   return data as T;
 }
 
+export type PayoutBank = { bank: string; account_number: string; account_name: string };
+export type PayoutRequest = {
+  id: number; reference: string; amount_kobo: number; status: 'requested' | 'paid' | 'declined' | 'cancelled'; bank: PayoutBank;
+  requested_at: string; decided_at: string | null; transfer_ref: string | null; note: string | null;
+  store: { id: string; name: string; slug: string }; spare_kobo: number | null; on_hold: boolean;
+};
+export type HeldStore = {
+  id: string; name: string; slug: string; on_the_way_kobo: number; clearing_kobo: number; cleared_kobo: number;
+  paid_out_kobo: number; requested_kobo: number; available_kobo: number; held_kobo: number; has_bank: boolean;
+};
 export type ReportRow = {
   id: string; kind: 'buyer' | 'store' | 'feedback'; reason: string; status: string; details: string; admin_note: string | null;
   created_at: string; resolved_at: string | null; buyer_name: string | null; buyer_phone: string | null; buyer_email: string | null;
@@ -124,6 +136,9 @@ export const api = {
   reports: (status: string | null, kind: string | null, size = 50, offset = 0) =>
     rpc<{ counts: Record<string, number>; rows: ReportRow[] }>('admin_reports', { p_status: status, p_kind: kind, p_size: size, p_offset: offset }),
   setReport: (id: string, status: string, note?: string) => rpc<number>('admin_set_report', { p_id: id, p_status: status, p_note: note || null }),
+  payouts: () => rpc<{ requests: PayoutRequest[]; stores: HeldStore[] }>('admin_payouts'),
+  setPayout: (id: number, status: 'paid' | 'declined', transferRef: string | null, note: string | null) =>
+    rpc<number>('admin_set_payout', { p_id: id, p_status: status, p_transfer_ref: transferRef, p_note: note }),
   throne: (week?: string) => rpc<ThroneBid[]>('admin_throne', { p_week: week ?? null }),
   setSetting: (key: string, value: unknown) => rpc<number>('admin_set_setting', { p_key: key, p_value: value }),
   announce: (a: { audience: Audience; title: string; body: string; level: string; require_ack: boolean; merchant?: string | null; user?: string | null; link_url?: string; link_label?: string; ends_at?: string | null }) =>

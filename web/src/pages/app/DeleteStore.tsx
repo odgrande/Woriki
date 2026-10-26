@@ -4,8 +4,9 @@ import { AlertTriangle, RotateCcw, Trash2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useMerchant } from '../../lib/merchant';
 import { friendlyError } from '../../lib/auth';
+import { naira } from '../../lib/money';
 
-type Status = { name: string; delete_after: string | null; reason: string | null; by_woriki: boolean; open_orders: number; refunds_due: number };
+type Status = { name: string; delete_after: string | null; reason: string | null; by_woriki: boolean; open_orders: number; refunds_due: number; held_kobo?: number };
 
 const REASONS = [
   ['not_selling', 'I am not selling any more'],
@@ -75,6 +76,7 @@ export default function DeleteStore() {
   }
 
   const waiting = st.open_orders + st.refunds_due;
+  const held = st.held_kobo ?? 0;
   return (
     <section id="delete" className="p-5 lg:p-8 max-w-3xl grid gap-4 scroll-mt-20">
       <h2 className="text-xl font-extrabold uppercase tracking-tight flex items-center gap-2 text-signal"><Trash2 className="w-5 h-5" /> Delete this store</h2>
@@ -91,6 +93,8 @@ export default function DeleteStore() {
           <p className="text-sm opacity-80 max-w-[62ch]">The store closes to buyers at once and leaves Woriki Market. You have 30 days to change your mind and restore it in one tap. After that we erase it: its link, products and photos, team, and your buyers’ details. We keep only what tax law requires: order and payment amounts and dates, with no names or numbers.</p>
           {waiting > 0
             ? <p className="text-sm font-semibold">First finish {st.open_orders > 0 ? `${st.open_orders} paid order${st.open_orders === 1 ? '' : 's'} still on the way` : ''}{st.open_orders > 0 && st.refunds_due > 0 ? ' and ' : ''}{st.refunds_due > 0 ? `${st.refunds_due} refund${st.refunds_due === 1 ? '' : 's'} due` : ''}: buyers who paid come first. <Link to="/app/orders" className="underline">Open orders</Link></p>
+            : held > 0
+            ? <p className="text-sm font-semibold">Woriki still holds {naira(held)} for this store. Withdraw it first: it is yours. <Link to="/app/payouts" className="underline">Verify &amp; get paid</Link></p>
             : <button onClick={() => setOpen(true)} className="justify-self-start border-2 border-signal text-signal px-6 py-3 font-bold uppercase hover:bg-signal hover:text-white">Delete this store…</button>}
         </>
       ) : (

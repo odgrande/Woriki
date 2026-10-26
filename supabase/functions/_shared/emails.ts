@@ -16,6 +16,8 @@ export type EmailData = {
   pending?: number; pending_finished?: number; oldest_waiting_hours?: number | null; new_stores?: number; paid_orders?: number; paid_kobo?: number; new_accounts?: number; on_hold?: number;
   open_reports?: number; new_reports?: number;
   store_name?: string; store_id?: string; delete_after?: string; by_woriki?: boolean; note?: string | null;
+  reference?: string; amount_kobo?: number; bank?: string; last4?: string; account_name?: string; transfer_ref?: string | null; ready_at?: string; first?: boolean;
+  payouts_waiting?: number; payouts_waiting_kobo?: number;
   report?: { kind: string; reason: string; details: string; store: string | null; buyer: string | null; order: string | null };
 };
 export type Email = { subject: string; html: string; text: string };
@@ -196,6 +198,43 @@ export function render(kind: string, d: EmailData, site: string, demoFor?: strin
       ], cta: { label: 'Open the store', url: `${site}/admin/stores${d.store_id ? `?id=${encodeURIComponent(d.store_id)}` : ''}` } });
       break;
     }
+    case 'payout_requested': {
+      const name = d.store_name ?? 'A store';
+      subject = `Withdrawal to send: ${naira(d.amount_kobo ?? 0)} for ${name}`;
+      html = layout({ kicker: 'Woriki Control · Payouts', title: 'A store asked for its money', demoFor, lines: [
+        `<b>${esc(name)}</b> asked for <b>${naira(d.amount_kobo ?? 0)}</b> (${esc(d.reference ?? '')}) to ${esc(d.bank ?? 'their bank')}, account name <b>${esc(d.account_name ?? '')}</b>.`,
+        'Check the account name your bank app shows matches the store owner, send the transfer, then record its reference in Payouts. We promise sellers 2 working days.',
+      ], cta: { label: 'Open Payouts', url: `${site}/admin/payouts` } });
+      break;
+    }
+    case 'payout_sent': {
+      subject = `${naira(d.amount_kobo ?? 0)} is on its way to your bank`;
+      html = layout({ kicker: d.store_name ?? 'Your store', title: 'Money sent to your bank', demoFor, lines: [
+        `Woriki sent <b>${naira(d.amount_kobo ?? 0)}</b> to ${esc(d.bank ?? 'your bank')} ••••${esc(d.last4 ?? '')}.`,
+        `Transfer reference: <b>${esc(d.transfer_ref ?? '')}</b> · withdrawal ${esc(d.reference ?? '')}`,
+        'Most transfers land within minutes. If it has not arrived by tomorrow, reply to this email with the reference.',
+      ], cta: { label: 'See my payouts', url: `${site}/app/payouts` } });
+      break;
+    }
+    case 'payout_declined': {
+      subject = `Withdrawal ${d.reference ?? ''} was not sent`;
+      html = layout({ kicker: d.store_name ?? 'Your store', title: 'Withdrawal not sent', demoFor, lines: [
+        `Woriki did not send <b>${naira(d.amount_kobo ?? 0)}</b> (${esc(d.reference ?? '')}). The money is still in your balance.`,
+        ...(d.note ? [`Why: <b>${esc(d.note)}</b>`] : []),
+        'Fix that, then ask again from your dashboard. Questions? Reply to this email.',
+      ], cta: { label: 'Open Verify & get paid', url: `${site}/app/payouts` } });
+      break;
+    }
+    case 'payout_bank_changed': {
+      const name = d.store_name ?? 'your store';
+      subject = d.first ? `Bank account added to ${name}` : `The bank account on ${name} was changed`;
+      html = layout({ kicker: name, title: d.first ? 'Bank account added' : 'Bank account changed', demoFor, lines: [
+        `Withdrawals from <b>${esc(name)}</b> now go to <b>${esc(d.bank ?? '')} ••••${esc(d.last4 ?? '')}</b> (${esc(d.account_name ?? '')}).`,
+        `For your safety, withdrawals to it open on <b>${esc(when(d.ready_at))}</b>.`,
+        '<b>Was this not you?</b> Reply to this email or write to support@woriki.app now. We will hold the money and lock the store until it is sorted.',
+      ], cta: { label: 'Check my bank details', url: `${site}/app/payouts` } });
+      break;
+    }
     case 'admin_digest': {
       const n = (x?: number | null) => esc(String(x ?? 0));
       subject = `Woriki today: ${n(d.pending_finished)} store${d.pending_finished === 1 ? '' : 's'} to approve, ${n(d.paid_orders)} paid order${d.paid_orders === 1 ? '' : 's'}`;
@@ -204,6 +243,7 @@ export function render(kind: string, d: EmailData, site: string, demoFor?: strin
         `<b>Last 24 hours:</b> ${n(d.new_stores)} new stores · ${n(d.new_accounts)} new accounts · ${n(d.paid_orders)} paid orders (${naira(d.paid_kobo ?? 0)})`,
         `<b>On hold:</b> ${n(d.on_hold)} stores`,
         `<b>Reports:</b> ${n(d.open_reports)} waiting (${n(d.new_reports)} new) · <a href="${site}/admin/reports">open Reports</a>`,
+        `<b>Withdrawals to send:</b> ${n(d.payouts_waiting)}${d.payouts_waiting ? ` (${naira(d.payouts_waiting_kobo ?? 0)})` : ''} · <a href="${site}/admin/payouts">open Payouts</a>`,
       ], cta: { label: 'Open Approvals', url: `${site}/admin/approvals` } });
       break;
     }

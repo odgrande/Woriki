@@ -146,3 +146,23 @@ test('the 7pm email skips quiet days', () => {
   assert.equal(render('daily_summary', { store: { name: 'Ada', slug: 'ada' }, day: '2026-10-25', orders: 0, sales_kobo: 0, to_send: 0, low: 0, waiting: 0 }, site), null);
   assert.ok(render('daily_summary', { store: { name: 'Ada', slug: 'ada' }, day: '2026-10-25', orders: 2, sales_kobo: 900000, to_send: 1, low: 0, waiting: 0 }, site));
 });
+
+test('payout emails: admins get the request, owners hear when it is sent, declined, or the bank changes', () => {
+  const ask = render('payout_requested', { store_name: 'Ada <Beads>', reference: 'PAY-1', amount_kobo: 1000000, bank: 'GTBank', account_name: 'Ada Beads Ltd' }, site)!;
+  assert.equal(ask.subject, 'Withdrawal to send: ₦10,000 for Ada <Beads>');
+  assert.match(ask.html, /Ada &lt;Beads&gt;/);
+  assert.match(ask.html, /\/admin\/payouts/);
+  const sent = render('payout_sent', { store_name: 'Ada', reference: 'PAY-1', amount_kobo: 1000000, bank: 'GTBank', last4: '6789', transfer_ref: 'GTB-778899' }, site)!;
+  assert.match(sent.subject, /₦10,000 is on its way/);
+  assert.match(sent.html, /GTBank ••••6789/);
+  assert.match(sent.html, /GTB-778899/);
+  const no = render('payout_declined', { store_name: 'Ada', reference: 'PAY-2', amount_kobo: 450000, note: 'Name does not match' }, site)!;
+  assert.match(no.html, /still in your balance/);
+  assert.match(no.html, /Name does not match/);
+  const changed = render('payout_bank_changed', { store_name: 'Ada', bank: 'Opay', last4: '1234', account_name: 'Ada', ready_at: '2026-10-28T10:00:00Z', first: false }, site)!;
+  assert.equal(changed.subject, 'The bank account on Ada was changed');
+  assert.match(changed.html, /Was this not you\?/);
+  assert.equal(render('payout_bank_changed', { store_name: 'Ada', first: true }, site)!.subject, 'Bank account added to Ada');
+  const digest = render('admin_digest', { day: '2026-10-26', payouts_waiting: 2, payouts_waiting_kobo: 1500000 }, site)!;
+  assert.match(digest.html, /Withdrawals to send:<\/b> 2 \(₦15,000\)/);
+});

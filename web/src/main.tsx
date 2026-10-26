@@ -59,6 +59,7 @@ const AdminTraffic = lazyPage(() => import('./pages/admin/Traffic'));
 const AdminStores = lazyPage(() => import('./pages/admin/Stores'));
 const AdminApprovals = lazyPage(() => import('./pages/admin/Approvals'));
 const AdminReports = lazyPage(() => import('./pages/admin/Reports'));
+const AdminPayouts = lazyPage(() => import('./pages/admin/Payouts'));
 const Report = lazyPage(() => import('./pages/Report'));
 const AdminUsers = lazyPage(() => import('./pages/admin/Users'));
 const AdminOrders = lazyPage(() => import('./pages/admin/Orders'));
@@ -136,6 +137,7 @@ createRoot(document.getElementById('root')!).render(
             <Route path="stores" element={<AdminStores />} />
             <Route path="users" element={<AdminUsers />} />
             <Route path="reports" element={<AdminReports />} />
+            <Route path="payouts" element={<AdminPayouts />} />
             <Route path="orders" element={<AdminOrders />} />
             <Route path="broadcast" element={<AdminBroadcast />} />
             <Route path="settings" element={<AdminSettings />} />

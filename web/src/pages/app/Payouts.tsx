@@ -4,6 +4,7 @@ import { Banknote, Check, Circle } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useMerchant } from '../../lib/merchant';
 import { PageHead } from './AppLayout';
+import HeldMoney from './HeldMoney';
 
 type Status = { connected: boolean; ready: boolean; payments: Record<string, string> };
 
@@ -64,8 +65,10 @@ export default function Payouts() {
             {status?.ready ? 'New orders are paid straight to you' : 'Payments currently reach Woriki first'}</p>
           <p className="text-sm opacity-80">{status?.ready
             ? 'Each payment lands in your own balance. The payment provider takes its normal processing fee from each payment.'
-            : 'Until you are verified, buyers still pay safely and Woriki holds the money for you. Withdrawals open once your identity is checked. It takes about 10 minutes.'}</p>
+            : 'Until you are verified, buyers still pay safely into Woriki’s payment account and Woriki holds the money for you. Withdraw it to your bank below.'}</p>
         </div>
+
+        {owner && <HeldMoney merchantId={current.id} direct={!!status?.ready} />}
 
         <ol className="border-beam bg-paper divide-y-2 divide-ink/10">
           {steps.map((s) => (
