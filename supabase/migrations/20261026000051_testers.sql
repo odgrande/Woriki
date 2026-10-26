@@ -266,12 +266,12 @@ begin
     insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
     values ('tester-shots', 'tester-shots', false, 3145728, array['image/webp'])
     on conflict (id) do nothing;
-    execute $p$create policy "tester shots add" on storage.objects for insert to anon, authenticated
-      with check (bucket_id = 'tester-shots' and public.tester_can_upload((storage.foldername(name))[1]))$p$;
-    execute $p$create policy "tester shots founders read" on storage.objects for select to authenticated
-      using (bucket_id = 'tester-shots' and public.is_platform_admin())$p$;
-    execute $p$create policy "tester shots founders delete" on storage.objects for delete to authenticated
-      using (bucket_id = 'tester-shots' and public.is_platform_admin())$p$;
+    execute 'create policy "tester shots add" on storage.objects for insert to anon, authenticated '
+         || 'with check (bucket_id = ''tester-shots'' and public.tester_can_upload((storage.foldername(name))[1]))';
+    execute 'create policy "tester shots founders read" on storage.objects for select to authenticated '
+         || 'using (bucket_id = ''tester-shots'' and public.is_platform_admin())';
+    execute 'create policy "tester shots founders delete" on storage.objects for delete to authenticated '
+         || 'using (bucket_id = ''tester-shots'' and public.is_platform_admin())';
   end if;
 end $$;
 

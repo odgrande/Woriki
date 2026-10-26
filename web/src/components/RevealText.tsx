@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ElementType, type ReactNode } from 'react';
+import { afterBoot } from '../lib/reveal';
 
 /**
  * Headline that rises into place word by word, masked per line (GSAP
@@ -16,7 +17,7 @@ export default function RevealText({ as: Tag = 'h1', className = '', children, d
     if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     let revert: (() => void) | undefined;
     let cancelled = false;
-    Promise.all([import('gsap'), import('gsap/SplitText')]).then(([{ gsap }, { SplitText }]) => {
+    afterBoot().then(() => Promise.all([import('gsap'), import('gsap/SplitText')])).then(([{ gsap }, { SplitText }]) => {
       if (cancelled || !ref.current) return;
       gsap.registerPlugin(SplitText);
       const split = SplitText.create(el, {
@@ -30,5 +31,5 @@ export default function RevealText({ as: Tag = 'h1', className = '', children, d
     return () => { cancelled = true; revert?.(); };
   }, [delay, stagger]);
 
-  return <Tag ref={ref} className={className}>{children}</Tag>;
+  return <Tag ref={ref} className={className} data-own-reveal="">{children}</Tag>;
 }

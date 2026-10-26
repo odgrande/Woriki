@@ -10,6 +10,8 @@ import AuthReturn from './components/AuthReturn';
 import PageViews from './components/PageViews';
 import InviteJoin from './components/InviteJoin';
 import TesterKit from './components/TesterKit';
+import ScrollReveal from './components/ScrollReveal';
+import { BOOT_OUT } from './lib/reveal';
 import { isWorikiHost } from './lib/domain';
 
 // Pages load on demand, so a buyer opening a store link never downloads the dashboard.
@@ -173,6 +175,7 @@ createRoot(document.getElementById('root')!).render(
       </RouteBoundary>
       <CookieNotice />
       <TesterKit />
+      <ScrollReveal enabled={ownHost} />
     </BrowserRouter>
   </StrictMode>,
 );
@@ -199,6 +202,7 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
     observer.disconnect();
     window.setTimeout(() => {
       el.classList.add('out');
+      window.dispatchEvent(new Event(BOOT_OUT));
       window.setTimeout(() => { el.remove(); html.classList.remove('boot', 'boot-dark', 'boot-quick'); }, quick ? 0 : 650);
     }, quick ? 0 : Math.max(0, 700 - performance.now()));
   };

@@ -103,7 +103,7 @@ function Hero() {
         <RevealText className="text-[13vw] sm:text-[10vw] lg:text-[6.6vw] font-extrabold uppercase tracking-tightest leading-[0.86]" stagger={0.09}>
           Wholesale.<br />Retail.<br /><span className="text-signal">One store.</span>
         </RevealText>
-        <p className="text-lg lg:text-xl font-medium leading-relaxed max-w-xl">
+        <p data-reveal="up" className="text-lg lg:text-xl font-medium leading-relaxed max-w-xl">
           Sell to walk-in buyers and resellers from one link. Each sees their own price and pays by card or transfer, every sale
           comes off the same stock, and couriers are booked from your dashboard while buyers follow their delivery live.
         </p>

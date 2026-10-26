@@ -8,7 +8,7 @@ Done in order, top to bottom. ✅ built and live · 🔨 in progress · ⏳ wait
 - ✅ A13 Preloader: a full-screen cover when the site first opens, with the Woriki logo and its line of text set very large, in the Woriki style; it lifts as soon as the page is ready (never holds a fast page back, works offline and in dark mode, respects reduced motion).
 - ☐ A14 After the main builds: more major Nigerian markets in the home page marquee (Lagos, Onitsha, Aba, Kano, Abuja, Ibadan, Port Harcourt and more).
 - ✅ A15 Site header knows a signed-in buyer: after signing in on /me (or a store account), the header shows My orders and the buyer’s name instead of Sign in.
-- ☐ A16 Text animations site-wide with GSAP: headings and key lines reveal as they come into view, in one consistent Woriki style; light (loaded only where used), smooth on cheap phones, off for people who turn animations off.
+- ✅ A16 Text animations site-wide with GSAP: headings and key lines reveal as they come into view, in one consistent Woriki style; light (loaded only where used), smooth on cheap phones, off for people who turn animations off. Built: one ScrollReveal for the Woriki site; big section headings rise word by word as they come into view, smaller headings and data-reveal lines fade up; starts after the opening cover lifts; GSAP loads only when a page has something to reveal; off for reduced motion, dashboards, Woriki Control and stores.
 - ✅ A1 Store product photos fill their box on desktop and phone (no empty space around them).
 - 🔨 A2 Print / download pages fit on phones (✅ the print preview now scales to the screen); the full phone + tablet sweep of every page is done with I5.
 - ✅ A3 Suspended store: buyers see a neutral "taking a short break" page, never "suspended".
