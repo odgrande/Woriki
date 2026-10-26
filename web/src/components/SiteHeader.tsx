@@ -9,7 +9,6 @@ import { readSeller, type SellerHint } from '../lib/sellerHint';
 // One header for every public Woriki page: few links, one clear action.
 const nav = [
   { to: '/switch', label: 'Switch to Woriki' },
-  { to: '/pricing', label: 'Pricing' },
   { to: '/market', label: 'Market' },
   { to: '/about', label: 'About' },
 ];

@@ -1,6 +1,6 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { rememberReturn } from '../components/AuthReturn';
-import { ArrowRight, Phone } from 'lucide-react';
+import { ArrowRight, BadgeCheck, Camera, MapPin, Phone, Share2, Store, Wallet } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Wordmark } from '../components/Logo';
 import SiteHeader, { START_URL } from '../components/SiteHeader';
@@ -9,15 +9,26 @@ import { naira } from '../lib/money';
 import SiteFooter from '../components/SiteFooter';
 import RevealText from '../components/RevealText';
 
-const markets = ['Balogun', 'Trade Fair', 'Idumota', 'Oke-Arin', 'Computer Village', 'Onitsha Main', 'Ariaria, Aba', 'Kurmi, Kano', 'Wuse, Abuja', 'Dugbe, Ibadan'];
+// Woriki's major features, a line each. Pro ones are marked.
+const boxes: [string, string, boolean?][] = [
+  ['Wholesale and retail prices', 'Approve a reseller once. They see wholesale prices on every order; everyone else sees retail.'],
+  ['One stock count', 'Website, WhatsApp and shop-floor sales come off the same number. Never sell what you do not have.'],
+  ['Upload in minutes', 'Photos and a price. Every colour and size from one grid, or import your price list.'],
+  ['Card and bank transfer', 'Buyers pay on a secure page. An order is confirmed only when the money is.'],
+  ['Couriers from the order', 'Connect your courier account and book from the order. The waybill and tracking link go to your buyer.'],
+  ['WhatsApp updates, English or Pidgin', 'One tap tells your buyer it is packed, sent or delivered.'],
+  ['Messages with buyers', 'Talk to buyers inside Woriki, with scam warnings that keep them safe.'],
+  ['Bundles and sets', 'Sell a starter pack or a set at one price, from the stock you already have.'],
+  ['Receipts and packing slips', 'Print for the shop counter or the carton, in one tap.'],
+  ['Woriki Market', 'Get found by buyers searching your market and city. Verified stores only.'],
+  ['Your own web address', 'shop.yourname.com, with your store on it.', true],
+  ['Instagram and Facebook shop', 'Your products on Instagram and Facebook, following your stock.', true],
+];
 
-const boxes = [
-  ['Wholesale at any quantity', 'Approve a buyer as a wholesaler once. They see wholesale prices on every order, even below your minimum.'],
-  ['One stock, every channel', 'Website, WhatsApp and shop-floor sales come off the same count. A sale at the stall shows online at once.'],
-  ['Upload without a class', 'Take photos, type the price, done. Add every colour and size of an item from one grid, or import a spreadsheet.'],
-  ['Colours that actually pop', 'Buyers tap a big swatch and the photo changes to that colour. No tiny dots, no wrong orders.'],
-  ['One store, two doors', 'Retailers and wholesalers use the same link. What each sees depends on how they registered.'],
-  ['Delivery they can see', 'Packaged, waybill sent, at the park, delivered. Customers check a link instead of calling you fifty times.'],
+const steps = [
+  { icon: Camera, title: 'Add your products', body: 'Take photos, type the prices. Your store is ready in minutes.' },
+  { icon: Share2, title: 'Share your link', body: 'Post it on WhatsApp, Instagram or your shop wall. Buyers order from their phones.' },
+  { icon: Wallet, title: 'Get paid, deliver', body: 'They pay by card or transfer, you send the order, and they follow the delivery.' },
 ];
 
 // Example colours for the swatch display. The filters stand in for the
@@ -29,15 +40,6 @@ const swatches = [
   { name: 'Gunmetal', hex: '#4A4D52', filter: 'grayscale(1) brightness(.62) contrast(1.25)' },
 ];
 
-// One item's stock, moved by every channel. Plays once, then rests.
-const feed = [
-  { channel: 'Website', delta: -2, who: 'Retail · Ikeja' },
-  { channel: 'WhatsApp', delta: -12, who: 'Wholesale · Onitsha' },
-  { channel: 'Shop stall', delta: -1, who: 'Walk-in' },
-  { channel: 'Restock', delta: 48, who: 'From supplier' },
-  { channel: 'Website', delta: -24, who: 'Wholesale · Abuja' },
-];
-
 const waybill = [
   { at: '10:42', step: 'Stock held', note: '15 min to pay' },
   { at: '10:47', step: 'Paid', note: 'Bank transfer', stamp: true },
@@ -47,13 +49,8 @@ const waybill = [
   { at: 'Next day', step: 'Delivered', note: 'Signed by buyer' },
 ];
 
-function useReducedMotion() {
-  const [reduced] = useState(() => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  return reduced;
-}
-
 export default function Landing() {
-  useEffect(() => { document.title = 'Woriki · Merchant Operating System'; }, []);
+  useEffect(() => { document.title = 'Woriki · Your shop, online'; }, []);
   return (
     <>
       <SiteHeader fixed />
@@ -61,12 +58,13 @@ export default function Landing() {
       <main className="pt-[68px] lg:pt-[76px]">
         <SiteBanner />
         <Hero />
-        <Ticker />
-        <Boxes />
+        <HowItWorks />
         <Colours />
+        <Boxes />
         <Waybill />
-        <SwitchTeaser />
+        <MarketSection />
         <Receipt />
+        <SwitchStrip />
       </main>
 
       <SiteFooter>
@@ -95,60 +93,25 @@ export default function Landing() {
 }
 
 function Hero() {
-  const reduced = useReducedMotion();
-  const [shown, setShown] = useState(reduced ? feed.length : 0);
   const [tier, setTier] = useState<'retail' | 'wholesale'>('retail');
-  const start = 251;
-  const onHand = start + feed.slice(0, shown).reduce((s, f) => s + f.delta, 0);
-
-  useEffect(() => {
-    if (reduced || shown >= feed.length) return;
-    const t = window.setTimeout(() => setShown((n) => n + 1), shown === 0 ? 900 : 1300);
-    return () => window.clearTimeout(t);
-  }, [shown, reduced]);
-
   return (
     <section className="border-beam-b grid lg:grid-cols-[1.35fr_1fr]">
-      <div className="p-5 sm:p-8 lg:p-12 lg:border-beam-r border-beam-b lg:border-b-0 flex flex-col gap-10 min-w-0">
+      <div className="p-5 sm:p-8 lg:p-12 lg:border-beam-r border-beam-b lg:border-b-0 flex flex-col justify-center gap-8 min-w-0">
         <RevealText className="text-[15vw] sm:text-[11vw] lg:text-[7.4vw] font-extrabold uppercase tracking-tightest leading-[0.84]" stagger={0.09}>
           Your shop.<br />Now <span className="text-signal">online</span>.
         </RevealText>
-        <p className="text-base lg:text-lg font-medium leading-relaxed max-w-xl">
-          Put your goods on your own website in minutes. Customers pick what they want and pay by transfer or card,
-          and the money comes to you. Retail price for buyers, wholesale price for resellers. Every sale, from WhatsApp,
-          your shop or your website, comes off the same stock, so you never sell what you do not have.
+        <p className="text-lg lg:text-xl font-medium leading-relaxed max-w-xl">
+          Woriki gives your business its own online store. Buyers order and pay by card or transfer, the money comes to you,
+          and your stock stays right everywhere you sell.
         </p>
-        <div className="flex flex-wrap items-center gap-3 -mt-4">
+        <div className="flex flex-wrap items-center gap-3">
           <Link to={START_URL} className="flex items-center gap-3 bg-signal text-white px-7 py-4 font-bold uppercase hover:bg-black">Start free <ArrowRight className="w-4 h-4" /></Link>
           <Link to="/switch" className="border-beam px-6 py-[14px] label hover:bg-black hover:text-white">Switch to Woriki</Link>
-          <p className="w-full font-tech text-[10px] uppercase opacity-60">Free plan · no card needed · your store is live in minutes</p>
-        </div>
-
-        {/* The stock ledger: one number, every channel. */}
-        <div className="border-beam bg-white grid sm:grid-cols-[auto_1fr] mt-auto">
-          <div className="p-5 sm:border-beam-r border-beam-b sm:border-b-0 bg-slab">
-            <p className="label text-[10px] mb-2">HOOP-GLD-M · on hand</p>
-            <p key={onHand} className={`text-7xl font-extrabold tracking-tightest [font-variant-numeric:tabular-nums] ${shown ? 'bump' : ''}`}>
-              {onHand}
-            </p>
-            <p className="font-tech text-[10px] uppercase opacity-60 mt-2">Twisted hoops · gold</p>
-          </div>
-          <ol className="font-tech text-xs uppercase divide-y-2 divide-black/10 min-w-0" aria-label="Sales and restocks on this item">
-            {feed.slice(0, shown).reverse().map((f, i) => (
-              <li key={shown - i} className={`flex items-center justify-between gap-3 px-4 py-2.5 ${i === 0 && !reduced ? 'feed-in' : ''}`}>
-                <span className="font-bold truncate">{f.channel}</span>
-                <span className="opacity-60 truncate hidden sm:inline">{f.who}</span>
-                <span className={`font-bold [font-variant-numeric:tabular-nums] ${f.delta > 0 ? '' : 'text-signal'}`}>
-                  {f.delta > 0 ? `+${f.delta}` : f.delta}
-                </span>
-              </li>
-            ))}
-            {shown === 0 && <li className="px-4 py-2.5 opacity-50">Waiting for the first sale…</li>}
-          </ol>
+          <p className="w-full font-tech text-[10px] uppercase opacity-60">Free plan · no card needed · live in minutes</p>
         </div>
       </div>
 
-      <div className="relative group min-h-[420px] lg:min-h-0 overflow-hidden bg-rebar">
+      <div className="relative group min-h-[420px] lg:min-h-[560px] overflow-hidden bg-rebar">
         <img src="/img/market-aerial.webp" alt="Umbrellas, stalls and traffic in a Lagos market seen from above"
           className="mono-img absolute inset-0 w-full h-full object-cover" fetchPriority="high" />
         {/* Swing tag: the same item, two prices. */}
@@ -179,43 +142,49 @@ function Hero() {
   );
 }
 
-function Ticker() {
-  const row = [...markets, ...markets];
+function HowItWorks() {
   return (
-    <section aria-label="Markets Woriki is built for" className="ticker-wrap bg-black text-concrete border-beam-b overflow-hidden">
-      <ul className="ticker flex w-max font-tech text-xs uppercase tracking-widest">
-        {row.map((m, i) => (
-          <li key={i} className="flex items-center gap-6 px-6 py-3 whitespace-nowrap" aria-hidden={i >= markets.length}>
-            <span className="w-1.5 h-1.5 bg-signal" aria-hidden /> {m}
+    <section id="how" className="border-beam-b scroll-mt-20" aria-labelledby="how-title">
+      <div className="px-6 lg:px-12 pt-12 lg:pt-16 pb-8">
+        <p className="label text-signal mb-3">How it works</p>
+        <h2 id="how-title" className="text-4xl lg:text-5xl font-extrabold uppercase tracking-tightest leading-[0.9]">Three steps. That is all.</h2>
+      </div>
+      <ol className="grid md:grid-cols-3 gap-0.5 bg-black border-t-2 border-black">
+        {steps.map(({ icon: Icon, title, body }, i) => (
+          <li key={title} className="bg-concrete p-6 lg:p-10 grid gap-4 content-start">
+            <div className="flex items-center justify-between">
+              <span className="font-extrabold text-6xl lg:text-7xl tracking-tightest text-signal leading-none">{String(i + 1).padStart(2, '0')}</span>
+              <span className="w-12 h-12 border-beam bg-white grid place-items-center"><Icon className="w-5 h-5" aria-hidden /></span>
+            </div>
+            <h3 className="text-xl lg:text-2xl font-extrabold uppercase tracking-tight">{title}</h3>
+            <p className="leading-relaxed opacity-80 max-w-sm">{body}</p>
           </li>
         ))}
-      </ul>
+      </ol>
     </section>
   );
 }
 
 function Boxes() {
   return (
-    <section id="boxes" className="border-beam-b scroll-mt-20">
-      <div className="grid lg:grid-cols-[1fr_2fr] border-beam-b">
-        <h2 className="p-6 lg:p-12 text-5xl lg:text-6xl font-extrabold uppercase tracking-tightest leading-[0.88] lg:border-beam-r border-beam-b lg:border-b-0">
-          Ticks all the boxes.
-        </h2>
-        <p className="p-6 lg:p-12 text-lg font-medium leading-relaxed max-w-2xl self-end">
-          Store builders are made for shops that sell one piece at a time. Wholesalers sell by the dozen, to resellers and
-          walk-in buyers on the same day. These are the six things they asked for.
-        </p>
+    <section id="boxes" className="border-beam-b scroll-mt-20" aria-labelledby="boxes-title">
+      <div className="px-6 lg:px-12 pt-12 lg:pt-16 pb-8 grid lg:grid-cols-[1fr_1.2fr] gap-4 items-end">
+        <div>
+          <p className="label text-signal mb-3">What you get</p>
+          <h2 id="boxes-title" className="text-4xl lg:text-5xl font-extrabold uppercase tracking-tightest leading-[0.9]">Everything you need to sell.</h2>
+        </div>
+        <p className="leading-relaxed opacity-80 max-w-xl">Made for traders who sell by the piece and by the dozen, to walk-in buyers and resellers on the same day. Free to start; Pro adds the extras.</p>
       </div>
-      <ol className="grid sm:grid-cols-2 lg:grid-cols-3 gap-0.5 bg-black">
-        {boxes.map(([title, body], i) => (
-          <li key={title} className="group bg-concrete hover:bg-white p-6 lg:p-8 flex gap-5">
-            <svg viewBox="0 0 32 32" className="tick w-9 h-9 shrink-0 border-beam bg-white group-hover:border-signal" aria-hidden>
+      <ol className="grid sm:grid-cols-2 lg:grid-cols-3 gap-0.5 bg-black border-t-2 border-black">
+        {boxes.map(([title, body, pro], i) => (
+          <li key={title} className="group bg-concrete hover:bg-white p-6 lg:p-8 flex gap-4">
+            <svg viewBox="0 0 32 32" className="tick w-8 h-8 shrink-0 border-beam bg-white group-hover:border-signal" aria-hidden>
               <path d="M7 16.5 13.5 23 25 9" fill="none" stroke="#FF3300" strokeWidth="4" strokeLinecap="square"
-                style={{ animationDelay: `${0.6 + i * 0.18}s` }} />
+                style={{ animationDelay: `${0.4 + i * 0.08}s` }} />
             </svg>
             <div>
-              <h3 className="font-bold text-lg uppercase leading-tight mb-2">{title}</h3>
-              <p className="text-sm leading-relaxed opacity-80">{body}</p>
+              <h3 className="font-bold uppercase leading-tight mb-1">{title}{pro && <span className="ml-2 align-middle bg-black text-white font-tech text-[9px] px-1.5 py-0.5">Pro</span>}</h3>
+              <p className="text-sm leading-relaxed opacity-75">{body}</p>
             </div>
           </li>
         ))}
@@ -231,11 +200,10 @@ function Colours() {
     <section id="colours" className="border-beam-b grid lg:grid-cols-2 scroll-mt-20">
       <div className="p-6 lg:p-12 flex flex-col justify-between gap-10 lg:border-beam-r border-beam-b lg:border-b-0">
         <div>
-          <p className="label text-signal mb-4">Box 04 · try it</p>
+          <p className="label text-signal mb-4">Colour photos · try it</p>
           <h2 className="text-4xl lg:text-5xl font-extrabold uppercase tracking-tightest leading-[0.9] mb-6">Tap a colour.<br />See that colour.</h2>
           <p className="text-base leading-relaxed max-w-md opacity-80">
-            Swatches on Woriki are big enough to hit with a thumb, and every one switches the photo, so a buyer
-            ordering 50 pieces knows exactly which colour is coming.
+            Big colour buttons that switch the photo. A buyer ordering 50 pieces knows exactly which colour is coming, and you stop getting wrong orders.
           </p>
         </div>
         <div>
@@ -269,7 +237,7 @@ function Waybill() {
           className="mono-img absolute inset-0 w-full h-full object-cover" />
       </div>
       <div className="p-5 sm:p-8 lg:p-12">
-        <p className="label text-signal mb-4">Box 06 · what your customer sees</p>
+        <p className="label text-signal mb-4">Delivery tracking · what your buyer sees</p>
         <h2 className="text-4xl lg:text-5xl font-extrabold uppercase tracking-tightest leading-[0.9] mb-8">No more<br />"has it left?"</h2>
 
         <article className="relative bg-concrete text-rebar pl-6 perforated" aria-label="Example tracking page">
@@ -302,63 +270,100 @@ function Waybill() {
   );
 }
 
-// Already selling somewhere else: what moves over, in one look.
-const sources = [
-  ['Shopify', 'Product export (CSV)'],
-  ['WooCommerce', 'Product export (CSV)'],
-  ['Excel or Google Sheets', 'Any price list'],
-  ['WhatsApp or Instagram', 'Photos on your phone'],
-  ['Notebook', 'Type or paste your price list'],
-];
 
-function SwitchTeaser() {
+type MarketStore = { slug: string; name: string; logo_path: string | null; market: string | null; city: string | null; tagline: string | null; is_example: boolean };
+const MIN_STORES = 3; // fewer than this and the section shows the idea, not a thin list
+
+/** Woriki Market: real, verified, listed stores, loaded only when the section comes near. */
+function MarketSection() {
+  const ref = useRef<HTMLElement>(null);
+  const [stores, setStores] = useState<(MarketStore & { logo: string | null })[] | null>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const io = new IntersectionObserver(async ([e]) => {
+      if (!e.isIntersecting) return;
+      io.disconnect();
+      const { supabase } = await import('../lib/supabase');
+      if (!supabase) return;
+      const { data } = await supabase.rpc('market_directory');
+      const real = ((data as MarketStore[] | null) ?? []).filter((s) => !s.is_example).slice(0, 4);
+      setStores(real.map((s) => ({ ...s, logo: !s.logo_path ? null : s.logo_path.startsWith('/') || s.logo_path.startsWith('http') ? s.logo_path : supabase.storage.from('products').getPublicUrl(s.logo_path).data.publicUrl })));
+    }, { rootMargin: '400px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  const show = stores && stores.length >= MIN_STORES;
+
   return (
-    <section className="border-beam-b grid grid-cols-1 lg:grid-cols-[1fr_1.2fr]">
-      <div className="p-6 lg:p-12 flex flex-col justify-center gap-6 lg:border-beam-r border-beam-b lg:border-b-0 min-w-0">
-        <p className="label text-signal">Switch to Woriki</p>
-        <h2 className="text-4xl lg:text-6xl font-extrabold uppercase tracking-tightest leading-[0.9] [text-wrap:balance]">Bring your shop. Keep your customers.</h2>
-        <p className="text-base lg:text-lg leading-relaxed max-w-md opacity-80">
-          Move your products, colours, prices and photos in an afternoon. Your buyers get one new link; your old orders stay where they are.
+    <section ref={ref} id="market" className="border-beam-b scroll-mt-20 grid lg:grid-cols-[1fr_1.4fr]" aria-labelledby="market-title">
+      <div className="p-6 lg:p-12 flex flex-col justify-center gap-5 lg:border-beam-r border-beam-b lg:border-b-0">
+        <p className="label text-signal">Woriki Market</p>
+        <h2 id="market-title" className="text-4xl lg:text-5xl font-extrabold uppercase tracking-tightest leading-[0.9]">Buyers find you here too.</h2>
+        <p className="leading-relaxed opacity-80 max-w-md">
+          One place where buyers look for stores by market and city: Balogun, Trade Fair, Onitsha and more. Only verified stores are listed,
+          and the top lists are ranked by real orders, never by who paid.
         </p>
-        <Link to="/switch" className="self-start flex items-center gap-3 bg-black text-white px-7 py-4 font-bold uppercase hover:bg-signal">See how to switch <ArrowRight className="w-4 h-4" /></Link>
+        <div className="flex flex-wrap gap-3">
+          <Link to="/market" className="flex items-center gap-3 bg-black text-white px-6 py-3.5 font-bold uppercase hover:bg-signal">Browse the Market <ArrowRight className="w-4 h-4" /></Link>
+          <Link to={START_URL} className="border-beam px-5 py-[12px] label hover:bg-black hover:text-white">List my store</Link>
+        </div>
       </div>
-      <ul className="grid auto-rows-fr min-w-0">
-        {sources.map(([from, how], i) => (
-          <li key={from} className="flex items-center justify-between gap-4 px-5 lg:px-12 py-5 border-b-2 border-black last:border-b-0 group hover:bg-black hover:text-white min-w-0">
-            <span className="flex items-center gap-4 min-w-0">
-              <span className="font-tech text-[10px] opacity-50 w-6">{String(i + 1).padStart(2, '0')}</span>
-              <span className="font-extrabold uppercase text-lg lg:text-2xl tracking-tight truncate">{from}</span>
-            </span>
-            <span className="font-tech text-[10px] uppercase opacity-60 text-right flex items-center gap-2 max-w-[45%]">{how} <ArrowRight className="w-3.5 h-3.5 text-signal" /></span>
-          </li>
-        ))}
-      </ul>
+      {show ? (
+        <ul className="grid sm:grid-cols-2 gap-0.5 bg-black" aria-label="Stores on Woriki Market">
+          {stores!.map((s) => (
+            <li key={s.slug} className="bg-concrete">
+              <Link to={`/s/${s.slug}`} className="group h-full p-5 lg:p-6 grid gap-3 content-start hover:bg-white">
+                <div className="flex items-center gap-3">
+                  <span className="w-14 h-14 border-beam bg-white grid place-items-center overflow-hidden shrink-0">
+                    {s.logo ? <img src={s.logo} alt="" loading="lazy" className="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-[filter]" /> : <Store className="w-6 h-6 opacity-50" aria-hidden />}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="font-extrabold uppercase tracking-tight leading-tight [overflow-wrap:anywhere]">{s.name}</p>
+                    <p className="font-tech text-[10px] uppercase opacity-70 flex items-center gap-1"><BadgeCheck className="w-3 h-3 text-emerald-600" /> Verified{s.market || s.city ? <><MapPin className="w-3 h-3 ml-1" /> {[s.market, s.city].filter(Boolean).join(', ')}</> : null}</p>
+                  </div>
+                </div>
+                {s.tagline && <p className="text-sm opacity-80 line-clamp-2">{s.tagline}</p>}
+                <span className="label text-[10px] inline-flex items-center gap-2 group-hover:text-signal">Visit store <ArrowRight className="w-3 h-3" /></span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <div className="relative min-h-[280px] overflow-hidden bg-rebar">
+          <img src="/img/market-street.webp" alt="" loading="lazy" className="mono-img absolute inset-0 w-full h-full object-cover opacity-80" />
+          <div className="absolute left-5 bottom-5 right-5 sm:right-auto sm:w-80 bg-concrete border-beam shadow-[6px_6px_0_#000] p-4 grid gap-2">
+            <p className="label text-[10px]">Market · Balogun · Wholesale</p>
+            <p className="font-extrabold uppercase tracking-tight">Your store here</p>
+            <p className="text-sm opacity-80">Get verified, list it, and buyers searching your market find you.</p>
+          </div>
+        </div>
+      )}
     </section>
   );
 }
 
-// The rules Woriki runs on, stock and security, printed like a till receipt.
+// The rules Woriki runs on, printed like a till receipt.
 const receipt = [
   ['Stock count per item', '1'],
   ['Unpaid cart hold', '15 MIN'],
   ['Same payment message twice', 'CHARGED ONCE'],
   ['Card details we store', 'NONE'],
-  ['Passwords to leak', 'NONE · CODES'],
-  ['Each store’s data', 'WALLED OFF'],
-  ['Ad trackers', 'NONE'],
+  ['Payouts to personal accounts', 'NONE'],
+  ['Verified badge without ID', 'NEVER'],
 ];
 
 function Receipt() {
   return (
-    <section id="receipt" className="py-16 lg:py-24 px-4 scroll-mt-20 grid lg:grid-cols-2 gap-12 max-w-6xl mx-auto items-center">
+    <section id="receipt" className="py-16 lg:py-20 px-4 scroll-mt-20 grid lg:grid-cols-2 gap-12 max-w-6xl mx-auto items-center">
       <div>
         <p className="label text-signal mb-4">Safe by design</p>
         <h2 className="text-4xl lg:text-5xl font-extrabold uppercase tracking-tightest leading-[0.9] mb-6">Printed, not promised.</h2>
-        <p className="text-base leading-relaxed max-w-md opacity-80 mb-6">
-          These are the rules Woriki runs on. The stock rules are checked by automated tests that fire dozens of orders at
-          the same moment, and payments only count when the payment company’s signed message arrives.
+        <p className="leading-relaxed max-w-md opacity-80 mb-6">
+          Payments count only when the payment company confirms them. Money goes only to a store’s own business account,
+          and the verified badge means the owner’s ID was checked.
         </p>
-        <Link to="/security" className="inline-flex items-center gap-2 label border-b-2 border-black pb-1 hover:text-signal hover:border-signal">How we keep stores safe <ArrowRight className="w-4 h-4" /></Link>
+        <Link to="/security" className="inline-flex items-center gap-2 label border-b-2 border-black pb-1 hover:text-signal hover:border-signal">How we keep stores and buyers safe <ArrowRight className="w-4 h-4" /></Link>
       </div>
       <div className="justify-self-center w-full max-w-sm bg-white torn pb-10 shadow-[8px_8px_0_#000] border-2 border-black border-b-0">
         <div className="px-6 pt-6 pb-4 text-center border-b-2 border-dashed border-black/40">
@@ -380,6 +385,17 @@ function Receipt() {
         </div>
         <p className="px-6 mt-4 font-tech text-[9px] uppercase opacity-60 text-center">Thank you. Come again on market day.</p>
       </div>
+    </section>
+  );
+}
+
+function SwitchStrip() {
+  return (
+    <section className="border-beam-t border-beam-b bg-black text-white">
+      <Link to="/switch" className="group px-6 lg:px-12 py-6 flex flex-wrap items-center justify-between gap-4 hover:bg-signal">
+        <span className="text-xl lg:text-2xl font-extrabold uppercase tracking-tight">Already selling on Shopify, Excel or WhatsApp?</span>
+        <span className="label text-[11px] inline-flex items-center gap-2">Move in an afternoon <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" /></span>
+      </Link>
     </section>
   );
 }
