@@ -9,6 +9,8 @@ import { naira } from '../lib/money';
 import SiteFooter from '../components/SiteFooter';
 import RevealText from '../components/RevealText';
 
+const markets = ['Balogun', 'Trade Fair', 'Idumota', 'Oke-Arin', 'Computer Village', 'Onitsha Main', 'Ariaria, Aba', 'Kurmi, Kano', 'Wuse, Abuja', 'Dugbe, Ibadan'];
+
 // Woriki's major features, a line each. Pro ones are marked.
 const boxes: [string, string, boolean?][] = [
   ['Wholesale and retail prices', 'Approve a reseller once. They see wholesale prices on every order; everyone else sees retail.'],
@@ -58,6 +60,7 @@ export default function Landing() {
       <main className="pt-[68px] lg:pt-[76px]">
         <SiteBanner />
         <Hero />
+        <Ticker />
         <HowItWorks />
         <Colours />
         <Boxes />
@@ -138,6 +141,21 @@ function Hero() {
           </div>
         </div>
       </div>
+    </section>
+  );
+}
+
+function Ticker() {
+  const row = [...markets, ...markets];
+  return (
+    <section aria-label="Markets Woriki is built for" className="ticker-wrap bg-black text-concrete border-beam-b overflow-hidden">
+      <ul className="ticker flex w-max font-tech text-xs uppercase tracking-widest">
+        {row.map((m, i) => (
+          <li key={i} className="flex items-center gap-6 px-6 py-3 whitespace-nowrap" aria-hidden={i >= markets.length}>
+            <span className="w-1.5 h-1.5 bg-signal" aria-hidden /> {m}
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
