@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readSeller } from './sellerHint.ts';
+import { readBuyer, readSeller } from './sellerHint.ts';
 
 const store = (o: Record<string, string>) => ({ length: Object.keys(o).length, key: (i: number) => Object.keys(o)[i] ?? null, getItem: (k: string) => o[k] ?? null });
 
@@ -15,4 +15,14 @@ test('the header knows a seller is signed in from the seller sign-in only, never
   // Signed out or broken: shows signed out.
   assert.equal(readSeller(store({ 'sb-x-auth-token': JSON.stringify({ user: { email: 'a@b.co' } }) })), null);
   assert.equal(readSeller(store({ 'sb-x-auth-token': '{not json' })), null);
+});
+
+test('a signed-in buyer is read from the shopper session, and only while it can be refreshed', () => {
+  const store = (v: unknown) => ({ getItem: (k: string) => (k === 'woriki-buyer-auth' ? JSON.stringify(v) : null) });
+  assert.deepEqual(readBuyer(store({ refresh_token: 'r', user: { email: 'kemi@example.com' } })), { email: 'kemi@example.com', name: null });
+  assert.deepEqual(readBuyer(store({ refresh_token: 'r', user: { email: 'kemi@example.com', user_metadata: { name: ' Kemi Ade ' } } })), { email: 'kemi@example.com', name: 'Kemi Ade' });
+  assert.equal(readBuyer(store({ user: { email: 'kemi@example.com' } })), null, 'signed out: no refresh token');
+  assert.equal(readBuyer(store(null)), null);
+  assert.equal(readBuyer({ getItem: () => '{not json' }), null);
+  assert.equal(readBuyer(null), null);
 });

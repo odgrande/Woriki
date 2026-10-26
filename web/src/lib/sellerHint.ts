@@ -29,3 +29,18 @@ export function rememberSellerStore(store: { name: string; slug: string } | null
     else localStorage.removeItem(STORE_KEY);
   } catch { /* the hint just shows the email */ }
 }
+
+export type BuyerHint = { email: string; name: string | null };
+/** A buyer signed in on the shopper side (My orders, a store account), from the session the browser keeps. */
+export function readBuyer(storage: Pick<Storage, 'getItem'> | null = typeof localStorage === 'undefined' ? null : localStorage): BuyerHint | null {
+  if (!storage) return null;
+  try {
+    const s = JSON.parse(storage.getItem('woriki-buyer-auth') ?? 'null') as { refresh_token?: string; user?: { email?: string; user_metadata?: { name?: string; full_name?: string } } } | null;
+    if (!s?.refresh_token || !s.user?.email) return null;
+    const name = s.user.user_metadata?.name ?? s.user.user_metadata?.full_name ?? null;
+    return { email: s.user.email, name: typeof name === 'string' && name.trim() ? name.trim() : null };
+  } catch { return null; }
+}
+
+/** Fired when someone signs in or out, so the site header updates without a reload. */
+export const AUTH_CHANGED = 'woriki-auth-changed';

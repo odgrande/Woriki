@@ -7,7 +7,7 @@ Done in order, top to bottom. ✅ built and live · 🔨 in progress · ⏳ wait
 - ✅ A12 Home page rewrite: same style, calmer and lighter. A first-time visitor (even a beginner) understands what Woriki does within seconds; every key point still there but not crowded; cut what is not needed; add a Woriki Market section (a few real listed sellers, and what Market is).
 - ✅ A13 Preloader: a full-screen cover when the site first opens, with the Woriki logo and its line of text set very large, in the Woriki style; it lifts as soon as the page is ready (never holds a fast page back, works offline and in dark mode, respects reduced motion).
 - ☐ A14 After the main builds: more major Nigerian markets in the home page marquee (Lagos, Onitsha, Aba, Kano, Abuja, Ibadan, Port Harcourt and more).
-- ☐ A15 Site header knows a signed-in buyer: after signing in on /me (or a store account), the header shows My orders and the buyer’s name instead of Sign in.
+- ✅ A15 Site header knows a signed-in buyer: after signing in on /me (or a store account), the header shows My orders and the buyer’s name instead of Sign in.
 - ✅ A1 Store product photos fill their box on desktop and phone (no empty space around them).
 - 🔨 A2 Print / download pages fit on phones (✅ the print preview now scales to the screen); the full phone + tablet sweep of every page is done with I5.
 - ✅ A3 Suspended store: buyers see a neutral "taking a short break" page, never "suspended".

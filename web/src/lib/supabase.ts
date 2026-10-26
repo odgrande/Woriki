@@ -23,3 +23,10 @@ export const supabase: SupabaseClient | null = url && anonKey
 export const buyer: SupabaseClient | null = url && anonKey
   ? createClient(url, anonKey, { auth: { storageKey: 'woriki-buyer-auth', detectSessionInUrl: isShopperPath(here) } })
   : null;
+
+// Tell the site header when either side signs in or out (it reads the browser's notes, not these clients).
+if (typeof window !== 'undefined') {
+  const tell = () => window.dispatchEvent(new Event('woriki-auth-changed'));
+  supabase?.auth.onAuthStateChange((e) => { if (e === 'SIGNED_IN' || e === 'SIGNED_OUT') tell(); });
+  buyer?.auth.onAuthStateChange((e) => { if (e === 'SIGNED_IN' || e === 'SIGNED_OUT') tell(); });
+}
