@@ -48,6 +48,7 @@ const DomainStore = lazyPage(() => import('./pages/DomainStore'));
 const Grow = lazyPage(() => import('./pages/app/Grow'));
 const Payouts = lazyPage(() => import('./pages/app/Payouts'));
 const Messages = lazyPage(() => import('./pages/app/Messages'));
+const StartStore = lazyPage(() => import('./pages/StartStore'));
 const Switch = lazyPage(() => import('./pages/app/Switch'));
 const SwitchPage = lazyPage(() => import('./pages/Switch'));
 const Security = lazyPage(() => import('./pages/Security'));
@@ -129,6 +130,7 @@ createRoot(document.getElementById('root')!).render(
         {ownHost && <Route path="/switch" element={<SwitchPage />} />}
         {ownHost && <Route path="/security" element={<Security />} />}
         {ownHost && <Route path="/join/:code" element={<Join />} />}
+        {ownHost && <Route path="/start" element={<StartStore />} />}
         {ownHost && <Route path="/track" element={<TrackPage />} />}
         {/* Woriki Control: the owners' admin. Not linked anywhere; useless without an admin account and its authenticator app. */}
         {ownHost && (
