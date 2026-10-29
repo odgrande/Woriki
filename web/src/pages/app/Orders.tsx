@@ -44,10 +44,15 @@ export default function Orders() {
   const [shipping, setShipping] = useState(false);
   const pro = has(current?.plan, 'bulk_orders');
   const [flags, setFlags] = useState<Record<string, string>>({});
+  const [checks, setChecks] = useState<Record<string, CourierCheckRow>>({});
   const loadFlags = useCallback(() => {
     if (!current || !supabase) return;
-    supabase.from('reports').select('order_id, status').eq('merchant_id', current.id).eq('kind', 'buyer').order('created_at').limit(1000)
-      .then(({ data: r }) => setFlags(Object.fromEntries(((r ?? []) as { order_id: string; status: string }[]).filter((x) => x.order_id).map((x) => [x.order_id, x.status]))));
+    supabase.from('reports').select('order_id, kind, status, admin_note').eq('merchant_id', current.id).in('kind', ['buyer', 'courier']).order('created_at').limit(2000)
+      .then(({ data: r }) => {
+        const rows = ((r ?? []) as ({ order_id: string; kind: string } & CourierCheckRow)[]).filter((x) => x.order_id);
+        setFlags(Object.fromEntries(rows.filter((x) => x.kind === 'buyer').map((x) => [x.order_id, x.status])));
+        setChecks(Object.fromEntries(rows.filter((x) => x.kind === 'courier').map((x) => [x.order_id, { status: x.status, admin_note: x.admin_note }])));
+      });
   }, [current]);
   useEffect(() => { loadFlags(); }, [loadFlags]);
   useEffect(() => {
@@ -167,7 +172,7 @@ export default function Orders() {
       {data && list.length === 0 && (filtered ? <NoMatch onClear={clearF} /> : <p className="px-5 lg:px-8 py-6 muted">Nothing here.</p>)}
       {page.length > 0 && (
         <ul className="divide-y-2 divide-ink border-b-2 border-ink">
-          {page.map((o) => <OrderRow key={o.id} o={o} onChange={reload} picked={picked.has(o.id)} onPick={() => toggle(o.id)} shipping={shipping} flag={flags[o.id]} onFlagged={loadFlags} />)}
+          {page.map((o) => <OrderRow key={o.id} o={o} onChange={reload} picked={picked.has(o.id)} onPick={() => toggle(o.id)} shipping={shipping} flag={flags[o.id]} check={checks[o.id]} onFlagged={loadFlags} />)}
         </ul>
       )}
       {more}
@@ -178,8 +183,13 @@ export default function Orders() {
 
 type Rate = { courier_id: string; service_code: string; name: string; image?: string; fee_kobo: number; eta?: string };
 
-function OrderRow({ o, onChange, picked, onPick, shipping, flag, onFlagged }: { o: OrderRowDb; onChange: () => void; picked: boolean; onPick: () => void; shipping: boolean; flag?: string; onFlagged: () => void }) {
+type CourierCheckRow = { status: string; admin_note: string | null };
+/** No courier news for this long after packing: offer to have Woriki check. */
+const QUIET_MS = 48 * 3600_000;
+
+function OrderRow({ o, onChange, picked, onPick, shipping, flag, check, onFlagged }: { o: OrderRowDb; onChange: () => void; picked: boolean; onPick: () => void; shipping: boolean; flag?: string; check?: CourierCheckRow; onFlagged: () => void }) {
   const [flagging, setFlagging] = useState(false);
+  const [checking, setChecking] = useState(false);
   // After a step: the one-tap WhatsApp message for the buyer, until sent or closed.
   const [nudge, setNudge] = useState<string | null>(null);
   const [lang, setLang] = useState<WaLang>(savedWaLang);
@@ -204,6 +214,11 @@ function OrderRow({ o, onChange, picked, onPick, shipping, flag, onFlagged }: { 
   // Woriki Delivery whose automatic booking did not go through: book the courier the buyer paid for.
   const retryWoriki = o.delivery_by === 'woriki' && !o.courier_order_id && ['paid', 'packaged'].includes(o.status);
   const place = where(o);
+  // Once a courier is booked only its updates move the order; if it goes quiet, Woriki checks.
+  const checkingNow = check?.status === 'open' || check?.status === 'reviewing';
+  const canCheck = Boolean(o.courier_order_id) && ['paid', 'packaged', 'dispatched', 'arrived'].includes(o.status) && !checkingNow;
+  const lastNews = o.order_events.reduce((t, e) => Math.max(t, Date.parse(e.created_at) || 0), 0);
+  const quiet = canCheck && o.status !== 'paid' && lastNews > 0 && Date.now() - lastNews > QUIET_MS;
 
   async function advance() {
     if (!supabase || !nextStep) return;
@@ -273,7 +288,11 @@ function OrderRow({ o, onChange, picked, onPick, shipping, flag, onFlagged }: { 
           {retryWoriki && <button disabled={busy} onClick={async () => { setBusy(true); setErr(null); try { await call({ action: 'auto', order_id: o.id }); onChange(); } catch (x) { setErr((x as Error).message); setOpen(true); } setBusy(false); }} className="btn btn-accent py-1.5 px-3 whitespace-nowrap"><Truck className="w-3.5 h-3.5" /> Book the paid courier</button>}
           {/* Packing is always the store's step, even when the courier is already booked; after that the courier's updates move the order. */}
           {nextStep && !(canBook && nextStep === 'dispatched') && (!o.courier_order_id || nextStep === 'packaged') && <button disabled={busy} onClick={advance} className="btn btn-dark py-1.5 px-3 whitespace-nowrap">{action[nextStep]}</button>}
-          {o.courier_order_id && o.status !== 'delivered' && <span className="font-tech text-[10px] uppercase opacity-70 whitespace-nowrap">{o.status === 'paid' ? `Courier booked${o.delivery?.courier ? ` · ${o.delivery.courier}` : ''} · pack it` : 'Courier updates live'}</span>}
+          {o.courier_order_id && o.status !== 'delivered' && (checkingNow
+            ? <span className="font-tech text-[10px] uppercase text-signal whitespace-nowrap">Woriki is checking the courier</span>
+            : quiet
+              ? <button onClick={() => setChecking(true)} className="btn py-1.5 px-3 whitespace-nowrap" title="No courier news for 2 days"><Truck className="w-3.5 h-3.5" /> No news · tell Woriki</button>
+              : <span className="font-tech text-[10px] uppercase opacity-70 whitespace-nowrap">{o.status === 'paid' ? `Courier booked${o.delivery?.courier ? ` · ${o.delivery.courier}` : ''} · pack it` : 'Courier updates live'}</span>)}
           {o.status === 'delivered' && <Check className="w-4 h-4 text-signal" aria-label="Done" />}
           <Menu label={`More for ${o.reference}`}>
             <button onClick={async () => { try { await navigator.clipboard.writeText(trackUrl); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { /* manual */ } }}>
@@ -285,10 +304,12 @@ function OrderRow({ o, onChange, picked, onPick, shipping, flag, onFlagged }: { 
             {canBook && nextStep === 'dispatched' && <button onClick={() => setOpen(true)}><Truck className="w-4 h-4" /> Type waybill myself</button>}
             {o.tracking_url && <a href={o.tracking_url} target="_blank" rel="noreferrer"><Truck className="w-4 h-4" /> Courier tracking page</a>}
             {o.buyer_email && <Link to={`/app/messages?order=${o.id}&ref=${encodeURIComponent(o.reference)}&name=${encodeURIComponent(first)}`}><MessagesSquare className="w-4 h-4" /> Message buyer</Link>}
+            {canCheck && <button onClick={() => setChecking(true)}><Truck className="w-4 h-4" /> Courier not updating?</button>}
             {!flag && <button onClick={() => setFlagging(true)}><Flag className="w-4 h-4" /> Flag buyer to Woriki</button>}
             {canDelete && <button onClick={() => setDeleting(true)} className="text-signal"><Trash2 className="w-4 h-4" /> Delete order</button>}
           </Menu>
           {flagging && <FlagBuyer o={o} onClose={() => setFlagging(false)} onDone={() => { setFlagging(false); onFlagged(); }} />}
+          {checking && <CheckCourier o={o} onClose={() => setChecking(false)} onDone={() => { setChecking(false); onFlagged(); }} />}
           {deleting && (
             <div className="fixed inset-0 z-[60] bg-black/60 grid place-items-center p-4" onClick={() => setDeleting(false)}>
               <div role="alertdialog" aria-modal="true" onClick={(e) => e.stopPropagation()} className="w-full max-w-sm bg-concrete text-rebar border-2 border-ink shadow-[6px_6px_0_#000] grid">
@@ -338,6 +359,7 @@ function OrderRow({ o, onChange, picked, onPick, shipping, flag, onFlagged }: { 
               {o.customers?.phone && <li className="text-xs opacity-70 pt-1">{o.customers.phone}</li>}
               {o.delivery && <li className="text-xs opacity-70">{o.delivery.method === 'pickup' ? `Collects from ${o.delivery.pickup}` : [o.delivery.address, o.delivery.city, o.delivery.state].filter(Boolean).join(', ')}{o.delivery.note ? ` · “${o.delivery.note}”` : ''}</li>}
               {lastWaybill && <li className="text-xs opacity-70">Waybill {lastWaybill.waybill_number}{lastWaybill.courier ? ` · ${lastWaybill.courier}` : ''}</li>}
+              {check?.admin_note && <li className="text-xs border-l-4 border-ink pl-2 mt-1"><b>Woriki checked the courier:</b> {check.admin_note}</li>}
             </ul>
           )}
           {rates && (
@@ -413,6 +435,52 @@ function FlagBuyer({ o, onClose, onDone }: { o: OrderRowDb; onClose: () => void;
           <div className="flex gap-2 justify-end">
             <button onClick={onClose} className="btn">Cancel</button>
             <button disabled={busy} onClick={send} className="btn btn-accent">{busy ? 'Sending…' : 'Send to Woriki'}</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const CHECK_REASONS = [
+  ['no_pickup', 'The rider has not picked it up'],
+  ['no_news', 'Picked up, but no news for a long time'],
+  ['delivered_not_shown', 'The buyer has it, but it does not say delivered'],
+  ['other', 'Something else'],
+] as const;
+
+/** Ask Woriki to check the courier when its updates stop. Woriki answers here and moves the order on. */
+function CheckCourier({ o, onClose, onDone }: { o: OrderRowDb; onClose: () => void; onDone: () => void }) {
+  const [reason, setReason] = useState('');
+  const [details, setDetails] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  async function send() {
+    if (!reason) { setErr('Choose what is happening.'); return; }
+    setBusy(true); setErr(null);
+    const { error } = await supabase!.rpc('report_courier', { p_order_id: o.id, p_reason: reason, p_details: details });
+    setBusy(false);
+    if (error) setErr(friendlyError(error.message)); else onDone();
+  }
+  return (
+    <div className="fixed inset-0 z-[60] bg-black/60 grid place-items-center p-4" onClick={onClose}>
+      <div role="dialog" aria-modal="true" aria-label={`Courier not updating for ${o.reference}`} onClick={(e) => e.stopPropagation()} className="w-full max-w-md max-h-[90vh] overflow-y-auto bg-concrete text-rebar border-2 border-ink shadow-[6px_6px_0_#000] grid">
+        <p className="px-5 py-3 label text-[11px] bg-ink text-concrete">Courier not updating? · {o.reference}</p>
+        <div className="p-5 grid gap-4">
+          <p className="text-sm opacity-80">Once a courier is booked, its own updates move the order, so you cannot mark it yourself. Tell Woriki what is happening: we check with {o.delivery?.courier ?? 'the courier'}, move the order on, and tell you here. The buyer is not told.</p>
+          <div className="grid gap-1.5" role="radiogroup" aria-label="What is happening">
+            {CHECK_REASONS.map(([v, label]) => (
+              <label key={v} className={`flex items-center gap-3 border-2 border-ink px-3 py-2.5 text-sm cursor-pointer ${reason === v ? 'bg-ink text-concrete' : 'bg-paper'}`}>
+                <input type="radio" name={`check-${o.id}`} checked={reason === v} onChange={() => setReason(v)} className="w-4 h-4 accent-[#FF3300]" /> {label}
+              </label>
+            ))}
+          </div>
+          <label className="grid gap-1"><span className="label text-[10px]">Anything else? (optional)</span>
+            <textarea value={details} onChange={(e) => setDetails(e.target.value)} rows={3} maxLength={1500} placeholder="e.g. The buyer called: the rider dropped it yesterday at 4pm." className="field" /></label>
+          {err && <p role="alert" className="text-sm text-signal font-bold">{err}</p>}
+          <div className="flex gap-2 justify-end">
+            <button onClick={onClose} className="btn">Cancel</button>
+            <button disabled={busy} onClick={send} className="btn btn-accent">{busy ? 'Sending…' : 'Ask Woriki to check'}</button>
           </div>
         </div>
       </div>

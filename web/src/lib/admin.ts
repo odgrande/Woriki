@@ -56,6 +56,7 @@ const ERRORS: Record<string, string> = {
   store_not_found: 'That store does not exist.',
   user_not_found: 'That account does not exist.',
   reason_required: 'Write the reason first: the seller sees it.',
+  invalid_status_change: 'The order already moved past that step. Refresh.',
   bad_selection: 'Pick between 1 and 100 stores.',
   bad_decision: 'That decision is not allowed.',
   not_open: 'That withdrawal is not waiting any more. Refresh.',
@@ -106,10 +107,12 @@ export type HeldStore = {
   paid_out_kobo: number; requested_kobo: number; available_kobo: number; held_kobo: number; fees_kobo: number; bank_status: string | null;
 };
 export type ReportRow = {
-  id: string; kind: 'buyer' | 'store' | 'feedback'; reason: string; status: string; details: string; admin_note: string | null;
+  id: string; kind: 'buyer' | 'store' | 'feedback' | 'courier'; reason: string; status: string; details: string; admin_note: string | null;
   created_at: string; resolved_at: string | null; buyer_name: string | null; buyer_phone: string | null; buyer_email: string | null;
   store_text: string | null; reporter_email: string | null; merchant_id: string | null; store: string | null; slug: string | null;
   store_status: string | null; order_reference: string | null; same_buyer: number; same_store: number;
+  courier_check: { status: string; courier: string | null; courier_order_id: string | null; tracking_url: string | null; tracking_token: string;
+    by_woriki: boolean; waybill: string | null; last_news: string | null } | null;
 };
 
 export type ThroneBid = { id: string; store: string; slug: string; market: string; week: string; amount_kobo: number; status: string; paid_at: string | null; created_at: string };
@@ -150,6 +153,7 @@ export const api = {
   reports: (status: string | null, kind: string | null, size = 50, offset = 0) =>
     rpc<{ counts: Record<string, number>; rows: ReportRow[] }>('admin_reports', { p_status: status, p_kind: kind, p_size: size, p_offset: offset }),
   setReport: (id: string, status: string, note?: string) => rpc<number>('admin_set_report', { p_id: id, p_status: status, p_note: note || null }),
+  courierStep: (id: string, status: string, note: string) => rpc<number>('admin_courier_step', { p_report: id, p_status: status, p_note: note }),
   payouts: () => rpc<{ banks: BankReview[]; requests: PayoutRequest[]; stores: HeldStore[] }>('admin_payouts'),
   reviewBank: (merchant: string, decision: 'approved' | 'rejected', note: string | null) =>
     rpc<number>('admin_review_payout_bank', { p_merchant: merchant, p_decision: decision, p_note: note }),

@@ -73,6 +73,8 @@ export function friendlyError(message: string | undefined): string {
     bank_changed: 'The store changed its bank account after asking. Decline this one and let them ask again.',
     no_email: 'Your account has no email address for the code. Email support@woriki.app.',
     already_flagged: 'You already flagged this buyer for this order. Woriki is looking at it.',
+    already_checking: 'Woriki is already checking the courier for this order.',
+    no_courier_to_check: 'Only orders with a booked courier that are not delivered yet can be checked.',
     say_more: 'Tell us a little more: at least a sentence about what happened.',
     too_many_reports: 'Too many reports from here in a short time. Wait an hour, or email support@woriki.app.',
     which_store: 'Type the store’s name or paste its link.',

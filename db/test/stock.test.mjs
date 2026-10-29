@@ -513,7 +513,9 @@ test('whatsapp orders by staff: filed under the buyer, wholesale for an approved
   const track = await anon((c) => c.query(`select public.order_tracking($1) as t`, [named.tracking_token])).then((r) => r.rows[0].t);
   assert.equal(track.customer_first_name, 'Chioma');
   await admin.query(`select public.enqueue_notification('order_update', 'name-test:' || $1::text, $2::uuid, $1::uuid, (select customer_id from orders where id = $1::uuid), null, '{}'::jsonb)`, [named.id, m.id]);
-  const claimed = await service((c) => c.query('select data from public.claim_notifications(100)')).then((r) => r.rows);
+  const claimed = await service((c) => c.query('select id, data from public.claim_notifications(500)')).then((r) => r.rows);
+  // Claiming counts an attempt on every queued email; give them back so later tests see them untouched.
+  await admin.query('update notifications set attempts = attempts - 1 where id = any($1::bigint[])', [claimed.map((r) => r.id)]);
   const ours = claimed.find((r) => r.data?.order?.reference === o3.order_reference);
   assert.equal(ours?.data.customer.name, 'Chioma Eze');
 
@@ -2214,6 +2216,45 @@ test('reports: a store flags a buyer, anyone reports a store or sends feedback, 
   assert.deepEqual(await user(s.owner, (c) => q1(c, 'select status, admin_note from reports where id = $1', [id])), { status: 'actioned', admin_note: 'We blocked this buyer\'s account.' });
   assert.deepEqual(await notices(), ['Woriki is looking into the buyer you flagged', 'Woriki acted on the buyer you flagged']);
   await assert.rejects(asAdmin(boss, (c) => c.query(`select public.admin_set_report($1, 'gone')`, [id])), /bad_value/);
+});
+
+test('courier not updating: the store asks Woriki, Woriki moves the order on with a note, the store hears back', async () => {
+  const boss = await makeAdmin('boss-courier@example.com');
+  const s = await ownedStore('cc-shop');
+  const other = await ownedStore('cc-other');
+  const { rows: [cu] } = await admin.query(`insert into customers (merchant_id, name, phone) values ($1, 'Saved Name', '08037770000') returning id`, [s.m.id]);
+  const { rows: [o] } = await admin.query(`insert into orders (merchant_id, customer_id, channel, status, subtotal_kobo, paid_amount_kobo, paid_at, buyer_name, courier_order_id, delivery)
+    values ($1, $2, 'web', 'packaged', 500000, 500000, now(), 'Ada Obi', 'SB-123', '{"method":"delivery","courier":"Richard Express"}') returning id, reference`, [s.m.id, cu.id]);
+  const { rows: [noCourier] } = await admin.query(`insert into orders (merchant_id, customer_id, channel, status, subtotal_kobo) values ($1, $2, 'web', 'packaged', 1000) returning id`, [s.m.id, cu.id]);
+  const ask = (who, order = o.id, reason = 'no_news') => user(who, (c) => q1(c, 'select public.report_courier($1, $2, $3) id', [order, reason, 'Buyer called twice.'])).then((r) => r.id);
+
+  await assert.rejects(ask(other.owner), /order_not_found/);
+  await assert.rejects(ask(s.owner, o.id, 'fraud'), /bad_reason/);
+  await assert.rejects(ask(s.owner, noCourier.id), /no_courier_to_check/);
+  const id = await ask(s.owner);
+  await assert.rejects(ask(s.owner), /already_checking/);
+  const row = await admin.query('select kind, buyer_name, details from reports where id = $1', [id]).then((r) => r.rows[0]);
+  assert.deepEqual(row, { kind: 'courier', buyer_name: 'Ada Obi', details: 'Picked up, but no news for a long time. Buyer called twice.' });
+  assert.equal(await admin.query("select count(*)::int n from notifications where kind = 'admin_report' and to_email = 'boss-courier@example.com' and data->'report'->>'kind' = 'courier'").then((r) => r.rows[0].n), 1);
+  assert.deepEqual(await user(s.owner, (c) => c.query('select status from reports where id = $1', [id])).then((r) => r.rows), [{ status: 'open' }]);
+  // Admin alerts share an hourly cap; leave room for the tests after this one.
+  await admin.query(`delete from notifications where kind = 'admin_report' and data->'report'->>'kind' = 'courier'`);
+
+  // Woriki Control sees the courier and moves the order on, never backwards, always with a note.
+  const listed = (await asAdmin(boss, (c) => q1(c, `select public.admin_reports('open', 'courier') r`))).r.rows.find((x) => x.id === id);
+  assert.deepEqual([listed.courier_check.status, listed.courier_check.courier, listed.courier_check.courier_order_id], ['packaged', 'Richard Express', 'SB-123']);
+  await assert.rejects(user(s.owner, (c) => c.query(`select public.admin_courier_step($1, 'delivered', 'The rider says it was delivered')`, [id])), /admin_only/);
+  await assert.rejects(asAdmin(boss, (c) => c.query(`select public.admin_courier_step($1, 'delivered', '')`, [id])), /reason_required/);
+  await assert.rejects(asAdmin(boss, (c) => c.query(`select public.admin_courier_step($1, 'packaged', 'Back to packed please')`, [id])), /bad_value/);
+  await asAdmin(boss, (c) => c.query(`select public.admin_courier_step($1, 'delivered', 'Richard Express confirmed delivery on 28 Oct, 4pm.')`, [id]));
+  const after = await admin.query(`select o.status, (select note from order_events e where e.order_id = o.id order by e.created_at desc limit 1) note,
+    (select status from reports where id = $2) report from orders o where o.id = $1`, [o.id, id]).then((r) => r.rows[0]);
+  assert.deepEqual(after, { status: 'delivered', note: 'Woriki checked with the courier: Richard Express confirmed delivery on 28 Oct, 4pm.', report: 'actioned' });
+  assert.ok(await admin.query("select 1 from notifications where kind = 'order_update' and order_id = $1 and dedupe_key like '%delivered%'", [o.id]).then((r) => r.rows.length === 1));
+  assert.deepEqual(await admin.query('select title from announcements where merchant_id = $1', [s.m.id]).then((r) => r.rows.map((x) => x.title)), [`Woriki checked the courier for ${o.reference}`]);
+  assert.ok(await admin.query("select 1 from admin_audit where action = 'order.courier_step' and target_id = $1", [o.id]).then((r) => r.rows.length === 1));
+  // Closed, so the store can ask again later; a delivered order has nothing left to check.
+  await assert.rejects(ask(s.owner), /no_courier_to_check/);
 });
 
 test('deleting a store: typed name, not while buyers wait, closed for 30 days with one-tap restore, then erased keeping only the money record', async () => {

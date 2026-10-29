@@ -101,6 +101,9 @@ test('going-live emails: approved, declined with the reason, reminders name what
   assert.equal(flag.subject, 'Fraud flag: Fake payment proof (Ada)');
   assert.ok(flag.html.includes('&lt;script&gt;') && !flag.html.includes('<script>x'), 'details escaped');
   assert.match(flag.html, /admin\/reports/);
+  const check = render('admin_report', { report: { kind: 'courier', reason: 'no_news', details: 'Picked up, but no news for a long time.', store: 'Ada', order: 'WRK-2' } }, site)!;
+  assert.equal(check.subject, 'Courier check: No courier news (WRK-2)');
+  assert.match(check.html, /move the order on/);
   assert.equal(render('admin_report', {}, site), null);
   const going = render('store_deleting', { store_name: 'Ada <Beads>', delete_after: '2026-11-25T10:00:00Z' }, site)!;
   assert.equal(going.subject, 'Ada <Beads> will be deleted on Wednesday, 25 November 2026');

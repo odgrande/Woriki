@@ -107,6 +107,7 @@ const longDay = (iso?: string) => iso ? new Date(iso).toLocaleDateString('en-NG'
 const REPORT_REASONS: Record<string, string> = {
   fake_payment: 'Fake payment proof', chargeback: 'Payment reversed', fake_order: 'Fake order',
   fraud: 'Scam', not_delivered: 'Paid, never delivered', counterfeit: 'Fake goods',
+  no_pickup: 'Courier has not picked up', no_news: 'No courier news', delivered_not_shown: 'Delivered, not showing',
 };
 
 export function render(kind: string, d: EmailData, site: string, demoFor?: string[]): Email | null {
@@ -166,12 +167,14 @@ export function render(kind: string, d: EmailData, site: string, demoFor?: strin
       const r = d.report;
       if (!r) return null;
       const what = REPORT_REASONS[r.reason] ?? r.reason;
-      subject = r.kind === 'buyer' ? `Fraud flag: ${what} (${r.store ?? 'a store'})` : `Report about ${r.store ?? 'a store'}: ${what}`;
-      html = layout({ kicker: 'Woriki Control · Reports', title: r.kind === 'buyer' ? 'A store flagged a buyer' : 'Someone reported a store', demoFor, lines: [
+      const courier = r.kind === 'courier';
+      subject = r.kind === 'buyer' ? `Fraud flag: ${what} (${r.store ?? 'a store'})` : courier ? `Courier check: ${what} (${r.order ?? r.store ?? 'an order'})` : `Report about ${r.store ?? 'a store'}: ${what}`;
+      html = layout({ kicker: 'Woriki Control · Reports', title: r.kind === 'buyer' ? 'A store flagged a buyer' : courier ? 'A store asks Woriki to check a courier' : 'Someone reported a store', demoFor, lines: [
         `<b>${esc(what)}</b>${r.store ? ` · ${esc(r.store)}` : ''}${r.order ? ` · order ${esc(r.order)}` : ''}`,
         ...(r.buyer ? [`Buyer: ${esc(r.buyer)}`] : []),
         `“${esc(r.details.length > 600 ? r.details.slice(0, 600) + '…' : r.details)}”`,
-        'Open Reports to start a review, act on it, or dismiss it. A store under a fraud review cannot win the Throne.',
+        courier ? 'Check with the courier, then move the order on from Reports. The buyer’s tracking page and emails follow.'
+          : 'Open Reports to start a review, act on it, or dismiss it. A store under a fraud review cannot win the Throne.',
       ], cta: { label: 'Open Reports', url: `${site}/admin/reports` } });
       break;
     }
