@@ -10,6 +10,7 @@ import { STATES } from '../store/ui';
 import { Completion, LiveSwitch } from './GoingLive';
 import DeleteStore from './DeleteStore';
 import { NewsSetting } from '../../components/NewsConsent';
+import BirthdayPicker from '../../components/BirthdayPicker';
 
 export default function Settings() {
   const { current, reload } = useMerchant();
@@ -22,6 +23,8 @@ export default function Settings() {
   const [qtyUnlocks, setQtyUnlocks] = useState(true);
   const [hold, setHold] = useState('15');
   const [payNote, setPayNote] = useState('');
+  const [bday, setBday] = useState({ day: '', month: '' });
+  const [bdayMsg, setBdayMsg] = useState<string | null>(null);
   const [directHold, setDirectHold] = useState('24');
   const [logo, setLogo] = useState<string | null>(null);
   const [socials, setSocials] = useState<Socials>({});
@@ -33,6 +36,10 @@ export default function Settings() {
     setName(current.name); setMarket(current.market ?? ''); setWhatsapp(current.whatsapp_phone ?? ''); setCity(current.city ?? ''); setKind(current.kind);
     setQtyUnlocks(current.qty_unlocks_wholesale); setHold(String(current.hold_minutes));
     setPayNote(current.pay_note ?? ''); setDirectHold(String(current.direct_hold_hours ?? 24));
+    supabase.from('seller_birthdays').select('birth_day, birth_month').maybeSingle().then(({ data }) => {
+      const b = data as { birth_day: number; birth_month: number } | null;
+      if (b) setBday({ day: String(b.birth_day), month: String(b.birth_month) });
+    });
     // The store's own record: every saved account (the store page shows only one on Free).
     supabase.from('merchants').select('logo_path, socials').eq('id', current.id).maybeSingle().then(({ data }) => {
       const h = data as { logo_path: string | null; socials: Socials | null } | null;
@@ -126,6 +133,18 @@ export default function Settings() {
             <span className="text-sm opacity-70">Approved wholesalers always get it, at any quantity. Untick to give wholesale prices to approved wholesalers only.</span></span>
         </label>
         <label className="grid gap-1 max-w-xs"><span className="label text-[10px]">Hold unpaid carts for (minutes)</span><input disabled={!owner} inputMode="numeric" value={hold} onChange={(e) => setHold(e.target.value.replace(/\D/g, ''))} className={input} /></label>
+        <fieldset className="grid gap-2 border-beam bg-paper p-4">
+          <legend className="label text-[10px] px-1">Your birthday (optional)</legend>
+          <p className="text-sm opacity-75">Day and month only. Woriki sends you a birthday greeting on the day; it is used for nothing else, and only you see it.</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <BirthdayPicker day={bday.day} month={bday.month} onChange={(day, month) => { setBday({ day, month }); setBdayMsg(null); }} className={input} />
+            <button type="button" className="btn" onClick={async () => {
+              const { error } = await supabase!.rpc('set_my_birthday', { p_day: bday.day && bday.month ? Number(bday.day) : null, p_month: bday.day && bday.month ? Number(bday.month) : null });
+              setBdayMsg(error ? 'Could not save. Try again.' : bday.day && bday.month ? 'Saved.' : 'Removed.');
+            }}>Save birthday</button>
+            {bdayMsg && <span className="font-tech text-xs">{bdayMsg}</span>}
+          </div>
+        </fieldset>
         <fieldset className="grid gap-3 border-beam bg-paper p-4">
           <legend className="label text-[10px] px-1">WhatsApp orders paid to you directly</legend>
           <p className="text-sm opacity-75">Until your own payment account is active, buyers send their order to your WhatsApp and pay you directly. Woriki never takes or holds that money; it saves the order, holds the pieces and tracks it.</p>

@@ -3086,3 +3086,24 @@ test('invoices: numbered per store, totals with discount, VAT and delivery, sent
   await assert.rejects(save(s.owner, null, body), /invoice_limit/);
   await assert.rejects(anon((c) => c.query('select * from invoices')), /permission denied/);
 });
+
+test('seller birthdays: day and month only, own row only, one greeting a year on the day; 29 February on the 28th in other years', async () => {
+  const s = await ownedStore('bday-shop');
+  const other = await ownedStore('bday-other');
+  const set = (who, d, m) => user(who, (c) => c.query('select public.set_my_birthday($1, $2)', [d, m]));
+  await assert.rejects(set(s.owner, 31, 4), /bad_date|check/);
+  await set(s.owner, 14, 11);
+  await set(other.owner, 29, 2);
+  assert.deepEqual(await user(s.owner, (c) => c.query('select birth_day, birth_month from seller_birthdays')).then((r) => r.rows), [{ birth_day: 14, birth_month: 11 }]);
+  await assert.rejects(anon((c) => c.query('select * from seller_birthdays')), /permission denied/);
+  const run = (d) => service((c) => q1(c, 'select public.send_birthday_emails($1::date) n', [d])).then((r) => r.n);
+  assert.equal(await run('2026-11-13'), 0);
+  assert.ok(await run('2026-11-14') >= 1);
+  await run('2026-11-14');   // a second run the same day sends nothing new
+  const mails = await admin.query("select to_email, data from notifications where kind = 'seller_birthday' and to_email = 'bday-shop-owner@example.com'").then((r) => r.rows);
+  assert.equal(mails.length, 1); assert.equal(mails[0].data.stores, 'Shop bday-shop');
+  assert.ok(await run('2027-02-28') >= 1);   // not a leap year
+  assert.equal(await admin.query("select count(*)::int n from notifications where kind = 'seller_birthday' and to_email = 'bday-other-owner@example.com'").then((r) => r.rows[0].n), 1);
+  await set(s.owner, null, null);
+  assert.equal(await admin.query('select count(*)::int n from seller_birthdays where user_id = $1', [s.owner]).then((r) => r.rows[0].n), 0);
+});

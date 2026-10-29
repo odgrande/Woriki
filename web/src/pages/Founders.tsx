@@ -18,7 +18,7 @@ const founders = [
       'I am an IBM-certified full-stack developer who designs, with more than ten years in design and development. I have built websites, online stores and web applications for many clients in Nigeria and abroad, especially in the USA, the UK and Canada: custom web apps, Shopify and WooCommerce stores, payment integrations and automation.',
       'I have also built my own applications that did not last. They were made well, but they solved problems I imagined, not problems people had every day. Woriki is what I learned from that. I build what sellers tell us slows them down, test it with them, and keep the screens simple enough to use at the stall.',
     ],
-    creds: [] as string[],
+    creds: ['IBM-certified developer (IBM Digital Nation: Web Development; HTML & CSS)', 'Apprenticeship certificates through Acadium: One by One Design (India), OrangeBee Money Global (USA), and The Miranda Team, Keyes Company (USA)'] as string[],
     links: [{ label: 'odunayobolarinwa.com', url: 'https://odunayobolarinwa.com' }, { label: 'Credentials', url: 'https://odunayobolarinwa.com/credentials/' }],
   },
   {

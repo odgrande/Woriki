@@ -9,7 +9,7 @@ export type EmailData = {
   store?: { name: string; slug: string } | null;
   customer?: { name: string; business: string | null; phone: string } | null;
   order?: { reference: string; tracking_token: string; subtotal_kobo: number; channel: string; items: Item[]; delivery_fee_kobo?: number; courier?: string | null; bundles?: SoldBundle[] } | null;
-  business?: string; phone?: string; sells?: string | null; market?: string | null; city?: string | null; link?: string; org?: string; kind?: string; contact?: string; email?: string; number?: string; buyer?: string; total_kobo?: number; due_date?: string | null;
+  business?: string; phone?: string; sells?: string | null; market?: string | null; city?: string | null; link?: string; org?: string; kind?: string; contact?: string; email?: string; number?: string; buyer?: string; total_kobo?: number; due_date?: string | null; stores?: string | null;
   product?: string; label?: string; sku?: string; left?: number; at?: number;
   until?: string; listed?: number; unlisted?: number; locations?: number; day?: string; orders?: number; sales_kobo?: number; to_send?: number; low?: number; waiting?: number; domain?: string;
   joined?: string;
@@ -153,6 +153,15 @@ export function render(kind: string, d: EmailData, site: string, demoFor?: strin
         `<ul style="margin:0;padding-left:20px">${left.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`,
         'It takes a few minutes on your phone.',
       ], cta: { label: 'Finish my store', url: `${site}/app` } });
+      break;
+    }
+    case 'seller_birthday': {
+      subject = 'Happy birthday from all of us at Woriki';
+      html = layout({ kicker: 'Woriki · today', title: 'Happy birthday!', demoFor, lines: [
+        `Today is your day${d.stores ? `, and ${esc(d.stores)} is lucky to have you` : ''}.`,
+        'From everyone at Woriki: may this new year bring full shelves, good buyers, prompt payments and smooth deliveries.',
+        'Take a moment for yourself today. Your store will keep counting, holding and tracking while you celebrate.',
+      ], cta: { label: 'Open your store', url: `${site}/app` } });
       break;
     }
     case 'invoice_sent':

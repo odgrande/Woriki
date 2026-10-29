@@ -10,6 +10,7 @@ import { Photos, PriceList } from './Switch';
 import ProductForm, { blankVariant } from './ProductForm';
 import { clearInvite, readInvite } from '../../lib/invite';
 import { NewsTick, saveNews } from '../../components/NewsConsent';
+import BirthdayPicker from '../../components/BirthdayPicker';
 
 // Opening a store, as easy as ABC: A, tell us about the store; B, bring in
 // products (an example does it in two taps); C, go live and share the link.
@@ -72,6 +73,7 @@ function StoreStep({ onDone }: { onDone: (merchantId: string) => void }) {
   const [busy, setBusy] = useState(false);
   const [agreed, setAgreed] = useState(false);
   const [news, setNews] = useState(false);
+  const [bday, setBday] = useState({ day: '', month: '' });
   const [error, setError] = useState<string | null>(null);
   const timer = useRef<number>();
 
@@ -98,6 +100,7 @@ function StoreStep({ onDone }: { onDone: (merchantId: string) => void }) {
     if (error) { setBusy(false); setError(friendlyError(error.message)); return; }
     clearInvite();
     if (news) await saveNews(supabase, true, 'seller_signup');
+    if (bday.day && bday.month) await supabase.rpc('set_my_birthday', { p_day: Number(bday.day), p_month: Number(bday.month) });
     const id = (data as { id: string }).id;
     await supabase.from('merchants').update({ city: city.trim(), kind, category: category || null }).eq('id', id);
     if (invite) {
@@ -161,6 +164,9 @@ function StoreStep({ onDone }: { onDone: (merchantId: string) => void }) {
         <label className="grid gap-1 sm:col-span-2"><span className="label text-[10px]">Market (optional)</span>
           <input id="s-market" maxLength={80} value={market} onChange={(e) => setMarket(e.target.value)} placeholder="Balogun" className={input} />
         </label>
+      </div>
+      <div className="grid gap-1"><span className="label text-[10px]">Your birthday (optional) · we send you a birthday greeting</span>
+        <BirthdayPicker day={bday.day} month={bday.month} onChange={(day, month) => setBday({ day, month })} className={input} />
       </div>
       <label className="flex items-start gap-3 border-2 border-ink p-3 cursor-pointer">
         <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-0.5 w-5 h-5 shrink-0 accent-[#FF3300]" />

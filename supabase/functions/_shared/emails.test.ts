@@ -108,6 +108,9 @@ test('going-live emails: approved, declined with the reason, reminders name what
   assert.equal(wa.subject, 'New WhatsApp order WRK-9 · ₦5,000 · confirm it');
   assert.match(wa.html, /Payment received/);
   assert.match(wa.html, /never takes or holds/);
+  const bd = render('seller_birthday', { stores: 'Ada <Beads>' }, site)!;
+  assert.equal(bd.subject, 'Happy birthday from all of us at Woriki');
+  assert.ok(bd.html.includes('Ada &lt;Beads&gt;') && bd.html.includes('/app'));
   const iv = render('invoice_sent', { number: 'INV-0001', store_name: 'Ada Beads', buyer: 'Bola Retail', total_kobo: 3371250, due_date: '2026-11-05', link: 'https://woriki.app/i/abc' }, site)!;
   assert.equal(iv.subject, 'Invoice INV-0001 from Ada Beads · ₦33,712.50');
   assert.ok(iv.html.includes('https://woriki.app/i/abc') && iv.html.includes('5 November 2026'));
