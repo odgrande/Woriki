@@ -8,6 +8,7 @@ import { naira } from '../lib/money';
 import SiteFooter from '../components/SiteFooter';
 import RevealText from '../components/RevealText';
 import OfferBar from '../components/OfferBar';
+import Reviews from '../components/Reviews';
 import StoreSignup from '../components/StoreSignup';
 
 // Major markets across Nigeria, mixed by region so it never reads as Lagos only.
@@ -77,6 +78,7 @@ export default function Landing() {
         <Colours />
         <Boxes />
         <Waybill />
+        <Reviews />
         <Receipt />
         <MarketSection />
         <SwitchStrip />
