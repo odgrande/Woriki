@@ -79,7 +79,7 @@ export default function Contact() {
 
       <section className="mt-12 border-beam bg-concrete p-6 lg:p-10 grid gap-3">
         <h2 className="text-2xl font-extrabold uppercase tracking-tight">Follow @woriki</h2>
-        <p className="opacity-80">News and tips on Facebook, X, Instagram and LinkedIn, and step-by-step tutorials on YouTube.</p>
+        <p className="opacity-80">News and tips on Facebook, X, Instagram and LinkedIn.</p>
         <SocialLinks />
       </section>
 

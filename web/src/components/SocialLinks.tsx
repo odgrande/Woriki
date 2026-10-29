@@ -1,12 +1,11 @@
-import { Facebook, Instagram, Linkedin, Youtube } from 'lucide-react';
+import { Facebook, Instagram, Linkedin } from 'lucide-react';
 
-// Woriki's own accounts (@woriki everywhere). YouTube holds the tutorials.
+// Woriki's own accounts (@woriki everywhere).
 export const SOCIALS = [
   { name: 'Facebook', url: 'https://www.facebook.com/woriki' },
   { name: 'X', url: 'https://x.com/woriki' },
   { name: 'Instagram', url: 'https://www.instagram.com/woriki' },
   { name: 'LinkedIn', url: 'https://www.linkedin.com/company/woriki' },
-  { name: 'YouTube', url: 'https://www.youtube.com/@woriki' },
 ] as const;
 
 const XLogo = ({ className = '' }: { className?: string }) => (
@@ -14,7 +13,7 @@ const XLogo = ({ className = '' }: { className?: string }) => (
 );
 const ICON: Record<string, (p: { className?: string }) => JSX.Element> = {
   Facebook: (p) => <Facebook {...p} aria-hidden />, X: XLogo, Instagram: (p) => <Instagram {...p} aria-hidden />,
-  LinkedIn: (p) => <Linkedin {...p} aria-hidden />, YouTube: (p) => <Youtube {...p} aria-hidden />,
+  LinkedIn: (p) => <Linkedin {...p} aria-hidden />,
 };
 
 /** Woriki on social media: a row of icon links. */
@@ -25,7 +24,7 @@ export default function SocialLinks({ className = '' }: { className?: string }) 
         const Icon = ICON[s.name];
         return (
           <li key={s.name}>
-            <a href={s.url} target="_blank" rel="noreferrer me" aria-label={`Woriki on ${s.name}${s.name === 'YouTube' ? ' (tutorials)' : ''}`} title={`@woriki on ${s.name}`}
+            <a href={s.url} target="_blank" rel="noreferrer me" aria-label={`Woriki on ${s.name}`} title={`@woriki on ${s.name}`}
               className="w-10 h-10 grid place-items-center border-2 border-current hover:bg-signal hover:border-signal hover:text-white"><Icon className="w-4 h-4" /></a>
           </li>
         );
