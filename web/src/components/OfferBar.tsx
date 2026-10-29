@@ -23,21 +23,21 @@ export function useOffer(): LaunchOffer | null {
 
 const split = (s: number) => [Math.floor(s / 86400), Math.floor((s % 86400) / 3600), Math.floor((s % 3600) / 60), s % 60];
 
-/** The countdown in boxes: days, hours, minutes, seconds. */
+/** The countdown: four boxes the same size, the number over its unit, so they line up anywhere. */
 export function Clock({ until, size = 'sm' }: { until: string; size?: 'sm' | 'lg' }) {
   const left = useSecondsLeft(until);
-  const box = size === 'lg' ? 'min-w-14 h-14 text-2xl' : 'min-w-9 h-8 text-sm';
+  const units = ['Days', 'Hours', 'Min', 'Sec'];
+  const box = size === 'lg' ? 'w-[4.25rem] sm:w-20 h-[4.25rem] sm:h-20' : 'w-11 h-11';
+  const num = size === 'lg' ? 'text-3xl sm:text-4xl' : 'text-lg';
   return (
-    <span className="flex items-center gap-1" role="timer" aria-label="Time left">
+    <div className="flex items-center gap-1.5" role="timer" aria-label={`${split(left)[0]} days ${split(left)[1]} hours left`}>
       {split(left).map((n, i) => (
-        <span key={i} className="flex items-center gap-1">
-          <span className={`${box} bg-white text-black font-extrabold tabular-nums grid place-items-center px-1`}>
-            {String(n).padStart(2, '0')}<span className="font-tech text-[9px] ml-0.5 opacity-60">{'dhms'[i]}</span>
-          </span>
-          {i < 3 && <span aria-hidden className="font-bold">:</span>}
-        </span>
+        <div key={units[i]} className={`${box} bg-white text-black border-2 border-black flex flex-col items-center justify-center leading-none`}>
+          <span className={`${num} font-extrabold tabular-nums tracking-tight`}>{String(n).padStart(2, '0')}</span>
+          <span className="font-tech text-[8px] sm:text-[9px] uppercase opacity-60 mt-1">{units[i]}</span>
+        </div>
       ))}
-    </span>
+    </div>
   );
 }
 

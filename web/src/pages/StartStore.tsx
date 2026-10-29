@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Check, ChevronDown, MessageCircle, Minus, ShieldCheck, X } from 'lucide-react';
+import { ArrowRight, Check, ChevronDown, MessageCircle, ShieldCheck, X } from 'lucide-react';
 import { LogoA } from '../components/Logo';
 import StoreSignup from '../components/StoreSignup';
 import { START_URL } from '../components/SiteHeader';
 import OfferBar, { Clock, useOffer } from '../components/OfferBar';
 import LivePulse from '../components/LivePulse';
 import Reviews from '../components/Reviews';
+import CompareTable from '../components/CompareTable';
 import Ticker from '../components/MarketTicker';
 import People from '../components/People';
 import { COMPANY } from '../lib/company';
@@ -33,16 +34,6 @@ const automatic = [
   'The buyer’s tracking page and emails move on with every step',
   'WhatsApp messages for each step written for you, in English or Pidgin',
   'A sales email at 7pm every day, and low-stock alerts on Pro',
-];
-
-const compare: { row: string; notebook: boolean | string; builder: boolean | string; woriki: boolean | string }[] = [
-  { row: 'Retail and wholesale prices on one link', notebook: false, builder: 'Rarely', woriki: true },
-  { row: 'One stock count for WhatsApp, website and stall', notebook: false, builder: 'Website only', woriki: true },
-  { row: 'Pieces held while the buyer pays', notebook: false, builder: 'Sometimes', woriki: true },
-  { row: 'Courier booking and a tracking page', notebook: false, builder: 'Extra apps', woriki: true },
-  { row: 'Works offline at the stall', notebook: true, builder: false, woriki: true },
-  { row: 'Your money goes straight to you', notebook: true, builder: 'Varies', woriki: true },
-  { row: 'Free to start and run', notebook: true, builder: 'Varies', woriki: true },
 ];
 
 const questions = [
@@ -90,7 +81,6 @@ export default function StartStore() {
   const cta = (label = 'Start free') => (
     <Link to={START_URL} className="inline-flex items-center gap-3 bg-signal text-white px-8 py-4 text-lg font-bold uppercase hover:bg-black">{label} <ArrowRight className="w-5 h-5" /></Link>
   );
-  const mark = (v: boolean | string) => v === true ? <Check className="w-5 h-5 text-signal mx-auto" aria-label="Yes" /> : v === false ? <Minus className="w-5 h-5 opacity-40 mx-auto" aria-label="No" /> : <span className="font-tech text-[10px] uppercase opacity-70">{v}</span>;
 
   return (
     <div className="min-h-screen bg-concrete text-rebar flex flex-col">
@@ -232,28 +222,7 @@ export default function StartStore() {
           </div>
         </section>
 
-        {/* Comparison */}
-        <section className="border-b-2 border-black px-5 sm:px-10 py-12 grid gap-6" aria-labelledby="start-compare">
-          <h2 id="start-compare" className="text-3xl lg:text-5xl font-extrabold uppercase tracking-tightest leading-[0.9]">How it compares.</h2>
-          <div className="overflow-x-auto -mx-5 sm:mx-0 px-5 sm:px-0">
-            <table className="w-full min-w-[560px] border-2 border-black text-sm">
-              <thead><tr className="bg-black text-white font-tech text-[10px] uppercase">
-                <th className="text-left p-3">What you need</th><th className="p-3">Notebook and WhatsApp</th><th className="p-3">Regular shop builders</th><th className="p-3 bg-signal">Woriki</th>
-              </tr></thead>
-              <tbody>
-                {compare.map((r) => (
-                  <tr key={r.row} className="border-t-2 border-black/15">
-                    <td className="p-3 font-medium">{r.row}</td>
-                    <td className="p-3 text-center">{mark(r.notebook)}</td>
-                    <td className="p-3 text-center">{mark(r.builder)}</td>
-                    <td className="p-3 text-center bg-white">{mark(r.woriki)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <p className="font-tech text-[10px] uppercase opacity-60">“Regular shop builders”: general online store tools; what each offers varies.</p>
-        </section>
+        <CompareTable />
 
         {/* Questions */}
         <section className="border-b-2 border-black px-5 sm:px-10 py-12 grid lg:grid-cols-[1fr_1.4fr] gap-8" aria-labelledby="start-faq">

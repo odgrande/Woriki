@@ -5,6 +5,7 @@ import PageShell from '../components/PageShell';
 import { EmailLink } from '../components/SiteFooter';
 import { ENTERPRISE_FEATURES, FREE_FEATURES, FREE_LIMITS, PRO_FEATURES, PRO_LIMITS } from '../lib/plan';
 import { Clock, useOffer } from '../components/OfferBar';
+import CompareTable from '../components/CompareTable';
 
 // Every line here comes from lib/plan.ts, the same list the dashboard locks
 // use, so what is sold is exactly what opens.
@@ -87,6 +88,8 @@ export default function Pricing() {
             <EmailLink className="justify-self-start border-beam px-6 py-3 label hover:bg-ink hover:text-concrete">Talk to us</EmailLink>
           </section>
         </div>
+
+        <div className="border-2 border-black bg-concrete -mx-4 sm:mx-0"><CompareTable /></div>
 
         <section className="grid gap-4">
           <h2 className="text-2xl font-extrabold uppercase tracking-tight">Free includes</h2>

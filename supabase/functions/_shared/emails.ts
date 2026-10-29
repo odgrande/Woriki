@@ -9,7 +9,7 @@ export type EmailData = {
   store?: { name: string; slug: string } | null;
   customer?: { name: string; business: string | null; phone: string } | null;
   order?: { reference: string; tracking_token: string; subtotal_kobo: number; channel: string; items: Item[]; delivery_fee_kobo?: number; courier?: string | null; bundles?: SoldBundle[] } | null;
-  business?: string; phone?: string; sells?: string | null; market?: string | null;
+  business?: string; phone?: string; sells?: string | null; market?: string | null; city?: string | null; link?: string;
   product?: string; label?: string; sku?: string; left?: number; at?: number;
   until?: string; listed?: number; unlisted?: number; locations?: number; day?: string; orders?: number; sales_kobo?: number; to_send?: number; low?: number; waiting?: number; domain?: string;
   joined?: string;
@@ -151,6 +151,18 @@ export function render(kind: string, d: EmailData, site: string, demoFor?: strin
         `<ul style="margin:0;padding-left:20px">${left.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`,
         'It takes a few minutes on your phone.',
       ], cta: { label: 'Finish my store', url: `${site}/app` } });
+      break;
+    }
+    case 'seller_invite': {
+      if (!d.business || !d.link?.startsWith('https://')) return null;
+      const where = [d.market, d.city].filter(Boolean).join(', ');
+      subject = `${d.business}: your Woriki store is ready to open`;
+      html = layout({ kicker: 'Woriki · your invite', title: 'Your store is ready to open', demoFor, lines: [
+        `Woriki has set up your store details: <b>${esc(d.business)}</b>${where ? ` · ${esc(where)}` : ''}.`,
+        'Open your link, confirm your email with the code we send, and your store opens with these details. You can change anything later.',
+        'Free forever, no card. Your money goes straight to you, never through Woriki.',
+        'This link works for 30 days. Did not expect this? You can ignore it.',
+      ], cta: { label: 'Open my store', url: d.link } });
       break;
     }
     case 'tester_feedback': {

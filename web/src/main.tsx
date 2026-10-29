@@ -73,6 +73,8 @@ const AdminBroadcast = lazyPage(() => import('./pages/admin/Broadcast'));
 const AdminSettings = lazyPage(() => import('./pages/admin/Settings'));
 const AdminAudit = lazyPage(() => import('./pages/admin/Audit'));
 const AdminTesters = lazyPage(() => import('./pages/admin/Testers'));
+const AdminInvites = lazyPage(() => import('./pages/admin/Invites'));
+const JoinInvite = lazyPage(() => import('./pages/JoinInvite'));
 const Tester = lazyPage(() => import('./pages/Tester'));
 const StoreNotFound = lazyPage(() => import('./pages/store/StoreNotFound'));
 
@@ -140,6 +142,7 @@ createRoot(document.getElementById('root')!).render(
         {ownHost && <Route path="/unsubscribe" element={<Unsubscribe />} />}
         {ownHost && <Route path="/test" element={<Tester />} />}
         {ownHost && <Route path="/test/:code" element={<Tester />} />}
+        {ownHost && <Route path="/join/:code" element={<JoinInvite />} />}
         {ownHost && <Route path="/track" element={<TrackPage />} />}
         {/* Woriki Control: the owners' admin. Not linked anywhere; useless without an admin account and its authenticator app. */}
         {ownHost && (
@@ -156,6 +159,7 @@ createRoot(document.getElementById('root')!).render(
             <Route path="settings" element={<AdminSettings />} />
             <Route path="audit" element={<AdminAudit />} />
             <Route path="testers" element={<AdminTesters />} />
+            <Route path="invites" element={<AdminInvites />} />
           </Route>
         )}
         <Route path="/t/:token" element={<TrackByToken />} />

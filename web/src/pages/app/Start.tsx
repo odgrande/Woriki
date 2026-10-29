@@ -58,13 +58,15 @@ const KIND_CHOICES: [Kind, string, string][] = [
 
 function StoreStep({ onDone }: { onDone: (merchantId: string) => void }) {
   // Details typed on the home page's sign-up come along, so nothing is typed twice.
-  const pre = (() => { try { return JSON.parse(sessionStorage.getItem('woriki-signup') ?? '{}') as { business?: string; market?: string; phone?: string; sells?: string }; } catch { return {}; } })();
+  const pre = (() => { try { return JSON.parse(sessionStorage.getItem('woriki-signup') ?? '{}') as { business?: string; market?: string; phone?: string; sells?: string; city?: string }; } catch { return {}; } })();
+  // Invited by Woriki (woriki.app/join/CODE): linked to the store once it exists.
+  const invite = (() => { try { return sessionStorage.getItem('woriki-seller-invite'); } catch { return null; } })();
   const [name, setName] = useState(pre.business ?? '');
   const [slug, setSlug] = useState('');
   const [slugEdited, setSlugEdited] = useState(false);
   const [market, setMarket] = useState(pre.market ?? '');
   const [whatsapp, setWhatsapp] = useState(pre.phone ?? '');
-  const [city, setCity] = useState('');
+  const [city, setCity] = useState(pre.city ?? '');
   const [kind, setKind] = useState<Kind>('both');
   const [category, setCategory] = useState('');
   const [busy, setBusy] = useState(false);
@@ -98,6 +100,10 @@ function StoreStep({ onDone }: { onDone: (merchantId: string) => void }) {
     if (news) await saveNews(supabase, true, 'seller_signup');
     const id = (data as { id: string }).id;
     await supabase.from('merchants').update({ city: city.trim(), kind, category: category || null }).eq('id', id);
+    if (invite) {
+      await supabase.rpc('accept_seller_invite', { p_code: invite, p_merchant: id });
+      try { sessionStorage.removeItem('woriki-seller-invite'); } catch { /* fine */ }
+    }
     setBusy(false);
     onDone(id);
   }
@@ -108,7 +114,7 @@ function StoreStep({ onDone }: { onDone: (merchantId: string) => void }) {
       <div>
         <p className="label text-signal mb-2">Step A of 3 · about 1 minute</p>
         <h1 className="text-4xl lg:text-5xl font-extrabold uppercase tracking-tightest leading-[0.9] mb-3">Tell us about your store.</h1>
-        <p className="opacity-70">Buyers see these. You can change any of it later.</p>
+        <p className="opacity-70">{invite ? 'Woriki filled these in from your invite. Check them; you can change any of it later.' : 'Buyers see these. You can change any of it later.'}</p>
       </div>
       <label className="grid gap-1"><span className="label text-[10px]">Business name</span>
         <input id="s-name" required minLength={2} maxLength={80} value={name} onChange={(e) => setName(e.target.value)} placeholder="Ada's Bead House" className={input} />

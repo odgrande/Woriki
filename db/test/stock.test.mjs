@@ -2973,3 +2973,43 @@ test('owner payouts: a personal account in the owner’s verified name is accept
   assert.equal(await admin.query('select count(*)::int n from store_identity_names where merchant_id = $1', [s.m.id]).then((x) => x.rows[0].n), 0);
   await assert.rejects(begin('OLAYIWOLA AFEEZ'), /name_mismatch/);
 });
+
+test('seller invites: Woriki invites a seller, they sign in with that email, their store opens approved and theirs; logged, resend and cancel', async () => {
+  const boss = await makeAdmin('boss-invite@example.com');
+  const inv = (f) => asAdmin(boss, (c) => q1(c, 'select public.admin_invite_seller($1, $2, $3, $4, $5, $6) r', [f.business, f.market ?? null, f.city ?? null, f.whatsapp ?? null, f.email, null])).then((r) => r.r);
+  await assert.rejects(user(await newUser('rando-inv@example.com'), (c) => c.query(`select public.admin_invite_seller('X Shop', null, null, null, 'x@example.com', null)`)), /admin_only/);
+  await assert.rejects(inv({ business: 'Funke Fabrics', email: 'not-an-email' }), /bad_email/);
+  const a = await inv({ business: 'Funke Fabrics', market: 'Balogun', city: 'Lagos', whatsapp: '0803 111 2222', email: 'Funke@Example.com' });
+  assert.match(a.link, /^https:\/\/woriki\.app\/join\/[0-9a-f]{32}$/);
+  await assert.rejects(inv({ business: 'Funke Again', email: 'funke@example.com' }), /already_invited/);
+  const code = a.link.split('/join/')[1];
+  const mail = await admin.query("select to_email, data from notifications where kind = 'seller_invite' and to_email = 'funke@example.com'").then((r) => r.rows);
+  assert.equal(mail.length, 1); assert.equal(mail[0].data.link, a.link);
+  const info = await anon((c) => q1(c, 'select public.seller_invite_info($1) i', [code])).then((r) => r.i);
+  assert.deepEqual([info.state, info.business, info.city, info.email_hint], ['open', 'Funke Fabrics', 'Lagos', 'fu•••@example.com']);
+  assert.equal((await anon((c) => q1(c, `select public.seller_invite_info('nope') i`))).i.state, 'not_found');
+  await assert.rejects(anon((c) => c.query('select * from seller_invites')), /permission denied/);
+
+  // Someone else opening the link gets the details filled in, but not the invite.
+  const other = await ownedStore('invite-intruder');
+  assert.equal(await user(other.owner, (c) => q1(c, 'select public.accept_seller_invite($1, $2) r', [code, other.m.id])).then((r) => r.r), 'email_mismatch');
+  // The invited seller: their own account and store, approved, linked.
+  const funke = await newUser('funke@example.com');
+  const m = await user(funke, (c) => q1(c, 'select * from public.create_merchant($1, $2)', ['Funke Fabrics', 'funke-fabrics']));
+  await admin.query(`update merchants set approval = 'pending' where id = $1`, [m.id]);
+  assert.equal(await user(funke, (c) => q1(c, 'select public.accept_seller_invite($1, $2) r', [code, m.id])).then((r) => r.r), 'joined');
+  const row = await admin.query('select approval, created_by, city, market from merchants where id = $1', [m.id]).then((r) => r.rows[0]);
+  assert.deepEqual([row.approval, row.created_by, row.city], ['approved', funke, 'Lagos']);
+  assert.equal(await user(funke, (c) => q1(c, 'select public.accept_seller_invite($1, $2) r', [code, m.id])).then((r) => r.r), 'not_open');
+  const list = await asAdmin(boss, (c) => q1(c, 'select public.admin_seller_invites() r')).then((r) => r.r.rows);
+  assert.equal(list.find((x) => x.email === 'funke@example.com').status, 'joined');
+  await assert.rejects(inv({ business: 'Funke 2', email: 'funke@example.com' }), /already_a_seller/);
+  // Resend and cancel, logged.
+  const b = await inv({ business: 'Chinedu Wholesale', email: 'chinedu@example.com' });
+  const id = (await asAdmin(boss, (c) => q1(c, 'select public.admin_seller_invites() r')).then((r) => r.r.rows)).find((x) => x.email === 'chinedu@example.com').id;
+  await asAdmin(boss, (c) => c.query(`select public.admin_seller_invite_action($1, 'resend')`, [id]));
+  assert.equal(await admin.query("select count(*)::int n from notifications where kind = 'seller_invite' and to_email = 'chinedu@example.com'").then((r) => r.rows[0].n), 2);
+  await asAdmin(boss, (c) => c.query(`select public.admin_seller_invite_action($1, 'cancel')`, [id]));
+  assert.equal((await anon((c) => q1(c, 'select public.seller_invite_info($1) i', [b.link.split('/join/')[1]]))).i.state, 'expired');
+  assert.ok(await admin.query("select 1 from admin_audit where action in ('seller.invite', 'seller.invite_resend', 'seller.invite_cancel') and admin_id = $1", [boss]).then((r) => r.rows.length >= 3));
+});

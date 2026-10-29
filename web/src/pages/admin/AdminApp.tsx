@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Navigate, NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
-  Activity, BarChart3, ClipboardList, History, LogOut, Megaphone, Menu as MenuIcon, Moon, ShieldCheck, SlidersHorizontal, Store, Sun, Users, X, BadgeCheck, Flag, Banknote, FlaskConical } from 'lucide-react';
+  Activity, BarChart3, ClipboardList, History, LogOut, Megaphone, Menu as MenuIcon, Moon, ShieldCheck, SlidersHorizontal, Store, Sun, Users, X, BadgeCheck, Flag, Banknote, FlaskConical, UserPlus } from 'lucide-react';
 import { LogoA } from '../../components/Logo';
 import { signOut, useSession } from '../../lib/auth';
 import { api } from '../../lib/admin';
@@ -19,6 +19,7 @@ const NAV = [
   { to: '/admin/payouts', label: 'Payouts', icon: Banknote },
   { to: '/admin/orders', label: 'Orders', icon: ClipboardList },
   { to: '/admin/broadcast', label: 'Broadcast', icon: Megaphone },
+  { to: '/admin/invites', label: 'Invite sellers', icon: UserPlus },
   { to: '/admin/testers', label: 'Testers', icon: FlaskConical },
   { to: '/admin/settings', label: 'Switches', icon: SlidersHorizontal },
   { to: '/admin/audit', label: 'Audit log', icon: History },
