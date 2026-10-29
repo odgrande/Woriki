@@ -1115,6 +1115,7 @@ test('attacks from a signed-in stranger: other stores stay untouched', async () 
 test('checkout guard: closed stores refuse web orders, one connection cannot hold stock without limit', async () => {
   const m = await makeMerchant('guard-shop');
   await makeProduct(m.id, { variants: [{ sku: 'GD-1', stock: 50 }] });
+  await readyBachs(m.id);
   const gate = (slug, ip, channel = 'web') => service((c) => c.query('select public.allow_checkout($1, $2, $3) r', [slug, ip, channel])).then((r) => r.rows[0].r);
   assert.equal(await gate('guard-shop', 'ip-a'), 'store_not_open');
   assert.equal(await gate('guard-shop', 'ip-a', 'whatsapp'), 'ok');   // staff can still log chat orders
@@ -1227,6 +1228,9 @@ async function makeAdmin(email) {
   await admin.query(`insert into platform_admins (user_id, label) values ($1, 'Founder')`, [id]);
   return id;
 }
+// The store's own Bachs account is active: buyers can pay it online (Bachs Connect only).
+const readyBachs = (id) => admin.query(`update merchants set bachs_account_id = coalesce(bachs_account_id, 'acct_' || left(id::text, 8)), payments = '{"payouts": "active", "ngn_card_collection": "active", "bank_transfer": "active"}' where id = $1`, [id]);
+
 async function ownedStore(slug) {
   const owner = await newUser(`${slug}-owner@example.com`);
   const m = await user(owner, (c) => c.query(`select * from public.create_merchant($1, $2)`, [`Shop ${slug}`, slug])).then((r) => r.rows[0]);
@@ -1322,6 +1326,20 @@ test('admin: site switches pause checkout and sign-ups, and are checked', async 
   const { m } = await ownedStore('switch-shop');
   await makeProduct(m.id, { variants: [{ sku: 'SW-1', stock: 5 }] });
   await fillStore(m.id);
+  // Bachs Connect only (on from the start): no own active Bachs account, no online payment; the store page knows.
+  const g = () => service((c) => q1(c, `select public.allow_checkout('switch-shop', null, 'web') as g`)).then((r) => r.g);
+  const online = () => anon((c) => q1(c, `select public.store_pays_online('switch-shop') as o`)).then((r) => r.o);
+  assert.equal(await g(), 'pay_on_whatsapp');
+  assert.equal(await service((c) => q1(c, `select public.allow_checkout('switch-shop', null, 'whatsapp') as g`)).then((r) => r.g), 'pay_on_whatsapp');
+  assert.equal(await online(), false);
+  const anyway = await asAdmin(boss, (c) => q1(c, `select public.admin_set_setting('connect_only', 'false') as id`)).then((r) => r.id);
+  assert.deepEqual([await g(), await online()], ['ok', true]);
+  await asAdmin(boss, (c) => c.query('select public.admin_undo($1)', [anyway]));
+  assert.equal(await g(), 'pay_on_whatsapp');
+  await admin.query(`update merchants set bachs_account_id = 'acct_sw', payments = '{"payouts": "pending", "ngn_card_collection": "active"}' where id = $1`, [m.id]);
+  assert.equal(await g(), 'pay_on_whatsapp');   // payouts not active yet
+  await readyBachs(m.id);
+  assert.deepEqual([await g(), await online()], ['ok', true]);
   const pause = await asAdmin(boss, (c) => q1(c, `select public.admin_set_setting('checkout_open', 'false') as id`)).then((r) => r.id);
   assert.equal(await service((c) => q1(c, `select public.allow_checkout('switch-shop', null, 'web') as g`)).then((r) => r.g), 'checkout_paused');
   assert.equal((await anon((c) => q1(c, 'select public.public_settings() as s'))).s.checkout_open, false);

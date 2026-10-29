@@ -46,7 +46,7 @@ export default function StoreWholesale() {
           {[
             'Register once. The store checks your details and approves you.',
             'Then you see wholesale prices on every order while signed in, even for a few pieces.',
-            'Order here, pay by card or transfer, and track your delivery.',
+            head?.pays_online === false ? 'Order here and send it to the store on WhatsApp; you pay the store directly.' : 'Order here, pay by card or transfer, and track your delivery.',
           ].map((t) => <li key={t} className="flex gap-3"><Check className="w-5 h-5 shrink-0" />{t}</li>)}
         </ul>
         {sample && (

@@ -151,7 +151,7 @@ export default function ProductPage() {
           )}
 
           <ul className="grid sm:grid-cols-3 gap-0.5 bg-black border-2 border-black font-tech text-[10px] uppercase">
-            <li className="bg-concrete p-3 flex gap-2"><ShieldCheck className="w-4 h-4 shrink-0" /> {t('Secure card or transfer')}</li>
+            <li className="bg-concrete p-3 flex gap-2"><ShieldCheck className="w-4 h-4 shrink-0" /> {t(head?.pays_online === false ? 'Order on WhatsApp, pay the store' : 'Secure card or transfer')}</li>
             <li className="bg-concrete p-3 flex gap-2"><Truck className="w-4 h-4 shrink-0" /> {t(product.digital ? 'Download link the moment you pay' : 'Tracked delivery, all Nigeria')}</li>
             <li className="bg-concrete p-3 flex gap-2">{wholesaler ? <><BadgeCheck className="w-4 h-4 shrink-0 text-[var(--accent)]" /> {t('Your wholesale price')}</> : <><Check className="w-4 h-4 shrink-0" /> {t('Refund if it sells out')}</>}</li>
           </ul>

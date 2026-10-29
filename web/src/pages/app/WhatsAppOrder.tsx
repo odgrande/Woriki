@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Copy, MessageCircle, Plus, Trash2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Copy, MessageCircle, Plus, Trash2, Wallet } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useMerchant } from '../../lib/merchant';
 import { naira } from '../../lib/money';
@@ -27,6 +28,12 @@ export default function WhatsAppOrder() {
   const [copied, setCopied] = useState(false);
   // The message can be edited before it goes: what is in the box is what is sent.
   const [text, setText] = useState('');
+  // Payment links only for a store paid into its own Bachs account (Woriki never takes in a store's money).
+  const [online, setOnline] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (!supabase || !current) return;
+    supabase.rpc('store_pays_online', { p_merchant_slug: current.slug }).then(({ data }) => setOnline(data !== false));
+  }, [current]);
 
   const preview = lines.reduce((s, l) => {
     const v = variants.find((x) => x.id === (l.variant_id || variants[0]?.id));
@@ -79,6 +86,20 @@ export default function WhatsAppOrder() {
   }
 
   const input = 'border-beam bg-paper px-3 py-2.5 font-tech text-sm w-full min-w-0';
+  if (online === false) {
+    return (
+      <>
+        <PageHead title="WhatsApp order" sub="Payment links for WhatsApp buyers open once your own Bachs payment account is active." />
+        <div className="p-5 lg:p-8 max-w-2xl grid gap-4">
+          <div className="border-beam bg-paper p-5 grid gap-3">
+            <p className="font-bold uppercase flex items-center gap-2"><Wallet className="w-5 h-5" /> Get your own payment account first</p>
+            <p className="text-sm opacity-80">Card and transfer payments go straight into the store’s own Bachs account, never through Woriki. Until yours is active, agree WhatsApp orders in the chat and the buyer pays you directly. Your store page sends buyers’ orders to your WhatsApp the same way.</p>
+            <Link to="/app/payouts" className="justify-self-start bg-signal text-white px-6 py-3 font-bold uppercase hover:bg-ink hover:text-concrete">Set up payments</Link>
+          </div>
+        </div>
+      </>
+    );
+  }
   return (
     <>
       <PageHead title="WhatsApp order" sub="A buyer asked in a chat? Put the order in here. Stock is held at once and you get a payment link to send back. Wholesale prices apply automatically for approved buyers and quantities at your minimum." />

@@ -27,6 +27,7 @@ export type StoreHead = {
   closed?: 'break' | 'maintenance' | 'coming_soon' | 'restocking' | 'opening_soon' | 'closing' | null;
   mode_note?: string | null; mode_until?: string | null;
   /** The team only: Woriki's review of the store. */ approval?: 'pending' | 'approved' | 'declined' | null;
+  /** Card and transfer checkout is open (the store's own Bachs account is active). False: orders go to the store on WhatsApp. */ pays_online?: boolean;
 };
 export type Product = CardProduct & { sort_order: number; created_at: string; price: number; digital: boolean; variants: (CardVariant & { product_id: string })[] };
 export type Cart = Record<string, number>; // variant_id (or b:<bundle id>) -> quantity
@@ -94,6 +95,8 @@ type Ctx = {
   wholesaleOnly: boolean;
   /** Products in the cart still under their minimum (wholesale-only stores). */
   short: { product: Product; have: number; need: number }[];
+  /** Mark the store as WhatsApp-only (the server said so at checkout). */
+  noOnlinePay: () => void;
 };
 
 const StoreContext = createContext<Ctx | null>(null);
@@ -131,6 +134,10 @@ export function StoreProvider({ slug, base, children }: { slug: string; base: st
       const row = (data as StoreHead[] | null)?.[0] ?? null;
       setHead(row);
       if (!error && !row) setFailed('not_found');
+      // Until this answers, checkout assumes online payment; the server refuses it if not, and checkout switches to WhatsApp.
+      if (row) supabase!.rpc('store_pays_online', { p_merchant_slug: slug }).then(({ data: on }) => {
+        if (on === false) setHead((h) => (h ? { ...h, pays_online: false } : h));
+      });
     });
   }, [slug]);
   useEffect(() => { reload(); }, [reload]);
@@ -171,6 +178,7 @@ export function StoreProvider({ slug, base, children }: { slug: string; base: st
     slug, base, head, rows, failed, design, products, wholesaleOnly, short,
     wholesaler,
     cart, lines,
+    noOnlinePay: () => setHead((h) => (h ? { ...h, pays_online: false } : h)),
     count: lines.reduce((s, l) => s + l.q, 0) + bundleLines.reduce((s, x) => s + x.q, 0),
     total: lines.reduce((s, l) => s + l.unit * l.q, 0) + bundleLines.reduce((s, x) => s + x.b.price_kobo * x.q, 0),
     bundles, bundleLines, orderItems, pieces,

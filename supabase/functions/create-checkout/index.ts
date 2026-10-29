@@ -88,6 +88,11 @@ Deno.serve(async (req) => {
   const { data: gate } = await admin.rpc('allow_checkout', { p_merchant_slug: merchant, p_ip_hash: ipHash, p_channel: channel });
   if (gate === 'store_not_open') return json(req, 403, { error: 'This store is not open for orders yet.' });
   if (gate === 'checkout_paused') return json(req, 503, { error: 'Online payments are paused for a short while. Please try again soon, or order on WhatsApp.' });
+  if (gate === 'pay_on_whatsapp') {
+    return json(req, 409, channel === 'whatsapp'
+      ? { error: 'Payment links open once your own Bachs payment account is active (Payouts). Until then, agree the order in the chat and the buyer pays you directly.', code: 'pay_on_whatsapp' }
+      : { error: 'This store takes orders on WhatsApp for now. Send your order there and pay the store directly.', code: 'pay_on_whatsapp' });
+  }
   if (gate === 'too_many_checkouts') return json(req, 429, { error: 'Too many orders started from this connection. Wait a few minutes, or pay the ones you started.' });
 
   // Who is buying: a signed-in account (verified by Supabase) or a guest.

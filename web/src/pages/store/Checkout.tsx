@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, ChevronDown, CreditCard, Lock, ShieldCheck, Store as StoreIcon, Truck, UserRound } from 'lucide-react';
+import { ArrowLeft, ChevronDown, CreditCard, Lock, MessageCircle, ShieldCheck, Store as StoreIcon, Truck, UserRound } from 'lucide-react';
+import { waLink } from '../../lib/whatsapp';
 import { buyer as supabase } from '../../lib/supabase';
 import { signOut, useBuyerSession } from '../../lib/auth';
 import BuyerSignIn, { storeReturn } from '../../components/BuyerSignIn';
@@ -25,7 +26,10 @@ function loadSaved(): Details {
  * screens and folds up above it on phones.
  */
 export default function Checkout() {
-  const { slug, base, head, lines, total, count, short, bundleLines, orderItems, pieces } = useStore();
+  const { slug, base, head, lines, total, count, short, bundleLines, orderItems, pieces, noOnlinePay } = useStore();
+  // No active Bachs account for this store: the order goes to the store on WhatsApp and the buyer pays the store directly.
+  const direct = head?.pays_online === false;
+  const [sent, setSent] = useState(false);
   const session = useBuyerSession();
   const { t } = useT();
   const pickups = (head?.locations ?? []).filter((l) => l.pickup);
@@ -44,7 +48,7 @@ export default function Checkout() {
   const [dismissed, setDismissed] = useState(false);
   const digitalOnly = lines.length > 0 && bundleLines.length === 0 && lines.every((l) => l.product.digital);
   // Woriki Delivery: the buyer picks a courier and pays its price with the goods.
-  const wd = Boolean(head?.woriki_delivery) && !digitalOnly && method === 'delivery';
+  const wd = Boolean(head?.woriki_delivery) && !direct && !digitalOnly && method === 'delivery';
   const [quote, setQuote] = useState<Quote | null>(null);
   const [courierId, setCourierId] = useState<string | null>(null);
   const courier = quote?.couriers.find((c) => c.courier_id === courierId) ?? null;
@@ -94,7 +98,7 @@ export default function Checkout() {
     if (!agreed) return setState({ kind: 'error', message: t('Tick the box to agree to the terms before paying.') });
     if (d.name.trim().length < 2) return setState({ kind: 'error', message: t('Enter your full name.') });
     if (!/^\+?\d{10,14}$/.test(phone)) return setState({ kind: 'error', message: t('Enter a phone number like 0803 123 4567.') });
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email.trim())) return setState({ kind: 'error', message: t('Enter your email: your receipt and your account use it.') });
+    if (!direct && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email.trim())) return setState({ kind: 'error', message: t('Enter your email: your receipt and your account use it.') });
     if (!digitalOnly && method === 'delivery' && (!d.address.trim() || !d.city.trim())) return setState({ kind: 'error', message: t('Add your delivery address and city or area.') });
     if (wd && (!quote || !courier)) return setState({ kind: 'error', message: t('Choose a courier for your delivery.') });
     if (wd && !quoteFresh(quote)) { setQuote(null); return setState({ kind: 'error', message: t('Delivery prices have expired. Check the courier prices again.') }); }
@@ -102,6 +106,23 @@ export default function Checkout() {
       ? { method, pickup: pickup || pickups[0]?.name || '' }
       : { method, address: d.address.trim(), city: d.city.trim(), state: d.state, note: note.trim() };
     try { if (remember) localStorage.setItem(SAVED, JSON.stringify(d)); else localStorage.removeItem(SAVED); } catch { /* private mode */ }
+    if (direct) {
+      // The order as a WhatsApp message to the store. Nothing is paid or held on Woriki.
+      const where = digitalOnly ? '' : method === 'pickup' ? `Pick up: ${pickup || pickups[0]?.name || ''}` : `Deliver to: ${[d.address.trim(), d.city.trim(), d.state].filter(Boolean).join(', ')}${note.trim() ? ` (${note.trim()})` : ''}`;
+      const text = [
+        `Hello ${head?.name ?? ''}, I would like to order:`,
+        ...lines.map((l) => `• ${l.q} × ${l.product.name}${l.v.label ? ` (${l.v.label})` : ''}: ${naira(l.unit * l.q)}`),
+        ...bundleLines.map(({ b, q }) => `• ${q} × ${b.name} (bundle): ${naira(b.price_kobo * q)}`),
+        `Total: ${naira(total)}`,
+        '',
+        `Name: ${d.name.trim()}`, `Phone: ${phone}`, ...(d.email.trim() ? [`Email: ${d.email.trim()}`] : []), ...(where ? [where] : []),
+        '',
+        'Please confirm you have it, the delivery fee, and how to pay you.',
+      ].join('\n');
+      window.open(waLink(head?.whatsapp_phone ?? '', text), '_blank', 'noopener');
+      setSent(true); setState({ kind: 'idle' });
+      return;
+    }
     setState({ kind: 'sending' });
     const humanToken = await human.wait();
     if (humanToken === null) return setState({ kind: 'error', message: t(WAIT_FOR_CHECK) });
@@ -119,6 +140,7 @@ export default function Checkout() {
       let code = '';
       try { const body = await (error as { context?: Response })?.context?.json(); if (body?.error) message = body.error; code = body?.code ?? ''; } catch { /* keep default */ }
       if (code === 'quote_expired') setQuote(null);
+      if (code === 'pay_on_whatsapp') { noOnlinePay(); setState({ kind: 'idle' }); return; }
       setState({ kind: 'error', message });
       return;
     }
@@ -143,7 +165,7 @@ export default function Checkout() {
           <span className="label text-[11px] flex items-center gap-2">{t(showSummary ? 'Hide order' : 'Show order')} · {t('{n} pieces', { n: count })} <ChevronDown className={`w-4 h-4 transition-transform ${showSummary ? 'rotate-180' : ''}`} /></span>
           <span className="text-xl font-extrabold tabular-nums">{naira(grand)}</span>
         </button>
-        {showSummary && <div className="border-beam-t"><Summary wd={wd} fee={courier ? fee : null} courier={courier?.name ?? null} /></div>}
+        {showSummary && <div className="border-beam-t"><Summary wd={wd} fee={courier ? fee : null} courier={courier?.name ?? null} direct={direct} /></div>}
       </div>
 
       <div className="grid lg:grid-cols-[1.2fr_1fr] gap-8 lg:gap-12 items-start">
@@ -184,8 +206,8 @@ export default function Checkout() {
             <div className="grid sm:grid-cols-2 gap-3">
               <label className="grid gap-1.5"><span className="label text-[10px]">{t('Phone · for delivery')}</span>
                 <input value={d.phone} onChange={set('phone')} required inputMode="tel" autoComplete="tel" placeholder="0803 123 4567" className={field} /></label>
-              <label className="grid gap-1.5"><span className="label text-[10px]">{t('Email · receipt and account')}</span>
-                <input value={d.email} onChange={set('email')} onBlur={checkKnown} type="email" required autoComplete="email" placeholder="you@example.com" className={field} /></label>
+              <label className="grid gap-1.5"><span className="label text-[10px]">{direct ? <>{t('Email')} <span className="opacity-50">{t('(optional)')}</span></> : t('Email · receipt and account')}</span>
+                <input value={d.email} onChange={set('email')} onBlur={checkKnown} type="email" required={!direct} autoComplete="email" placeholder="you@example.com" className={field} /></label>
             </div>
           </Step>
 
@@ -221,10 +243,17 @@ export default function Checkout() {
           </Step>)}
 
           <Step n={stepPay} title={t('Payment')}>
+            {direct ? (
+              <div className="border-2 border-black p-4 grid gap-2">
+                <p className="flex items-center gap-2 font-bold uppercase text-sm"><MessageCircle className="w-5 h-5" /> {t('Order on WhatsApp, pay the store')}</p>
+                <p className="text-sm opacity-75">{t('{store} takes orders on WhatsApp for now. Your order goes to them in a message; they confirm stock and delivery and tell you how to pay them. You pay the store directly: Woriki does not take or hold this payment, and nothing is held for you until the store confirms.', { store: head?.name ?? '' })}</p>
+              </div>
+            ) : (
             <div className="border-2 border-black p-4 grid gap-2">
               <p className="flex items-center gap-2 font-bold uppercase text-sm"><CreditCard className="w-5 h-5" /> {t('Card or bank transfer')}</p>
               <p className="text-sm opacity-75">{t('Next you go to a secure payment page. Your pieces are held for you for {n} minutes while you pay.', { n: head?.hold_minutes ?? 15 })}</p>
             </div>
+            )}
             <label className="flex items-center gap-3 font-tech text-[11px] uppercase cursor-pointer">
               <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="w-4 h-4 accent-black" />
               {t('Remember my details on this device')}
@@ -239,16 +268,23 @@ export default function Checkout() {
             {short.length > 0 && (
               <p role="alert" className="border-2 border-[var(--accent)] p-3 text-sm">{t('This store sells wholesale only: reach the minimum for each product to check out.')} {short.map((x) => `${x.product.name}: ${x.have} of ${x.need}`).join(' · ')}. <Link to={`${base}/`} className="underline">{t('Keep shopping')}</Link></p>
             )}
-            {human.node}
+            {!direct && human.node}
+            {direct ? (
+              <button disabled={short.length > 0} className="bg-[#25D366] text-black border-2 border-black h-14 font-bold uppercase text-base flex items-center justify-center gap-3 hover:bg-black hover:text-white disabled:opacity-60">
+                <MessageCircle className="w-5 h-5" /> {t(sent ? 'Send the order again on WhatsApp' : 'Send order on WhatsApp')}
+              </button>
+            ) : (
             <button disabled={busy || short.length > 0} className="bg-[var(--accent)] text-white h-14 font-bold uppercase text-base flex items-center justify-center gap-3 hover:bg-black disabled:opacity-60">
               <Lock className="w-4 h-4" /> {busy ? t('Holding your items…') : t('Pay {price}', { price: naira(grand) })}
             </button>
+            )}
+            {direct && sent && <p role="status" className="border-2 border-black p-3 text-sm">{t('WhatsApp opened with your order. Send the message, then {store} replies there. Your cart stays here until you are done.', { store: head?.name ?? '' })}</p>}
             {state.kind === 'error' && <p role="alert" className="font-tech text-xs uppercase text-[var(--accent)] border-l-4 border-[var(--accent)] pl-3">{state.message}</p>}
-            <p className="font-tech text-[10px] uppercase opacity-60 leading-relaxed">{t('If an item sells out before your payment lands, you get a full refund.')}</p>
+            {!direct && <p className="font-tech text-[10px] uppercase opacity-60 leading-relaxed">{t('If an item sells out before your payment lands, you get a full refund.')}</p>}
           </div>
         </form>
 
-        <aside className="hidden lg:block sticky top-24 border-beam" aria-label="Order summary"><Summary wd={wd} fee={courier ? fee : null} courier={courier?.name ?? null} /></aside>
+        <aside className="hidden lg:block sticky top-24 border-beam" aria-label="Order summary"><Summary wd={wd} fee={courier ? fee : null} courier={courier?.name ?? null} direct={direct} /></aside>
       </div>
     </div>
   );
@@ -276,7 +312,7 @@ function Option({ on, onClick, icon, title, body }: { on: boolean; onClick: () =
   );
 }
 
-function Summary({ wd = false, fee = null, courier = null }: { wd?: boolean; fee?: number | null; courier?: string | null }) {
+function Summary({ wd = false, fee = null, courier = null, direct = false }: { wd?: boolean; fee?: number | null; courier?: string | null; direct?: boolean }) {
   const { head, lines, total, bundleLines } = useStore();
   const { t } = useT();
   const saved = lines.reduce((s, l) => s + (l.wholesale ? (l.v.retail_price_kobo - l.unit) * l.q : 0), 0);
@@ -327,13 +363,20 @@ function Summary({ wd = false, fee = null, courier = null }: { wd?: boolean; fee
         <p><span className="opacity-60">{t('Sold by')}</span> <b>{head?.name}</b>{place ? ` · ${place}` : ''}</p>
         {head?.verified && <p className="flex items-center gap-1.5"><ShieldCheck className="w-3.5 h-3.5 text-[var(--accent)]" /> {t('Verified seller · identity checked')}</p>}
         {pickups.length > 0 && <p><span className="opacity-60">{t('Pick up free at')}</span> {pickups.map((p) => `${p.name} (${p.area})`).join(', ')}</p>}
-        <p className="opacity-60">{t('Delivery anywhere in Nigeria, with a tracking link')}</p>
+        <p className="opacity-60">{t(direct ? 'Delivery anywhere in Nigeria, arranged with the store' : 'Delivery anywhere in Nigeria, with a tracking link')}</p>
       </div>
+      {direct ? (
+        <ul className="border-beam-t px-5 py-4 grid gap-2 font-tech text-[10px] uppercase opacity-80">
+          <li className="flex items-center gap-2"><MessageCircle className="w-3.5 h-3.5" /> {t('Agree stock, delivery and payment with the store on WhatsApp')}</li>
+          <li className="flex items-center gap-2"><ShieldCheck className="w-3.5 h-3.5" /> {t('You pay the store directly; Woriki does not hold this payment')}</li>
+        </ul>
+      ) : (
       <ul className="border-beam-t px-5 py-4 grid gap-2 font-tech text-[10px] uppercase opacity-80">
         <li className="flex items-center gap-2"><Lock className="w-3.5 h-3.5" /> {t('Card details never reach this store')}</li>
         <li className="flex items-center gap-2"><ShieldCheck className="w-3.5 h-3.5" /> {t('Full refund if an item sells out')}</li>
         <li className="flex items-center gap-2"><Truck className="w-3.5 h-3.5" /> {t('Tracking link for every step')}</li>
       </ul>
+      )}
     </div>
   );
 }
