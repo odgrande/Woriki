@@ -104,6 +104,10 @@ test('going-live emails: approved, declined with the reason, reminders name what
   const check = render('admin_report', { report: { kind: 'courier', reason: 'no_news', details: 'Picked up, but no news for a long time.', store: 'Ada', order: 'WRK-2' } }, site)!;
   assert.equal(check.subject, 'Courier check: No courier news (WRK-2)');
   assert.match(check.html, /move the order on/);
+  const wa = render('new_order', { direct: true, hold_until: '2026-10-30T09:00:00Z', order: { reference: 'WRK-9', tracking_token: 't', subtotal_kobo: 500000, channel: 'web', items: [] }, store: { name: 'Ada', slug: 'ada' }, customer: { name: 'Bola', business: null, phone: '0803' } }, site)!;
+  assert.equal(wa.subject, 'New WhatsApp order WRK-9 · ₦5,000 · confirm it');
+  assert.match(wa.html, /Payment received/);
+  assert.match(wa.html, /never takes or holds/);
   assert.equal(render('admin_report', {}, site), null);
   const going = render('store_deleting', { store_name: 'Ada <Beads>', delete_after: '2026-11-25T10:00:00Z' }, site)!;
   assert.equal(going.subject, 'Ada <Beads> will be deleted on Wednesday, 25 November 2026');

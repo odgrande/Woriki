@@ -5,6 +5,7 @@ type Item = { name: string; label: string; quantity: number; unit_price_kobo: nu
 type SoldBundle = { bundle_id: string | null; name: string; price_kobo: number; quantity: number };
 export type EmailData = {
   status?: string; courier?: string | null; waybill?: string | null;
+  /** A WhatsApp order the buyer pays to the store directly, and how long its pieces are held. */ direct?: boolean; hold_until?: string;
   store?: { name: string; slug: string } | null;
   customer?: { name: string; business: string | null; phone: string } | null;
   order?: { reference: string; tracking_token: string; subtotal_kobo: number; channel: string; items: Item[]; delivery_fee_kobo?: number; courier?: string | null; bundles?: SoldBundle[] } | null;
@@ -322,6 +323,16 @@ export function render(kind: string, d: EmailData, site: string, demoFor?: strin
     }
     case 'new_order': {
       if (!d.order) return null;
+      if (d.direct) {
+        const until = d.hold_until ? new Date(d.hold_until).toLocaleString('en-NG', { timeZone: 'Africa/Lagos', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : null;
+        subject = `New WhatsApp order ${d.order.reference} · ${naira(d.order.subtotal_kobo)} · confirm it`;
+        html = layout({ kicker: `${store} · new order`, title: `${naira(d.order.subtotal_kobo)} waiting for you`, demoFor, lines: [
+          `<b>${esc(d.customer?.name)}</b> (${esc(d.customer?.phone)}) sent order <b>${esc(d.order.reference)}</b> and is messaging you on WhatsApp. The pieces are held for them${until ? ` until <b>${esc(until)}</b>` : ''}.`,
+          'Agree the delivery with them and tell them how to pay you. When the money is in your account, open the order and tap <b>Payment received</b>: the pieces come off your stock and the buyer’s tracking page moves on. Not able to take it? Tap Decline and the pieces go back on sale.',
+          'The buyer pays you directly. Woriki never takes or holds this money.',
+        ], table: itemsTable(d.order.items, d.order.subtotal_kobo, 0, null), cta: { label: 'Open orders', url: `${site}/app/orders` } });
+        break;
+      }
       subject = `New paid order ${d.order.reference} · ${naira(d.order.subtotal_kobo)}`;
       html = layout({ kicker: `${store} · new order`, title: `${naira(d.order.subtotal_kobo)} paid`, demoFor, lines: [
         `<b>${esc(d.customer?.name)}</b> (${esc(d.customer?.phone)}) paid for order <b>${esc(d.order.reference)}</b>${d.order.channel === 'whatsapp' ? ' from your WhatsApp link' : ''}. Pack it and mark it packaged so they can see it is moving.`,

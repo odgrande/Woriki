@@ -18,6 +18,7 @@ export type OrderRowDb = {
   /** 'woriki': the buyer paid Woriki Delivery and Woriki books the courier. */ delivery_by?: string;
   customers: { name: string; phone: string; wholesale_status: string } | null;
   /** The name typed for this order; the phone's saved name can differ. */ buyer_name?: string | null;
+  /** 'direct': a WhatsApp order the buyer pays to the store, never through Woriki. */ pay_route?: string;
   order_items: { quantity: number; unit_price_kobo: number; price_tier: string; bundle_id?: string | null; product_variants: { label: string; sku: string; products: { name: string } | null } | null }[];
   /** Bundles as sold; their pieces carry the bundle_id. */
   order_bundles?: { bundle_id: string | null; name: string; price_kobo: number; quantity: number }[];
@@ -60,7 +61,7 @@ export function ownName<T extends { buyer_name?: string | null; customers: { nam
   return o.buyer_name && o.customers ? { ...o, customers: { ...o.customers, name: o.buyer_name } } : o;
 }
 
-const ORDER_COLUMNS = 'id, reference, tracking_token, channel, status, subtotal_kobo, created_at, hold_expires_at, payment_url, buyer_email, delivery, delivery_by, courier_order_id, tracking_url, buyer_name, customers(name, phone, wholesale_status), order_items(quantity, unit_price_kobo, price_tier, bundle_id, product_variants(label, sku, products(name))), order_bundles(bundle_id, name, price_kobo, quantity), order_events(status, courier, waybill_number, created_at)';
+const ORDER_COLUMNS = 'id, reference, tracking_token, channel, status, subtotal_kobo, created_at, hold_expires_at, payment_url, buyer_email, delivery, delivery_by, courier_order_id, tracking_url, buyer_name, pay_route, customers(name, phone, wholesale_status), order_items(quantity, unit_price_kobo, price_tier, bundle_id, product_variants(label, sku, products(name))), order_bundles(bundle_id, name, price_kobo, quantity), order_events(status, courier, waybill_number, created_at)';
 /**
  * Busy stores have thousands of orders. The dashboard loads every order that
  * still needs something done (up to 3,000) and the latest finished ones;

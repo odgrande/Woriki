@@ -93,6 +93,8 @@ Deno.serve(async (req) => {
       ? { error: 'Payment links open once your own Bachs payment account is active (Payouts). Until then, agree the order in the chat and the buyer pays you directly.', code: 'pay_on_whatsapp' }
       : { error: 'This store takes orders on WhatsApp for now. Send your order there and pay the store directly.', code: 'pay_on_whatsapp' });
   }
+  // A store without its own active Bachs account: the order is saved and held, and the buyer pays the store directly.
+  const direct = gate === 'direct';
   if (gate === 'too_many_checkouts') return json(req, 429, { error: 'Too many orders started from this connection. Wait a few minutes, or pay the ones you started.' });
 
   // Who is buying: a signed-in account (verified by Supabase) or a guest.
@@ -116,6 +118,21 @@ Deno.serve(async (req) => {
   }
   if (typeof input.email === 'string' && input.email.length <= 120) {
     await admin.rpc('set_buyer_email', { p_order_reference: order.order_reference, p_email: input.email.trim() });
+  }
+
+  if (direct) {
+    const { data: d, error: dError } = await admin.rpc('make_direct_order', { p_order_reference: order.order_reference });
+    if (dError) {
+      console.error('make_direct_order failed', dError);
+      await admin.rpc('cancel_pending_order', { p_order_reference: order.order_reference, p_note: 'Could not save the WhatsApp order; stock released' });
+      return json(req, 500, { error: 'Could not save the order. Try again.' });
+    }
+    const info = d as { hold_expires_at: string; whatsapp_phone: string | null; store: string };
+    return json(req, 200, {
+      direct: true, order_reference: order.order_reference, subtotal_kobo: Number(order.subtotal_kobo),
+      tracking_url: `${SITE_URL}/t/${order.tracking_token}`, hold_expires_at: info.hold_expires_at,
+      whatsapp_phone: info.whatsapp_phone, store: info.store,
+    });
   }
 
   // Woriki Delivery: the buyer's courier and its fee go on the order now.

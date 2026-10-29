@@ -21,6 +21,8 @@ export default function Settings() {
   const [kind, setKind] = useState<'wholesale' | 'retail' | 'both'>('both');
   const [qtyUnlocks, setQtyUnlocks] = useState(true);
   const [hold, setHold] = useState('15');
+  const [payNote, setPayNote] = useState('');
+  const [directHold, setDirectHold] = useState('24');
   const [logo, setLogo] = useState<string | null>(null);
   const [socials, setSocials] = useState<Socials>({});
   const [busy, setBusy] = useState<string | null>(null);
@@ -30,6 +32,7 @@ export default function Settings() {
     if (!current || !supabase) return;
     setName(current.name); setMarket(current.market ?? ''); setWhatsapp(current.whatsapp_phone ?? ''); setCity(current.city ?? ''); setKind(current.kind);
     setQtyUnlocks(current.qty_unlocks_wholesale); setHold(String(current.hold_minutes));
+    setPayNote(current.pay_note ?? ''); setDirectHold(String(current.direct_hold_hours ?? 24));
     // The store's own record: every saved account (the store page shows only one on Free).
     supabase.from('merchants').select('logo_path, socials').eq('id', current.id).maybeSingle().then(({ data }) => {
       const h = data as { logo_path: string | null; socials: Socials | null } | null;
@@ -62,6 +65,7 @@ export default function Settings() {
     const { error } = await supabase.from('merchants').update({
       name: name.trim(), market: market.trim() || null, whatsapp_phone: whatsapp.replace(/[\s()-]/g, '') || null, city: city.trim() || null, kind,
       qty_unlocks_wholesale: qtyUnlocks, hold_minutes: h,
+      pay_note: payNote.trim() || null, direct_hold_hours: Number(directHold) || 24,
       socials: Object.fromEntries(Object.entries(socials).map(([k, v]) => [k, cleanHandle(v ?? '')]).filter(([, v]) => v)),
     }).eq('id', current.id);
     setBusy(null);
@@ -122,6 +126,16 @@ export default function Settings() {
             <span className="text-sm opacity-70">Approved wholesalers always get it, at any quantity. Untick to give wholesale prices to approved wholesalers only.</span></span>
         </label>
         <label className="grid gap-1 max-w-xs"><span className="label text-[10px]">Hold unpaid carts for (minutes)</span><input disabled={!owner} inputMode="numeric" value={hold} onChange={(e) => setHold(e.target.value.replace(/\D/g, ''))} className={input} /></label>
+        <fieldset className="grid gap-3 border-beam bg-paper p-4">
+          <legend className="label text-[10px] px-1">WhatsApp orders paid to you directly</legend>
+          <p className="text-sm opacity-75">Until your own payment account is active, buyers send their order to your WhatsApp and pay you directly. Woriki never takes or holds that money; it saves the order, holds the pieces and tracks it.</p>
+          <label className="grid gap-1"><span className="label text-[10px]">How buyers pay you · added to your WhatsApp reply</span>
+            <textarea disabled={!owner} value={payNote} onChange={(e) => setPayNote(e.target.value)} maxLength={300} rows={2} placeholder="e.g. Transfer to GTBank 0123456789, Ada Beads Ltd" className={input} /></label>
+          <label className="grid gap-1 max-w-xs"><span className="label text-[10px]">Hold their pieces for</span>
+            <select disabled={!owner} value={directHold} onChange={(e) => setDirectHold(e.target.value)} className={input}>
+              {[6, 12, 24, 48, 72].map((h) => <option key={h} value={h}>{h} hours</option>)}
+            </select></label>
+        </fieldset>
         {msg && <p role="status" className="font-tech text-xs">{msg}</p>}
         {owner && <button disabled={!!busy} className="justify-self-start bg-signal text-white px-8 py-3.5 font-bold uppercase hover:bg-ink hover:text-concrete disabled:opacity-60">{busy ?? 'Save settings'}</button>}
       </form>

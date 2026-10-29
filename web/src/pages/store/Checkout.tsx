@@ -26,10 +26,11 @@ function loadSaved(): Details {
  * screens and folds up above it on phones.
  */
 export default function Checkout() {
-  const { slug, base, head, lines, total, count, short, bundleLines, orderItems, pieces, noOnlinePay } = useStore();
+  const { slug, base, head, lines, total, count, short, bundleLines, orderItems, pieces, noOnlinePay, clearCart } = useStore();
   // No active Bachs account for this store: the order goes to the store on WhatsApp and the buyer pays the store directly.
   const direct = head?.pays_online === false;
-  const [sent, setSent] = useState(false);
+  // A WhatsApp order Woriki saved: its number, tracking link and the message for the store.
+  const [placed, setPlaced] = useState<{ ref: string; track: string; until: string; wa: string } | null>(null);
   const session = useBuyerSession();
   const { t } = useT();
   const pickups = (head?.locations ?? []).filter((l) => l.pickup);
@@ -79,6 +80,19 @@ export default function Checkout() {
   }
   const set = (k: keyof Details) => (e: { target: { value: string } }) => setD((x) => ({ ...x, [k]: e.target.value }));
 
+  if (placed) {
+    return (
+      <div className="max-w-xl mx-auto px-4 py-16 grid gap-5">
+        <p className="label text-[var(--accent)]">{t('Order {ref} saved', { ref: placed.ref })}</p>
+        <h1 className="text-4xl sm:text-5xl font-extrabold uppercase tracking-tightest leading-[0.9]">{t('Now send it on WhatsApp')}</h1>
+        <p className="opacity-80">{t('Your pieces are held for you until {time}. Send the order to {store}: they confirm the delivery and tell you how to pay them. You pay the store directly; Woriki does not take or hold this payment.', { time: placed.until, store: head?.name ?? '' })}</p>
+        <a href={placed.wa} target="_blank" rel="noreferrer" className="bg-[#25D366] text-black border-2 border-black h-14 font-bold uppercase text-base flex items-center justify-center gap-3 hover:bg-black hover:text-white"><MessageCircle className="w-5 h-5" /> {t('Send order on WhatsApp')}</a>
+        <a href={placed.track} className="border-2 border-black h-12 font-bold uppercase text-sm grid place-items-center hover:bg-black hover:text-white">{t('Track your order')}</a>
+        <p className="font-tech text-[10px] uppercase opacity-60">{t('The tracking page moves on by itself when the store confirms your payment, packs and sends it.')}</p>
+      </div>
+    );
+  }
+
   if (lines.length === 0 && bundleLines.length === 0 && state.kind !== 'sending') {
     return (
       <div className="max-w-xl mx-auto px-4 py-20 grid gap-5 text-center justify-items-center">
@@ -106,23 +120,6 @@ export default function Checkout() {
       ? { method, pickup: pickup || pickups[0]?.name || '' }
       : { method, address: d.address.trim(), city: d.city.trim(), state: d.state, note: note.trim() };
     try { if (remember) localStorage.setItem(SAVED, JSON.stringify(d)); else localStorage.removeItem(SAVED); } catch { /* private mode */ }
-    if (direct) {
-      // The order as a WhatsApp message to the store. Nothing is paid or held on Woriki.
-      const where = digitalOnly ? '' : method === 'pickup' ? `Pick up: ${pickup || pickups[0]?.name || ''}` : `Deliver to: ${[d.address.trim(), d.city.trim(), d.state].filter(Boolean).join(', ')}${note.trim() ? ` (${note.trim()})` : ''}`;
-      const text = [
-        `Hello ${head?.name ?? ''}, I would like to order:`,
-        ...lines.map((l) => `• ${l.q} × ${l.product.name}${l.v.label ? ` (${l.v.label})` : ''}: ${naira(l.unit * l.q)}`),
-        ...bundleLines.map(({ b, q }) => `• ${q} × ${b.name} (bundle): ${naira(b.price_kobo * q)}`),
-        `Total: ${naira(total)}`,
-        '',
-        `Name: ${d.name.trim()}`, `Phone: ${phone}`, ...(d.email.trim() ? [`Email: ${d.email.trim()}`] : []), ...(where ? [where] : []),
-        '',
-        'Please confirm you have it, the delivery fee, and how to pay you.',
-      ].join('\n');
-      window.open(waLink(head?.whatsapp_phone ?? '', text), '_blank', 'noopener');
-      setSent(true); setState({ kind: 'idle' });
-      return;
-    }
     setState({ kind: 'sending' });
     const humanToken = await human.wait();
     if (humanToken === null) return setState({ kind: 'error', message: t(WAIT_FOR_CHECK) });
@@ -135,6 +132,30 @@ export default function Checkout() {
       },
     });
     human.reset();   // a check works once; a retry gets a fresh one
+    if (!error && res?.direct) {
+      // Saved and held. The buyer sends it to the store on WhatsApp and pays the store directly.
+      const where = digitalOnly ? '' : method === 'pickup' ? `Pick up: ${pickup || pickups[0]?.name || ''}` : `Deliver to: ${[d.address.trim(), d.city.trim(), d.state].filter(Boolean).join(', ')}${note.trim() ? ` (${note.trim()})` : ''}`;
+      const until = new Date(res.hold_expires_at).toLocaleString('en-NG', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+      const text = [
+        `Hello ${head?.name ?? ''}, this is my order ${res.order_reference}:`,
+        ...lines.map((l) => `• ${l.q} × ${l.product.name}${l.v.label ? ` (${l.v.label})` : ''}: ${naira(l.unit * l.q)}`),
+        ...bundleLines.map(({ b, q }) => `• ${q} × ${b.name} (bundle): ${naira(b.price_kobo * q)}`),
+        `Total: ${naira(Number(res.subtotal_kobo ?? total))}`,
+        '',
+        `Name: ${d.name.trim()}`, `Phone: ${phone}`, ...(where ? [where] : []),
+        '',
+        'Please confirm the delivery fee and how to pay you.',
+        `Track it: ${res.tracking_url}`,
+      ].join('\n');
+      noOnlinePay();
+      const token = String(res.tracking_url ?? '').split('/t/')[1];
+      if (token) rememberHeld(slug, token);
+      clearCart();
+      setPlaced({ ref: res.order_reference, track: String(res.tracking_url ?? ''), until, wa: waLink(res.whatsapp_phone ?? head?.whatsapp_phone ?? '', text) });
+      setState({ kind: 'idle' });
+      window.scrollTo(0, 0);
+      return;
+    }
     if (error || !res?.checkout_url) {
       let message = 'Could not open the payment page. Nothing was charged. Try again.';
       let code = '';
@@ -246,7 +267,7 @@ export default function Checkout() {
             {direct ? (
               <div className="border-2 border-black p-4 grid gap-2">
                 <p className="flex items-center gap-2 font-bold uppercase text-sm"><MessageCircle className="w-5 h-5" /> {t('Order on WhatsApp, pay the store')}</p>
-                <p className="text-sm opacity-75">{t('{store} takes orders on WhatsApp for now. Your order goes to them in a message; they confirm stock and delivery and tell you how to pay them. You pay the store directly: Woriki does not take or hold this payment, and nothing is held for you until the store confirms.', { store: head?.name ?? '' })}</p>
+                <p className="text-sm opacity-75">{t('{store} takes payment directly. We save your order and hold your pieces, then you send it to them on WhatsApp; they confirm the delivery and tell you how to pay them. Woriki does not take or hold this payment.', { store: head?.name ?? '' })}</p>
               </div>
             ) : (
             <div className="border-2 border-black p-4 grid gap-2">
@@ -268,17 +289,16 @@ export default function Checkout() {
             {short.length > 0 && (
               <p role="alert" className="border-2 border-[var(--accent)] p-3 text-sm">{t('This store sells wholesale only: reach the minimum for each product to check out.')} {short.map((x) => `${x.product.name}: ${x.have} of ${x.need}`).join(' · ')}. <Link to={`${base}/`} className="underline">{t('Keep shopping')}</Link></p>
             )}
-            {!direct && human.node}
+            {human.node}
             {direct ? (
-              <button disabled={short.length > 0} className="bg-[#25D366] text-black border-2 border-black h-14 font-bold uppercase text-base flex items-center justify-center gap-3 hover:bg-black hover:text-white disabled:opacity-60">
-                <MessageCircle className="w-5 h-5" /> {t(sent ? 'Send the order again on WhatsApp' : 'Send order on WhatsApp')}
+              <button disabled={busy || short.length > 0} className="bg-[#25D366] text-black border-2 border-black h-14 font-bold uppercase text-base flex items-center justify-center gap-3 hover:bg-black hover:text-white disabled:opacity-60">
+                <MessageCircle className="w-5 h-5" /> {busy ? t('Holding your items…') : t('Hold my order and send it on WhatsApp')}
               </button>
             ) : (
             <button disabled={busy || short.length > 0} className="bg-[var(--accent)] text-white h-14 font-bold uppercase text-base flex items-center justify-center gap-3 hover:bg-black disabled:opacity-60">
               <Lock className="w-4 h-4" /> {busy ? t('Holding your items…') : t('Pay {price}', { price: naira(grand) })}
             </button>
             )}
-            {direct && sent && <p role="status" className="border-2 border-black p-3 text-sm">{t('WhatsApp opened with your order. Send the message, then {store} replies there. Your cart stays here until you are done.', { store: head?.name ?? '' })}</p>}
             {state.kind === 'error' && <p role="alert" className="font-tech text-xs uppercase text-[var(--accent)] border-l-4 border-[var(--accent)] pl-3">{state.message}</p>}
             {!direct && <p className="font-tech text-[10px] uppercase opacity-60 leading-relaxed">{t('If an item sells out before your payment lands, you get a full refund.')}</p>}
           </div>

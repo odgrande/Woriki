@@ -1329,15 +1329,15 @@ test('admin: site switches pause checkout and sign-ups, and are checked', async 
   // Bachs Connect only (on from the start): no own active Bachs account, no online payment; the store page knows.
   const g = () => service((c) => q1(c, `select public.allow_checkout('switch-shop', null, 'web') as g`)).then((r) => r.g);
   const online = () => anon((c) => q1(c, `select public.store_pays_online('switch-shop') as o`)).then((r) => r.o);
-  assert.equal(await g(), 'pay_on_whatsapp');
-  assert.equal(await service((c) => q1(c, `select public.allow_checkout('switch-shop', null, 'whatsapp') as g`)).then((r) => r.g), 'pay_on_whatsapp');
+  assert.equal(await g(), 'direct');
+  assert.equal(await service((c) => q1(c, `select public.allow_checkout('switch-shop', null, 'whatsapp') as g`)).then((r) => r.g), 'direct');
   assert.equal(await online(), false);
   const anyway = await asAdmin(boss, (c) => q1(c, `select public.admin_set_setting('connect_only', 'false') as id`)).then((r) => r.id);
   assert.deepEqual([await g(), await online()], ['ok', true]);
   await asAdmin(boss, (c) => c.query('select public.admin_undo($1)', [anyway]));
-  assert.equal(await g(), 'pay_on_whatsapp');
+  assert.equal(await g(), 'direct');
   await admin.query(`update merchants set bachs_account_id = 'acct_sw', payments = '{"payouts": "pending", "ngn_card_collection": "active"}' where id = $1`, [m.id]);
-  assert.equal(await g(), 'pay_on_whatsapp');   // payouts not active yet
+  assert.equal(await g(), 'direct');   // payouts not active yet
   await readyBachs(m.id);
   assert.deepEqual([await g(), await online()], ['ok', true]);
   const pause = await asAdmin(boss, (c) => q1(c, `select public.admin_set_setting('checkout_open', 'false') as id`)).then((r) => r.id);
@@ -2841,4 +2841,69 @@ test('early access: a bot cannot flood the founders', async () => {
   for (let i = 0; i < 3; i++) await ask('+2348031119999');
   await assert.rejects(ask('0803 111 9999'.replace(/ /g, '')), /too_many_requests/, 'the same number in another format still counts');
   await assert.rejects(anon((c) => c.query(`update early_access set ip_hash = 'x'`)), /permission denied/);
+});
+
+test('whatsapp orders paid to the store: saved and held, the store confirms or declines, Woriki never counts the money', async () => {
+  const s = await ownedStore('wa-paid-shop');
+  const other = await ownedStore('wa-paid-other');
+  const { variants: [v] } = await makeProduct(s.m.id, { variants: [{ sku: 'DR-1', stock: 10 }] });
+  await fillStore(s.m.id);
+  // No own Bachs account: the checkout gate says direct, for buyers and for staff.
+  assert.equal(await service((c) => q1(c, `select public.allow_checkout('wa-paid-shop', null, 'web') as g`)).then((r) => r.g), 'direct');
+  const place = async (qty) => {
+    const o = await anon((c) => checkout(c, 'wa-paid-shop', 'Ada Obi', nextPhone(), [{ variant_id: v.id, quantity: qty }]));
+    const info = await service((c) => q1(c, 'select public.make_direct_order($1) as i', [o.order_reference])).then((r) => r.i);
+    return { ...o, info, row: await admin.query('select * from orders where reference = $1', [o.order_reference]).then((r) => r.rows[0]) };
+  };
+  const a = await place(3);
+  assert.equal(a.row.pay_route, 'direct');
+  const hours = (new Date(a.row.hold_expires_at) - Date.now()) / 36e5;
+  assert.ok(hours > 23.9 && hours <= 24, `held ${hours}h`);
+  assert.equal(a.info.whatsapp_phone, '08030000000');
+  const stock = () => admin.query('select stock_on_hand, stock_reserved from product_variants where id = $1', [v.id]).then((r) => r.rows[0]);
+  assert.deepEqual(await stock(), { stock_on_hand: 10, stock_reserved: 3 });
+  // The store is emailed at once, marked as a WhatsApp order.
+  const mail = await admin.query("select data from notifications where kind = 'new_order' and order_id = $1", [a.row.id]).then((r) => r.rows);
+  assert.equal(mail.length, 1); assert.equal(mail[0].data.direct, true);
+  // Tracking says it is with the store, with its WhatsApp.
+  const track = await anon((c) => q1(c, 'select public.order_tracking($1) as t', [a.row.tracking_token])).then((r) => r.t);
+  assert.deepEqual([track.direct, track.merchant_whatsapp, track.payment_url], [true, '08030000000', null]);
+  await assert.rejects(anon((c) => c.query("select public.make_direct_order('x')")), /permission denied/);
+
+  // Only the store's team confirms; the pieces become a sale; Woriki records no payment of its own.
+  await assert.rejects(user(other.owner, (c) => c.query('select public.confirm_direct_payment($1)', [a.row.id])), /order_not_found/);
+  await user(s.owner, (c) => c.query(`select public.confirm_direct_payment($1, 'Transfer seen 10:42')`, [a.row.id]));
+  const paid = await admin.query('select status, paid_at, paid_direct_at, paid_amount_kobo from orders where id = $1', [a.row.id]).then((r) => r.rows[0]);
+  assert.equal(paid.status, 'paid'); assert.equal(paid.paid_at, null); assert.ok(paid.paid_direct_at); assert.equal(Number(paid.paid_amount_kobo), 3 * 500000);
+  assert.deepEqual(await stock(), { stock_on_hand: 7, stock_reserved: 0 });
+  await assert.rejects(user(s.owner, (c) => c.query('select public.confirm_direct_payment($1)', [a.row.id])), /invalid_status_change/);
+  const ev = await admin.query("select note from order_events where order_id = $1 and status = 'paid'", [a.row.id]).then((r) => r.rows[0].note);
+  assert.equal(ev, 'Paid to the store directly · Transfer seen 10:42');
+  // The usual steps follow, and a delivered direct order counts for no balance and no Throne.
+  for (const st of ['packaged', 'dispatched', 'arrived', 'delivered']) {
+    await user(s.owner, (c) => c.query(`select public.update_order_status($1, $2::order_status, null, null, $3)`, [a.row.id, st, st === 'dispatched' ? 'WB-1' : null]));
+  }
+  const bal = await admin.query('select public.store_balance($1) b', [s.m.id]).then((r) => r.rows[0].b);
+  assert.equal(Number(bal.held_kobo) + Number(bal.on_the_way_kobo), 0);
+  const elig = await user(s.owner, (c) => q1(c, 'select public.throne_eligibility($1) e', [s.m.id])).then((r) => r.e);
+  assert.equal(elig.delivered, 0);
+
+  // Declined: pieces back at once, the buyer sees why.
+  const b = await place(2);
+  await user(s.owner, (c) => c.query(`select public.decline_direct_order($1, 'Sold out at the shop')`, [b.row.id]));
+  assert.deepEqual(await stock(), { stock_on_hand: 7, stock_reserved: 0 });
+  const bt = await anon((c) => q1(c, 'select public.order_tracking($1) as t', [b.row.tracking_token])).then((r) => r.t);
+  assert.equal(bt.status, 'cancelled');
+  assert.equal(bt.events.at(-1).note, 'The store could not take this order: Sold out at the shop');
+
+  // Nobody answers: the hold ends by itself.
+  const c3 = await place(1);
+  await admin.query(`update orders set hold_expires_at = now() - interval '1 minute' where id = $1`, [c3.row.id]);
+  await admin.query('select public.release_expired_holds()');
+  assert.equal(await admin.query('select status from orders where id = $1', [c3.row.id]).then((r) => r.rows[0].status), 'expired');
+  assert.deepEqual(await stock(), { stock_on_hand: 7, stock_reserved: 0 });
+
+  // Online stores are untouched.
+  await readyBachs(s.m.id);
+  assert.equal(await service((c) => q1(c, `select public.allow_checkout('wa-paid-shop', null, 'web') as g`)).then((r) => r.g), 'ok');
 });

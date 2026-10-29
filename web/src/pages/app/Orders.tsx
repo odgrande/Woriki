@@ -22,11 +22,13 @@ const steps = [
 ] as const;
 const next: Record<string, string> = { paid: 'packaged', packaged: 'dispatched', dispatched: 'arrived', arrived: 'delivered' };
 const action: Record<string, string> = { packaged: 'Mark packed', dispatched: 'Mark sent', arrived: 'Mark at the park', delivered: 'Mark delivered' };
+// A WhatsApp order paid to the store directly waits for the store, so it is on the To do list.
+const waitingForStore = (o: { status: string; pay_route?: string }) => o.status === 'pending_payment' && o.pay_route === 'direct';
 const filters = [
-  { key: 'todo', label: 'To do', match: (s: string) => ['paid', 'packaged', 'dispatched', 'arrived'].includes(s) },
-  { key: 'waiting', label: 'Unpaid', match: (s: string) => s === 'pending_payment' },
-  { key: 'done', label: 'Delivered', match: (s: string) => s === 'delivered' },
-  { key: 'problems', label: 'Refunds', match: (s: string) => ['refund_due', 'refunded', 'expired', 'cancelled'].includes(s) },
+  { key: 'todo', label: 'To do', match: (o: OrderRowDb) => ['paid', 'packaged', 'dispatched', 'arrived'].includes(o.status) || waitingForStore(o) },
+  { key: 'waiting', label: 'Unpaid', match: (o: OrderRowDb) => o.status === 'pending_payment' && !waitingForStore(o) },
+  { key: 'done', label: 'Delivered', match: (o: OrderRowDb) => o.status === 'delivered' },
+  { key: 'problems', label: 'Refunds', match: (o: OrderRowDb) => ['refund_due', 'refunded', 'expired', 'cancelled'].includes(o.status) },
 ];
 const OTHER: Record<string, string> = { pending_payment: 'Waiting for payment', refund_due: 'Refund due', refunded: 'Refunded', expired: 'Expired', cancelled: 'Cancelled' };
 
@@ -73,7 +75,7 @@ export default function Orders() {
   }, [f.q, current]);
   const found = useMemo(() => filterOrders(all, f), [all, f]);
   // A search looks through every tab; the tab counts show where the matches are.
-  const list = found.filter((o) => filters.find((x) => x.key === tab)!.match(o.status));
+  const list = found.filter((o) => filters.find((x) => x.key === tab)!.match(o));
   const [page, more] = usePage(list, tab + JSON.stringify(f));
   useEffect(() => { setPicked(new Set()); }, [tab, f]);
 
@@ -133,7 +135,7 @@ export default function Orders() {
       </PageHead>
       <div className="flex overflow-x-auto no-scrollbar border-b-2 border-ink" role="tablist">
         {filters.map((t) => {
-          const n = found.filter((o) => t.match(o.status)).length;
+          const n = found.filter((o) => t.match(o)).length;
           return (
             <button key={t.key} role="tab" aria-selected={tab === t.key} onClick={() => setTab(t.key)}
               className={`px-5 py-3 border-r-2 border-ink label text-[10px] whitespace-nowrap ${tab === t.key ? 'bg-ink text-concrete' : 'hover:bg-paper'}`}>
@@ -214,6 +216,11 @@ function OrderRow({ o, onChange, picked, onPick, shipping, flag, check, onFlagge
   // Woriki Delivery whose automatic booking did not go through: book the courier the buyer paid for.
   const retryWoriki = o.delivery_by === 'woriki' && !o.courier_order_id && ['paid', 'packaged'].includes(o.status);
   const place = where(o);
+  // A WhatsApp order the buyer pays to the store: confirm the money, or decline.
+  const direct = waitingForStore(o);
+  const [declining, setDeclining] = useState(false);
+  const [declineWhy, setDeclineWhy] = useState('');
+  const [note, setNote] = useState<string | null>(null);
   // Once a courier is booked only its updates move the order; if it goes quiet, Woriki checks.
   const checkingNow = check?.status === 'open' || check?.status === 'reviewing';
   const canCheck = Boolean(o.courier_order_id) && ['paid', 'packaged', 'dispatched', 'arrived'].includes(o.status) && !checkingNow;
@@ -231,6 +238,17 @@ function OrderRow({ o, onChange, picked, onPick, shipping, flag, check, onFlagge
     });
     setBusy(false);
     if (error) setErr(friendlyError(error.message)); else { if (o.customers?.phone) setNudge(nextStep); onChange(); }
+  }
+  async function received() {
+    setBusy(true); setErr(null); setNote(null);
+    try {
+      const r = await call({ action: 'received', order_id: o.id });
+      if (r?.booking?.ok) setNote('Payment recorded, pieces taken off stock, and the courier is booked.');
+      else if (r?.booking && !r.booking.ok) setNote(`Payment recorded. The courier could not be booked by itself: ${r.booking.error} Book it from this order.`);
+      if (o.customers?.phone) setNudge('paid');
+      onChange();
+    } catch (x) { setErr((x as Error).message); setOpen(true); }
+    setBusy(false);
   }
   async function call(body: Record<string, unknown>) {
     const { data, error } = await supabase!.functions.invoke('shipping', { body });
@@ -260,6 +278,8 @@ function OrderRow({ o, onChange, picked, onPick, shipping, flag, check, onFlagge
   const msg = orderUpdate({ ...o, courier: lastWaybill?.courier ?? null, waybill: lastWaybill?.waybill_number ?? null },
     { name: current?.name ?? '', slug: current?.slug ?? '' }, window.location.origin, lang);
   const first = (o.customers?.name ?? '').trim().split(/\s+/)[0] || 'the buyer';
+  // The store's reply to a WhatsApp order: the total, how to pay, and the tracking link.
+  const payMsg = `Hi ${first === 'the buyer' ? '' : first}, thank you for your order ${o.reference} from ${current?.name ?? ''}: ${naira(o.subtotal_kobo)}.\n\n${current?.pay_note ? `Pay to: ${current.pay_note}` : 'We will send our account details here.'}\nSend the receipt in this chat and we pack it straight away.\n\nTrack your order: ${trackUrl}`;
   return (
     <li className={picked ? 'bg-paper' : ''}>
       <div className="grid grid-cols-[auto_1fr_auto] lg:grid-cols-[auto_1.2fr_1fr_auto] gap-x-3 lg:gap-x-4 gap-y-2 items-center px-5 lg:px-8 py-4">
@@ -283,7 +303,9 @@ function OrderRow({ o, onChange, picked, onPick, shipping, flag, check, onFlagge
               <span className="flex gap-0.5" aria-hidden>{steps.map((s, i) => <span key={s.key} className={`w-2.5 sm:w-4 h-1 ${i <= at ? 'bg-signal' : 'bg-ink/15'}`} />)}</span>
               <span className="font-tech text-[10px] uppercase whitespace-nowrap truncate">{steps[at].label}</span>
             </span>
-          ) : <span className={`text-xs mr-auto lg:mr-0 ${o.status === 'pending_payment' ? 'opacity-60' : 'text-signal font-semibold'}`}>{OTHER[o.status] ?? o.status}</span>}
+          ) : direct ? <span className="text-xs mr-auto lg:mr-0 text-signal font-semibold">Waiting for you · held until {o.hold_expires_at ? when(o.hold_expires_at) : ''}</span>
+            : <span className={`text-xs mr-auto lg:mr-0 ${o.status === 'pending_payment' ? 'opacity-60' : 'text-signal font-semibold'}`}>{OTHER[o.status] ?? o.status}</span>}
+          {direct && <button disabled={busy} onClick={received} className="btn btn-accent py-1.5 px-3 whitespace-nowrap"><Check className="w-3.5 h-3.5" /> {busy ? 'Saving…' : 'Payment received'}</button>}
           {canBook && <button disabled={busy} onClick={getRates} className="btn btn-accent py-1.5 px-3 whitespace-nowrap"><Truck className="w-3.5 h-3.5" /> Book courier</button>}
           {retryWoriki && <button disabled={busy} onClick={async () => { setBusy(true); setErr(null); try { await call({ action: 'auto', order_id: o.id }); onChange(); } catch (x) { setErr((x as Error).message); setOpen(true); } setBusy(false); }} className="btn btn-accent py-1.5 px-3 whitespace-nowrap"><Truck className="w-3.5 h-3.5" /> Book the paid courier</button>}
           {/* Packing is always the store's step, even when the courier is already booked; after that the courier's updates move the order. */}
@@ -298,7 +320,9 @@ function OrderRow({ o, onChange, picked, onPick, shipping, flag, check, onFlagge
             <button onClick={async () => { try { await navigator.clipboard.writeText(trackUrl); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { /* manual */ } }}>
               <Copy className="w-4 h-4" /> {copied ? 'Copied' : 'Copy tracking link'}
             </button>
-            {o.customers?.phone && <a href={waLink(o.customers.phone, msg)} target="_blank" rel="noreferrer"><MessageCircle className="w-4 h-4" /> Send “{steps[Math.max(at, 0)]?.label ?? OTHER[o.status] ?? 'update'}” on WhatsApp</a>}
+            {direct && o.customers?.phone && <a href={waLink(o.customers.phone, payMsg)} target="_blank" rel="noreferrer"><MessageCircle className="w-4 h-4" /> Send payment details on WhatsApp</a>}
+            {direct && <button onClick={() => setDeclining(true)} className="text-signal"><X className="w-4 h-4" /> Decline order</button>}
+            {!direct && o.customers?.phone && <a href={waLink(o.customers.phone, msg)} target="_blank" rel="noreferrer"><MessageCircle className="w-4 h-4" /> Send “{steps[Math.max(at, 0)]?.label ?? OTHER[o.status] ?? 'update'}” on WhatsApp</a>}
             <a href={`/app/print?kind=packing&orders=${o.id}`} target="_blank" rel="noreferrer"><Printer className="w-4 h-4" /> Print packing slip</a>
             <a href={`/app/print?kind=receipt&orders=${o.id}`} target="_blank" rel="noreferrer"><Printer className="w-4 h-4" /> Print receipt</a>
             {canBook && nextStep === 'dispatched' && <button onClick={() => setOpen(true)}><Truck className="w-4 h-4" /> Type waybill myself</button>}
@@ -309,6 +333,22 @@ function OrderRow({ o, onChange, picked, onPick, shipping, flag, check, onFlagge
             {canDelete && <button onClick={() => setDeleting(true)} className="text-signal"><Trash2 className="w-4 h-4" /> Delete order</button>}
           </Menu>
           {flagging && <FlagBuyer o={o} onClose={() => setFlagging(false)} onDone={() => { setFlagging(false); onFlagged(); }} />}
+          {declining && (
+            <div className="fixed inset-0 z-[60] bg-black/60 grid place-items-center p-4" onClick={() => setDeclining(false)}>
+              <div role="alertdialog" aria-modal="true" onClick={(e) => e.stopPropagation()} className="w-full max-w-sm bg-concrete text-rebar border-2 border-ink shadow-[6px_6px_0_#000] grid">
+                <p className="px-5 py-3 label text-[11px] bg-ink text-concrete">Decline {o.reference}</p>
+                <div className="p-5 grid gap-4">
+                  <p className="text-sm">The pieces go back on sale at once and the buyer’s tracking page says the order was cancelled, with your reason.</p>
+                  <input value={declineWhy} onChange={(e) => setDeclineWhy(e.target.value)} maxLength={200} placeholder="Reason (optional), e.g. Sold out at the shop" className="field" />
+                  {err && <p className="text-sm text-signal font-bold">{err}</p>}
+                  <div className="flex gap-2 justify-end">
+                    <button onClick={() => setDeclining(false)} className="btn">Keep it</button>
+                    <button disabled={busy} onClick={async () => { setBusy(true); setErr(null); const { error } = await supabase!.rpc('decline_direct_order', { p_order_id: o.id, p_reason: declineWhy }); setBusy(false); if (error) setErr(friendlyError(error.message)); else { setDeclining(false); onChange(); } }} className="btn btn-accent">{busy ? 'Saving…' : 'Decline order'}</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
           {checking && <CheckCourier o={o} onClose={() => setChecking(false)} onDone={() => { setChecking(false); onFlagged(); }} />}
           {deleting && (
             <div className="fixed inset-0 z-[60] bg-black/60 grid place-items-center p-4" onClick={() => setDeleting(false)}>
@@ -390,6 +430,7 @@ function OrderRow({ o, onChange, picked, onPick, shipping, flag, check, onFlagge
           {err && <p role="alert" className="text-xs text-signal">{err}</p>}
         </div>
       )}
+      {note && <p role="status" className="mx-5 lg:mx-8 mb-3 lg:ml-[60px] text-sm border-l-4 border-ink pl-3">{note}</p>}
     </li>
   );
 }

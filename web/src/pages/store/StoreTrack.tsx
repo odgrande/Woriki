@@ -1,7 +1,7 @@
 import { Suspense, useEffect, useMemo, useState } from 'react';
 import { lazyPage } from '../../lib/lazy';
 import { Link, useParams } from 'react-router-dom';
-import { Clock, Download, ExternalLink, MapPin, Printer, RefreshCw, Truck } from 'lucide-react';
+import { Clock, Download, ExternalLink, MapPin, Printer, RefreshCw, Truck, MessageCircle } from 'lucide-react';
 import { buyer as supabase } from '../../lib/supabase';
 import { naira } from '../../lib/money';
 import { along, placeOf, PROGRESS } from '../../lib/places';
@@ -12,6 +12,7 @@ import Receipt, { type ReceiptData } from '../../components/Receipt';
 import { headlineFor, stepsFor, when } from '../../lib/tracking';
 import TrackForm from '../../components/TrackForm';
 import { useT } from '../../lib/i18n';
+import { waLink } from '../../lib/whatsapp';
 import { mmss, useSecondsLeft } from '../../components/Countdown';
 
 const TrackMap = lazyPage(() => import('../../components/TrackMap'));
@@ -20,6 +21,7 @@ export type Tracking = ReceiptData & {
   digital_only?: boolean;
   merchant_slug: string; merchant_area: string | null; status: string; customer_first_name: string;
   hold_expires_at: string | null; payment_url: string | null;
+  /** Paid to the store directly (agreed on WhatsApp); merchant_whatsapp is set only then. */ direct?: boolean; merchant_whatsapp?: string | null;
   delivery: { method: 'delivery' | 'pickup'; city?: string; state?: string; pickup?: string; courier?: string } | null;
   /** Woriki Delivery: what the buyer paid for the courier, and goods + delivery. */
   delivery_fee_kobo?: number; total_kobo?: number;
@@ -98,8 +100,15 @@ function TrackView({ t, updated }: { t: Tracking; updated: Date | null }) {
       <div className="no-print">
         <p className="label text-[var(--accent)] mb-2">{t.merchant} · {t.reference}</p>
         <h1 className="text-4xl sm:text-5xl font-extrabold uppercase tracking-tightest leading-[0.9] mb-6">
-          {t.customer_first_name ? `${t.customer_first_name}, ` : ''}{tr(HEADLINE[t.status] ?? t.status).toLowerCase()}
+          {t.customer_first_name ? `${t.customer_first_name}, ` : ''}{tr(t.direct && t.status === 'pending_payment' ? 'Your order is with the store' : HEADLINE[t.status] ?? t.status).toLowerCase()}
         </h1>
+
+        {t.direct && t.status === 'pending_payment' && (
+          <div className="border-2 border-black p-4 mb-6 grid gap-3">
+            <p className="text-sm">{tr('{store} confirms your order and the delivery on WhatsApp and tells you how to pay them. Your pieces are held until {time}. You pay the store directly: Woriki does not take or hold this payment, and this page moves on when the store confirms it.', { store: t.merchant, time: t.hold_expires_at ? new Date(t.hold_expires_at).toLocaleString('en-NG', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '' })}</p>
+            {t.merchant_whatsapp && <a href={waLink(t.merchant_whatsapp, tr('Hello {store}, about my order {ref}.', { store: t.merchant, ref: t.reference }))} target="_blank" rel="noreferrer" className="justify-self-start bg-[#25D366] text-black border-2 border-black px-5 h-11 font-bold uppercase text-sm flex items-center gap-2 hover:bg-black hover:text-white"><MessageCircle className="w-4 h-4" /> {tr('Message {store} on WhatsApp', { store: t.merchant })}</a>}
+          </div>
+        )}
 
         {t.payment_url && t.status === 'pending_payment' && <HoldCountdown until={t.hold_expires_at} url={t.payment_url} total={Number(t.total_kobo ?? t.subtotal_kobo)} />}
 

@@ -9,6 +9,9 @@
 // { action: 'book', order_id, request_token, courier_id, service_code }
 //     Books the courier. The waybill, tracking link and every later update
 //     arrive automatically (see shipbubble-webhook).
+// { action: 'received', order_id, note? }
+//     A WhatsApp order paid to the store directly: records the payment, then books the
+//     cheapest courier at once if the store switched on automatic booking.
 // { action: 'auto', order_id }
 //     Prices the order and books the cheapest courier in one go (bulk booking).
 import { createClient } from 'npm:@supabase/supabase-js@2';
@@ -75,6 +78,26 @@ Deno.serve(async (req) => {
   }
 
   if (!order) return json(req, 400, { error: 'Which order?' });
+
+  if (action === 'received') {
+    // A WhatsApp order the buyer paid to the store: record it as the signed-in member, then book
+    // the courier straight away if the store switched on automatic booking with its own account.
+    const { error } = await caller.rpc('confirm_direct_payment', { p_order_id: order.id, p_note: str('note', 200) || null });
+    if (error) {
+      return json(req, 409, { error: error.message === 'invalid_status_change' ? 'This order is not waiting for payment any more. Refresh.' : 'Could not record the payment. Try again.' });
+    }
+    let booking: { ok: boolean; error?: string } | null = null;
+    if (via && via.by === 'store' && via.ship.auto_book) {
+      const { data: fresh } = await admin.from('orders').select(ORDER_FIELDS).eq('id', order.id).single();
+      if (fresh && (fresh.delivery as { method?: string } | null)?.method === 'delivery') {
+        const b = await autoBook(admin, via.ship, fresh as Record<string, unknown>);
+        booking = b.ok ? { ok: true } : { ok: false, error: b.error };
+        if (!b.ok) await admin.rpc('add_order_note', { p_order_reference: fresh.reference, p_note: `Automatic courier booking did not go through: ${b.error} Book it from Orders.` });
+      }
+    }
+    return json(req, 200, { ok: true, booking });
+  }
+
   if (!via) return json(req, 400, { error: 'Connect your Shipbubble account in Settings first.' });
   // Woriki's courier account only books what the buyer paid Woriki Delivery for;
   // anything else would be shipped at Woriki's cost.
