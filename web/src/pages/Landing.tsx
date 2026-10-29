@@ -7,6 +7,7 @@ import SiteBanner from '../components/SiteBanner';
 import { naira } from '../lib/money';
 import SiteFooter from '../components/SiteFooter';
 import RevealText from '../components/RevealText';
+import OfferBar from '../components/OfferBar';
 import StoreSignup from '../components/StoreSignup';
 
 // Major markets across Nigeria, mixed by region so it never reads as Lagos only.
@@ -21,10 +22,11 @@ const markets = [
 
 // Woriki's major features, a line each. Pro ones are marked.
 const boxes: [string, string, boolean?][] = [
+  ['One stock count', 'Website, WhatsApp and shop-floor sales come off the same number, even offline. Never sell what you do not have.'],
   ['Wholesale and retail prices', 'Approve a reseller once. They see wholesale prices on every order; everyone else sees retail.'],
-  ['One stock count', 'Website, WhatsApp and shop-floor sales come off the same number. Never sell what you do not have.'],
+  ['Runs by itself', 'Pieces held while buyers pay and released if they do not, couriers booked when an order is paid, buyers told every step.'],
   ['Upload in minutes', 'Photos and a price. Every colour and size from one grid, or import your price list.'],
-  ['Card and bank transfer', 'Buyers pay on a secure page. An order is confirmed only when the money is.'],
+  ['Paid straight to you', 'Card and transfer into your own payment account, or paid to you directly on WhatsApp. Woriki never holds your money.'],
   ['Couriers from the order', 'Connect your courier account and book from the order. The waybill and tracking link go to your buyer.'],
   ['WhatsApp updates, English or Pidgin', 'One tap tells your buyer it is packed, sent or delivered.'],
   ['Messages with buyers', 'Talk to buyers inside Woriki, with scam warnings that keep them safe.'],
@@ -38,7 +40,7 @@ const boxes: [string, string, boolean?][] = [
 const steps = [
   { icon: Camera, img: '/img/step-photo.webp', title: 'Add your products', body: 'Take photos, type the prices. Your store is ready in minutes.' },
   { icon: Share2, img: '/img/step-share.webp', title: 'Share your link', body: 'Post it on WhatsApp, Instagram or your shop wall. Buyers order from their phones.' },
-  { icon: Wallet, img: '/img/step-deliver.webp', title: 'Get paid, deliver', body: 'They pay by card or transfer, a courier picks it up, and they follow the delivery.' },
+  { icon: Wallet, img: '/img/step-deliver.webp', title: 'Get paid, deliver', body: 'They pay you directly, a courier picks it up, and they follow the delivery. Woriki tracks every step.' },
 ];
 
 // One pair of earrings photographed in each colour, as a seller uploads them.
@@ -59,15 +61,17 @@ const waybill = [
 ];
 
 export default function Landing() {
-  useEffect(() => { document.title = 'Woriki · Your shop, online'; }, []);
+  useEffect(() => { document.title = 'Woriki · Stock, orders and delivery for wholesalers'; }, []);
   return (
     <>
       <SiteHeader fixed />
 
       <main className="pt-[68px] lg:pt-[76px]">
         <SiteBanner />
+        <OfferBar />
         <Hero />
         <Ticker />
+        <MoneyStrip />
         <HowItWorks />
         <People />
         <Colours />
@@ -89,7 +93,7 @@ export default function Landing() {
           </div>
           <div className="p-6 lg:p-14 flex flex-col justify-between gap-10">
             <p className="text-lg leading-relaxed max-w-md opacity-80">
-              Tell us your business, confirm your email with a code, and your store is live in minutes. Free, no card.
+              Tell us your business, confirm your email with a code, and your store is live in minutes. Free forever, no card, and your money goes straight to you.
               We will also call you to help you set up, if you want.
             </p>
             <dl className="grid grid-cols-2 gap-6 font-tech text-xs uppercase">
@@ -112,13 +116,13 @@ function Hero() {
           Wholesale.<br />Retail.<br /><span className="text-signal">One store.</span>
         </RevealText>
         <p data-reveal="up" className="text-lg lg:text-xl font-medium leading-relaxed max-w-xl">
-          Sell to walk-in buyers and resellers from one link. Each sees their own price and pays by card or transfer, every sale
-          comes off the same stock, and couriers are booked from your dashboard while buyers follow their delivery live.
+          Stock control, orders and delivery tracking for wholesalers. Walk-in buyers and resellers order from one link at their own price,
+          every sale comes off the same stock, and couriers and tracking run by themselves. Free forever, and your money goes straight to you.
         </p>
         <div className="flex flex-wrap items-center gap-3">
           <Link to={START_URL} className="flex items-center gap-3 bg-signal text-white px-7 py-4 font-bold uppercase hover:bg-black">Start free <ArrowRight className="w-4 h-4" /></Link>
           <Link to="/switch" className="border-beam px-6 py-[14px] label hover:bg-black hover:text-white">Switch to Woriki</Link>
-          <p className="w-full font-tech text-[10px] uppercase opacity-60">Free plan · no card needed · live in minutes</p>
+          <p className="w-full font-tech text-[10px] uppercase opacity-60">Free forever · no card needed · Woriki never holds your money</p>
         </div>
       </div>
 
@@ -149,6 +153,16 @@ function Hero() {
           </div>
         </div>
       </div>
+    </section>
+  );
+}
+
+/** Said plainly, near the top: Woriki is the stock and order system, never the bank. */
+function MoneyStrip() {
+  return (
+    <section className="border-beam-b grid md:grid-cols-[auto_1fr] bg-signal text-white" aria-label="Your money">
+      <p className="px-6 lg:px-12 py-5 md:border-r-2 border-black text-2xl lg:text-3xl font-extrabold uppercase tracking-tight leading-none self-center">Your money never passes through Woriki.</p>
+      <p className="px-6 lg:px-12 py-5 text-sm lg:text-base leading-relaxed self-center">Buyers pay into your own account at Bachs, our licensed payment provider, or pay you directly on WhatsApp. Woriki keeps your stock, orders and deliveries in order. <Link to="/terms#how-stores-get-paid" className="underline font-bold">How stores get paid</Link></p>
     </section>
   );
 }
@@ -412,7 +426,7 @@ const receipt = [
   ['Unpaid cart hold', '15 MIN'],
   ['Same payment message twice', 'CHARGED ONCE'],
   ['Card details we store', 'NONE'],
-  ['Payouts to personal accounts', 'NONE'],
+  ['Store money Woriki holds', '₦0'],
   ['Verified badge without ID', 'NEVER'],
 ];
 
@@ -423,7 +437,7 @@ function Receipt() {
         <p className="label text-signal mb-4">Safe by design</p>
         <h2 className="text-4xl lg:text-5xl font-extrabold uppercase tracking-tightest leading-[0.9] mb-6">Printed, not promised.</h2>
         <p className="leading-relaxed max-w-md opacity-80 mb-6">
-          Payments count only when the payment company confirms them. Money goes only to a store’s own business account,
+          Payments count only when the payment company confirms them. A store’s money goes straight to the store, never through Woriki,
           and the verified badge means the owner’s ID was checked.
         </p>
         <Link to="/security" className="inline-flex items-center gap-2 label border-b-2 border-black pb-1 hover:text-signal hover:border-signal">How we keep stores and buyers safe <ArrowRight className="w-4 h-4" /></Link>

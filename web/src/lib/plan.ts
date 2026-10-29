@@ -35,7 +35,8 @@ export const FREE_FEATURES = [
   'Your own store website: logo, banner, colours, about, branches page',
   'One stock count for website, WhatsApp and your stall, even offline',
   'Retail and wholesale prices, wholesaler sign-up and approval',
-  'Card and bank transfer checkout with stock held while buyers pay',
+  'Card and bank transfer checkout into your own payment account, with stock held while buyers pay',
+  'WhatsApp orders paid to you directly, still recorded, held and tracked',
   'Delivery or pickup at checkout, and a tracking page with a map',
   'Couriers booked by themselves when an order is paid, with live tracking from GIG, Kwik, DHL and more',
   'QR codes: buyers scan a product and pay on their phone',
@@ -49,7 +50,7 @@ export const FREE_FEATURES = [
   'Invite other sellers and earn free months of Pro',
   'Sell digital products: e-books, courses, templates and files, with the download link sent the moment they pay',
   'Listing on Woriki Market for one store, found by market and goods',
-  'Payments straight into your own account (opening soon)',
+  'Your money goes straight to you, never through Woriki'
 ];
 
 export const ENTERPRISE_FEATURES = [

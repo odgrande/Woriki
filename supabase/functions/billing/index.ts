@@ -73,6 +73,7 @@ Deno.serve(async (req) => {
   const coupon = typeof input.coupon === 'string' && input.coupon.trim() ? input.coupon.trim().slice(0, 20) : null;
   const { data: pay, error } = await admin.rpc('start_pro_payment', { p_merchant: input.merchant_id, p_period: period, p_user: user.id, p_coupon: coupon });
   if (error?.message.includes('coupon_in_use')) return json(req, 409, { error: 'That coupon is waiting on a payment you started. Finish it, or try again in an hour.' });
+  if (error?.message.includes('coupon_monthly_only')) return json(req, 400, { error: 'The Pro offer is 50% off monthly Pro. Choose Monthly to use it.' });
   if (error?.message.includes('coupon_invalid')) return json(req, 400, { error: 'That coupon cannot be used. It may be used up or out of date.' });
   if (error || !pay) return json(req, 403, { error: 'Only the store owner can pay for Pro.' });
   return open(pay as { reference: string; amount_kobo: number }, input.merchant_id, { kind: 'woriki_pro', period, coupon: coupon ?? undefined }, '/app/grow?pro=paid', '/app/grow');

@@ -4,19 +4,32 @@ import { Check } from 'lucide-react';
 import PageShell from '../components/PageShell';
 import { EmailLink } from '../components/SiteFooter';
 import { ENTERPRISE_FEATURES, FREE_FEATURES, FREE_LIMITS, PRO_FEATURES, PRO_LIMITS } from '../lib/plan';
+import { Clock, useOffer } from '../components/OfferBar';
 
 // Every line here comes from lib/plan.ts, the same list the dashboard locks
 // use, so what is sold is exactly what opens.
 export default function Pricing() {
   const [yearly, setYearly] = useState(true);
+  const offer = useOffer();
+  const open = offer?.state === 'open' && offer.left > 0;
   const li = (t: string, k?: string) => <li key={k ?? t} className="flex gap-2"><Check className="w-4 h-4 shrink-0 mt-0.5 text-signal" />{t}</li>;
   return (
     <PageShell title="Free to start. Fair to grow." kicker="Pricing">
       <div className="grid gap-12">
         <p className="text-lg leading-relaxed max-w-[62ch] opacity-90">
-          Free runs a real store. Pro does the busy work for you and helps you sell more. Enterprise is set up with you.
-          Woriki takes no cut of your sales during early access; the payment provider charges its normal fee per payment.
+          Free is free forever and has everything to start and make sales. You never have to go Pro: Pro is for bigger catalogues and a team.
+          Woriki never holds your money and takes no cut of your sales; the payment provider charges its normal fee per payment.
         </p>
+
+        {open && offer && (
+          <div className="border-beam bg-signal text-white p-5 grid sm:grid-cols-[1fr_auto] gap-4 items-center">
+            <div>
+              <p className="font-extrabold uppercase text-xl tracking-tight">Only {offer.places} places · {offer.percent}% off Pro for your first {offer.payments} months</p>
+              <p className="text-sm opacity-90">{offer.left} of {offer.places} left. A place is yours when your store opens to buyers (one per owner); the half price applies to your first {offer.payments} monthly Pro payments, if you choose Pro.</p>
+            </div>
+            <Clock until={offer.ends} />
+          </div>
+        )}
 
         <div className="justify-self-start flex border-beam" role="radiogroup" aria-label="Billing">
           <button role="radio" aria-checked={!yearly} onClick={() => setYearly(false)} className={`px-6 py-3 label ${!yearly ? 'bg-ink text-concrete' : 'hover:bg-paper'}`}>Monthly</button>
@@ -28,7 +41,7 @@ export default function Pricing() {
             <div>
               <p className="label text-signal mb-2">Free</p>
               <p className="text-5xl font-extrabold tracking-tightest">₦0</p>
-              <p className="font-tech text-[10px] uppercase opacity-60 mt-1">Free, always · everything to run your store</p>
+              <p className="font-tech text-[10px] uppercase opacity-60 mt-1">Free forever · everything to start and sell</p>
             </div>
             <ul className="grid gap-2 text-sm">
               {li(`Up to ${FREE_LIMITS.products} products on sale, unlimited orders`)}
@@ -61,7 +74,7 @@ export default function Pricing() {
             </ul>
             <Link to="/login?next=/app/grow" className="justify-self-start bg-signal text-white px-6 py-3.5 font-bold uppercase hover:bg-concrete hover:text-ink">Try Pro free for 3 days</Link>
             <p className="font-tech text-[10px] uppercase opacity-70 -mt-2">No card needed. It goes back to Free by itself after 3 days.</p>
-            <p className="text-xs opacity-70">Pay by card or bank transfer. Pro switches on as soon as the payment lands.</p>
+            <p className="text-xs opacity-70">Pay by card or bank transfer. Pro switches on as soon as the payment lands and never renews by itself.</p>
           </section>
 
           <section className="bg-concrete p-6 lg:p-8 grid gap-5 content-start">
@@ -78,7 +91,7 @@ export default function Pricing() {
         <section className="grid gap-4">
           <h2 className="text-2xl font-extrabold uppercase tracking-tight">Free includes</h2>
           <ul className="grid sm:grid-cols-2 gap-x-8 gap-y-2">{FREE_FEATURES.map((t) => li(t))}</ul>
-          <p className="text-sm opacity-70">We tell every merchant at least 30 days before any Free limit applies to their store.</p>
+          <p className="text-sm opacity-70">Free’s limits are all listed here. When your store reaches one, the dashboard tells you there and then; nothing you built is ever deleted. We tell every merchant at least 30 days before any Free limit changes.</p>
         </section>
       </div>
     </PageShell>

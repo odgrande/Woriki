@@ -165,7 +165,7 @@ export default function Legal({ page }: { page: keyof typeof pages }) {
         <article className="max-w-[72ch]">
           <ol className="grid gap-10">
             {sections.map((s, i) => (
-              <li key={s.h}>
+              <li key={s.h} id={s.h.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')} className="scroll-mt-24">
                 <h2 className="flex gap-3 items-baseline font-bold uppercase text-lg mb-3">
                   <span className="font-tech text-xs text-signal">{String(i + 1).padStart(2, '0')}</span>{s.h}
                 </h2>

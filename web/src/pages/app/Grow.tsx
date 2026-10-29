@@ -260,9 +260,14 @@ function Upgrade({ owner }: { owner: boolean }) {
   if (!current) return null;
   const pro = current.plan === 'pro';
   const until = current.pro_until ? new Date(current.pro_until) : null;
-  const discount = r?.coupons.find((c) => c.kind === 'percent_off' && usable(c));
+  // The Pro offer's coupons come first (one per monthly payment), then an invite discount.
+  const pct = (r?.coupons ?? []).filter((c) => c.kind === 'percent_off' && usable(c));
+  const discount = pct.find((c) => c.reason === 'launch_offer') ?? pct[0];
+  const offerLeft = pct.filter((c) => c.reason === 'launch_offer').length;
+  const monthlyOnly = discount?.reason === 'launch_offer';
   const off = discount && useCoupon ? discount.percent ?? 0 : 0;
-  const price = (p: 'month' | 'year') => (PRICE[p] * (100 - off)) / 100;
+  const offFor = (p: 'month' | 'year') => (monthlyOnly && p === 'year' ? 0 : off);
+  const price = (p: 'month' | 'year') => (PRICE[p] * (100 - offFor(p))) / 100;
   // A trial: Pro that started from "Try Pro free" and has not been paid for since.
   const trial = pro && !!current.pro_trial_used_at && !!until && until.getTime() - Date.parse(current.pro_trial_used_at) <= 3 * 864e5 + 60_000;
   const canTrial = owner && !pro && !current.enterprise && !current.pro_trial_used_at;
@@ -278,7 +283,7 @@ function Upgrade({ owner }: { owner: boolean }) {
 
   async function pay(period: 'month' | 'year') {
     setBusy(period); setMsg(null);
-    const { data, error } = await supabase!.functions.invoke('billing', { body: { merchant_id: current!.id, period, coupon: off ? discount!.code : undefined } });
+    const { data, error } = await supabase!.functions.invoke('billing', { body: { merchant_id: current!.id, period, coupon: offFor(period) ? discount!.code : undefined } });
     if (error || !data?.checkout_url) {
       let m = 'Could not open the payment page. Try again.';
       try { const b = await (error as { context?: Response }).context?.json(); if (b?.error) m = b.error; } catch { /* keep */ }
@@ -305,19 +310,21 @@ function Upgrade({ owner }: { owner: boolean }) {
       {discount && owner && !current.enterprise && (
         <label className="flex items-center gap-3 border-2 border-signal px-4 py-3 font-tech text-[11px] uppercase">
           <input type="checkbox" checked={useCoupon} onChange={(e) => setUseCoupon(e.target.checked)} className="w-4 h-4 accent-[#FF3300]" />
-          <span>Invite discount: <b className="text-signal">{discount.percent}% off</b> this payment · until {new Date(discount.expires_at).toLocaleDateString('en-NG', { day: 'numeric', month: 'short' })}</span>
+          {monthlyOnly
+            ? <span>Pro offer: <b className="text-signal">{discount.percent}% off</b> monthly Pro · {offerLeft} discounted month{offerLeft === 1 ? '' : 's'} left · use by {new Date(discount.expires_at).toLocaleDateString('en-NG', { day: 'numeric', month: 'short' })}</span>
+            : <span>Invite discount: <b className="text-signal">{discount.percent}% off</b> this payment · until {new Date(discount.expires_at).toLocaleDateString('en-NG', { day: 'numeric', month: 'short' })}</span>}
         </label>
       )}
       {owner && !current.enterprise ? (
         <div className="grid sm:grid-cols-2 gap-0.5 bg-concrete/20 border-2 border-concrete/30">
           <button disabled={!!busy} onClick={() => pay('month')} className="bg-ink p-4 text-left hover:bg-signal disabled:opacity-60">
             <span className="block font-tech text-[10px] uppercase opacity-70">{pro ? 'Add a month' : 'Monthly'}</span>
-            {off > 0 && <s className="font-tech text-xs opacity-60 mr-2">{fmt(PRICE.month)}</s>}
+            {offFor('month') > 0 && <s className="font-tech text-xs opacity-60 mr-2">{fmt(PRICE.month)}</s>}
             <span className="text-2xl font-extrabold">{fmt(price('month'))}</span><span className="opacity-70"> / month</span>
           </button>
           <button disabled={!!busy} onClick={() => pay('year')} className="bg-ink p-4 text-left hover:bg-signal disabled:opacity-60">
             <span className="block font-tech text-[10px] uppercase opacity-70">{pro ? 'Add a year' : 'Yearly'} · save ₦60,000</span>
-            {off > 0 && <s className="font-tech text-xs opacity-60 mr-2">{fmt(PRICE.year)}</s>}
+            {offFor('year') > 0 && <s className="font-tech text-xs opacity-60 mr-2">{fmt(PRICE.year)}</s>}
             <span className="text-2xl font-extrabold">{fmt(price('year'))}</span><span className="opacity-70"> a year</span>
           </button>
         </div>

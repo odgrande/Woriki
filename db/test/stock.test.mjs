@@ -2907,3 +2907,39 @@ test('whatsapp orders paid to the store: saved and held, the store confirms or d
   await readyBachs(s.m.id);
   assert.equal(await service((c) => q1(c, `select public.allow_checkout('wa-paid-shop', null, 'web') as g`)).then((r) => r.g), 'ok');
 });
+
+test('launch offer: the first stores that register from launch day and open get 3 half-price Pro months; one place per owner; monthly only', async () => {
+  const status = () => anon((c) => q1(c, 'select public.launch_offer_status() s')).then((r) => r.s);
+  const before = await status();
+  assert.equal(before.places, 20);
+  const open = async (slug, created, owner) => {
+    const s = owner ? { owner, m: await user(owner, (c) => q1(c, 'select * from public.create_merchant($1, $2)', [`Shop ${slug}`, slug])) } : await ownedStore(slug);
+    await admin.query(`update merchants set whatsapp_phone = '08030000000', city = 'Lagos', approval = 'approved', approved_at = $2, created_at = $2 where id = $1`, [s.m.id, created]);
+    await fillStore(s.m.id, 3);
+    return s;
+  };
+  const a = await open('launch-a', '2026-12-02T09:00:00+01:00');
+  const b = await open('launch-b', '2026-12-03T09:00:00+01:00');
+  await open('launch-early', '2026-11-20T09:00:00+01:00');            // registered before launch day
+  const b2 = await open('launch-b-second', '2026-12-04T09:00:00+01:00', b.owner);   // same owner, second store
+  const claim = (at) => service((c) => q1(c, 'select public.claim_launch_places($1) n', [at])).then((r) => r.n);
+  assert.equal(await claim('2026-11-30T12:00:00+01:00'), 0);         // not open yet
+  const n = await claim('2026-12-05T12:00:00+01:00');
+  const places = await admin.query(`select m.slug, p.place from launch_offer_places p join merchants m on m.id = p.merchant_id where m.slug like 'launch-%' order by p.place`).then((r) => r.rows);
+  assert.deepEqual(places.map((p) => p.slug), ['launch-a', 'launch-b']);
+  assert.ok(n >= 2);
+  assert.equal(await claim('2026-12-06T12:00:00+01:00'), 0);         // nobody new
+  assert.equal(await admin.query('select count(*)::int n from launch_offer_places where merchant_id = $1', [b2.m.id]).then((r) => r.rows[0].n), 0);
+  const coupons = await admin.query(`select code, percent, reason from coupons where merchant_id = $1 order by code`, [a.m.id]).then((r) => r.rows);
+  assert.equal(coupons.length, 3);
+  assert.ok(coupons.every((c) => c.percent === 50 && c.reason === 'launch_offer'));
+  assert.equal(await admin.query('select title from announcements where merchant_id = $1', [a.m.id]).then((r) => r.rows[0].title), 'You got one of the 20 Pro offer places');
+  assert.equal((await status()).left, 20 - (await admin.query('select count(*)::int n from launch_offer_places').then((r) => r.rows[0].n)));
+  // Monthly Pro at half price; not on a year.
+  const pay = (period, code) => service((c) => q1(c, 'select amount_kobo from public.start_pro_payment($1, $2, $3, $4)', [a.m.id, period, a.owner, code]));
+  await assert.rejects(pay('year', coupons[0].code), /coupon_monthly_only/);
+  const full = await service((c) => q1(c, `select public.pro_price('month') p`)).then((r) => Number(r.p));
+  assert.equal(Number((await pay('month', coupons[0].code)).amount_kobo), full / 2);
+  assert.equal(await claim('2027-01-02T12:00:00+01:00'), 0);         // offer over
+  await assert.rejects(anon((c) => c.query('select public.claim_launch_places()')), /permission denied/);
+});
