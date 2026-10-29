@@ -2,6 +2,7 @@
 //
 // { action: 'user_status', user_id, status: 'active' | 'suspended' | 'banned', until?, reason? }
 // { action: 'undo', audit_id }
+// { action: 'bachs_status' }  read-only: is Bachs Connect active on Woriki's own Bachs account?
 //
 // The database decides who may do this (a listed admin whose session passed
 // the authenticator-app step) and writes the audit log; this function only
@@ -9,6 +10,7 @@
 // account from signing in, and letting it sign in again when restored.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders, json } from '../_shared/http.ts';
+import { BACHS_LIVE_API, BACHS_SANDBOX_API } from '../_shared/bachs.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY')!;
@@ -71,6 +73,22 @@ Deno.serve(async (req) => {
     const out = data as { target_type: string; target_id: string; status?: string; until?: string | null };
     if (out.target_type === 'user' && out.status) await syncBan(out.target_id, out);
     return json(req, 200, { ok: true, result: out });
+  }
+
+  if (input.action === 'bachs_status') {
+    // Read-only. Admins after the authenticator step only; nothing is created or changed at Bachs.
+    const { data: me } = await caller.rpc('admin_whoami');
+    const who = me as { is_admin?: boolean; aal?: string } | null;
+    if (!who?.is_admin || who.aal !== 'aal2') return fail('admin_only');
+    const key = Deno.env.get('BACHS_API_KEY') ?? '';
+    if (!key) return json(req, 200, { env: null, connect: false, capabilities: [], note: 'No Bachs key is saved on the server.' });
+    const env = key.startsWith('sk_live_') ? 'live' : 'sandbox';
+    const res = await fetch(`${env === 'live' ? BACHS_LIVE_API : BACHS_SANDBOX_API}/v1/accounts/me`, { headers: { Authorization: `Bearer ${key}`, Accept: 'application/json' } });
+    const body = await res.json().catch(() => ({})) as { enabled_capabilities?: unknown; type?: unknown; business_type?: unknown };
+    if (!res.ok) { console.error('bachs accounts/me failed', res.status); return json(req, 200, { env, connect: false, capabilities: [], note: `Bachs answered ${res.status}.` }); }
+    const raw = body.enabled_capabilities;
+    const capabilities = Array.isArray(raw) ? raw.map(String) : raw && typeof raw === 'object' ? Object.keys(raw as object) : [];
+    return json(req, 200, { env, connect: capabilities.includes('connect'), capabilities, type: typeof body.business_type === 'string' ? body.business_type : typeof body.type === 'string' ? body.type : null });
   }
 
   return json(req, 400, { error: 'Unknown action.' });

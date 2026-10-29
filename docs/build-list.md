@@ -84,8 +84,8 @@ Done in order, top to bottom. ✅ built and live · 🔨 in progress · ⏳ wait
 
 ## H. Getting paid
 - ✅ H1 Get paid now: Woriki holds each store's money (less Bachs's fee) and pays it out to an approved business account in the store's name (bank name check, CAC number, emailed codes, 48-hour wait, admin approval).
-- ⏳ H2 Paid directly through Bachs Connect (Bachs must switch Connect on for Woriki's account; the Verify page is ready).
-- ⏳ H3 Once Bachs and a lawyer confirm (licences checklist, item 1): send Woriki-held payouts through Bachs instead of from Woriki's own bank, or move every store to Connect; no real naira held by Woriki until then.
+- ⏳ H2 Paid directly through Bachs Connect: built and ready (store accounts, hosted Bachs sign-up, capability webhook, Verify page, withdrawals). Waiting on Bachs: Woriki’s Bachs account must be upgraded to a registered business and Woriki’s business details approved, then Bachs turns on the connect capability. Woriki Control → Switches shows “Bachs Connect for Woriki” (read live from Bachs, 29 Oct) so we see the moment it is on.
+- ✅ H3 Settled 29 Oct by A19 (lawyer-confirmed): every store moves to Connect, and with “Bachs Connect only” on, Woriki takes in no store’s money; until a store’s own Bachs account is active it is paid directly on WhatsApp. No Woriki-held payouts needed.
 
 ## I. Launch
 - ✅ I1 Cloudflare Turnstile ("I am human" check) on sign-up, sign-in and checkout. ✅ Live 27 Oct (keys set by the founders; checked: sign-in widget gets a token, checkout refuses requests without one). Built 26 Oct: seller sign-in, buyer sign-in, the we-set-it-up form and store checkout carry the check; the checkout function verifies it; the security headers allow it. To switch on, in this order: (1) Cloudflare → Turnstile → add widget for woriki.app (Managed); (2) Cloudflare Pages → Settings → Variables: VITE_TURNSTILE_SITE_KEY = the site key, then redeploy; (3) Supabase → Edge Functions → Secrets: TURNSTILE_SECRET = the secret key; (4) Supabase → Authentication → Attack protection → captcha: Turnstile + the secret key. Doing (4) before (2) would block every sign-in.

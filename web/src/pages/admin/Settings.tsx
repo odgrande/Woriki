@@ -50,6 +50,7 @@ export default function Settings() {
   const [minBid, setMinBid] = useState('5000');
   const [feat, setFeat] = useState({ price: '3000', max: '12' });
   const bids = useLoad(() => api.throne(), []);
+  const bachs = useLoad(() => api.bachsStatus(), []);
 
   useEffect(() => {
     const m = s.data?.delivery_markup?.value as Markup | undefined;
@@ -85,6 +86,20 @@ export default function Settings() {
             </Panel>
           );
         })}
+      </div>
+      <div className="bg-ink border-beam-b">
+        <Panel title="Bachs Connect for Woriki" note="read from Bachs, nothing changed">
+          {bachs.error && <p className="text-sm text-signal">{bachs.error}</p>}
+          {bachs.data && (
+            <div className="grid gap-1.5 text-sm">
+              <p><b>{bachs.data.connect ? 'Active' : 'Not active yet'}</b>{bachs.data.env ? ` on the ${bachs.data.env} Bachs account` : ''}.{' '}
+                {bachs.data.connect
+                  ? 'Stores can open their own Bachs account from Verify & get paid, and buyers pay them directly.'
+                  : 'Until Bachs switches Connect on, stores take orders on WhatsApp and buyers pay them directly. Bachs turns it on after Woriki’s business details are approved in the Bachs dashboard.'}</p>
+              <p className="font-tech text-[10px] uppercase opacity-60">Switched on at Bachs: {bachs.data.capabilities.length ? bachs.data.capabilities.join(', ') : 'none listed'}{bachs.data.note ? ` · ${bachs.data.note}` : ''}</p>
+            </div>
+          )}
+        </Panel>
       </div>
       <div className="grid xl:grid-cols-2 gap-0.5 bg-ink border-beam-b">
         <Panel title="Woriki Delivery margin" note="added to the courier’s price">
