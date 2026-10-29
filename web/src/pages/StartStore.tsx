@@ -4,7 +4,7 @@ import { ArrowRight, Check, ChevronDown, MessageCircle, ShieldCheck, X } from 'l
 import { LogoA } from '../components/Logo';
 import StoreSignup from '../components/StoreSignup';
 import { START_URL } from '../components/SiteHeader';
-import OfferBar, { Clock, useOffer } from '../components/OfferBar';
+import OfferBar, { Clock, placesLeft, useOffer } from '../components/OfferBar';
 import LivePulse from '../components/LivePulse';
 import Reviews from '../components/Reviews';
 import ThemeToggle from '../components/ThemeToggle';
@@ -127,7 +127,7 @@ export default function StartStore() {
         {open && offer && (
           <section className="bg-black text-concrete border-b-2 border-black px-5 sm:px-10 py-10 grid lg:grid-cols-[1.2fr_1fr] gap-8 items-center">
             <div className="grid gap-3">
-              <p className="label text-signal">Only {offer.places} places · {offer.left} left</p>
+              <p className="label text-signal">Only {offer.places} places · {placesLeft(offer)}</p>
               <h2 className="text-3xl lg:text-5xl font-extrabold uppercase tracking-tightest leading-[0.9]">{offer.percent}% off Pro for your first {offer.payments} months.</h2>
               <p className="opacity-80 max-w-xl">Open your store while places last and, if you ever choose Pro, your first {offer.payments} monthly payments are half price. You never have to go Pro: Free runs your store and keeps running it.</p>
             </div>
@@ -258,7 +258,7 @@ export default function StartStore() {
           <div className="px-5 sm:px-10 py-12 grid gap-5 content-center">
             <h2 id="start-last" className="text-4xl lg:text-6xl font-extrabold uppercase tracking-tightest leading-[0.88]">Open before the next market day.</h2>
             <p className="opacity-80 max-w-lg">Free forever, no card, live in minutes. Your money goes straight to you.</p>
-            <div className="flex flex-wrap items-center gap-4">{cta()}{open && offer && <span className="font-tech text-[11px] uppercase">{offer.left} of {offer.places} offer places left</span>}</div>
+            <div className="flex flex-wrap items-center gap-4">{cta()}{open && offer && <span className="font-tech text-[11px] uppercase">Offer: {placesLeft(offer)}</span>}</div>
           </div>
           <div className="bg-black text-concrete px-5 sm:px-10 py-10 grid gap-4 content-start" id="signup">
             <p className="label text-signal">We set it up with you</p>
@@ -292,7 +292,7 @@ export default function StartStore() {
               <ul className="grid gap-2 text-sm">
                 {['Free forever, no card', 'We add your first products with you', 'Your money goes straight to you'].map((t) => <li key={t} className="flex gap-2"><Check className="w-4 h-4 shrink-0 mt-0.5" />{t}</li>)}
               </ul>
-              {open && offer && <p className="font-tech text-[10px] uppercase border-t-2 border-white/40 pt-3">{offer.left} of {offer.places} places left at {offer.percent}% off Pro</p>}
+              {open && offer && <p className="font-tech text-[10px] uppercase border-t-2 border-white/40 pt-3">{offer.percent}% off Pro · {placesLeft(offer)}</p>}
             </div>
             <div className="bg-black text-concrete p-6 grid gap-4 content-start relative">
               <button onClick={() => setAsk(false)} aria-label="Close" className="absolute top-3 right-3 p-1 opacity-70 hover:opacity-100"><X className="w-5 h-5" /></button>

@@ -4,7 +4,7 @@ import { Check } from 'lucide-react';
 import PageShell from '../components/PageShell';
 import { EmailLink } from '../components/SiteFooter';
 import { ENTERPRISE_FEATURES, FREE_FEATURES, FREE_LIMITS, PRO_FEATURES, PRO_LIMITS } from '../lib/plan';
-import { Clock, useOffer } from '../components/OfferBar';
+import { Clock, placesLeft, useOffer } from '../components/OfferBar';
 import CompareTable from '../components/CompareTable';
 
 // Every line here comes from lib/plan.ts, the same list the dashboard locks
@@ -26,7 +26,7 @@ export default function Pricing() {
           <div className="border-beam bg-signal text-white p-5 grid sm:grid-cols-[1fr_auto] gap-4 items-center">
             <div>
               <p className="font-extrabold uppercase text-xl tracking-tight">Only {offer.places} places · {offer.percent}% off Pro for your first {offer.payments} months</p>
-              <p className="text-sm opacity-90">{offer.left} of {offer.places} left. A place is yours when your store opens to buyers (one per owner); the half price applies to your first {offer.payments} monthly Pro payments, if you choose Pro.</p>
+              <p className="text-sm opacity-90">{placesLeft(offer)}. A place is yours when your store opens to buyers (one per owner); the half price applies to your first {offer.payments} monthly Pro payments, if you choose Pro.</p>
             </div>
             <Clock until={offer.ends} />
           </div>

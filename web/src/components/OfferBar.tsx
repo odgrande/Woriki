@@ -21,6 +21,9 @@ export function useOffer(): LaunchOffer | null {
   return o;
 }
 
+/** How many places are left, honestly: "Limited places" while plenty remain, the real number once only a few do. */
+export const placesLeft = (o: Pick<LaunchOffer, 'left'>) => (o.left <= 5 ? `Only ${o.left} left` : 'Limited places');
+
 const split = (s: number) => [Math.floor(s / 86400), Math.floor((s % 86400) / 3600), Math.floor((s % 3600) / 60), s % 60];
 
 /** The countdown: four boxes the same size, the number over its unit, so they line up anywhere. */
@@ -58,7 +61,7 @@ export default function OfferBar({ className = '' }: { className?: string }) {
             <span className="sm:hidden">{o.percent}% off Pro · {o.payments} months</span>
             <span className="hidden sm:inline">Only {o.places} places · {o.percent}% off Pro for {o.payments} months</span>
           </span>
-          <span className="font-tech text-[9px] sm:text-[10px] bg-black px-1.5 py-0.5 whitespace-nowrap shrink-0">{o.left} of {o.places} left</span>
+          <span className="font-tech text-[9px] sm:text-[10px] bg-black px-1.5 py-0.5 whitespace-nowrap shrink-0">{placesLeft(o)}</span>
         </p>
         <div className="flex items-center justify-between sm:justify-center gap-3">
           <span className="sm:hidden"><Clock until={o.ends} size="xs" /></span>
