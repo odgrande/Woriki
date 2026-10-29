@@ -1,7 +1,11 @@
 const ngn = new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 0 });
 
+const ngn2 = new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
 /** Prices are stored in kobo. */
 export const naira = (kobo: number) => ngn.format(kobo / 100);
+/** Exact, for invoices: kobo shown when there are any (₦33,712.50), whole naira otherwise. */
+export const nairaExact = (kobo: number) => (kobo % 100 === 0 ? ngn : ngn2).format(kobo / 100);
 
 /** "₦4,500", "4500", "4,500.50" -> kobo. Null for anything else. Integer maths only. */
 export function parseNaira(input: string): number | null {

@@ -7,12 +7,12 @@ export type Plan = 'free' | 'pro' | 'enterprise';
 // Plan limits, enforced by the database (migration 35) and announced on
 // /pricing. Orders are never limited. Over a limit nothing is deleted: extra
 // items are switched off and stay saved.
-export const FREE_LIMITS = { products: 15, staff: 0, locations: 1, socials: 1, bundles: 1, featured: 1, conversations: 20 };
+export const FREE_LIMITS = { products: 15, staff: 0, locations: 1, socials: 1, bundles: 1, featured: 1, conversations: 20, invoices: 10 };
 export const PRO_LIMITS = { staff: 5, locations: 5, featured: 8 };
 
 export type Feature =
   | 'custom_domain' | 'instagram_feed' | 'alerts' | 'branches' | 'bulk_orders'
-  | 'ad_images' | 'no_badge' | 'featured_spot' | 'priority_help';
+  | 'ad_images' | 'no_badge' | 'featured_spot' | 'priority_help' | 'invoice_reminders';
 
 /** Pro features. Enforced: custom_domain, branches (database), instagram_feed (server), alerts (sender). Courier booking is free for every store. */
 export const PRO_FEATURES: Record<Feature, string> = {
@@ -26,6 +26,7 @@ export const PRO_FEATURES: Record<Feature, string> = {
   no_badge: 'No "Store built with Woriki" line',
   featured_spot: 'Every store you own on Woriki Market, plus featured spots when you want them',
   priority_help: 'Priority help',
+  invoice_reminders: 'Unlimited invoices, with late payers reminded by email by themselves',
 };
 
 export const has = (plan: string | null | undefined, f: Feature) => plan === 'pro' || plan === 'enterprise' || !(f in PRO_FEATURES);
@@ -41,6 +42,7 @@ export const FREE_FEATURES = [
   'Couriers booked by themselves when an order is paid, with live tracking from GIG, Kwik, DHL and more',
   'QR codes: buyers scan a product and pay on their phone',
   'Receipts and packing slips: A4, PDF or POS thermal printer',
+  'Invoices: 10 a month, sent as a link and PDF on WhatsApp or email; paid invoices take stock off and become orders',
   'Buyer accounts inside your store, and order tracking by number',
   'Email for every order, wholesaler request and delivery step, and a 7pm daily sales email',
   'Up to 15 products on sale, 1 bundle and 1 featured product, with unlimited orders',

@@ -3032,3 +3032,57 @@ test('partners: anyone applies from /partner (limited per connection), admins ar
   assert.deepEqual(await admin.query('select status, admin_note from partner_applications where id = $1', [id]).then((r) => r.rows[0]), { status: 'talking', admin_note: 'Call booked for Friday' });
   assert.ok(await admin.query("select 1 from admin_audit where action = 'partner.update' and target_id = $1", [id]).then((r) => r.rows.length === 1));
 });
+
+test('invoices: numbered per store, totals with discount, VAT and delivery, sent and seen, part then full payment becomes a paid order with stock off; Free 10 a month, reminders on Pro', async () => {
+  const s = await ownedStore('inv-shop');
+  const other = await ownedStore('inv-other');
+  const { variants: [v] } = await makeProduct(s.m.id, { variants: [{ sku: 'INV-1', stock: 50, retail: 500000, wholesale: 300000 }] });
+  const save = (who, id, p) => user(who, (c) => q1(c, 'select * from public.save_invoice($1, $2, $3::jsonb)', [s.m.id, id, JSON.stringify(p)]));
+  const body = {
+    buyer_name: 'Bola Retail', buyer_phone: '0803 222 3333', buyer_email: 'bola@example.com', buyer_address: '12 Allen Ave, Ikeja',
+    due_date: '2026-10-01', discount_kobo: 100000, delivery_kobo: 200000, vat_percent: 7.5,
+    lines: [{ variant_id: v.id, description: 'Gold hoops', quantity: 10, unit_price_kobo: 300000 }, { description: 'Gift wrapping', quantity: 1, unit_price_kobo: 50000 }],
+  };
+  await assert.rejects(save(other.owner, null, body), /forbidden/);
+  await assert.rejects(save(s.owner, null, { ...body, lines: [] }), /lines_required/);
+  const a = await save(s.owner, null, body);
+  assert.equal(a.number, 'INV-0001');
+  // 10 × 3,000 + 500 = 30,500; less 1,000 = 29,500; VAT 7.5% = 2,212.50; delivery 2,000.
+  assert.deepEqual([Number(a.subtotal_kobo), Number(a.vat_kobo), Number(a.total_kobo)], [3050000, 221250, 2950000 + 221250 + 200000]);
+  const b = await save(s.owner, null, { ...body, buyer_email: null });
+  assert.equal(b.number, 'INV-0002');
+  // Drafts are private; sending gives the link and emails the buyer.
+  assert.equal(await anon((c) => q1(c, 'select public.invoice_public($1) i', [a.token])).then((r) => r.i), null);
+  const sent = await user(s.owner, (c) => q1(c, 'select public.send_invoice($1) r', [a.id])).then((r) => r.r);
+  assert.deepEqual([sent.number, sent.emailed], ['INV-0001', true]);
+  assert.equal(await admin.query("select count(*)::int n from notifications where kind = 'invoice_sent' and to_email = 'bola@example.com'").then((r) => r.rows[0].n), 1);
+  const pub = await anon((c) => q1(c, 'select public.invoice_public($1) i', [a.token])).then((r) => r.i);
+  assert.deepEqual([pub.state, pub.lines.length, pub.woriki_line, Number(pub.due_kobo)], ['overdue', 2, true, 3371250]);   // due date has passed
+  assert.ok(await admin.query('select seen_at from invoices where id = $1', [a.id]).then((r) => r.rows[0].seen_at));
+  // Payments: part, then the rest. Not more than is due; not by another store.
+  const pay = (who, amt) => user(who, (c) => q1(c, `select * from public.record_invoice_payment($1, $2, 'transfer', null, null)`, [a.id, amt]));
+  await assert.rejects(pay(other.owner, 1000), /not_found/);
+  await assert.rejects(pay(s.owner, 99999999), /bad_amount/);
+  await pay(s.owner, 1000000);
+  await assert.rejects(save(s.owner, a.id, body), /invoice_locked/);
+  const done = await pay(s.owner, 3371250 - 1000000);
+  assert.equal(done.status, 'paid');
+  const order = await admin.query(`select o.status, o.pay_route, o.paid_at, o.subtotal_kobo, (select sum(quantity)::int from order_items where order_id = o.id) q
+    from orders o where o.id = $1`, [done.order_id]).then((r) => r.rows[0]);
+  assert.deepEqual([order.status, order.pay_route, order.paid_at, Number(order.subtotal_kobo), order.q], ['paid', 'direct', null, 3000000, 10]);
+  assert.equal(await admin.query('select stock_on_hand from product_variants where id = $1', [v.id]).then((r) => r.rows[0].stock_on_hand), 40);
+  assert.equal(await admin.query("select note from order_events where order_id = $1 and status = 'paid'", [done.order_id]).then((r) => r.rows[0].note), 'Invoice INV-0001 paid to the store directly');
+  await assert.rejects(user(s.owner, (c) => c.query('select public.cancel_invoice($1)', [a.id])), /invoice_locked/);
+  // Reminders only for Pro stores, for overdue unpaid invoices with an email.
+  const c3 = await save(s.owner, null, { ...body, buyer_email: 'late@example.com' });
+  await user(s.owner, (c) => c.query('select public.send_invoice($1)', [c3.id]));
+  assert.equal(await service((c) => q1(c, 'select public.send_invoice_reminders() n')).then((r) => r.n), 0);
+  await admin.query(`update merchants set plan = 'pro', pro_until = now() + interval '30 days' where id = $1`, [s.m.id]);
+  assert.equal(await service((c) => q1(c, 'select public.send_invoice_reminders() n')).then((r) => r.n), 1);
+  assert.equal(await service((c) => q1(c, 'select public.send_invoice_reminders() n')).then((r) => r.n), 0);   // not again for 6 days
+  // Free: 10 new invoices a month.
+  await admin.query(`update merchants set plan = 'free' where id = $1`, [s.m.id]);
+  for (let k = 0; k < 7; k++) await save(s.owner, null, body);
+  await assert.rejects(save(s.owner, null, body), /invoice_limit/);
+  await assert.rejects(anon((c) => c.query('select * from invoices')), /permission denied/);
+});

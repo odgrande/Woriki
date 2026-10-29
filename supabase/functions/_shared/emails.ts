@@ -9,7 +9,7 @@ export type EmailData = {
   store?: { name: string; slug: string } | null;
   customer?: { name: string; business: string | null; phone: string } | null;
   order?: { reference: string; tracking_token: string; subtotal_kobo: number; channel: string; items: Item[]; delivery_fee_kobo?: number; courier?: string | null; bundles?: SoldBundle[] } | null;
-  business?: string; phone?: string; sells?: string | null; market?: string | null; city?: string | null; link?: string; org?: string; kind?: string; contact?: string; email?: string;
+  business?: string; phone?: string; sells?: string | null; market?: string | null; city?: string | null; link?: string; org?: string; kind?: string; contact?: string; email?: string; number?: string; buyer?: string; total_kobo?: number; due_date?: string | null;
   product?: string; label?: string; sku?: string; left?: number; at?: number;
   until?: string; listed?: number; unlisted?: number; locations?: number; day?: string; orders?: number; sales_kobo?: number; to_send?: number; low?: number; waiting?: number; domain?: string;
   joined?: string;
@@ -34,6 +34,8 @@ const promises = (rows: [string, string][]) => `<table role="presentation" cellp
 const MISSING: Record<string, string> = { products: 'Add 3 products (photos or a pasted price list make them in one go)', whatsapp: 'Add your WhatsApp number', town: 'Say which town you send orders from' };
 
 export const naira = (kobo: number) => `₦${Math.round(kobo / 100).toLocaleString('en-NG')}`;
+/** Exact, for invoices: kobo shown when there are any. */
+export const nairaExact = (kobo: number) => `₦${(kobo / 100).toLocaleString('en-NG', { minimumFractionDigits: kobo % 100 ? 2 : 0, maximumFractionDigits: 2 })}`;
 const first = (name?: string | null) => (name ?? '').trim().split(/\s+/)[0] || 'there';
 
 const STEP: Record<string, { title: string; line: string }> = {
@@ -151,6 +153,20 @@ export function render(kind: string, d: EmailData, site: string, demoFor?: strin
         `<ul style="margin:0;padding-left:20px">${left.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`,
         'It takes a few minutes on your phone.',
       ], cta: { label: 'Finish my store', url: `${site}/app` } });
+      break;
+    }
+    case 'invoice_sent':
+    case 'invoice_reminder': {
+      if (!d.number || !d.link?.startsWith('https://')) return null;
+      const due = d.due_date ? new Date(d.due_date + 'T12:00:00Z').toLocaleDateString('en-NG', { day: 'numeric', month: 'long', year: 'numeric' }) : null;
+      const from = d.store_name ?? 'your supplier';
+      const late = kind === 'invoice_reminder';
+      subject = late ? `Reminder: invoice ${d.number} from ${from} is due` : `Invoice ${d.number} from ${from} · ${nairaExact(d.total_kobo ?? 0)}`;
+      html = layout({ kicker: `${from} · invoice`, title: late ? `${nairaExact(d.total_kobo ?? 0)} still due` : `${nairaExact(d.total_kobo ?? 0)} to pay`, demoFor, lines: [
+        `Hi ${esc(first(d.buyer))}, ${late ? `this is a reminder that invoice <b>${esc(d.number)}</b> from ${esc(from)}${due ? ` was due on ${esc(due)}` : ' is due'}.` : `${esc(from)} sent you invoice <b>${esc(d.number)}</b>${due ? `, due on ${esc(due)}` : ''}.`}`,
+        'Open it to see the items and how to pay. You pay the store directly; Woriki does not take or hold this payment.',
+        late ? 'Already paid? Send the receipt to the store and they will mark it paid.' : 'You can print it or save it as a PDF from the page.',
+      ], cta: { label: 'Open the invoice', url: d.link } });
       break;
     }
     case 'partner_application': {

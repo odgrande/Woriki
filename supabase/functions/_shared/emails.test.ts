@@ -108,6 +108,11 @@ test('going-live emails: approved, declined with the reason, reminders name what
   assert.equal(wa.subject, 'New WhatsApp order WRK-9 · ₦5,000 · confirm it');
   assert.match(wa.html, /Payment received/);
   assert.match(wa.html, /never takes or holds/);
+  const iv = render('invoice_sent', { number: 'INV-0001', store_name: 'Ada Beads', buyer: 'Bola Retail', total_kobo: 3371250, due_date: '2026-11-05', link: 'https://woriki.app/i/abc' }, site)!;
+  assert.equal(iv.subject, 'Invoice INV-0001 from Ada Beads · ₦33,712.50');
+  assert.ok(iv.html.includes('https://woriki.app/i/abc') && iv.html.includes('5 November 2026'));
+  assert.match(render('invoice_reminder', { number: 'INV-0001', store_name: 'Ada Beads', buyer: 'Bola', total_kobo: 100000, due_date: '2026-11-05', link: 'https://woriki.app/i/abc' }, site)!.subject, /^Reminder: invoice INV-0001/);
+  assert.equal(render('invoice_sent', { number: 'INV-1', link: 'http://x' }, site), null);
   const pa = render('partner_application', { org: 'Balogun Traders <Assoc>', kind: 'market', contact: 'Ade', email: 'ade@example.com', message: 'We have 400 members who sell fabrics.' }, site)!;
   assert.equal(pa.subject, 'Partner application: Balogun Traders <Assoc>');
   assert.ok(pa.html.includes('&lt;Assoc&gt;') && pa.html.includes('/admin/partners'));

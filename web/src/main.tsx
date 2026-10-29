@@ -24,6 +24,10 @@ const Start = lazyPage(() => import('./pages/app/Start'));
 const Stock = lazyPage(() => import('./pages/app/Stock').then((m) => ({ default: m.Stock })));
 const Today = lazyPage(() => import('./pages/app/Today'));
 const Orders = lazyPage(() => import('./pages/app/Orders'));
+const Invoices = lazyPage(() => import('./pages/app/Invoices'));
+const InvoiceEdit = lazyPage(() => import('./pages/app/Invoices').then((m) => ({ default: m.InvoiceEdit })));
+const InvoiceView = lazyPage(() => import('./pages/app/Invoices').then((m) => ({ default: m.InvoiceView })));
+const InvoicePage = lazyPage(() => import('./pages/InvoicePage'));
 const Wholesalers = lazyPage(() => import('./pages/app/Orders').then((m) => ({ default: m.Wholesalers })));
 const Products = lazyPage(() => import('./pages/app/Products'));
 const ProductEdit = lazyPage(() => import('./pages/app/Products').then((m) => ({ default: m.ProductEdit })));
@@ -122,6 +126,10 @@ createRoot(document.getElementById('root')!).render(
           <Route path="start" element={<Start />} />
           <Route path="stock" element={<Stock />} />
           <Route path="orders" element={<Orders />} />
+          <Route path="invoices" element={<Invoices />} />
+          <Route path="invoices/new" element={<InvoiceEdit />} />
+          <Route path="invoices/:id" element={<InvoiceView />} />
+          <Route path="invoices/:id/edit" element={<InvoiceEdit />} />
           <Route path="products" element={<Products />} />
           <Route path="bundles" element={<Bundles />} />
           <Route path="products/new" element={<ProductEdit />} />
@@ -147,6 +155,7 @@ createRoot(document.getElementById('root')!).render(
         {ownHost && <Route path="/security" element={<Security />} />}
         {ownHost && <Route path="/join/:code" element={<JoinRoute />} />}
         {ownHost && <Route path="/join" element={<Navigate to="/start" replace />} />}
+        {ownHost && <Route path="/i/:token" element={<InvoicePage />} />}
         {ownHost && <Route path="/start" element={<StartStore />} />}
         {ownHost && <Route path="/unsubscribe" element={<Unsubscribe />} />}
         {ownHost && <Route path="/test" element={<Tester />} />}
