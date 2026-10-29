@@ -2,7 +2,7 @@ import { StrictMode, Suspense } from 'react';
 import { lazyPage } from './lib/lazy';
 import { RouteBoundary } from './components/ErrorBoundary';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Route, Routes, useParams } from 'react-router-dom';
 import './index.css';
 import Landing from './pages/Landing';
 import CookieNotice from './components/CookieNotice';
@@ -77,6 +77,11 @@ const AdminAudit = lazyPage(() => import('./pages/admin/Audit'));
 const AdminTesters = lazyPage(() => import('./pages/admin/Testers'));
 const AdminInvites = lazyPage(() => import('./pages/admin/Invites'));
 const JoinInvite = lazyPage(() => import('./pages/JoinInvite'));
+// /join/CODE: a seller's referral link (6 characters) or a Woriki invite (32), told apart by the code.
+function JoinRoute() {
+  const { code = '' } = useParams();
+  return /^[0-9a-f]{32}$/i.test(code) ? <JoinInvite /> : <Join />;
+}
 const Tester = lazyPage(() => import('./pages/Tester'));
 const StoreNotFound = lazyPage(() => import('./pages/store/StoreNotFound'));
 
@@ -140,12 +145,11 @@ createRoot(document.getElementById('root')!).render(
         {ownHost && <Route path="/switch" element={<SwitchPage />} />}
         {ownHost && <Route path="/partner" element={<PartnerPage />} />}
         {ownHost && <Route path="/security" element={<Security />} />}
-        {ownHost && <Route path="/join/:code" element={<Join />} />}
+        {ownHost && <Route path="/join/:code" element={<JoinRoute />} />}
         {ownHost && <Route path="/start" element={<StartStore />} />}
         {ownHost && <Route path="/unsubscribe" element={<Unsubscribe />} />}
         {ownHost && <Route path="/test" element={<Tester />} />}
         {ownHost && <Route path="/test/:code" element={<Tester />} />}
-        {ownHost && <Route path="/join/:code" element={<JoinInvite />} />}
         {ownHost && <Route path="/track" element={<TrackPage />} />}
         {/* Woriki Control: the owners' admin. Not linked anywhere; useless without an admin account and its authenticator app. */}
         {ownHost && (

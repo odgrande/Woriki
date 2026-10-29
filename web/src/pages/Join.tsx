@@ -38,7 +38,7 @@ export default function Join() {
             </p>
           )}
           <ul className="grid gap-3">
-            {['One stock count for WhatsApp, your website and your stall', 'Wholesale prices for resellers, retail for everyone else', 'Card and bank transfer payments, with a tracking link for every order', 'Free to start. No card needed.'].map((t) => (
+            {['One stock count for WhatsApp, your website and your stall', 'Wholesale prices for resellers, retail for everyone else', 'Your money goes straight to you, with a tracking link for every order', 'Free forever. No card needed.'].map((t) => (
               <li key={t} className="flex gap-3"><Check className="w-5 h-5 shrink-0 text-signal" />{t}</li>
             ))}
           </ul>
