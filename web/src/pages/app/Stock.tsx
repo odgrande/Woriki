@@ -49,7 +49,7 @@ export function Stock() {
           <button type="button" onClick={() => setVoice(true)} className="btn btn-dark flex items-center gap-2"><Mic className="w-4 h-4" /> Speak to record</button>
         )}
       </PageHead>
-      {voice && rows.length > 0 && <VoiceStock rows={rows} onSave={(v, k, n, amount) => record(v, k, n, amount)} onClose={() => setVoice(false)} />}
+      {voice && current && rows.length > 0 && <VoiceStock storeId={current.id} rows={rows} onSave={(v, k, n, amount) => record(v, k, n, amount)} onClose={() => setVoice(false)} />}
       {error && <p className="px-5 lg:px-8 text-signal text-sm">{error}</p>}
       {data && rows.length === 0 && (
         <p className="px-5 lg:px-8">No products yet. <Link to={'/app/products/new'} className="underline font-semibold">Add your first product</Link>.</p>

@@ -3,7 +3,7 @@
     "id": "speak-to-record",
     "date": "2026-10-29",
     "title": "Speak to record stock",
-    "summary": "On the Stock page, tap Speak to record and say what happened: “sold three gold hoops for nine thousand”, “twenty turquoise arrived” or “counted twelve black bags”. Woriki shows what it heard and what it understood, you check the item, the number and the money, and nothing changes until you tap Save. It uses your phone’s own speech recognition, so it costs nothing, and you can type the same words on any phone."
+    "summary": "On the Stock page, tap Speak to record and say what happened the way you normally talk, in Nigerian English or Pidgin: “sold three gold hoops for nine thousand”, “twenty turquoise don land”, “e remain four black bags” or “the gold ones don finish”. It keeps listening until you tap, checks the phone’s guesses against your own product names, and learns the words you use for each item. You check the item, the number and the money, and nothing changes until you tap Save. It uses your phone’s own speech recognition, so it costs nothing, and you can type the same words on any phone."
   },
   {
     "id": "invoices",
