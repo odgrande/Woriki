@@ -7,6 +7,8 @@ import { enqueue, flush } from '../../lib/offline';
 import { naira } from '../../lib/money';
 import { PageHead } from './AppLayout';
 import { useProducts } from './data';
+import { VoiceStock } from './VoiceStock';
+import { Mic } from 'lucide-react';
 
 type Move = 'sale' | 'restock' | 'count';
 const MOVES: [Move, string][] = [['sale', 'Sold'], ['restock', 'Arrived'], ['count', 'Counted']];
@@ -18,6 +20,7 @@ export function Stock() {
   const [toast, setToast] = useState<string | null>(null);
   const rows = useMemo(() => (data ?? []).flatMap((p) => p.product_variants.map((v) => ({ ...v, product: p.name }))), [data]);
   const [open, setOpen] = useState<string | null>(null);
+  const [voice, setVoice] = useState(false);
   const [f, setF, clearF, filtered] = useFilters<VariantFilters>({ q: '', stock: '' });
   const shown = useMemo(() => filterVariants(rows, f), [rows, f]);
   const [page, more] = usePage(shown, JSON.stringify(f), 50);
@@ -41,7 +44,12 @@ export function Stock() {
 
   return (
     <>
-      <PageHead title="Stock" sub="One count for website, WhatsApp and stall. Tap an item to record a sale or new stock." />
+      <PageHead title="Stock" sub="One count for website, WhatsApp and stall. Tap an item to record a sale or new stock, or say it.">
+        {rows.length > 0 && !voice && (
+          <button type="button" onClick={() => setVoice(true)} className="btn btn-dark flex items-center gap-2"><Mic className="w-4 h-4" /> Speak to record</button>
+        )}
+      </PageHead>
+      {voice && rows.length > 0 && <VoiceStock rows={rows} onSave={(v, k, n, amount) => record(v, k, n, amount)} onClose={() => setVoice(false)} />}
       {error && <p className="px-5 lg:px-8 text-signal text-sm">{error}</p>}
       {data && rows.length === 0 && (
         <p className="px-5 lg:px-8">No products yet. <Link to={'/app/products/new'} className="underline font-semibold">Add your first product</Link>.</p>
