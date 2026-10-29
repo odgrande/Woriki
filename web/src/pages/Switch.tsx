@@ -23,6 +23,21 @@ const comes = [
   ['Your web address', 'Keep the address you already own, on Pro.'],
 ];
 
+// Woriki next to the two tools Nigerian sellers most often move from. Every
+// cell is from that company's own pricing page as read on CHECKED, linked
+// below; where they are cheaper, it says so.
+const CHECKED = '29 October 2026';
+const rivals = [
+  { row: 'Free plan', woriki: 'Free forever, ₦0', bumpa: 'No free plan; free trial', shopify: 'No; 3-day trial, then US$1 a month for 3 months' },
+  { row: 'Paid plan from', woriki: 'Pro ₦25,000 a month (₦20,000 paid yearly), optional', bumpa: 'Starter ₦5,000 a month (₦15,000 a quarter)', shopify: 'Basic US$27 a month (US$19 paid yearly)' },
+  { row: 'Wholesale and retail prices', woriki: 'Every plan, Free included', bumpa: '“Wholesale Pricing (coming soon)”, a paid add-on below Scale', shopify: 'B2B catalogues, up to 3 below Plus' },
+  { row: 'Courier booking and tracking', woriki: 'Every plan, Free included', bumpa: 'Growth plan and up', shopify: 'Not listed on the pricing page' },
+  { row: 'Extra fee on each sale', woriki: 'None from Woriki', bumpa: 'Not stated on the pricing page', shopify: '2% on Basic with other payment providers' },
+  { row: 'Staff accounts', woriki: 'Up to 5 on Pro', bumpa: '3 on Starter', shopify: 'None on Basic; 5 on Grow' },
+  { row: 'Shop-floor sales', woriki: 'Included, even offline', bumpa: 'POS app and offline order recording', shopify: 'POS Pro add-on, US$89 a month per location' },
+  { row: 'Prices in', woriki: 'Naira', bumpa: 'Naira', shopify: 'US dollars' },
+];
+
 const faq = [
   ['How long does it take?', 'Most sellers are done in an afternoon. A shop with 100 items from Shopify takes a few minutes to import and a little longer to check.'],
   ['Do I lose my old orders?', 'No. Your past orders stay where they are. New orders come to Woriki, with tracking from the first one.'],
@@ -50,7 +65,10 @@ export default function SwitchPage() {
         </div>
 
         <section className="grid gap-6">
-          <h2 className="text-3xl lg:text-5xl font-extrabold uppercase tracking-tightest leading-[0.9]">Where do you sell now?</h2>
+          <div className="grid gap-2">
+            <p className="label text-signal">Switch as easy as A, B, C</p>
+            <h2 className="text-3xl lg:text-5xl font-extrabold uppercase tracking-tightest leading-[0.9]">Where do you sell now?</h2>
+          </div>
           <div className="flex flex-wrap border-beam bg-black gap-0.5" role="tablist" aria-label="Where you sell now">
             {sources.map((s) => (
               <button key={s.key} role="tab" aria-selected={from === s.key} onClick={() => setFrom(s.key)}
@@ -60,11 +78,43 @@ export default function SwitchPage() {
           <ol key={src.key} className="grid md:grid-cols-3 gap-0.5 bg-black border-beam feed-in" role="tabpanel">
             {src.steps.map((t, i) => (
               <li key={t} className="bg-concrete p-6 lg:p-8 grid gap-4 content-start">
-                <span className="text-5xl font-extrabold tracking-tightest text-signal">{i + 1}</span>
+                <span className="text-5xl font-extrabold tracking-tightest text-signal">{'ABC'[i]}</span>
                 <p className="leading-relaxed">{t}</p>
               </li>
             ))}
           </ol>
+          <div className="flex flex-wrap items-center gap-3">
+            <Link to={START_URL} className="flex items-center gap-3 bg-signal text-white px-6 py-3.5 font-bold uppercase hover:bg-black">Start free, then step A <ArrowRight className="w-4 h-4" /></Link>
+            <Link to="/login?next=/app/switch" className="label text-[11px] border-b-2 border-black pb-1 hover:text-signal hover:border-signal">Already on Woriki? Open Switch &amp; import</Link>
+          </div>
+        </section>
+
+        <section className="grid gap-6" aria-labelledby="vs">
+          <div className="grid gap-2">
+            <p className="label text-signal">Side by side</p>
+            <h2 id="vs" className="text-3xl lg:text-5xl font-extrabold uppercase tracking-tightest leading-[0.9]">Woriki, Bumpa and Shopify.</h2>
+            <p className="opacity-80 max-w-[62ch]">Built for wholesalers: wholesale prices and courier booking on every plan, one stock count with the stall, no fee from Woriki on your sales, and your money goes straight to you. Bumpa’s first plan costs less than Woriki Pro; Woriki Free costs nothing.</p>
+          </div>
+          <div className="overflow-x-auto -mx-4 sm:mx-0 px-4 sm:px-0">
+            <table className="w-full min-w-[680px] border-2 border-black text-sm">
+              <thead><tr className="bg-black text-white font-tech text-[10px] uppercase">
+                <th className="text-left p-3 w-[22%]">&nbsp;</th><th className="text-left p-3 bg-signal">Woriki</th><th className="text-left p-3">Bumpa</th><th className="text-left p-3">Shopify</th>
+              </tr></thead>
+              <tbody>
+                {rivals.map((r) => (
+                  <tr key={r.row} className="border-t-2 border-black/15 align-top">
+                    <th scope="row" className="text-left p-3 font-bold uppercase text-xs">{r.row}</th>
+                    <td className="p-3 bg-white font-semibold">{r.woriki}</td>
+                    <td className="p-3">{r.bumpa}</td>
+                    <td className="p-3">{r.shopify}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="font-tech text-[10px] uppercase opacity-60 leading-relaxed">
+            Bumpa and Shopify details from their own pricing pages, checked {CHECKED}: <a href="https://www.getbumpa.com/pricing" target="_blank" rel="noreferrer" className="underline">getbumpa.com/pricing</a> · <a href="https://www.shopify.com/ng/pricing" target="_blank" rel="noreferrer" className="underline">shopify.com/ng/pricing</a>. Prices and features change, so check their sites. Bumpa and Shopify are trademarks of their owners; Woriki is not connected with them.
+          </p>
         </section>
 
         <section className="grid lg:grid-cols-[1fr_1.6fr] gap-8">
