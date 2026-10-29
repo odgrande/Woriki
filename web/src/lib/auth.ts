@@ -92,8 +92,8 @@ export function friendlyError(message: string | undefined): string {
     featured_limit: 'You can feature up to 8 products. Unfeature one first.',
     free_bundle_limit: 'Free has 1 bundle on sale. Switch the other off, or go Pro for unlimited bundles.',
     free_one_social: 'Free shows your WhatsApp and one social account. Go Pro to add the others.',
-    pro_only_staff: 'Staff accounts come with Pro (up to 5). Try Pro free for 3 days in Market & Pro.',
-    staff_limit: 'Pro has up to 5 staff. Remove one, or talk to us about Enterprise.',
+    pro_only_staff: 'Staff accounts come with Pro (you plus 2 staff). Try Pro free for 3 days in Market & Pro.',
+    staff_limit: 'Pro has you plus 2 staff. Remove one, or talk to us about Enterprise for more.',
   };
   if (!message) return 'Something went wrong. Try again.';
   return map[message] ?? (message.includes('duplicate key') ? 'That already exists.' : 'Something went wrong. Try again.');

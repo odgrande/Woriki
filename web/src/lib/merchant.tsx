@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import { rememberSellerStore } from './sellerHint';
 import { supabase } from './supabase';
 import { actingStore } from './admin';
+import type { StaffPerm } from './plan';
 
 export type Merchant = {
   id: string; slug: string; name: string; whatsapp_phone: string | null; market: string | null;
@@ -17,7 +18,20 @@ export type Merchant = {
   pay_note?: string | null; direct_hold_hours?: number;
   /** A Woriki admin working in this store from Woriki Control (not a member). */
   adminView?: boolean;
+  /** What the owner lets this staff member do (owners can do everything). */
+  permissions?: StaffPerm[];
 };
+
+/**
+ * May the signed-in person do this here? Owners always; staff when the owner
+ * ticked it and the store is on Pro or Enterprise. The database checks the same.
+ */
+export function can(m: Merchant | null | undefined, perm: StaffPerm): boolean {
+  if (!m) return false;
+  if (m.role === 'owner' || m.adminView) return true;
+  if (!(m.plan === 'pro' || m.enterprise)) return false;
+  return m.permissions ? m.permissions.includes(perm) : true;
+}
 export type StoreMode = 'live' | 'maintenance' | 'coming_soon' | 'restocking';
 export type Alerts = { low_stock?: boolean; low_stock_at?: number; daily_summary?: boolean };
 
@@ -51,6 +65,12 @@ export function MerchantProvider({ userId, children }: { userId: string; childre
     if (acting && !mine.some((m) => m.id === acting)) {
       const { data: m } = await supabase.from('merchants').select(FIELDS).eq('id', acting).maybeSingle();
       if (m) mine.unshift({ ...(m as unknown as Omit<Merchant, 'role'>), role: 'owner', adminView: true });
+    }
+    // Staff permissions (read on their own, so the dashboard still opens if they cannot be read).
+    const { data: perms } = await supabase.from('merchant_members').select('merchant_id, permissions').eq('user_id', userId);
+    for (const p of (perms ?? []) as { merchant_id: string; permissions: StaffPerm[] | null }[]) {
+      const m = mine.find((x) => x.id === p.merchant_id);
+      if (m && p.permissions) m.permissions = p.permissions;
     }
     setMerchants(mine);
   }, [userId]);

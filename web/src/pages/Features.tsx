@@ -45,7 +45,7 @@ const F: [string, string, Plan][] = [
   ['Shops and pickup points', `${FREE_LIMITS.locations} on Free, up to ${PRO_LIMITS.locations} on Pro, with opening hours and a map.`, 'both'],
   ['Social accounts on your store', `Your WhatsApp plus ${FREE_LIMITS.socials} on Free; every account on Pro.`, 'both'],
   ['Speak to record stock', 'Say it the way you talk, in Nigerian English or Pidgin: “sold three gold hoops for nine thousand”, “twenty turquoise don land”, “e remain four”. It listens until you tap, learns the words you use for your items, and saves only when you tap Save. You can type it too.', 'pro'],
-  ['Staff accounts', `Up to ${PRO_LIMITS.staff} staff who record sales and tick delivery steps; only owners see the money.`, 'pro'],
+  ['Staff accounts with permissions', `You plus ${PRO_LIMITS.staff} staff on Pro (as many as you need on Enterprise). Tick what each may do: stock, orders, products, buyers or invoices. Money and settings stay with you.`, 'pro'],
   ['Store design', 'Your logo, banner, colours, about page and branches, so it looks like your own website.', 'free'],
   ['Tracking page', 'Every buyer gets a link that shows each step, so they stop calling to ask.', 'free'],
   ['Upload in minutes', 'Photos and a price from your phone, every colour and size in one grid.', 'free'],

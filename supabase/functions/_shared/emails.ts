@@ -9,7 +9,7 @@ export type EmailData = {
   store?: { name: string; slug: string } | null;
   customer?: { name: string; business: string | null; phone: string } | null;
   order?: { reference: string; tracking_token: string; subtotal_kobo: number; channel: string; items: Item[]; delivery_fee_kobo?: number; courier?: string | null; bundles?: SoldBundle[] } | null;
-  business?: string; phone?: string; sells?: string | null; market?: string | null; city?: string | null; link?: string; org?: string; kind?: string; contact?: string; email?: string; number?: string; buyer?: string; total_kobo?: number; due_date?: string | null; stores?: string | null; name?: string; how?: string; website?: string | null; amount_kobo?: number; reference?: string;
+  business?: string; phone?: string; sells?: string | null; market?: string | null; city?: string | null; link?: string; org?: string; kind?: string; contact?: string; email?: string; number?: string; buyer?: string; total_kobo?: number; due_date?: string | null; stores?: string | null; name?: string; how?: string; website?: string | null;
   product?: string; label?: string; sku?: string; left?: number; at?: number;
   until?: string; listed?: number; unlisted?: number; locations?: number; day?: string; orders?: number; sales_kobo?: number; to_send?: number; low?: number; waiting?: number; domain?: string;
   joined?: string;

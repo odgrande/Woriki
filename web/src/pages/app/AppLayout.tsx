@@ -5,7 +5,8 @@ import { ArrowRightLeft, Compass,
   Rocket, Settings, Sun, Users, X, MessagesSquare, FileText } from 'lucide-react';
 import { LogoC } from '../../components/Logo';
 import { signOut, useSession } from '../../lib/auth';
-import { MerchantProvider, useMerchant } from '../../lib/merchant';
+import { can, MerchantProvider, useMerchant } from '../../lib/merchant';
+import type { StaffPerm } from '../../lib/plan';
 import { flush, readQueue } from '../../lib/offline';
 import { useTheme } from '../../lib/theme';
 import Tour, { tourDone } from './Tour';
@@ -19,21 +20,21 @@ import { EmailLink } from '../../components/SiteFooter';
 
 type Restrictions = { user: { status: string; reason: string | null; until: string | null } | null; stores: { id: string; name: string; status: string; reason: string | null }[] };
 
-type Item = { to: string; label: string; icon: typeof LayoutGrid; end?: boolean };
+type Item = { to: string; label: string; icon: typeof LayoutGrid; end?: boolean; perm?: StaffPerm };
 // Daily work first; store set-up below.
 const daily: Item[] = [
   { to: '/app', label: 'Today', icon: LayoutGrid, end: true },
-  { to: '/app/orders', label: 'Orders', icon: ClipboardList },
-  { to: '/app/messages', label: 'Messages', icon: MessagesSquare },
-  { to: '/app/stock', label: 'Stock', icon: Boxes },
-  { to: '/app/products', label: 'Products', icon: Package },
-  { to: '/app/bundles', label: 'Bundles', icon: Layers },
-  { to: '/app/wholesalers', label: 'Wholesalers', icon: Users },
-  { to: '/app/whatsapp', label: 'WhatsApp order', icon: MessageCircle },
-  { to: '/app/invoices', label: 'Invoices', icon: FileText },
+  { to: '/app/orders', label: 'Orders', icon: ClipboardList, perm: 'orders' },
+  { to: '/app/messages', label: 'Messages', icon: MessagesSquare, perm: 'buyers' },
+  { to: '/app/stock', label: 'Stock', icon: Boxes, perm: 'stock' },
+  { to: '/app/products', label: 'Products', icon: Package, perm: 'products' },
+  { to: '/app/bundles', label: 'Bundles', icon: Layers, perm: 'products' },
+  { to: '/app/wholesalers', label: 'Wholesalers', icon: Users, perm: 'buyers' },
+  { to: '/app/whatsapp', label: 'WhatsApp order', icon: MessageCircle, perm: 'orders' },
+  { to: '/app/invoices', label: 'Invoices', icon: FileText, perm: 'invoices' },
 ];
 const setup: Item[] = [
-  { to: '/app/switch', label: 'Switch & import', icon: ArrowRightLeft },
+  { to: '/app/switch', label: 'Switch & import', icon: ArrowRightLeft, perm: 'products' },
   { to: '/app/design', label: 'Store design', icon: Palette },
   { to: '/app/grow', label: 'Market & Pro', icon: Rocket },
   { to: '/app/payouts', label: 'Verify & get paid', icon: Banknote },
@@ -104,13 +105,18 @@ function Shell({ email }: { email: string }) {
     ? { dot: 'bg-signal', text: pending ? `Offline · ${pending} saved on this phone` : 'Offline · changes save on this phone' }
     : pending ? { dot: 'bg-amber-400 animate-pulse', text: `Sending ${pending} change${pending > 1 ? 's' : ''}…` } : { dot: 'bg-emerald-500', text: 'Online · stock is up to date' };
 
-  const navList = (items: Item[]) => items.map(({ to, label, icon: Icon, end }) => (
+  // Staff see only the pages the owner lets them use.
+  const allowed = (i: Item) => !i.perm || can(current, i.perm);
+  const navList = (items: Item[]) => items.filter(allowed).map(({ to, label, icon: Icon, end }) => (
     <NavLink key={to} to={to} end={end} data-tour={to}
       className={({ isActive }) => `flex items-center gap-3 px-5 py-3.5 border-b-2 border-ink label text-[11px] ${isActive ? 'bg-ink text-concrete' : 'hover:bg-paper'}`}>
       <Icon className="w-4 h-4" /> {label}
       {to === '/app/messages' && unread > 0 && <span className="ml-auto bg-signal text-white min-w-6 h-6 px-1.5 grid place-items-center text-[10px] tabular-nums" aria-label={`${unread} unread`}>{unread}</span>}
     </NavLink>
   ));
+
+  const page = [...daily, ...setup].filter((i) => i.perm && (location.pathname === i.to || location.pathname.startsWith(i.to + '/')))[0];
+  const blocked = page && !allowed(page) ? (current?.plan === 'pro' || current?.enterprise ? 'perm' : 'plan') : null;
 
   const sidebar = (
     <div className="flex flex-col h-full">
@@ -184,11 +190,11 @@ function Shell({ email }: { email: string }) {
         <VerifyOwner />
         {!current?.adminView && <Announcements />}
         <Tour open={tour} onClose={() => setTour(false)} />
-        <div className="flex-1"><Outlet /></div>
+        <div className="flex-1">{blocked ? <NotAllowed owner={blocked} /> : <Outlet />}</div>
       </main>
 
       <nav aria-label="Main" className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-concrete border-t-2 border-ink grid grid-cols-5 h-16">
-        {tabs.map(({ to, label, icon: Icon, end }) => (
+        {tabs.filter(allowed).map(({ to, label, icon: Icon, end }) => (
           <NavLink key={to} to={to} end={end} data-tour={to}
             className={({ isActive }) => `flex flex-col items-center justify-center gap-1 font-tech text-[9px] uppercase ${isActive ? 'bg-ink text-concrete' : ''}`}>
             <Icon className="w-5 h-5" /> {label}
@@ -321,6 +327,18 @@ function OnHold({ theme, title, reason, until }: { theme: string; title: string;
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+/** A staff member opened a page the owner has not given them. */
+function NotAllowed({ owner }: { owner: 'perm' | 'plan' }) {
+  return (
+    <div className="p-8 max-w-lg grid gap-3">
+      <h1 className="text-2xl font-extrabold uppercase tracking-tight">Not on your list</h1>
+      <p className="opacity-80">{owner === 'plan'
+        ? 'This store is on Free, where only the owner can make changes. Staff can work again once the owner is on Pro.'
+        : 'The store owner has not given you this part of the store. Ask them to tick it for you in Settings, under Team.'}</p>
     </div>
   );
 }

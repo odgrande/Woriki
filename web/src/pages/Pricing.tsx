@@ -71,7 +71,7 @@ export default function Pricing() {
               {li('Unlimited products and orders')}
               {li('No product limit, unlimited bundles, every social account')}
               {li('Message as many buyers as you like')}
-              {li(`Up to ${PRO_LIMITS.featured} featured products and ${PRO_LIMITS.staff} staff`)}
+              {li(`Up to ${PRO_LIMITS.featured} featured products, and you plus ${PRO_LIMITS.staff} staff with the permissions you choose`)}
               {Object.entries(PRO_FEATURES).map(([k, t]) => li(t, k))}
             </ul>
             <Link to="/login?next=/app/grow" className="justify-self-start bg-signal text-white px-6 py-3.5 font-bold uppercase hover:bg-concrete hover:text-ink">Try Pro free for 3 days</Link>

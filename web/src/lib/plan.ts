@@ -8,7 +8,18 @@ export type Plan = 'free' | 'pro' | 'enterprise';
 // /pricing. Orders are never limited. Over a limit nothing is deleted: extra
 // items are switched off and stay saved.
 export const FREE_LIMITS = { products: 15, staff: 0, locations: 1, socials: 1, bundles: 1, featured: 1, conversations: 20, invoices: 10 };
-export const PRO_LIMITS = { staff: 5, locations: 5, featured: 8 };
+export const PRO_LIMITS = { staff: 2, locations: 5, featured: 8 };
+
+/** What the owner can let each staff member do (Pro and Enterprise). Money, payouts, plan, design and settings stay with the owner. */
+export type StaffPerm = 'stock' | 'orders' | 'products' | 'buyers' | 'invoices';
+export const STAFF_PERMS: [StaffPerm, string, string][] = [
+  ['stock', 'Stock', 'Record stall sales, new stock and counts'],
+  ['orders', 'Orders', 'See and handle orders, WhatsApp orders and couriers, with buyers’ names and phones'],
+  ['products', 'Products', 'Add and edit products, photos, prices and bundles'],
+  ['buyers', 'Buyers', 'Messages with buyers and wholesaler approvals'],
+  ['invoices', 'Invoices', 'Make and send invoices and record payments'],
+];
+export const ALL_PERMS: StaffPerm[] = STAFF_PERMS.map(([k]) => k);
 
 export type Feature =
   | 'custom_domain' | 'instagram_feed' | 'alerts' | 'branches' | 'bulk_orders'
@@ -16,7 +27,7 @@ export type Feature =
 
 /** Pro features. Enforced: custom_domain, branches (database), instagram_feed (server), alerts (sender). Courier booking is free for every store. */
 export const PRO_FEATURES: Record<Feature, string> = {
-  // (Also on Pro: no product limit, every social account, unlimited bundles, 8 featured products, up to 5 staff, unlimited new conversations.)
+  // (Also on Pro: no product limit, every social account, unlimited bundles, 8 featured products, you plus 2 staff, unlimited new conversations.)
   bulk_orders: 'Bulk actions: pack, print, book couriers and export hundreds of orders at once',
   ad_images: 'Ready-made ad posts and Stories, and printable QR product cards',
   instagram_feed: 'Instagram and Facebook shop that follows your stock',

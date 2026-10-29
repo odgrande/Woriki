@@ -45,9 +45,10 @@ Deno.serve(async (req) => {
     order = data as Record<string, unknown>;
     merchantId = order.merchant_id as string;
   }
-  // Members, and Woriki admins (who count as members of every store).
-  const { data: isMember } = await caller.rpc('is_member', { p_merchant_id: merchantId });
-  if (isMember !== true) return json(req, 403, { error: 'This is not your store.' });
+  // Owners, Woriki admins, and staff the owner lets handle orders (on Pro).
+  let { data: isMember, error: permErr } = await caller.rpc('member_can', { p_perm: 'orders', p_merchant: merchantId });
+  if (permErr) ({ data: isMember } = await caller.rpc('is_member', { p_merchant_id: merchantId })); // before migration 65
+  if (isMember !== true) return json(req, 403, { error: 'You cannot book couriers for this store. Ask the owner to tick Orders for you.' });
   const { data: isOwner } = await caller.rpc('is_owner', { p_merchant_id: merchantId });
   const owner = isOwner === true;
   const action = str('action', 20);

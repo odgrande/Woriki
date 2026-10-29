@@ -11,6 +11,7 @@ import { Completion, LiveSwitch } from './GoingLive';
 import DeleteStore from './DeleteStore';
 import { NewsSetting } from '../../components/NewsConsent';
 import BirthdayPicker from '../../components/BirthdayPicker';
+import { ALL_PERMS, has, PRO_LIMITS, STAFF_PERMS, type StaffPerm } from '../../lib/plan';
 
 export default function Settings() {
   const { current, reload } = useMerchant();
@@ -160,7 +161,7 @@ export default function Settings() {
       </form>
       <Delivery merchantId={current.id} owner={owner} name={current.name} whatsapp={current.whatsapp_phone} />
       <Locations merchantId={current.id} owner={owner} pro={current.plan === 'pro'} />
-      <Team merchantId={current.id} owner={owner} store={current.name} />
+      <Team merchantId={current.id} owner={owner} store={current.name} pro={has(current.plan, 'custom_domain') || current.enterprise} enterprise={current.enterprise} />
       <section className="p-5 lg:p-8 max-w-2xl grid gap-4 border-beam-t">
         <div>
           <h2 className="text-xl font-extrabold uppercase tracking-tight">Emails to you</h2>
@@ -239,7 +240,7 @@ function Locations({ merchantId, owner, pro }: { merchantId: string; owner: bool
   );
 }
 
-type Member = { user_id: string | null; email: string; role: 'owner' | 'staff'; pending: boolean; invited_at: string | null };
+type Member = { user_id: string | null; email: string; role: 'owner' | 'staff'; pending: boolean; invited_at: string | null; permissions?: StaffPerm[] };
 
 const INVITE_ERRORS: Record<string, string> = {
   invalid_email: 'Enter a valid email address, like ada@gmail.com.',
@@ -247,17 +248,19 @@ const INVITE_ERRORS: Record<string, string> = {
   already_member: 'That person is already on your team.',
   invite_just_sent: 'An invite went to that email a few minutes ago. Wait 10 minutes before sending another, or send it on WhatsApp.',
   owner_only: 'Only the store owner can invite people.',
-  pro_only_staff: 'Staff accounts come with Pro (up to 5). Try Pro free for 3 days in Market & Pro.',
-  staff_limit: 'Pro has up to 5 staff. Remove one first, or talk to us about Enterprise.',
+  pro_only_staff: 'Staff accounts come with Pro: you plus 2 staff. Try Pro free for 3 days in Market & Pro.',
+  staff_limit: 'Pro has you plus 2 staff. Remove one first, or talk to us about Enterprise for more.',
+  bad_permissions: 'Tick at least one thing this person may do.',
 };
 
 /** The invite as a WhatsApp message: works today, even before invite emails reach people. */
 const inviteText = (store: string, email: string) =>
   `Hello! You are invited to help run ${store} on Woriki. Sign in with ${email} here and you join the store straight away: ${window.location.origin}/login?next=/app`;
 
-function Team({ merchantId, owner, store }: { merchantId: string; owner: boolean; store: string }) {
+function Team({ merchantId, owner, store, pro, enterprise }: { merchantId: string; owner: boolean; store: string; pro: boolean; enterprise: boolean }) {
   const [team, setTeam] = useState<Member[]>([]);
   const [email, setEmail] = useState('');
+  const [perms, setPerms] = useState<StaffPerm[]>(['stock', 'orders']);
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const load = useCallback(async () => {
@@ -266,9 +269,12 @@ function Team({ merchantId, owner, store }: { merchantId: string; owner: boolean
   }, [merchantId]);
   useEffect(() => { load(); }, [load]);
 
-  async function send(to: string) {
+  async function send(to: string, chosen: StaffPerm[] = perms) {
+    if (chosen.length === 0) { setMsg(INVITE_ERRORS.bad_permissions); return false; }
     setBusy(true); setMsg(null);
-    const { error } = await supabase!.rpc('invite_staff', { p_merchant_id: merchantId, p_email: to });
+    let { error } = await supabase!.rpc('invite_staff', { p_merchant_id: merchantId, p_email: to, p_permissions: chosen });
+    // Before the permissions update reaches the database, invite the old way.
+    if (error && /function|schema cache/i.test(error.message)) ({ error } = await supabase!.rpc('invite_staff', { p_merchant_id: merchantId, p_email: to }));
     setBusy(false);
     if (error) { setMsg(INVITE_ERRORS[error.message] ?? 'Could not send the invite. Try again.'); return false; }
     setMsg(`Invite sent to ${to.trim()}. They join your store as soon as they sign in to Woriki with that email. You can also send it on WhatsApp below.`);
@@ -283,12 +289,24 @@ function Team({ merchantId, owner, store }: { merchantId: string; owner: boolean
     setMsg(m.pending ? `Invite to ${m.email} cancelled.` : `${m.email} removed from your team.`);
     load();
   }
+  async function toggle(m: Member, p: StaffPerm) {
+    const now = m.permissions ?? [];
+    const next = now.includes(p) ? now.filter((x) => x !== p) : ALL_PERMS.filter((x) => x === p || now.includes(x));
+    if (next.length === 0) { setMsg('Leave at least one thing ticked, or remove this person.'); return; }
+    setTeam((t) => t.map((x) => (x.email === m.email ? { ...x, permissions: next } : x)));
+    const { error } = await supabase!.rpc('set_staff_permissions', { p_merchant_id: merchantId, p_user_id: m.user_id, p_email: m.email, p_permissions: next });
+    setMsg(error ? 'Could not save that change. Try again.' : `Saved. ${m.email} can now: ${STAFF_PERMS.filter(([k]) => next.includes(k)).map(([, l]) => l.toLowerCase()).join(', ')}.`);
+    if (error) load();
+  }
+  const staffCount = team.filter((m) => m.role === 'staff').length;
+  const full = !enterprise && staffCount >= PRO_LIMITS.staff;
 
   return (
     <section className="p-5 lg:p-8 max-w-2xl grid gap-4 border-beam-t">
-      <div>
+      <div className="grid gap-1">
         <h2 className="text-xl font-extrabold uppercase tracking-tight">Team</h2>
-        <p className="text-sm opacity-70">Staff can record stall sales, log WhatsApp orders and tick delivery steps. Only you change settings. Staff accounts come with Pro (up to 5).</p>
+        <p className="text-sm opacity-70">Free is you alone. Pro is you plus {PRO_LIMITS.staff} staff; Enterprise has as many as you need. Tick what each person may do. Money, payouts, your plan, design and store settings always stay with you.</p>
+        {!pro && staffCount > 0 && <p className="text-sm text-signal">Your store is on Free, so your staff can see the store but cannot change anything until you are on Pro again.</p>}
       </div>
       <ul className="border-beam divide-y-2 divide-ink/10 bg-paper">
         {team.map((m) => (
@@ -298,25 +316,49 @@ function Team({ merchantId, owner, store }: { merchantId: string; owner: boolean
                 <span className="font-tech text-[10px] uppercase opacity-60 ml-2">{m.role}{m.pending ? ' · invited, not joined yet' : ''}</span></span>
               {owner && m.role === 'staff' && <button onClick={() => remove(m)} className="label text-[10px] underline">{m.pending ? 'Cancel invite' : 'Remove'}</button>}
             </div>
+            {m.role === 'staff' && m.permissions && (
+              <div className="flex flex-wrap gap-1.5" role="group" aria-label={`What ${m.email} may do`}>
+                {STAFF_PERMS.map(([k, l, hint]) => {
+                  const on = m.permissions!.includes(k);
+                  return owner
+                    ? <button key={k} type="button" role="checkbox" aria-checked={on} title={hint} onClick={() => toggle(m, k)}
+                        className={`px-2.5 py-1.5 border-2 label text-[10px] ${on ? 'bg-ink text-concrete border-ink' : 'border-ink/30 opacity-70 hover:opacity-100'}`}>{on ? '✓ ' : ''}{l}</button>
+                    : on && <span key={k} className="px-2.5 py-1.5 border-2 border-ink label text-[10px]">{l}</span>;
+                })}
+              </div>
+            )}
             {owner && m.pending && (
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-tech text-[10px] uppercase opacity-60">Invite sent {m.invited_at ? new Date(m.invited_at).toLocaleString('en-NG', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''}</span>
                 <a href={`https://wa.me/?text=${encodeURIComponent(inviteText(store, m.email))}`} target="_blank" rel="noreferrer"
                   className="bg-[#25D366] text-black px-3 py-1.5 label text-[10px] hover:opacity-90">Send on WhatsApp</a>
-                <button disabled={busy} onClick={() => send(m.email)} className="border-2 border-ink px-3 py-1 label text-[10px] hover:bg-ink hover:text-concrete disabled:opacity-50">Resend email</button>
+                <button disabled={busy} onClick={() => send(m.email, m.permissions ?? perms)} className="border-2 border-ink px-3 py-1 label text-[10px] hover:bg-ink hover:text-concrete disabled:opacity-50">Resend email</button>
               </div>
             )}
           </li>
         ))}
       </ul>
-      {owner && (
-        <form onSubmit={invite} className="flex flex-wrap gap-2">
-          <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="staff@example.com" aria-label="Staff email"
-            className="border-beam bg-paper px-4 py-3 font-tech text-sm flex-1 min-w-[200px]" />
-          <button disabled={busy} className="bg-ink text-concrete px-5 py-3 label hover:bg-signal hover:text-white disabled:opacity-60">{busy ? 'Sending…' : 'Invite'}</button>
+      {owner && full && <p className="text-sm border-beam bg-paper p-4">You have {PRO_LIMITS.staff} staff, the most on Pro. Remove one to invite someone else, or talk to us about Enterprise for a bigger team.</p>}
+      {owner && !full && (
+        <form onSubmit={invite} className="grid gap-3 border-beam bg-paper p-4">
+          <p className="label text-[11px]">Invite staff</p>
+          <div className="flex flex-wrap gap-2">
+            <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="staff@example.com" aria-label="Staff email"
+              className="border-beam bg-paper px-4 py-3 font-tech text-sm flex-1 min-w-[200px]" />
+            <button disabled={busy} className="bg-ink text-concrete px-5 py-3 label hover:bg-signal hover:text-white disabled:opacity-60">{busy ? 'Sending…' : 'Invite'}</button>
+          </div>
+          <fieldset className="grid gap-1.5">
+            <legend className="font-tech text-[10px] uppercase opacity-60 mb-1">They may</legend>
+            {STAFF_PERMS.map(([k, l, hint]) => (
+              <label key={k} className="flex items-start gap-2 text-sm">
+                <input type="checkbox" checked={perms.includes(k)} onChange={() => setPerms((p) => (p.includes(k) ? p.filter((x) => x !== k) : ALL_PERMS.filter((x) => x === k || p.includes(x))))} className="mt-1 w-4 h-4 accent-black shrink-0" />
+                <span><b>{l}</b> <span className="opacity-70">· {hint}</span></span>
+              </label>
+            ))}
+          </fieldset>
         </form>
       )}
-      <p className="text-xs opacity-60">They must sign in with exactly the email you invite. If they use another email, invite that one instead.</p>
+      <p className="text-xs opacity-60">They must sign in with exactly the email you invite. If they use another email, invite that one instead. You can change what each person may do at any time.</p>
       {msg && <p role="status" className="font-tech text-xs">{msg}</p>}
     </section>
   );

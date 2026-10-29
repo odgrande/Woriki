@@ -318,6 +318,7 @@ test('shop-floor changes: staff only, and an offline change replayed twice appli
   const { rows: [staff] } = await admin.query(`insert into auth.users (email) values ('staff@example.com') returning id`);
   const { rows: [stranger] } = await admin.query(`insert into auth.users (email) values ('x@example.com') returning id`);
   await admin.query(`insert into merchant_members (merchant_id, user_id, role) values ($1, $2, 'staff')`, [m.id, staff.id]);
+  await admin.query("update merchants set plan = 'pro', pro_until = now() + interval '30 days' where id = $1", [m.id]); // staff work on Pro
 
   const op = randomUUID();
   const move = (c) => c.query(`select * from public.record_stock_movement($1, -2, 'sale', 'shop', $2, 'Sold at the stall')`, [v.id, op]);
@@ -341,6 +342,7 @@ test('staff order steps follow the delivery sequence', async () => {
   const { variants: [v] } = await makeProduct(m.id, { variants: [{ sku: 'DEL-1', stock: 10 }] });
   const { rows: [staff] } = await admin.query(`insert into auth.users (email) values ('d@example.com') returning id`);
   await admin.query(`insert into merchant_members (merchant_id, user_id) values ($1, $2)`, [m.id, staff.id]);
+  await admin.query("update merchants set plan = 'pro', pro_until = now() + interval '30 days' where id = $1", [m.id]); // staff work on Pro
   const o = await anon((c) => checkout(c, m.slug, 'Ngozi Okafor', nextPhone(), [{ variant_id: v.id, quantity: 1 }]));
   const { id } = await order(o.order_reference);
   const step = (s, extra = []) => user(staff.id, (c) =>
@@ -494,6 +496,7 @@ test('whatsapp orders by staff: filed under the buyer, wholesale for an approved
   const { variants: [v] } = await makeProduct(m.id, { variants: [{ sku: 'WA-1', stock: 50, retail: 500000, wholesale: 300000 }] });
   const { rows: [staff] } = await admin.query(`insert into auth.users (email) values ('wa-staff@example.com') returning id`);
   await admin.query(`insert into merchant_members (merchant_id, user_id, role) values ($1, $2, 'staff')`, [m.id, staff.id]);
+  await admin.query("update merchants set plan = 'pro', pro_until = now() + interval '30 days' where id = $1", [m.id]); // staff work on Pro
   const buyerPhone = nextPhone();
   await admin.query(`insert into customers (merchant_id, name, phone, wholesale_status, tier) values ($1, 'Approved Ike', normalise_phone($2), 'approved', 'wholesale')`, [m.id, buyerPhone]);
 
@@ -587,6 +590,7 @@ test('store design: owner saves layout and features products; staff cannot; cata
   const { rows: [owner] } = await admin.query(`insert into auth.users (email) values ('design-owner@example.com') returning id`);
   const { rows: [staff] } = await admin.query(`insert into auth.users (email) values ('design-staff@example.com') returning id`);
   await admin.query(`insert into merchant_members (merchant_id, user_id, role) values ($1, $2, 'owner'), ($1, $3, 'staff')`, [m.id, owner.id, staff.id]);
+  await admin.query("update merchants set plan = 'pro', pro_until = now() + interval '30 days' where id = $1", [m.id]); // staff work on Pro
 
   const design = { layout: 'list', colsDesktop: 4, announcement: 'Free delivery in Lagos' };
   await user(owner.id, (c) => c.query(`update merchants set storefront = $2 where id = $1`, [m.id, JSON.stringify(design)]));
@@ -1979,15 +1983,15 @@ test('Free vs Pro: 15 products, 1 featured, 1 bundle, 1 social, no staff on Free
   // Staff come with Pro.
   await assert.rejects(asOwner((c) => c.query(`select public.invite_staff($1, 'helper-plan@example.com')`, [m.id])), /pro_only_staff/);
 
-  // On Pro everything opens: more products, featured, bundles, socials, staff (up to 5).
+  // On Pro everything opens: more products, featured, bundles, socials, staff (up to 2).
   await admin.query(`update merchants set plan = 'pro', pro_until = now() + interval '30 days' where id = $1`, [m.id]);
   for (let i = 17; i < 22; i++) ids.push(await add(i));
   await asOwner((c) => c.query('update products set featured = true where id = any($1)', [ids.slice(2, 5)]));
   await asOwner((c) => c.query(`update bundles set is_active = true where merchant_id = $1`, [m.id]));
   await asOwner((c) => c.query(`update merchants set socials = '{"instagram":"ada","tiktok":"ada","x":"ada"}' where id = $1`, [m.id]));
   assert.equal(Object.keys(await anon((c) => q1(c, `select socials from public.storefront_merchant('plan-shop')`)).then((r) => r.socials)).length, 3);
-  for (let i = 0; i < 5; i++) await asOwner((c) => c.query(`select public.invite_staff($1, $2)`, [m.id, `staff${i}@example.com`]));
-  await assert.rejects(asOwner((c) => c.query(`select public.invite_staff($1, 'staff6@example.com')`, [m.id])), /staff_limit/);
+  for (let i = 0; i < 2; i++) await asOwner((c) => c.query(`select public.invite_staff($1, $2)`, [m.id, `staff${i}@example.com`]));
+  await assert.rejects(asOwner((c) => c.query(`select public.invite_staff($1, 'staff3@example.com')`, [m.id])), /staff_limit/);
 
   // Pro ends: 15 stay on sale (featured kept first), 1 featured, 1 bundle; socials kept but 1 shown; a notice explains.
   await admin.query(`update merchants set plan = 'free' where id = $1`, [m.id]);
@@ -2579,6 +2583,7 @@ test('messages: a store writes to the buyer of its order; the buyer reads and an
   const other = await ownedStore('msg-other');
   const staff = await newUser('msg-staff@example.com');
   await admin.query(`insert into merchant_members (merchant_id, user_id, role) values ($1, $2, 'staff')`, [s.m.id, staff]);
+  await admin.query("update merchants set plan = 'pro', pro_until = now() + interval '30 days' where id = $1", [s.m.id]); // staff work on Pro
   const { rows: [cu] } = await admin.query(`insert into customers (merchant_id, name, phone) values ($1, 'Kemi Ade', $2) returning id`, [s.m.id, nextPhone()]);
   const { rows: [o] } = await admin.query(`insert into orders (merchant_id, customer_id, channel, status, subtotal_kobo, buyer_email) values ($1, $2, 'web', 'paid', 500000, 'kemi@example.com') returning id, reference`, [s.m.id, cu.id]);
   const { rows: [noMail] } = await admin.query(`insert into orders (merchant_id, customer_id, channel, status, subtotal_kobo) values ($1, $2, 'whatsapp', 'paid', 500000) returning id`, [s.m.id, cu.id]);
@@ -3157,4 +3162,50 @@ test('affiliates: apply, Woriki approves, a store opened from the link is theirs
   assert.equal(Number((await mine()).earned_kobo), 1250000);
   // Only the affiliate sees their record.
   assert.equal(await user(s.owner, (c) => c.query('select * from affiliates')).then((r) => r.rows.length), 0);
+});
+
+test('staff permissions: Pro has 2 staff, each does only what the owner ticked, and nothing on Free', async () => {
+  const s = await ownedStore('perm-shop');
+  const { variants: [v] } = await makeProduct(s.m.id, { variants: [{ sku: 'PERM-1', stock: 10 }] });
+  const owner = (fn) => as('authenticated', { sub: s.owner, email: 'perm-shop-owner@example.com' }, fn);
+  await assert.rejects(owner((c) => c.query(`select public.invite_staff($1, 'a@example.com', array['stock'])`, [s.m.id])), /pro_only_staff/);
+  await admin.query("update merchants set plan = 'pro', pro_until = now() + interval '30 days' where id = $1", [s.m.id]);
+
+  // The owner picks what each invite may do; a third staff member needs Enterprise.
+  await assert.rejects(owner((c) => c.query(`select public.invite_staff($1, 'a@example.com', array['money'])`, [s.m.id])), /bad_permissions|check/);
+  await owner((c) => c.query(`select public.invite_staff($1, 'stall@example.com', array['stock'])`, [s.m.id]));
+  await owner((c) => c.query(`select public.invite_staff($1, 'desk@example.com', array['orders', 'invoices'])`, [s.m.id]));
+  await assert.rejects(owner((c) => c.query(`select public.invite_staff($1, 'third@example.com')`, [s.m.id])), /staff_limit/);
+  await admin.query('update merchants set enterprise = true where id = $1', [s.m.id]);
+  await owner((c) => c.query(`select public.invite_staff($1, 'third@example.com')`, [s.m.id]));
+  await admin.query('update merchants set enterprise = false where id = $1', [s.m.id]);
+  await admin.query(`delete from merchant_invites where email = 'third@example.com'`);
+
+  // Joining carries the permissions across.
+  const stall = await newUser('stall@example.com');
+  await as('authenticated', { sub: stall, email: 'stall@example.com' }, (c) => c.query('select public.accept_invites()'));
+  const team = await owner((c) => c.query('select email, permissions from public.store_team($1) order by email', [s.m.id])).then((r) => r.rows);
+  assert.deepEqual(team.map((t) => [t.email, t.permissions]), [
+    ['desk@example.com', ['orders', 'invoices']], ['perm-shop-owner@example.com', ['stock', 'orders', 'products', 'buyers', 'invoices']], ['stall@example.com', ['stock']],
+  ]);
+
+  // Stock only: records the stall sale, but cannot change prices or see orders.
+  const o = await anon((c) => checkout(c, s.m.slug, 'Bola Ade', nextPhone(), [{ variant_id: v.id, quantity: 1 }]));
+  await user(stall, (c) => c.query(`select * from public.record_stock_movement($1, -1, 'sale', 'shop', $2, 'Sold at the stall')`, [v.id, randomUUID()]));
+  await user(stall, (c) => c.query('update product_variants set retail_price_kobo = 1 where id = $1', [v.id]));
+  assert.notEqual(Number((await variant(v.id)).retail_price_kobo), 1);
+  assert.equal(await user(stall, (c) => c.query('select count(*)::int n from orders where merchant_id = $1', [s.m.id])).then((r) => r.rows[0].n), 0);
+  const { id: orderId } = await order(o.order_reference);
+  await assert.rejects(user(stall, (c) => c.query('select public.update_order_status($1, $2, null, null, null)', [orderId, 'packaged'])), /order_not_found/);
+
+  // The owner ticks products: now the price change goes through.
+  await owner((c) => c.query(`select public.set_staff_permissions($1, $2, null, array['stock', 'products'])`, [s.m.id, stall]));
+  await user(stall, (c) => c.query('update product_variants set retail_price_kobo = 450000 where id = $1', [v.id]));
+  assert.equal(Number((await variant(v.id)).retail_price_kobo), 450000);
+  await assert.rejects(user(stall, (c) => c.query(`select public.set_staff_permissions($1, $2, null, array['orders'])`, [s.m.id, stall])), /owner_only/);
+
+  // Pro ends: staff can no longer act, the owner still can.
+  await admin.query("update merchants set plan = 'free', pro_until = null where id = $1", [s.m.id]);
+  await assert.rejects(user(stall, (c) => c.query(`select * from public.record_stock_movement($1, -1, 'sale', 'shop', $2, 'Sold')`, [v.id, randomUUID()])), /variant_not_found|not/);
+  await owner((c) => c.query(`select * from public.record_stock_movement($1, -1, 'sale', 'shop', $2, 'Sold')`, [v.id, randomUUID()]));
 });

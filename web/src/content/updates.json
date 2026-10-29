@@ -1,5 +1,11 @@
 [
   {
+    "id": "staff-permissions",
+    "date": "2026-10-29",
+    "title": "Staff with permissions",
+    "summary": "On Pro, you plus 2 staff, and you choose what each one may do: record stock, handle orders and couriers, edit products, talk to buyers and approve wholesalers, or make invoices. Change it any time in Settings, under Team. Money, payouts, your plan and store settings always stay with you. Enterprise has as many staff as you need; on Free, the store is you alone."
+  },
+  {
     "id": "speak-to-record",
     "date": "2026-10-29",
     "title": "Speak to record stock",
