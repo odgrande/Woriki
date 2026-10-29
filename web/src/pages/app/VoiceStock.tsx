@@ -19,8 +19,8 @@ const Recognition = (): RecCtor | null => {
 export type VoiceRow = { id: string; product: string; label: string; stock_on_hand: number; retail_price_kobo: number };
 const MOVES: [VoiceMove, string][] = [['sale', 'Sold'], ['restock', 'Arrived'], ['count', 'Counted']];
 const MIC_ERRORS: Record<string, string> = {
-  'not-allowed': 'Woriki can’t hear you yet. Allow the microphone for this site in your browser settings, or type it below.',
-  'service-not-allowed': 'Woriki can’t hear you yet. Allow the microphone for this site in your browser settings, or type it below.',
+  'not-allowed': 'Woriki can’t hear you yet. Tap the icon beside woriki.app in the address bar, open Permissions (or Site settings), set Microphone to Allow, then tap Speak again. Or type it below.',
+  'service-not-allowed': 'Woriki can’t hear you yet. Tap the icon beside woriki.app in the address bar, open Permissions (or Site settings), set Microphone to Allow, then tap Speak again. Or type it below.',
   'no-speech': 'Didn’t catch that. Tap Speak and talk a little closer to the phone.',
   'network': 'Speech needs internet on this phone. Type it below instead; it still saves offline.',
   'audio-capture': 'No microphone found on this device. Type it below instead.',
