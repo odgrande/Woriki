@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowUpRight, Rss } from 'lucide-react';
 import { Wordmark } from './Logo';
 import { COMPANY } from '../lib/company';
+import SocialLinks from './SocialLinks';
 import LivePulse from './LivePulse';
 
 // One footer for every page. The email address is never printed, only linked.
@@ -77,6 +78,8 @@ export default function SiteFooter({ children }: { children?: ReactNode }) {
               Email us <ArrowUpRight className="w-5 h-5" />
             </EmailLink>
             <EmailLink show className="block mt-2 font-tech text-xs opacity-70 hover:opacity-100 hover:text-signal break-all" />
+            <p className="label text-signal mt-8 mb-3">Follow @woriki</p>
+            <SocialLinks />
           </div>
           <div className="grid gap-2"><LivePulse /><p className="font-tech text-[10px] uppercase">Woriki never holds your money · payments go straight to the store</p><p className="font-tech text-[10px] uppercase opacity-50">Built in Lagos, Nigeria</p></div>
         </div>

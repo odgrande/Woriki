@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, Copy, HelpCircle, Mail, MessageCircle } from 'lucide-react';
 import PageShell from '../components/PageShell';
 import { COMPANY } from '../lib/company';
+import SocialLinks from '../components/SocialLinks';
 
 const DESKS = [
   { key: 'support', title: 'Support', body: 'Questions, accounts, stores, payments, privacy and anything else.' },
@@ -75,6 +76,12 @@ export default function Contact() {
         </section>
         )}
       </div>
+
+      <section className="mt-12 border-beam bg-concrete p-6 lg:p-10 grid gap-3">
+        <h2 className="text-2xl font-extrabold uppercase tracking-tight">Follow @woriki</h2>
+        <p className="opacity-80">News and tips on Facebook, X, Instagram and LinkedIn, and step-by-step tutorials on YouTube.</p>
+        <SocialLinks />
+      </section>
 
       <section className="mt-12">
         <h2 className="text-2xl font-extrabold uppercase tracking-tight mb-6">What to include</h2>
