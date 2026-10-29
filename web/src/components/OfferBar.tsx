@@ -26,19 +26,19 @@ export const placesLeft = (o: Pick<LaunchOffer, 'left'>) => (o.left <= 5 ? `Only
 
 const split = (s: number) => [Math.floor(s / 86400), Math.floor((s % 86400) / 3600), Math.floor((s % 3600) / 60), s % 60];
 
-/** The countdown: four boxes the same size, the number over its unit, so they line up anywhere. */
+/** The countdown: the numbers alone in equal boxes, each unit's name underneath, so nothing is squeezed. */
 export function Clock({ until, size = 'sm' }: { until: string; size?: 'xs' | 'sm' | 'lg' }) {
   const left = useSecondsLeft(until);
   const units = ['Days', 'Hours', 'Min', 'Sec'];
-  const box = size === 'lg' ? 'w-[4.25rem] sm:w-20 h-[4.25rem] sm:h-20' : size === 'xs' ? 'w-9 h-9' : 'w-11 h-11';
-  const num = size === 'lg' ? 'text-3xl sm:text-4xl' : size === 'xs' ? 'text-sm' : 'text-lg';
-  const gap = size === 'xs' ? 'gap-1' : 'gap-1.5';
+  const box = size === 'lg' ? 'w-16 h-16 sm:w-20 sm:h-20 text-3xl sm:text-4xl' : size === 'xs' ? 'w-9 h-8 text-base' : 'w-11 h-10 text-xl';
+  const label = size === 'lg' ? 'text-[10px] mt-1.5' : size === 'xs' ? 'text-[8px] mt-0.5' : 'text-[9px] mt-1';
+  const parts = split(left);
   return (
-    <div className={`flex items-center ${gap}`} role="timer" aria-label={`${split(left)[0]} days ${split(left)[1]} hours left`}>
-      {split(left).map((n, i) => (
-        <div key={units[i]} className={`${box} bg-white text-black border-2 border-black flex flex-col items-center justify-center leading-none`}>
-          <span className={`${num} font-extrabold tabular-nums tracking-tight`}>{String(n).padStart(2, '0')}</span>
-          <span className={`font-tech ${size === 'xs' ? 'text-[7px] mt-0.5' : 'text-[8px] sm:text-[9px] mt-1'} uppercase opacity-60`}>{units[i]}</span>
+    <div className={`flex items-start ${size === 'xs' ? 'gap-1' : 'gap-1.5'}`} role="timer" aria-label={`${parts[0]} days ${parts[1]} hours left`}>
+      {parts.map((n, i) => (
+        <div key={units[i]} className="flex flex-col items-center">
+          <span className={`${box} bg-white text-black border-2 border-black grid place-items-center font-extrabold tabular-nums leading-none tracking-tight`}>{String(n).padStart(2, '0')}</span>
+          <span className={`font-tech uppercase leading-none opacity-80 ${label}`}>{units[i]}</span>
         </div>
       ))}
     </div>

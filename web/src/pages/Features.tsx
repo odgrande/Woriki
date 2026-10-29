@@ -25,6 +25,7 @@ const F: [string, string, Plan][] = [
   ['Emails for every step', 'Order, wholesaler and delivery emails to you and your buyers, sent by themselves.', 'free'],
   ['Featured products', `Put your best sellers first. ${FREE_LIMITS.featured} on Free, ${PRO_LIMITS.featured} on Pro.`, 'both'],
   ['Import and export', 'Bring products from Shopify, WooCommerce, a spreadsheet, a WhatsApp price list or your phone photos; export any time.', 'free'],
+  ['Store in four languages', 'Buyers switch your store between English, Yoruba, Hausa and Igbo, from browsing to checkout and tracking.', 'free'],
   ['Instagram and Facebook shop', 'Your products on Instagram and Facebook, following your stock.', 'pro'],
   ['Invoices', `Invoices sent as a link and PDF, paid to you, turned into orders when paid. ${FREE_LIMITS.invoices} a month on Free; unlimited on Pro, with automatic reminders.`, 'both'],
   ['Invite sellers, earn Pro', 'Sellers who open a store from your link get 20% off Pro; you get a free month when they pay.', 'free'],

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { CreditCard, FileSignature, KeyRound, Lock, MapPinOff, PackageCheck, ServerCog, ShieldCheck, EyeOff } from 'lucide-react';
 import PageShell from '../components/PageShell';
 import { EmailLink } from '../components/SiteFooter';
+import WorikiReceipt from '../components/WorikiReceipt';
 
 // Only what Woriki actually does. Nothing here is a promise we do not keep.
 const items: { icon: ReactNode; title: string; body: string }[] = [
@@ -21,9 +22,12 @@ export default function Security() {
   return (
     <PageShell title="Safe by design." kicker="Security">
       <div className="grid gap-10">
-        <p className="text-lg lg:text-xl leading-relaxed max-w-[60ch] opacity-90">
-          Sellers trust Woriki with their stock and their buyers’ money. Here is exactly how we protect both, in plain words.
-        </p>
+        <div className="grid lg:grid-cols-[1fr_auto] gap-10 items-center">
+          <p className="text-lg lg:text-xl leading-relaxed max-w-[60ch] opacity-90">
+            Sellers trust Woriki with their stock and their buyers’ money. Here is exactly how we protect both, in plain words. Our rules, printed: one stock count, nothing oversold, no card details kept, and none of a store’s money held by Woriki.
+          </p>
+          <WorikiReceipt className="justify-self-center" />
+        </div>
         <ul className="grid sm:grid-cols-2 lg:grid-cols-3 gap-0.5 bg-black border-beam">
           {items.map((i) => (
             <li key={i.title} className="bg-concrete p-6 lg:p-8 grid gap-3 content-start">

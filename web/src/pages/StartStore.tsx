@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Check, ChevronDown, MessageCircle, ShieldCheck, X } from 'lucide-react';
+import { ArrowRight, Check, ChevronDown, MessageCircle, X } from 'lucide-react';
 import { LogoA } from '../components/Logo';
 import StoreSignup from '../components/StoreSignup';
 import { START_URL } from '../components/SiteHeader';
@@ -8,6 +8,7 @@ import OfferBar, { Clock, placesLeft, useOffer } from '../components/OfferBar';
 import LivePulse from '../components/LivePulse';
 import Reviews from '../components/Reviews';
 import ThemeToggle from '../components/ThemeToggle';
+import WorikiReceipt from '../components/WorikiReceipt';
 import CompareTable from '../components/CompareTable';
 import Ticker from '../components/MarketTicker';
 import People from '../components/People';
@@ -203,18 +204,15 @@ export default function StartStore() {
 
         <Reviews />
 
-        {/* Safe */}
-        <section className="border-b-2 border-black bg-white" aria-label="Safe by design">
-          <Link to="/security" className="group px-5 sm:px-10 py-6 flex flex-wrap items-center justify-between gap-4 hover:bg-black hover:text-white">
-            <span className="flex items-center gap-4 min-w-0">
-              <ShieldCheck className="w-8 h-8 text-signal shrink-0" aria-hidden />
-              <span className="grid">
-                <span className="text-xl lg:text-2xl font-extrabold uppercase tracking-tight">You and your buyers are safe.</span>
-                <span className="text-sm opacity-80">Card details never reach Woriki, payments count only when the payment provider confirms them, no passwords to steal, every store walled off.</span>
-              </span>
-            </span>
-            <span className="label text-[11px] inline-flex items-center gap-2">How we keep you safe <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" /></span>
-          </Link>
+        {/* Safe: the rules, printed */}
+        <section className="border-b-2 border-black grid lg:grid-cols-[1.1fr_1fr] gap-10 px-5 sm:px-10 py-12 items-center" aria-labelledby="start-safe">
+          <div className="grid gap-4">
+            <p className="label text-signal">Safe by design</p>
+            <h2 id="start-safe" className="text-3xl lg:text-5xl font-extrabold uppercase tracking-tightest leading-[0.9]">Printed, not promised.</h2>
+            <p className="opacity-80 max-w-md">Card details never reach Woriki. Payments count only when the payment provider confirms them. No passwords to steal. Every store walled off. And Woriki holds none of your money.</p>
+            <Link to="/security" className="justify-self-start inline-flex items-center gap-2 label border-b-2 border-black pb-1 hover:text-signal hover:border-signal">How we keep you safe <ArrowRight className="w-4 h-4" /></Link>
+          </div>
+          <WorikiReceipt className="justify-self-center" />
         </section>
 
         {/* Free vs Pro */}
