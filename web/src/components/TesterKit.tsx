@@ -49,7 +49,7 @@ export default function TesterKit() {
   return (
     <>
       <button type="button" onClick={() => setOpen(true)} aria-label="Send feedback to the Woriki team"
-        className="fixed right-0 top-1/2 -translate-y-1/2 z-[60] bg-signal text-white font-tech text-[9px] uppercase tracking-wider px-1 py-2 flex flex-col items-center gap-1.5 shadow-[-2px_2px_0_#000] opacity-90 hover:opacity-100 hover:bg-black print:hidden">
+        className="fixed right-0 bottom-24 lg:bottom-10 z-[60] bg-signal text-white font-tech text-[9px] uppercase tracking-wider px-1 py-2 flex flex-col items-center gap-1.5 shadow-[-2px_2px_0_#000] opacity-80 hover:opacity-100 hover:bg-black print:hidden">
         <MessageSquareText className="w-3 h-3" aria-hidden />
         <span className="[writing-mode:vertical-rl] rotate-180">Feedback</span>
       </button>
