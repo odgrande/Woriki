@@ -108,6 +108,8 @@ test('going-live emails: approved, declined with the reason, reminders name what
   assert.equal(wa.subject, 'New WhatsApp order WRK-9 · ₦5,000 · confirm it');
   assert.match(wa.html, /Payment received/);
   assert.match(wa.html, /never takes or holds/);
+  assert.ok(render('affiliate_decision', { name: 'Ada Okafor', status: 'approved', code: 'AB12CD' }, site)!.html.includes('woriki.app/a/AB12CD'));
+  assert.equal(render('affiliate_paid', { name: 'Ada', amount_kobo: 1250000, reference: 'TRF-1' }, site)!.subject, 'Woriki paid you ₦12,500');
   const bd = render('seller_birthday', { stores: 'Ada <Beads>' }, site)!;
   assert.equal(bd.subject, 'Happy birthday from all of us at Woriki');
   assert.ok(bd.html.includes('Ada &lt;Beads&gt;') && bd.html.includes('/app'));

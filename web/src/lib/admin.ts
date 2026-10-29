@@ -62,6 +62,8 @@ const ERRORS: Record<string, string> = {
   already_a_seller: 'Someone with that email already owns a store on Woriki.',
   already_invited: 'That email already has an open invite. Send it again from the list.',
   already_joined: 'They have already joined.',
+  below_minimum: 'Less than ₦10,000 is owed, so there is nothing to pay yet.',
+  not_approved: 'Only approved affiliates are paid.',
   invalid_status_change: 'The order already moved past that step. Refresh.',
   bad_selection: 'Pick between 1 and 100 stores.',
   bad_decision: 'That decision is not allowed.',
@@ -123,6 +125,11 @@ export type ReportRow = {
 
 export type ThroneBid = { id: string; store: string; slug: string; market: string; week: string; amount_kobo: number; status: string; paid_at: string | null; created_at: string };
 
+export type AffiliateRow = {
+  id: string; code: string; name: string; phone: string | null; how: string; website: string | null; status: 'pending' | 'approved' | 'declined' | 'paused';
+  admin_note: string | null; bank: string | null; bank_account: string | null; bank_name: string | null; created_at: string; email: string;
+  stores: number; earned_kobo: number; owed_kobo: number;
+};
 export type PartnerRow = {
   id: string; org: string; kind: string; contact: string; email: string; phone: string | null; website: string | null; city: string | null;
   reach: string | null; message: string; status: 'new' | 'talking' | 'partner' | 'declined'; admin_note: string | null; created_at: string; updated_at: string;
@@ -188,6 +195,9 @@ export const api = {
     rpc<{ total: number; rows: { id: string; email: string; seen_at: string | null; acked_at: string | null }[] }>('admin_notice_people', { p_id: id, p_which: which, p_limit: limit, p_offset: offset }),
   revokeNotice: (id: string) => rpc<number>('admin_revoke_announcement', { p_id: id }),
   testers: () => rpc<TesterRow[]>('admin_testers'),
+  affiliates: (status: string | null) => rpc<AffiliateRow[]>('admin_affiliates', { p_status: status }),
+  setAffiliate: (id: string, status: string, note?: string) => rpc<number>('admin_set_affiliate', { p_id: id, p_status: status, p_note: note || null }),
+  payAffiliate: (id: string, reference: string) => rpc<{ amount_kobo: number; reference: string }>('admin_pay_affiliate', { p_id: id, p_reference: reference }),
   partners: (status: string | null, size = 50, offset = 0) => rpc<{ counts: Record<string, number>; rows: PartnerRow[] }>('admin_partners', { p_status: status, p_size: size, p_offset: offset }),
   setPartner: (id: string, status: string, note?: string) => rpc<number>('admin_set_partner', { p_id: id, p_status: status, p_note: note || null }),
   sellerInvites: (size = 50, offset = 0) => rpc<{ total: number; rows: SellerInvite[] }>('admin_seller_invites', { p_size: size, p_offset: offset }),

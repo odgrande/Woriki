@@ -62,6 +62,9 @@ const Switch = lazyPage(() => import('./pages/app/Switch'));
 const SwitchPage = lazyPage(() => import('./pages/Switch'));
 const FoundersPage = lazyPage(() => import('./pages/Founders'));
 const FeaturesPage = lazyPage(() => import('./pages/Features'));
+const AffiliatePage = lazyPage(() => import('./pages/Affiliate'));
+const AffiliateLink = lazyPage(() => import('./pages/Affiliate').then((m) => ({ default: m.AffiliateLink })));
+const AdminAffiliates = lazyPage(() => import('./pages/admin/Affiliates'));
 const PartnerPage = lazyPage(() => import('./pages/Partner'));
 const AdminPartners = lazyPage(() => import('./pages/admin/Partners'));
 const Security = lazyPage(() => import('./pages/Security'));
@@ -152,6 +155,8 @@ createRoot(document.getElementById('root')!).render(
         <Route path="/about" element={<About />} />
         <Route path="/founders" element={<FoundersPage />} />
         <Route path="/features" element={<FeaturesPage />} />
+        {ownHost && <Route path="/affiliate" element={<AffiliatePage />} />}
+        {ownHost && <Route path="/a/:code" element={<AffiliateLink />} />}
         <Route path="/s/:slug" element={<StoreRoute />}>{storePages}</Route>
         <Route path="/pricing" element={<Pricing />} />
         {/* Woriki-only pages; on a store's own domain these paths belong to the store. */}
@@ -183,6 +188,7 @@ createRoot(document.getElementById('root')!).render(
             <Route path="testers" element={<AdminTesters />} />
             <Route path="invites" element={<AdminInvites />} />
             <Route path="partners" element={<AdminPartners />} />
+            <Route path="affiliates" element={<AdminAffiliates />} />
           </Route>
         )}
         <Route path="/t/:token" element={<TrackByToken />} />

@@ -11,6 +11,7 @@ import ProductForm, { blankVariant } from './ProductForm';
 import { clearInvite, readInvite } from '../../lib/invite';
 import { NewsTick, saveNews } from '../../components/NewsConsent';
 import BirthdayPicker from '../../components/BirthdayPicker';
+import { clearAffiliate, readAffiliate } from '../../lib/affiliate';
 
 // Opening a store, as easy as ABC: A, tell us about the store; B, bring in
 // products (an example does it in two taps); C, go live and share the link.
@@ -99,6 +100,8 @@ function StoreStep({ onDone }: { onDone: (merchantId: string) => void }) {
     const { data, error } = await supabase.rpc('create_merchant', { p_name: name, p_slug: slug, p_whatsapp: wa, p_market: market || null, p_referral: readInvite() });
     if (error) { setBusy(false); setError(friendlyError(error.message)); return; }
     clearInvite();
+    const aff = readAffiliate();
+    if (aff) { await supabase.rpc('attach_affiliate', { p_merchant: (data as { id: string }).id, p_code: aff }); clearAffiliate(); }
     if (news) await saveNews(supabase, true, 'seller_signup');
     if (bday.day && bday.month) await supabase.rpc('set_my_birthday', { p_day: Number(bday.day), p_month: Number(bday.month) });
     const id = (data as { id: string }).id;

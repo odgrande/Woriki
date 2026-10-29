@@ -68,6 +68,7 @@ export default function Partner() {
               <li>We reply by email within a few working days and set up a call.</li>
               <li>We agree what we do together, then start with a few traders.</li>
             </ol>
+            <p className="text-sm opacity-70">Want to earn from the stores you bring instead? See <Link to="/affiliate" className="underline">Woriki Affiliate</Link>.</p>
           </div>
 
           {state === 'sent' ? (

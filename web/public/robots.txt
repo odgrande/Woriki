@@ -7,4 +7,5 @@ Disallow: /unsubscribe
 Disallow: /test
 Disallow: /join
 Disallow: /i/
+Disallow: /a/
 Sitemap: https://woriki.app/sitemap.xml

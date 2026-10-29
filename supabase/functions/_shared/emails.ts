@@ -9,7 +9,7 @@ export type EmailData = {
   store?: { name: string; slug: string } | null;
   customer?: { name: string; business: string | null; phone: string } | null;
   order?: { reference: string; tracking_token: string; subtotal_kobo: number; channel: string; items: Item[]; delivery_fee_kobo?: number; courier?: string | null; bundles?: SoldBundle[] } | null;
-  business?: string; phone?: string; sells?: string | null; market?: string | null; city?: string | null; link?: string; org?: string; kind?: string; contact?: string; email?: string; number?: string; buyer?: string; total_kobo?: number; due_date?: string | null; stores?: string | null;
+  business?: string; phone?: string; sells?: string | null; market?: string | null; city?: string | null; link?: string; org?: string; kind?: string; contact?: string; email?: string; number?: string; buyer?: string; total_kobo?: number; due_date?: string | null; stores?: string | null; name?: string; how?: string; website?: string | null; amount_kobo?: number; reference?: string;
   product?: string; label?: string; sku?: string; left?: number; at?: number;
   until?: string; listed?: number; unlisted?: number; locations?: number; day?: string; orders?: number; sales_kobo?: number; to_send?: number; low?: number; waiting?: number; domain?: string;
   joined?: string;
@@ -153,6 +153,33 @@ export function render(kind: string, d: EmailData, site: string, demoFor?: strin
         `<ul style="margin:0;padding-left:20px">${left.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`,
         'It takes a few minutes on your phone.',
       ], cta: { label: 'Finish my store', url: `${site}/app` } });
+      break;
+    }
+    case 'affiliate_application': {
+      if (!d.name) return null;
+      subject = `Affiliate application: ${d.name}`;
+      html = layout({ kicker: 'Woriki Control · Affiliates', title: `${d.name} wants to be an affiliate`, demoFor, lines: [
+        `“${esc(d.how ?? '')}”`, ...(d.website ? [`Website: ${esc(d.website)}`] : []), 'Approve or decline in Affiliates.',
+      ], cta: { label: 'Open Affiliates', url: `${site}/admin/affiliates` } });
+      break;
+    }
+    case 'affiliate_decision': {
+      if (!d.name || !d.status) return null;
+      const ok = d.status === 'approved';
+      subject = ok ? 'You are a Woriki affiliate' : d.status === 'paused' ? 'Your Woriki affiliate link is paused' : 'Your Woriki affiliate application';
+      html = layout({ kicker: 'Woriki Affiliate', title: ok ? 'You are in.' : d.status === 'paused' ? 'Your link is paused' : 'Not this time', demoFor, lines: ok ? [
+        `Hi ${esc(first(d.name))}, your affiliate link is ready: <b>woriki.app/a/${esc(d.code ?? '')}</b>.`,
+        'Share it with sellers. Stores that open from it are yours, and you earn 20% of their Pro payments for their first 12 months, paid monthly once ₦10,000 is owed.',
+      ] : [`Hi ${esc(first(d.name))}, ${d.note ? esc(d.note) : 'we could not approve your application this time.'}`], cta: { label: 'Open your affiliate page', url: `${site}/affiliate` } });
+      break;
+    }
+    case 'affiliate_paid': {
+      if (!d.amount_kobo) return null;
+      subject = `Woriki paid you ${nairaExact(d.amount_kobo)}`;
+      html = layout({ kicker: 'Woriki Affiliate', title: `${nairaExact(d.amount_kobo)} sent`, demoFor, lines: [
+        `Hi ${esc(first(d.name))}, we sent your affiliate earnings to your bank account. Transfer reference: <b>${esc(d.reference ?? '')}</b>.`,
+        'Thank you for bringing sellers to Woriki.',
+      ], cta: { label: 'See your earnings', url: `${site}/affiliate` } });
       break;
     }
     case 'seller_birthday': {

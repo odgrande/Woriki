@@ -20,6 +20,7 @@ const groups: { title: string; links: { label: string; to: string }[] }[] = [
       { label: 'Security', to: '/security' },
       { label: 'Invite a seller, earn Pro', to: '/app/grow#invite' },
       { label: 'Become a partner', to: '/partner' },
+      { label: 'Become an affiliate', to: '/affiliate' },
     ],
   },
   {

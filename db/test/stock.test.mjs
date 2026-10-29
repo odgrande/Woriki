@@ -3107,3 +3107,54 @@ test('seller birthdays: day and month only, own row only, one greeting a year on
   await set(s.owner, null, null);
   assert.equal(await admin.query('select count(*)::int n from seller_birthdays where user_id = $1', [s.owner]).then((r) => r.rows[0].n), 0);
 });
+
+test('affiliates: apply, Woriki approves, a store opened from the link is theirs once, 20% of its Pro payments for 12 months, paid once ₦10,000 is owed', async () => {
+  const boss = await makeAdmin('boss-aff@example.com');
+  const aff = await newUser('aff-ada@example.com');
+  const apply = (who, how = 'I run a WhatsApp group of 3,000 traders in Balogun.') => user(who, (c) => q1(c, 'select * from public.apply_affiliate($1, $2, $3, null)', ['Ada Okafor', '0803 555 1111', how]));
+  await assert.rejects(anon((c) => c.query(`select public.apply_affiliate('X', null, 'Some long enough text', null)`)), /permission denied/);
+  await assert.rejects(apply(aff, 'short'), /say_more/);
+  const a = await apply(aff);
+  await assert.rejects(apply(aff), /already_applied/);
+  assert.equal(a.status, 'pending');
+  assert.ok(await admin.query("select 1 from notifications where kind = 'affiliate_application' and to_email = 'boss-aff@example.com'").then((r) => r.rows.length === 1));
+  assert.equal(await anon((c) => q1(c, 'select public.affiliate_code_ok($1) ok', [a.code])).then((r) => r.ok), false);   // not approved yet
+  await assert.rejects(asAdmin(boss, (c) => c.query(`select public.admin_set_affiliate($1, 'declined', '')`, [a.id])), /reason_required/);
+  await asAdmin(boss, (c) => c.query(`select public.admin_set_affiliate($1, 'approved', null)`, [a.id]));
+  assert.equal(await anon((c) => q1(c, 'select public.affiliate_code_ok($1) ok', [a.code.toLowerCase()])).then((r) => r.ok), true);
+
+  // A store from the link: theirs once; never their own store.
+  const s = await ownedStore('aff-store');
+  assert.equal(await user(s.owner, (c) => q1(c, 'select public.attach_affiliate($1, $2) r', [s.m.id, a.code])).then((r) => r.r), 'attached');
+  assert.equal(await user(s.owner, (c) => q1(c, 'select public.attach_affiliate($1, $2) r', [s.m.id, a.code])).then((r) => r.r), 'already');
+  const own = await user(aff, (c) => q1(c, 'select * from public.create_merchant($1, $2)', ['Ada Own Shop', 'aff-own-shop']));
+  assert.equal(await user(aff, (c) => q1(c, 'select public.attach_affiliate($1, $2) r', [own.id, a.code])).then((r) => r.r), 'own_store');
+
+  // Pro payments: 20% each, once each.
+  const pay = async (amount) => {
+    const ref = 'PRO-' + Math.random().toString(16).slice(2, 12).toUpperCase().padEnd(10, '0');
+    await admin.query(`insert into plan_payments (merchant_id, reference, period, amount_kobo) values ($1, $2, 'month', $3)`, [s.m.id, ref, amount]);
+    await service((c) => c.query('select public.activate_pro($1, $2)', [ref, amount]));
+    return ref;
+  };
+  const ref1 = await pay(2500000);
+  await admin.query(`update plan_payments set status = 'paid' where reference = $1`, [ref1]);   // a second "paid" does not count twice
+  const mine = () => user(aff, (c) => q1(c, 'select public.my_affiliate() m')).then((r) => r.m);
+  let m = await mine();
+  assert.deepEqual([m.status, Number(m.stores), Number(m.earned_kobo), Number(m.owed_kobo)], ['approved', 1, 500000, 500000]);
+  await assert.rejects(asAdmin(boss, (c) => c.query(`select public.admin_pay_affiliate($1, 'TRF-12345')`, [a.id])), /below_minimum/);
+  await pay(2500000); await pay(1250000);
+  m = await mine();
+  assert.equal(Number(m.owed_kobo), 500000 + 500000 + 250000);
+  const paid = await asAdmin(boss, (c) => q1(c, `select public.admin_pay_affiliate($1, 'TRF-12345') r`, [a.id])).then((r) => r.r);
+  assert.equal(Number(paid.amount_kobo), 1250000);
+  m = await mine();
+  assert.deepEqual([Number(m.owed_kobo), Number(m.paid_kobo), m.payouts.length], [0, 1250000, 1]);
+  assert.ok(await admin.query("select 1 from notifications where kind = 'affiliate_paid'").then((r) => r.rows.length === 1));
+  // After 12 months, nothing more.
+  await admin.query(`update merchants set created_at = now() - interval '13 months' where id = $1`, [s.m.id]);
+  await pay(2500000);
+  assert.equal(Number((await mine()).earned_kobo), 1250000);
+  // Only the affiliate sees their record.
+  assert.equal(await user(s.owner, (c) => c.query('select * from affiliates')).then((r) => r.rows.length), 0);
+});

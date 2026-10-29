@@ -36,6 +36,11 @@ const terms: Section[] = [
     'A store can flag a buyer it believes acted fraudulently (fake payment proof, a reversed payment, a fake order). Flags go to Woriki only, with the order and the store’s account of what happened; we look into them and may limit a buyer, but a flag alone never publishes anything about anyone.',
     'To help a seller, or to look into a report, the Woriki team can open a store’s dashboard. Every such visit and every change we make is recorded in our audit log.',
   ] },
+  { h: 'Woriki Affiliate', p: [
+    'Anyone 18 or over may apply. Woriki decides who joins and may decline without giving a reason. An approved affiliate gets their own link. A store that opens within 30 days of its owner visiting through that link is credited to the affiliate, once; a store cannot be moved to another affiliate, and nobody is credited for a store they own or help run.',
+    'For each credited store’s first 12 months, the affiliate earns 20% of every Pro payment that store makes, as received by Woriki (not of the store’s sales). Woriki pays what is owed by bank transfer to an account in the affiliate’s own name, each month once at least ₦10,000 is owed, and records the transfer reference. Amounts for payments that are refunded or reversed come off what is owed. Affiliates are responsible for their own taxes.',
+    'Affiliates must describe Woriki honestly (it never holds a seller’s money; Free is free; Pro is optional), must not send spam, must not pretend to be Woriki or work for Woriki, and must not offer money or gifts for sign-ups. Woriki may pause or end an affiliate who breaks these rules and hold what is owed while it looks into it. These terms may change with 30 days’ notice by email.',
+  ] },
   { h: 'Plans: Free and Pro', p: [
     'Free is free: a store with limits shown on the Pricing page (for example 15 products on sale and 20 new conversations with buyers a month). Orders are never limited.',
     'Pro costs the price on the Pricing page, paid for a month or a year at a time through our payment provider. It does not renew by itself: we email before it ends, and paying early adds to the end date. Pro payments are not refunded once the period has started, except where the law requires.',
