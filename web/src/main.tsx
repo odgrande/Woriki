@@ -9,6 +9,7 @@ import CookieNotice from './components/CookieNotice';
 import AuthReturn from './components/AuthReturn';
 import PageViews from './components/PageViews';
 import InviteJoin from './components/InviteJoin';
+import { SiteThemeRoot } from './components/ThemeToggle';
 import TesterKit from './components/TesterKit';
 import ScrollReveal from './components/ScrollReveal';
 import { BOOT_OUT } from './lib/reveal';
@@ -201,6 +202,7 @@ createRoot(document.getElementById('root')!).render(
       </RouteBoundary>
       <CookieNotice />
       <TesterKit />
+      <SiteThemeRoot enabled={ownHost} />
       <ScrollReveal enabled={ownHost} />
     </BrowserRouter>
   </StrictMode>,

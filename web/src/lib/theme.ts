@@ -25,3 +25,23 @@ export function useTheme(): [Theme, () => void] {
   }), []);
   return [theme, toggle];
 }
+
+const SITE_KEY = 'woriki-site-theme';
+function siteInitial(): Theme {
+  try { const s = localStorage.getItem(SITE_KEY); if (s === 'light' || s === 'dark') return s; } catch { /* storage blocked */ }
+  return 'light';   // Woriki is light until the visitor picks dark
+}
+const listeners = new Set<(t: Theme) => void>();
+let siteTheme: Theme | null = null;
+
+/** Woriki's own pages: light until the visitor picks dark, then remembered. One value for the whole site. */
+export function useSiteTheme(): [Theme, () => void] {
+  const [theme, setTheme] = useState<Theme>(() => (siteTheme ??= siteInitial()));
+  useEffect(() => { listeners.add(setTheme); return () => { listeners.delete(setTheme); }; }, []);
+  const toggle = useCallback(() => {
+    siteTheme = (siteTheme ?? siteInitial()) === 'dark' ? 'light' : 'dark';
+    try { localStorage.setItem(SITE_KEY, siteTheme); } catch { /* storage blocked */ }
+    listeners.forEach((l) => l(siteTheme!));
+  }, []);
+  return [theme, toggle];
+}

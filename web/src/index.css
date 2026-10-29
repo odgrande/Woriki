@@ -161,3 +161,15 @@ body:has(.storefront) .noise { display: none; }
 .receipt-tear { clip-path: polygon(0 0, 100% 0, 100% calc(100% - 6px), 98.33% 100%, 96.67% calc(100% - 6px), 95.00% 100%, 93.33% calc(100% - 6px), 91.67% 100%, 90.00% calc(100% - 6px), 88.33% 100%, 86.67% calc(100% - 6px), 85.00% 100%, 83.33% calc(100% - 6px), 81.67% 100%, 80.00% calc(100% - 6px), 78.33% 100%, 76.67% calc(100% - 6px), 75.00% 100%, 73.33% calc(100% - 6px), 71.67% 100%, 70.00% calc(100% - 6px), 68.33% 100%, 66.67% calc(100% - 6px), 65.00% 100%, 63.33% calc(100% - 6px), 61.67% 100%, 60.00% calc(100% - 6px), 58.33% 100%, 56.67% calc(100% - 6px), 55.00% 100%, 53.33% calc(100% - 6px), 51.67% 100%, 50.00% calc(100% - 6px), 48.33% 100%, 46.67% calc(100% - 6px), 45.00% 100%, 43.33% calc(100% - 6px), 41.67% 100%, 40.00% calc(100% - 6px), 38.33% 100%, 36.67% calc(100% - 6px), 35.00% 100%, 33.33% calc(100% - 6px), 31.67% 100%, 30.00% calc(100% - 6px), 28.33% 100%, 26.67% calc(100% - 6px), 25.00% 100%, 23.33% calc(100% - 6px), 21.67% 100%, 20.00% calc(100% - 6px), 18.33% 100%, 16.67% calc(100% - 6px), 15.00% 100%, 13.33% calc(100% - 6px), 11.67% 100%, 10.00% calc(100% - 6px), 8.33% 100%, 6.67% calc(100% - 6px), 5.00% 100%, 3.33% calc(100% - 6px), 1.67% 100%, 0.00% calc(100% - 6px)); }
 @keyframes spin-slow { to { transform: rotate(360deg); } }
 .spin { animation: spin-slow .9s linear infinite; }
+
+/* Woriki's own pages in dark mode. Plain white cards, black text and black lines follow
+   the theme (kept weak with :where, so hover colours still win); anything inside .keep-light (receipt paper, a phone screen) stays as printed. */
+[data-theme="dark"] :where(.bg-white:not(.keep-light, .keep-light *)) { background-color: rgb(var(--c-paper)); }
+[data-theme="dark"] :where(.text-black:not(.keep-light, .keep-light *)) { color: rgb(var(--c-rebar)); }
+[data-theme="dark"] :where(.border-black:not(.keep-light, .keep-light *)) { border-color: rgb(var(--c-ink)); }
+[data-theme="dark"] :where(.divide-black:not(.keep-light, .keep-light *) > :not([hidden]) ~ :not([hidden])) { border-color: rgb(var(--c-ink)); }
+[data-theme="dark"] .keep-light { color-scheme: light; }
+/* Black strips (footer, marquee, call-outs) stay black in dark mode, so their "page colour" text stays light. */
+[data-theme="dark"] .bg-black.text-concrete, [data-theme="dark"] .bg-black .text-concrete:not(.bg-ink, .bg-ink *, .bg-rebar, .bg-rebar *) { color: rgb(230 230 230); }
+[data-theme="dark"] .bg-black [class*="text-concrete/"] { color: rgb(230 230 230 / 0.45); }
+[data-theme="dark"] .bg-black [class*="border-concrete"], [data-theme="dark"] .bg-black[class*="border-concrete"] { border-color: rgb(230 230 230 / 0.2); }

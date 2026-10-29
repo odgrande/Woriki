@@ -2,15 +2,14 @@ import { useEffect, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { ArrowRight, Menu, X } from 'lucide-react';
 import { LogoA } from './Logo';
-import LivePulse from './LivePulse';
 import SiteBanner from './SiteBanner';
 import { AUTH_CHANGED, readBuyer, readSeller, type BuyerHint, type SellerHint } from '../lib/sellerHint';
+import ThemeToggle from './ThemeToggle';
 
 // One header for every public Woriki page: few links, one clear action.
 const nav = [
   { to: '/switch', label: 'Switch to Woriki' },
   { to: '/features', label: 'Features' },
-  { to: '/market', label: 'Market' },
   { to: '/about', label: 'About' },
 ];
 export const START_URL = '/login?next=/app/start';
@@ -46,7 +45,7 @@ export default function SiteHeader({ fixed = false }: { fixed?: boolean }) {
           ))}
         </nav>
         {/* The visitor's time and Lagos market hours, where there is room. */}
-        <div className="hidden xl:flex items-center px-6 mr-auto min-w-0"><LivePulse /></div>
+        <div className="mr-auto" aria-hidden />
         <div className="flex items-stretch label ml-auto xl:ml-0">
           {me ? (
             // Same shape as "Sign in | Start free": the store, then one clear action.
@@ -79,6 +78,7 @@ export default function SiteHeader({ fixed = false }: { fixed?: boolean }) {
           {/* Phones: the seller's initial, straight to the dashboard. */}
           {shopper && <Link to="/me" aria-label={`My orders: signed in as ${shopper.email}`} className="sm:hidden px-4 grid place-items-center border-l-2 border-black hover:bg-paper"><Avatar who={buyerName} /></Link>}
           {me && <Link to="/app" aria-label={`Dashboard: signed in as ${me.email}`} className="sm:hidden px-4 grid place-items-center border-l-2 border-black hover:bg-paper"><Avatar who={who} /></Link>}
+          <ThemeToggle className="px-4 border-l-2 border-black" />
           <button className="lg:hidden px-5 border-l-2 border-black" onClick={() => setOpen(!open)}
             aria-expanded={open} aria-controls="site-nav" aria-label={open ? 'Close menu' : 'Open menu'}>
             {open ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}

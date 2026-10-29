@@ -7,6 +7,7 @@ import { START_URL } from '../components/SiteHeader';
 import OfferBar, { Clock, useOffer } from '../components/OfferBar';
 import LivePulse from '../components/LivePulse';
 import Reviews from '../components/Reviews';
+import ThemeToggle from '../components/ThemeToggle';
 import CompareTable from '../components/CompareTable';
 import Ticker from '../components/MarketTicker';
 import People from '../components/People';
@@ -88,7 +89,7 @@ export default function StartStore() {
       <div className="sticky top-0 z-40"><OfferBar /></div>
       <header className="px-5 sm:px-10 py-4 flex items-center justify-between gap-4 border-b-2 border-black">
         <Link to="/" aria-label="Woriki home"><LogoA className="w-[92px] text-[11px]" /></Link>
-        <Link to="/login?next=/app" className="label text-[11px] underline underline-offset-4 hover:text-signal">Already selling? Sign in</Link>
+        <span className="flex items-center gap-4"><Link to="/login?next=/app" className="label text-[11px] underline underline-offset-4 hover:text-signal">Already selling? Sign in</Link><ThemeToggle /></span>
       </header>
 
       <main className="flex-1">
@@ -224,7 +225,7 @@ export default function StartStore() {
             <p className="opacity-80">Everything to start and make sales: your store, one stock count, wholesale prices, checkout, couriers and tracking. Unlimited orders.</p>
             <Link to="/pricing" className="justify-self-start label text-[11px] border-b-2 border-black pb-1 hover:text-signal hover:border-signal">See exactly what Free includes</Link>
           </div>
-          <div className="bg-ink text-concrete p-6 sm:p-10 grid gap-3 content-start">
+          <div className="bg-black text-white p-6 sm:p-10 grid gap-3 content-start">
             <p className="label text-signal">Pro · when you grow</p>
             <p className="text-5xl font-extrabold tracking-tightest">₦25,000<span className="text-base opacity-70"> / month</span></p>
             <p className="opacity-80">For bigger catalogues and a team: no product limit, staff accounts, your own web address, an Instagram and Facebook shop, bulk tools. Try it free for 3 days.</p>

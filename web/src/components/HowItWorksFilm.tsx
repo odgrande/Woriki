@@ -117,7 +117,7 @@ const scenes: { title: string; caption: string; screen: (on: boolean) => ReactNo
 
 function Phone({ children }: { children: ReactNode }) {
   return (
-    <div className="w-[230px] h-[410px] border-[6px] border-black rounded-[30px] bg-white text-black p-4 pt-8 relative shrink-0 shadow-[8px_8px_0_#000] overflow-hidden">
+    <div className="keep-light w-[230px] h-[410px] border-[6px] border-black rounded-[30px] bg-white text-black p-4 pt-8 relative shrink-0 shadow-[8px_8px_0_#000] overflow-hidden">
       <span className="absolute top-2 left-1/2 -translate-x-1/2 w-16 h-3 bg-black rounded-full" aria-hidden />
       <div className="h-full overflow-hidden">{children}</div>
     </div>

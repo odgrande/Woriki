@@ -321,7 +321,7 @@ function MarketSection() {
 
   return (
     <section ref={ref} id="market" className="border-beam-b scroll-mt-20" aria-labelledby="market-title">
-      <div className="group relative min-h-[460px] lg:min-h-[520px] overflow-hidden bg-rebar">
+      <div className="group relative min-h-[460px] lg:min-h-[520px] overflow-hidden bg-black">
         <img src="/img/market-buyer.webp" alt="A buyer walking through a busy market lane, looking at her phone" loading="lazy"
           className="mono-img absolute inset-0 w-full h-full object-cover object-[35%_30%]" />
         <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/45 to-transparent" aria-hidden />

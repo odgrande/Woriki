@@ -60,7 +60,7 @@ export default function ReceiptPrinter({ screen, children, stages = DEFAULT_STAG
       <div className="relative -mt-4 w-[86%] overflow-hidden">
         <div className="absolute inset-x-0 top-0 h-2 bg-black/40 blur-[3px] z-10" aria-hidden />
         <div key={run} className={reduced || finished ? '' : printing ? 'receipt-feed' : 'receipt-out'} aria-hidden={!finished && !reduced}>
-          <div className="receipt-tear bg-white text-black pb-6">{children}</div>
+          <div className="receipt-tear keep-light bg-white text-black pb-6">{children}</div>
         </div>
       </div>
       {finished && !reduced && (
