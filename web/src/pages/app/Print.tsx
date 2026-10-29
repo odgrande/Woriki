@@ -38,17 +38,17 @@ export default function PrintPage() {
       return;
     }
     supabase.from('orders')
-      .select('id, reference, tracking_token, subtotal_kobo, created_at, delivery, merchants(name, logo_path), customers(name, phone), order_items(quantity, unit_price_kobo, price_tier, bundle_id, product_variants(label, products(name))), order_bundles(bundle_id, name, price_kobo, quantity), order_events(status, created_at, courier, waybill_number)')
+      .select('id, reference, tracking_token, subtotal_kobo, created_at, delivery, buyer_name, merchants(name, logo_path), customers(name, phone), order_items(quantity, unit_price_kobo, price_tier, bundle_id, product_variants(label, products(name))), order_bundles(bundle_id, name, price_kobo, quantity), order_events(status, created_at, courier, waybill_number)')
       .in('id', ids)
       .then(({ data }) => {
         type Row = { reference: string; tracking_token: string; subtotal_kobo: number; created_at: string; delivery: ReceiptData['delivery'];
-          merchants: { name: string; logo_path: string | null }; customers: { name: string; phone: string };
+          merchants: { name: string; logo_path: string | null }; customers: { name: string; phone: string }; buyer_name: string | null;
           order_items: { quantity: number; unit_price_kobo: number; price_tier: string; bundle_id: string | null; product_variants: { label: string; products: { name: string } } }[];
           order_bundles?: { bundle_id: string | null; name: string; price_kobo: number; quantity: number }[];
           order_events: { status: string; created_at: string; courier: string | null; waybill_number: string | null }[] };
         setDocs(((data ?? []) as unknown as Row[]).map((o) => ({
           reference: o.reference, tracking_token: o.tracking_token, subtotal_kobo: o.subtotal_kobo, created_at: o.created_at,
-          merchant: o.merchants.name, merchant_logo: o.merchants.logo_path, customer: o.customers, delivery: o.delivery,
+          merchant: o.merchants.name, merchant_logo: o.merchants.logo_path, customer: { ...o.customers, name: o.buyer_name || o.customers.name }, delivery: o.delivery,
           items: o.order_items.map((i) => ({ name: i.product_variants.products.name, label: i.product_variants.label, quantity: i.quantity, unit_price_kobo: i.unit_price_kobo, price_tier: i.price_tier, bundle_id: i.bundle_id })),
           bundles: (o.order_bundles ?? []).map((b) => ({ ...b, price_kobo: Number(b.price_kobo) })),
           events: o.order_events.map((e) => ({ status: e.status, at: e.created_at, courier: e.courier, waybill_number: e.waybill_number })),

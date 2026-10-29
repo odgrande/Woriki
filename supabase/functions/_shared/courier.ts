@@ -13,7 +13,7 @@ import { fullAddress, pickAfterPayment, shipbubbleEmail } from './delivery.ts';
 
 export type Ship = { api_key: string; sender_address_code: number; category_id: number | null; auto_book?: boolean };
 export type Order = Record<string, unknown>;
-export const ORDER_FIELDS = 'id, merchant_id, reference, status, delivery, courier_order_id, subtotal_kobo, delivery_by, delivery_fee_kobo, courier_choice, customers(name, phone, email), order_items(quantity, unit_price_kobo, product_variants(label, products(name, weight_kg)))';
+export const ORDER_FIELDS = 'id, merchant_id, reference, status, delivery, courier_order_id, subtotal_kobo, delivery_by, delivery_fee_kobo, courier_choice, buyer_name, customers(name, phone, email), order_items(quantity, unit_price_kobo, product_variants(label, products(name, weight_kg)))';
 
 /** Woriki's own Shipbubble key (plan 2), or '' when it is not set up. */
 export const platformKey = () => (globalThis as { Deno?: { env: { get(k: string): string | undefined } } }).Deno?.env.get('SHIPBUBBLE_PLATFORM_KEY')?.trim() ?? '';
@@ -67,7 +67,9 @@ export type Item = { name: string; quantity: number; unit_price_kobo: number; we
 export async function quote(ship: Ship, order: Order): Promise<Quote> {
   const items = ((order.order_items ?? []) as { quantity: number; unit_price_kobo: number; product_variants: { label: string; products: { name: string; weight_kg?: number | null } } }[])
     .map((i) => ({ name: `${i.product_variants.products.name} ${i.product_variants.label}`.trim(), quantity: i.quantity, unit_price_kobo: i.unit_price_kobo, weight_kg: i.product_variants.products.weight_kg == null ? null : Number(i.product_variants.products.weight_kg) }));
-  return quoteTo(ship, (order.customers ?? {}) as Buyer, (order.delivery ?? {}) as Place, items, String(order.reference));
+  const saved = (order.customers ?? {}) as Buyer;
+  const buyer = { ...saved, name: typeof order.buyer_name === 'string' && order.buyer_name ? order.buyer_name : saved.name };
+  return quoteTo(ship, buyer, (order.delivery ?? {}) as Place, items, String(order.reference));
 }
 
 /** Live prices to one address, before or after an order exists. */

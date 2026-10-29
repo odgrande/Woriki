@@ -506,6 +506,17 @@ test('whatsapp orders by staff: filed under the buyer, wholesale for an approved
   const o2 = await user(staff.id, (c) => checkout(c, m.slug, 'New Buyer', nextPhone(), [{ variant_id: v.id, quantity: 1 }], 'whatsapp'));
   assert.equal(Number(o2.subtotal_kobo), 500000);
 
+  // A new name on a saved phone: the order, its tracking page and its emails use the name typed for it.
+  const o3 = await user(staff.id, (c) => checkout(c, m.slug, 'Chioma Eze', buyerPhone, [{ variant_id: v.id, quantity: 1 }], 'whatsapp'));
+  const { rows: [named] } = await admin.query(`select o.id, o.buyer_name, o.tracking_token, c.name from orders o join customers c on c.id = o.customer_id where o.reference = $1`, [o3.order_reference]);
+  assert.deepEqual([named.buyer_name, named.name], ['Chioma Eze', 'Approved Ike']);
+  const track = await anon((c) => c.query(`select public.order_tracking($1) as t`, [named.tracking_token])).then((r) => r.rows[0].t);
+  assert.equal(track.customer_first_name, 'Chioma');
+  await admin.query(`select public.enqueue_notification('order_update', 'name-test:' || $1::text, $2::uuid, $1::uuid, (select customer_id from orders where id = $1::uuid), null, '{}'::jsonb)`, [named.id, m.id]);
+  const claimed = await service((c) => c.query('select data from public.claim_notifications(100)')).then((r) => r.rows);
+  const ours = claimed.find((r) => r.data?.order?.reference === o3.order_reference);
+  assert.equal(ours?.data.customer.name, 'Chioma Eze');
+
   await admin.query(`update merchants set logo_path = 'abc/logo.webp' where id = $1`, [m.id]);
   const head = await anon((c) => c.query(`select * from public.storefront_merchant($1)`, [m.slug])).then((r) => r.rows[0]);
   assert.equal(head.logo_path, 'abc/logo.webp');

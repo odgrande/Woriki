@@ -17,6 +17,7 @@ export type OrderRowDb = {
   courier_order_id: string | null; tracking_url: string | null;
   /** 'woriki': the buyer paid Woriki Delivery and Woriki books the courier. */ delivery_by?: string;
   customers: { name: string; phone: string; wholesale_status: string } | null;
+  /** The name typed for this order; the phone's saved name can differ. */ buyer_name?: string | null;
   order_items: { quantity: number; unit_price_kobo: number; price_tier: string; bundle_id?: string | null; product_variants: { label: string; sku: string; products: { name: string } | null } | null }[];
   /** Bundles as sold; their pieces carry the bundle_id. */
   order_bundles?: { bundle_id: string | null; name: string; price_kobo: number; quantity: number }[];
@@ -54,7 +55,12 @@ export const useProducts = (merchantId?: string) => useLoad(merchantId, async (i
     // A removed colour or size is inactive: kept for order history, gone from the dashboard.
     .map((p) => ({ ...p, product_variants: p.product_variants.filter((v) => v.is_active) })), 20_000);
 
-const ORDER_COLUMNS = 'id, reference, tracking_token, channel, status, subtotal_kobo, created_at, hold_expires_at, payment_url, buyer_email, delivery, delivery_by, courier_order_id, tracking_url, customers(name, phone, wholesale_status), order_items(quantity, unit_price_kobo, price_tier, bundle_id, product_variants(label, sku, products(name))), order_bundles(bundle_id, name, price_kobo, quantity), order_events(status, courier, waybill_number, created_at)';
+/** An order shows the name it was placed under, not whatever the phone is saved as. */
+export function ownName<T extends { buyer_name?: string | null; customers: { name: string } | null }>(o: T): T {
+  return o.buyer_name && o.customers ? { ...o, customers: { ...o.customers, name: o.buyer_name } } : o;
+}
+
+const ORDER_COLUMNS = 'id, reference, tracking_token, channel, status, subtotal_kobo, created_at, hold_expires_at, payment_url, buyer_email, delivery, delivery_by, courier_order_id, tracking_url, buyer_name, customers(name, phone, wholesale_status), order_items(quantity, unit_price_kobo, price_tier, bundle_id, product_variants(label, sku, products(name))), order_bundles(bundle_id, name, price_kobo, quantity), order_events(status, courier, waybill_number, created_at)';
 /**
  * Busy stores have thousands of orders. The dashboard loads every order that
  * still needs something done (up to 3,000) and the latest finished ones;
@@ -68,7 +74,7 @@ export const useOrders = (merchantId?: string) => useLoad(merchantId, async (id)
     supabase!.from('orders').select(ORDER_COLUMNS).eq('merchant_id', id).in('status', OPEN).order('created_at', { ascending: false }).limit(3000),
     supabase!.from('orders').select(ORDER_COLUMNS).eq('merchant_id', id).not('status', 'in', `(${OPEN.join(',')})`).order('created_at', { ascending: false }).limit(ORDER_LIMIT),
   ]);
-  return [...must(open) as unknown as OrderRowDb[], ...must(done) as unknown as OrderRowDb[]]
+  return [...must(open) as unknown as OrderRowDb[], ...must(done) as unknown as OrderRowDb[]].map(ownName)
     .sort((a, b) => b.created_at.localeCompare(a.created_at));
 }, 15_000);
 
@@ -90,7 +96,7 @@ export async function findOrders(merchantId: string, reference: string): Promise
   if (ref.length < 6) return [];
   const { data } = await supabase!.from('orders').select(ORDER_COLUMNS)
     .eq('merchant_id', merchantId).ilike('reference', `${ref}%`).order('created_at', { ascending: false }).limit(20);
-  return (data ?? []) as unknown as OrderRowDb[];
+  return ((data ?? []) as unknown as OrderRowDb[]).map(ownName);
 }
 
 export const useCustomers = (merchantId?: string) => useLoad(merchantId, async (id) =>
