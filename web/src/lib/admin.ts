@@ -123,6 +123,10 @@ export type ReportRow = {
 
 export type ThroneBid = { id: string; store: string; slug: string; market: string; week: string; amount_kobo: number; status: string; paid_at: string | null; created_at: string };
 
+export type PartnerRow = {
+  id: string; org: string; kind: string; contact: string; email: string; phone: string | null; website: string | null; city: string | null;
+  reach: string | null; message: string; status: 'new' | 'talking' | 'partner' | 'declined'; admin_note: string | null; created_at: string; updated_at: string;
+};
 export type SellerInvite = {
   id: string; business_name: string; market: string | null; city: string | null; whatsapp: string | null; email: string; note: string | null;
   created_at: string; expires_at: string; used_at: string | null; merchant_id: string | null; link: string;
@@ -184,6 +188,8 @@ export const api = {
     rpc<{ total: number; rows: { id: string; email: string; seen_at: string | null; acked_at: string | null }[] }>('admin_notice_people', { p_id: id, p_which: which, p_limit: limit, p_offset: offset }),
   revokeNotice: (id: string) => rpc<number>('admin_revoke_announcement', { p_id: id }),
   testers: () => rpc<TesterRow[]>('admin_testers'),
+  partners: (status: string | null, size = 50, offset = 0) => rpc<{ counts: Record<string, number>; rows: PartnerRow[] }>('admin_partners', { p_status: status, p_size: size, p_offset: offset }),
+  setPartner: (id: string, status: string, note?: string) => rpc<number>('admin_set_partner', { p_id: id, p_status: status, p_note: note || null }),
   sellerInvites: (size = 50, offset = 0) => rpc<{ total: number; rows: SellerInvite[] }>('admin_seller_invites', { p_size: size, p_offset: offset }),
   inviteSeller: (f: { business: string; market: string; city: string; whatsapp: string; email: string; note: string }) =>
     rpc<{ id: string; link: string }>('admin_invite_seller', { p_business: f.business, p_market: f.market, p_city: f.city, p_whatsapp: f.whatsapp, p_email: f.email, p_note: f.note }),

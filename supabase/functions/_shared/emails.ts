@@ -9,7 +9,7 @@ export type EmailData = {
   store?: { name: string; slug: string } | null;
   customer?: { name: string; business: string | null; phone: string } | null;
   order?: { reference: string; tracking_token: string; subtotal_kobo: number; channel: string; items: Item[]; delivery_fee_kobo?: number; courier?: string | null; bundles?: SoldBundle[] } | null;
-  business?: string; phone?: string; sells?: string | null; market?: string | null; city?: string | null; link?: string;
+  business?: string; phone?: string; sells?: string | null; market?: string | null; city?: string | null; link?: string; org?: string; kind?: string; contact?: string; email?: string;
   product?: string; label?: string; sku?: string; left?: number; at?: number;
   until?: string; listed?: number; unlisted?: number; locations?: number; day?: string; orders?: number; sales_kobo?: number; to_send?: number; low?: number; waiting?: number; domain?: string;
   joined?: string;
@@ -151,6 +151,18 @@ export function render(kind: string, d: EmailData, site: string, demoFor?: strin
         `<ul style="margin:0;padding-left:20px">${left.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`,
         'It takes a few minutes on your phone.',
       ], cta: { label: 'Finish my store', url: `${site}/app` } });
+      break;
+    }
+    case 'partner_application': {
+      if (!d.org) return null;
+      const kinds: Record<string, string> = { market: 'Market association', logistics: 'Courier or logistics', finance: 'Bank or fintech', training: 'Trainer or consultant', agency: 'Agency or marketing', supplier: 'Supplier or manufacturer', other: 'Other' };
+      subject = `Partner application: ${d.org}`;
+      html = layout({ kicker: 'Woriki Control · Partners', title: `${d.org} wants to partner`, demoFor, lines: [
+        `<b>${esc(d.org)}</b> · ${esc(kinds[d.kind ?? ''] ?? 'Partner')}${d.city ? ` · ${esc(d.city)}` : ''}`,
+        `${esc(d.contact)} · ${esc(d.email)}`,
+        `“${esc(d.message ?? '')}”`,
+        'Reply by email, then keep its status in Partners.',
+      ], cta: { label: 'Open Partners', url: `${site}/admin/partners` } });
       break;
     }
     case 'seller_invite': {

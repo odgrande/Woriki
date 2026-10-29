@@ -16,6 +16,7 @@ const groups: { title: string; links: { label: string; to: string }[] }[] = [
       { label: 'Woriki Market', to: '/market' },
       { label: 'Security', to: '/security' },
       { label: 'Invite a seller, earn Pro', to: '/app/grow#invite' },
+      { label: 'Become a partner', to: '/partner' },
     ],
   },
   {

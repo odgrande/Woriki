@@ -55,6 +55,8 @@ const StartStore = lazyPage(() => import('./pages/StartStore'));
 const Unsubscribe = lazyPage(() => import('./pages/Unsubscribe'));
 const Switch = lazyPage(() => import('./pages/app/Switch'));
 const SwitchPage = lazyPage(() => import('./pages/Switch'));
+const PartnerPage = lazyPage(() => import('./pages/Partner'));
+const AdminPartners = lazyPage(() => import('./pages/admin/Partners'));
 const Security = lazyPage(() => import('./pages/Security'));
 const Join = lazyPage(() => import('./pages/Join'));
 const TrackPage = lazyPage(() => import('./pages/TrackPage'));
@@ -136,6 +138,7 @@ createRoot(document.getElementById('root')!).render(
         <Route path="/pricing" element={<Pricing />} />
         {/* Woriki-only pages; on a store's own domain these paths belong to the store. */}
         {ownHost && <Route path="/switch" element={<SwitchPage />} />}
+        {ownHost && <Route path="/partner" element={<PartnerPage />} />}
         {ownHost && <Route path="/security" element={<Security />} />}
         {ownHost && <Route path="/join/:code" element={<Join />} />}
         {ownHost && <Route path="/start" element={<StartStore />} />}
@@ -160,6 +163,7 @@ createRoot(document.getElementById('root')!).render(
             <Route path="audit" element={<AdminAudit />} />
             <Route path="testers" element={<AdminTesters />} />
             <Route path="invites" element={<AdminInvites />} />
+            <Route path="partners" element={<AdminPartners />} />
           </Route>
         )}
         <Route path="/t/:token" element={<TrackByToken />} />

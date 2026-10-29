@@ -3013,3 +3013,22 @@ test('seller invites: Woriki invites a seller, they sign in with that email, the
   assert.equal((await anon((c) => q1(c, 'select public.seller_invite_info($1) i', [b.link.split('/join/')[1]]))).i.state, 'expired');
   assert.ok(await admin.query("select 1 from admin_audit where action in ('seller.invite', 'seller.invite_resend', 'seller.invite_cancel') and admin_id = $1", [boss]).then((r) => r.rows.length >= 3));
 });
+
+test('partners: anyone applies from /partner (limited per connection), admins are emailed, Woriki keeps a status and note, logged', async () => {
+  const boss = await makeAdmin('boss-partner@example.com');
+  const apply = (org, extra = {}) => anon((c) => q1(c, 'select public.submit_partner($1, $2, $3, $4, $5, $6, $7, $8, $9) id',
+    [org, extra.kind ?? 'market', 'Ade Bello', extra.email ?? 'ade@example.com', extra.phone ?? null, null, 'Lagos', '400', extra.message ?? 'We have 400 members selling fabrics in Balogun.'])).then((r) => r.id);
+  await assert.rejects(apply('Balogun Traders', { email: 'nope' }), /bad_email/);
+  await assert.rejects(apply('Balogun Traders', { kind: 'bank' }), /bad_kind/);
+  await assert.rejects(apply('Balogun Traders', { message: 'hi' }), /say_more/);
+  const id = await apply('Balogun Traders Association');
+  const mail = await admin.query("select data from notifications where kind = 'partner_application' and to_email = 'boss-partner@example.com'").then((r) => r.rows);
+  assert.equal(mail.length, 1); assert.equal(mail[0].data.org, 'Balogun Traders Association');
+  await assert.rejects(anon((c) => c.query('select * from partner_applications')), /permission denied/);
+  await assert.rejects(user(await newUser('nosy-partner@example.com'), (c) => c.query('select public.admin_partners()')), /admin_only/);
+  const list = await asAdmin(boss, (c) => q1(c, `select public.admin_partners('new') r`)).then((r) => r.r);
+  assert.ok(list.rows.some((x) => x.id === id && x.reach === '400'));
+  await asAdmin(boss, (c) => c.query(`select public.admin_set_partner($1, 'talking', 'Call booked for Friday')`, [id]));
+  assert.deepEqual(await admin.query('select status, admin_note from partner_applications where id = $1', [id]).then((r) => r.rows[0]), { status: 'talking', admin_note: 'Call booked for Friday' });
+  assert.ok(await admin.query("select 1 from admin_audit where action = 'partner.update' and target_id = $1", [id]).then((r) => r.rows.length === 1));
+});

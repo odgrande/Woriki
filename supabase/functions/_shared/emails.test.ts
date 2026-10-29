@@ -108,6 +108,9 @@ test('going-live emails: approved, declined with the reason, reminders name what
   assert.equal(wa.subject, 'New WhatsApp order WRK-9 · ₦5,000 · confirm it');
   assert.match(wa.html, /Payment received/);
   assert.match(wa.html, /never takes or holds/);
+  const pa = render('partner_application', { org: 'Balogun Traders <Assoc>', kind: 'market', contact: 'Ade', email: 'ade@example.com', message: 'We have 400 members who sell fabrics.' }, site)!;
+  assert.equal(pa.subject, 'Partner application: Balogun Traders <Assoc>');
+  assert.ok(pa.html.includes('&lt;Assoc&gt;') && pa.html.includes('/admin/partners'));
   const inv = render('seller_invite', { business: 'Funke Fabrics', market: 'Balogun', city: 'Lagos', link: 'https://woriki.app/join/abc' }, site)!;
   assert.equal(inv.subject, 'Funke Fabrics: your Woriki store is ready to open');
   assert.ok(inv.html.includes('https://woriki.app/join/abc'));
