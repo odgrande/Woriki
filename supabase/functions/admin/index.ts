@@ -84,11 +84,13 @@ Deno.serve(async (req) => {
     if (!key) return json(req, 200, { env: null, connect: false, capabilities: [], note: 'No Bachs key is saved on the server.' });
     const env = key.startsWith('sk_live_') ? 'live' : 'sandbox';
     const res = await fetch(`${env === 'live' ? BACHS_LIVE_API : BACHS_SANDBOX_API}/v1/accounts/me`, { headers: { Authorization: `Bearer ${key}`, Accept: 'application/json' } });
-    const body = await res.json().catch(() => ({})) as { enabled_capabilities?: unknown; type?: unknown; business_type?: unknown };
+    const body = await res.json().catch(() => ({})) as { id?: unknown; enabled_capabilities?: unknown; capabilities?: unknown; type?: unknown; business_type?: unknown };
     if (!res.ok) { console.error('bachs accounts/me failed', res.status); return json(req, 200, { env, connect: false, capabilities: [], note: `Bachs answered ${res.status}.` }); }
     const raw = body.enabled_capabilities;
     const capabilities = Array.isArray(raw) ? raw.map(String) : raw && typeof raw === 'object' ? Object.keys(raw as object) : [];
-    return json(req, 200, { env, connect: capabilities.includes('connect'), capabilities, type: typeof body.business_type === 'string' ? body.business_type : typeof body.type === 'string' ? body.type : null });
+    const caps = body.capabilities && typeof body.capabilities === 'object' ? body.capabilities as Record<string, { status?: string } | string> : {};
+    const connectStatus = typeof caps.connect === 'string' ? caps.connect : caps.connect?.status ?? null;
+    return json(req, 200, { env, account: typeof body.id === 'string' ? body.id : null, connect: capabilities.includes('connect') || connectStatus === 'active', connect_status: connectStatus, capabilities, type: typeof body.business_type === 'string' ? body.business_type : typeof body.type === 'string' ? body.type : null });
   }
 
   return json(req, 400, { error: 'Unknown action.' });

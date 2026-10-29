@@ -220,7 +220,7 @@ export const api = {
   // These two also change whether the person can sign in, so they go through the server function.
   setUser: (id: string, status: string, until: string | null, reason: string) => fn<{ ok: true; sign_in: string }>({ action: 'user_status', user_id: id, status, until, reason }),
   undo: (auditId: number) => fn<{ ok: true }>({ action: 'undo', audit_id: auditId }),
-  bachsStatus: () => fn<{ env: 'live' | 'sandbox' | null; connect: boolean; capabilities: string[]; type?: string | null; note?: string }>({ action: 'bachs_status' }),
+  bachsStatus: () => fn<{ env: 'live' | 'sandbox' | null; account?: string | null; connect: boolean; connect_status?: string | null; capabilities: string[]; type?: string | null; note?: string }>({ action: 'bachs_status' }),
 };
 
 /** The store an admin is working in from the store dashboard (this tab only). */
