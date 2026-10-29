@@ -10,6 +10,7 @@ import Reviews from '../components/Reviews';
 import CompareTable from '../components/CompareTable';
 import Ticker from '../components/MarketTicker';
 import People from '../components/People';
+import HowItWorksFilm from '../components/HowItWorksFilm';
 import { COMPANY } from '../lib/company';
 import { FREE_LIMITS } from '../lib/plan';
 
@@ -138,6 +139,14 @@ export default function StartStore() {
         )}
 
         <People />
+
+        <section className="border-b-2 border-black px-5 sm:px-10 py-12 grid gap-8" aria-labelledby="start-film">
+          <div className="grid gap-2">
+            <p className="label text-signal">See it work</p>
+            <h2 id="start-film" className="text-3xl lg:text-5xl font-extrabold uppercase tracking-tightest leading-[0.9]">One order, start to finish.</h2>
+          </div>
+          <HowItWorksFilm />
+        </section>
 
         {/* The problems sellers told us about */}
         <section className="border-b-2 border-black" aria-labelledby="start-pains">

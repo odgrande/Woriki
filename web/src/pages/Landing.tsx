@@ -24,10 +24,9 @@ const boxes: [string, string, boolean?][] = [
   ['WhatsApp updates, English or Pidgin', 'One tap tells your buyer it is packed, sent or delivered.'],
   ['Messages with buyers', 'Talk to buyers inside Woriki, with scam warnings that keep them safe.'],
   ['Bundles and sets', 'Sell a starter pack or a set at one price, from the stock you already have.'],
-  ['Receipts and packing slips', 'Print for the shop counter or the carton, in one tap.'],
+  ['Receipts, invoices and packing slips', 'Invoices sent on WhatsApp; receipts and slips printed for the counter or the carton.'],
   ['Woriki Market', 'Get found by buyers searching your market and city. Verified stores only.'],
-  ['Your own web address', 'shop.yourname.com, with your store on it.', true],
-  ['Instagram and Facebook shop', 'Your products on Instagram and Facebook, following your stock.', true],
+  ['Your own address and Instagram shop', 'shop.yourname.com, and your products on Instagram and Facebook following your stock.', true],
 ];
 
 const steps = [

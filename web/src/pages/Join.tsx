@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowRight, Check } from 'lucide-react';
 import PageShell from '../components/PageShell';
+import HowItWorksFilm from '../components/HowItWorksFilm';
 import { START_URL } from '../components/SiteHeader';
 import { cleanCode, saveInvite } from '../lib/invite';
 
@@ -60,6 +61,7 @@ export default function Join() {
           </div>
         )}
       </div>
+      <section className="mt-12 border-t-2 border-black pt-10 grid gap-6" aria-label="How Woriki works"><p className="label text-signal">How Woriki works</p><HowItWorksFilm /></section>
     </PageShell>
   );
 }

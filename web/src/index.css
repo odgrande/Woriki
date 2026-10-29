@@ -124,3 +124,10 @@ body:has(.storefront) .noise { display: none; }
   .banner-track > div { flex-wrap: wrap; justify-content: center; }
   .banner-track > div > span:not(:first-child) { display: none; }
 }
+
+/* "How Woriki works" film: each scene's bar fills while it plays; the screen's parts arrive in turn. */
+@keyframes film-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.film-fill { transform-origin: left; animation: film-fill var(--film-ms, 3400ms) linear forwards; }
+.film-paused .film-fill { animation-play-state: paused; }
+@keyframes film-rise { from { transform: translateY(10px); opacity: 0; } to { transform: none; opacity: 1; } }
+.film-rise { animation: film-rise .45s ease-out both; }

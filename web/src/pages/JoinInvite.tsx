@@ -5,6 +5,7 @@ import { LogoA } from '../components/Logo';
 import { rememberReturn } from '../components/AuthReturn';
 import { START_URL } from '../components/SiteHeader';
 import { supabase } from '../lib/supabase';
+import HowItWorksFilm from '../components/HowItWorksFilm';
 
 type Info = { state: 'open' | 'joined' | 'expired' | 'not_found'; business?: string; market?: string | null; city?: string | null; whatsapp?: string | null; email_hint?: string };
 export const INVITE_KEY = 'woriki-seller-invite';
@@ -39,7 +40,7 @@ export default function JoinInvite() {
   return (
     <div className="min-h-screen bg-concrete text-rebar flex flex-col">
       <header className="px-5 sm:px-10 py-4 border-b-2 border-black"><Link to="/" aria-label="Woriki home"><LogoA className="w-[92px] text-[11px]" /></Link></header>
-      <main className="flex-1 px-5 sm:px-10 py-12 grid content-start max-w-2xl gap-6">
+      <main className="flex-1 px-5 sm:px-10 py-12 grid content-start max-w-5xl gap-6">
         {!info && <p className="label">Opening your invite…</p>}
         {info?.state === 'open' && (
           <>
@@ -55,6 +56,7 @@ export default function JoinInvite() {
               ))}
             </ul>
             <button onClick={open} className="justify-self-start inline-flex items-center gap-3 bg-signal text-white px-8 py-4 text-lg font-bold uppercase hover:bg-black">Open my store <ArrowRight className="w-5 h-5" /></button>
+            <section className="border-t-2 border-black pt-8 mt-4 grid gap-6" aria-label="How Woriki works"><p className="label text-signal">How Woriki works</p><HowItWorksFilm /></section>
           </>
         )}
         {info && info.state !== 'open' && (
