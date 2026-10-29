@@ -94,6 +94,7 @@ export default function Pricing() {
         <section className="grid gap-4">
           <h2 className="text-2xl font-extrabold uppercase tracking-tight">Free includes</h2>
           <ul className="grid sm:grid-cols-2 gap-x-8 gap-y-2">{FREE_FEATURES.map((t) => li(t))}</ul>
+          <Link to="/features" className="justify-self-start label text-[11px] border-b-2 border-ink pb-1 hover:text-signal hover:border-signal">See every feature, A to Z</Link>
           <p className="text-sm opacity-70">Free’s limits are all listed here. When your store reaches one, the dashboard tells you there and then; nothing you built is ever deleted. We tell every merchant at least 30 days before any Free limit changes.</p>
         </section>
       </div>

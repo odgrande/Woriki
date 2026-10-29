@@ -24,17 +24,18 @@ export function useOffer(): LaunchOffer | null {
 const split = (s: number) => [Math.floor(s / 86400), Math.floor((s % 86400) / 3600), Math.floor((s % 3600) / 60), s % 60];
 
 /** The countdown: four boxes the same size, the number over its unit, so they line up anywhere. */
-export function Clock({ until, size = 'sm' }: { until: string; size?: 'sm' | 'lg' }) {
+export function Clock({ until, size = 'sm' }: { until: string; size?: 'xs' | 'sm' | 'lg' }) {
   const left = useSecondsLeft(until);
   const units = ['Days', 'Hours', 'Min', 'Sec'];
-  const box = size === 'lg' ? 'w-[4.25rem] sm:w-20 h-[4.25rem] sm:h-20' : 'w-11 h-11';
-  const num = size === 'lg' ? 'text-3xl sm:text-4xl' : 'text-lg';
+  const box = size === 'lg' ? 'w-[4.25rem] sm:w-20 h-[4.25rem] sm:h-20' : size === 'xs' ? 'w-9 h-9' : 'w-11 h-11';
+  const num = size === 'lg' ? 'text-3xl sm:text-4xl' : size === 'xs' ? 'text-sm' : 'text-lg';
+  const gap = size === 'xs' ? 'gap-1' : 'gap-1.5';
   return (
-    <div className="flex items-center gap-1.5" role="timer" aria-label={`${split(left)[0]} days ${split(left)[1]} hours left`}>
+    <div className={`flex items-center ${gap}`} role="timer" aria-label={`${split(left)[0]} days ${split(left)[1]} hours left`}>
       {split(left).map((n, i) => (
         <div key={units[i]} className={`${box} bg-white text-black border-2 border-black flex flex-col items-center justify-center leading-none`}>
           <span className={`${num} font-extrabold tabular-nums tracking-tight`}>{String(n).padStart(2, '0')}</span>
-          <span className="font-tech text-[8px] sm:text-[9px] uppercase opacity-60 mt-1">{units[i]}</span>
+          <span className={`font-tech ${size === 'xs' ? 'text-[7px] mt-0.5' : 'text-[8px] sm:text-[9px] mt-1'} uppercase opacity-60`}>{units[i]}</span>
         </div>
       ))}
     </div>
@@ -51,13 +52,19 @@ export default function OfferBar({ className = '' }: { className?: string }) {
   if (!o || o.state !== 'open' || o.left <= 0) return null;
   return (
     <div role="region" aria-label="Pro offer" className={`bg-signal text-white border-beam-b ${className}`}>
-      <div className="max-w-6xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
-        <p className="font-extrabold uppercase text-sm sm:text-base tracking-tight text-center">
-          Only {o.places} places · {o.percent}% off Pro for {o.payments} months
-          <span className="font-tech text-[10px] ml-2 bg-black px-1.5 py-0.5 align-middle">{o.left} of {o.places} left</span>
+      <div className="max-w-6xl mx-auto px-3 sm:px-4 py-2 sm:py-2.5 grid gap-2 sm:flex sm:flex-wrap sm:items-center sm:justify-center sm:gap-x-4">
+        <p className="flex items-center justify-between sm:justify-center gap-2 min-w-0">
+          <span className="font-extrabold uppercase text-[12px] leading-tight sm:text-base tracking-tight">
+            <span className="sm:hidden">{o.percent}% off Pro · {o.payments} months</span>
+            <span className="hidden sm:inline">Only {o.places} places · {o.percent}% off Pro for {o.payments} months</span>
+          </span>
+          <span className="font-tech text-[9px] sm:text-[10px] bg-black px-1.5 py-0.5 whitespace-nowrap shrink-0">{o.left} of {o.places} left</span>
         </p>
-        <Clock until={o.ends} />
-        <Link to={START_URL} className="bg-black text-white px-4 h-9 label text-[11px] flex items-center gap-2 hover:bg-white hover:text-black">Start free <ArrowRight className="w-3.5 h-3.5" /></Link>
+        <div className="flex items-center justify-between sm:justify-center gap-3">
+          <span className="sm:hidden"><Clock until={o.ends} size="xs" /></span>
+          <span className="hidden sm:block"><Clock until={o.ends} /></span>
+          <Link to={START_URL} className="bg-black text-white px-3 sm:px-4 h-9 label text-[10px] sm:text-[11px] flex items-center gap-1.5 whitespace-nowrap hover:bg-white hover:text-black">Start free <ArrowRight className="w-3.5 h-3.5" /></Link>
+        </div>
       </div>
     </div>
   );

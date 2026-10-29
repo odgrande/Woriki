@@ -109,8 +109,8 @@ function Hero() {
           Wholesale.<br />Retail.<br /><span className="text-signal">One store.</span>
         </RevealText>
         <p data-reveal="up" className="text-lg lg:text-xl font-medium leading-relaxed max-w-xl">
-          Stock control, orders and delivery tracking for wholesalers. Walk-in buyers and resellers order from one link at their own price,
-          every sale comes off the same stock, and couriers and tracking run by themselves. Free forever, and your money goes straight to you.
+          From Balogun to Onitsha to Kano: one link for walk-in buyers and resellers, one stock count for the shop, WhatsApp and the website,
+          and every delivery tracked. Free forever. Your money comes straight to you.
         </p>
         <div className="flex flex-wrap items-center gap-3">
           <Link to={START_URL} className="flex items-center gap-3 bg-signal text-white px-7 py-4 font-bold uppercase hover:bg-black">Start free <ArrowRight className="w-4 h-4" /></Link>

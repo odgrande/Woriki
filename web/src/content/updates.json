@@ -1,5 +1,71 @@
 [
   {
+    "id": "invoices",
+    "date": "2026-10-29",
+    "title": "Invoices that become orders",
+    "summary": "Make an invoice from your products or your own lines, with discount, delivery and VAT, and send it as a link and PDF on WhatsApp or email. Record part or full payments; once it is paid in full, the products come off stock and it becomes a paid order you can pack and track. 10 a month on Free; unlimited on Pro, with late payers reminded by email by themselves."
+  },
+  {
+    "id": "money-straight-to-you",
+    "date": "2026-10-29",
+    "title": "Your money goes straight to you",
+    "summary": "Woriki never holds a store’s money. Card and transfer payments go into the store’s own account at Bachs, our licensed payment provider; until that is set up, buyers send their order to the store’s WhatsApp and pay the store directly. Withdrawals can now go to the owner’s own personal account in the name on their verified ID, so no company account is needed."
+  },
+  {
+    "id": "whatsapp-orders-recorded",
+    "date": "2026-10-29",
+    "title": "WhatsApp orders, recorded and held",
+    "summary": "An order sent to a store on WhatsApp now gets a WRK- number and a tracking link, and its pieces are held while the store confirms. Tap Payment received and the stock comes off, the buyer is told, and the courier is booked if you switched that on. Not taken in time, the pieces go back on sale by themselves."
+  },
+  {
+    "id": "how-woriki-works-film",
+    "date": "2026-10-29",
+    "title": "See one order, start to finish",
+    "summary": "A short animation shows how Woriki works: a product added, a link shared on WhatsApp, a reseller ordering at wholesale price, the money going straight to the seller, one stock count dropping everywhere, a courier booked and the buyer tracking it to delivered."
+  },
+  {
+    "id": "switch-compare",
+    "date": "2026-10-29",
+    "title": "Switching from Bumpa or Shopify, side by side",
+    "summary": "The Switch page compares Woriki with Bumpa and Shopify, from their own pricing pages with the date we checked, and walks you through moving your shop in three steps: A, B, C."
+  },
+  {
+    "id": "invite-a-seller",
+    "date": "2026-10-29",
+    "title": "Stores set up with you",
+    "summary": "The Woriki team can now set up a seller’s store details and send them a personal link. They confirm their email with a code and their store opens with everything filled in, owned by them."
+  },
+  {
+    "id": "partners",
+    "date": "2026-10-29",
+    "title": "Become a partner",
+    "summary": "Market associations, couriers, banks, trainers, agencies and suppliers who work with traders can apply to partner with Woriki from the new Partner page."
+  },
+  {
+    "id": "pro-offer",
+    "date": "2026-10-29",
+    "title": "Only 20 places: 50% off Pro for 3 months",
+    "summary": "Stores that open while places last get half price on their first 3 monthly Pro payments, used automatically. Free stays free, and nobody has to go Pro."
+  },
+  {
+    "id": "courier-check",
+    "date": "2026-10-28",
+    "title": "Courier not updating? Tell Woriki",
+    "summary": "If a booked courier goes quiet, ask Woriki to check from the order. We check with the courier and move the order on, and the buyer’s tracking page and emails follow."
+  },
+  {
+    "id": "order-names",
+    "date": "2026-10-28",
+    "title": "Every order keeps its own name",
+    "summary": "An order made for a buyer now shows the name it was made for everywhere: your orders, the tracking page, emails and WhatsApp updates, even when the phone number is saved under someone else."
+  },
+  {
+    "id": "human-check",
+    "date": "2026-10-27",
+    "title": "Quieter protection from bots",
+    "summary": "Sign-in and checkout now check for bots in the background, and only ask a person to tick a box when something looks unusual."
+  },
+  {
     "id": "woriki-market",
     "date": "2026-10-21",
     "title": "Woriki Market: find stores by place and goods",

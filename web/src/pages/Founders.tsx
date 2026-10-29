@@ -1,0 +1,87 @@
+import { useEffect } from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowRight, ExternalLink } from 'lucide-react';
+import PageShell from '../components/PageShell';
+import { START_URL } from '../components/SiteHeader';
+
+// /founders: who built Woriki, and why. Each note is signed with the founder's
+// name in a handwriting font, made from the typed name: never a real
+// signature, so nothing here can be lifted onto a document.
+
+const SIG_FONT = 'https://fonts.googleapis.com/css2?family=Mrs+Saint+Delafield&display=swap';
+
+const founders = [
+  {
+    name: 'Odunayo Bolarinwa', sign: 'Odunayo Bolarinwa', initials: 'OB',
+    role: 'Co-founder · Product Developer & Product Engineer',
+    note: [
+      'I am a full-stack developer who designs. For more than five years I have built websites, online stores and web applications, with over 22 projects shipped for businesses in Nigeria, the UK, Canada and the USA: custom web apps, Shopify and WooCommerce stores, payment integrations and automation.',
+      'I have also built my own applications that did not last. They were made well, but they solved problems I imagined, not problems people had every day. Woriki is what I learned from that. I build what sellers tell us slows them down, test it with them, and keep the screens simple enough to use at the stall.',
+    ],
+    creds: ['IBM Digital Nation: Web Development badge', 'IBM: HTML & CSS certificate', 'Apprenticeships through Acadium with One by One Design (India), OrangeBee Money Global (USA) and The Miranda Team, Keyes Company (USA)', 'Designer of the Year award'],
+    links: [{ label: 'odunayobolarinwa.com', url: 'https://odunayobolarinwa.com' }, { label: 'Credentials', url: 'https://odunayobolarinwa.com/credentials/' }],
+  },
+  {
+    name: 'Adeniyi Abiodun Adekunle', sign: 'Adeniyi Adekunle', initials: 'AA',
+    role: 'Co-founder · CEO, CTO & Strategist',
+    note: [
+      'For more than twenty years I have worked as a licensed auditor and a Lagos State contractor, and I have audited for major companies in Lagos, including telecoms operators such as Airtel and MTN.',
+      'An audit shows you where a business leaks: stock that is not where the books say, sales nobody wrote down, money nobody can trace. Big companies have systems to stop that. The trader at Balogun or Onitsha has a notebook and a phone full of chats. Woriki puts those systems in that phone: every sale recorded, one true stock count, and money that goes straight to the seller.',
+    ],
+    creds: ['Licensed auditor, 20+ years', 'Lagos State contractor', 'Audits for major companies in Lagos, including telecoms operators'],
+    links: [] as { label: string; url: string }[],
+  },
+];
+
+export default function Founders() {
+  useEffect(() => {
+    if (document.querySelector(`link[href="${SIG_FONT}"]`)) return;
+    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = SIG_FONT; document.head.appendChild(l);
+  }, []);
+  return (
+    <PageShell title="Built by people who saw the problem." kicker="The founders">
+      <div className="grid gap-16 lg:gap-24">
+        <section className="grid lg:grid-cols-[1fr_1.4fr] gap-8" aria-labelledby="story">
+          <h2 id="story" className="text-3xl lg:text-5xl font-extrabold uppercase tracking-tightest leading-[0.9]">How Woriki started</h2>
+          <div className="grid gap-4 text-lg leading-relaxed max-w-[62ch]">
+            <p>Over the years, Odunayo built app after app. Many were good products, and most of them failed for the same reason: they did not solve a problem anyone had every morning.</p>
+            <p>Woriki started the other way round: with the bottlenecks wholesalers kept naming. A stock count that never matches. Hundreds of WhatsApp orders and no record. Resellers asking for a different price. Buyers calling fifty times to ask where their goods are. Money that is hard to see.</p>
+            <p>Adeniyi had seen those same problems from the inside for twenty years, in the books of the businesses he audited. Together we turned them into one tool for the traders who keep Nigeria’s markets moving.</p>
+          </div>
+        </section>
+
+        {founders.map((f, i) => (
+          <section key={f.name} className={`grid lg:grid-cols-[280px_1fr] gap-8 lg:gap-14 border-beam p-6 lg:p-10 ${i % 2 ? 'bg-white' : 'bg-concrete'}`} aria-labelledby={`f${i}`}>
+            <div className="grid gap-4 content-start">
+              <div className="aspect-square bg-ink text-concrete grid place-items-center text-7xl font-extrabold tracking-tightest" aria-hidden>{f.initials}</div>
+              <div>
+                <h2 id={`f${i}`} className="text-2xl font-extrabold uppercase tracking-tight leading-tight">{f.name}</h2>
+                <p className="font-tech text-[11px] uppercase text-signal mt-1">{f.role}</p>
+              </div>
+            </div>
+            <div className="grid gap-5 content-start">
+              {f.note.map((p) => <p key={p.slice(0, 24)} className="text-lg leading-relaxed max-w-[62ch]">{p}</p>)}
+              <p className="text-5xl sm:text-6xl leading-none text-ink -rotate-2 origin-left mt-2" style={{ fontFamily: '"Mrs Saint Delafield", cursive' }} aria-label={`Signed, ${f.name}`}>{f.sign}</p>
+              <ul className="grid gap-1.5 text-sm border-t-2 border-ink pt-4">
+                {f.creds.map((c) => <li key={c} className="flex gap-2"><span className="w-1.5 h-1.5 bg-signal mt-2 shrink-0" aria-hidden />{c}</li>)}
+              </ul>
+              {f.links.length > 0 && (
+                <div className="flex flex-wrap gap-3">
+                  {f.links.map((l) => <a key={l.url} href={l.url} target="_blank" rel="noreferrer" className="label text-[11px] inline-flex items-center gap-1.5 border-b-2 border-ink pb-0.5 hover:text-signal hover:border-signal">{l.label} <ExternalLink className="w-3.5 h-3.5" /></a>)}
+                </div>
+              )}
+            </div>
+          </section>
+        ))}
+
+        <section className="bg-ink text-concrete border-beam p-8 lg:p-14 grid lg:grid-cols-[1.4fr_1fr] gap-8 items-end">
+          <h2 className="text-4xl lg:text-6xl font-extrabold uppercase tracking-tightest leading-[0.88]">Tell us what slows you down.</h2>
+          <div className="grid gap-3 lg:justify-items-end">
+            <Link to={START_URL} className="flex items-center gap-3 bg-signal text-white px-8 py-4 font-bold uppercase hover:bg-white hover:text-black">Start free <ArrowRight className="w-4 h-4" /></Link>
+            <Link to="/contact" className="label text-[11px] underline">Or talk to us</Link>
+          </div>
+        </section>
+      </div>
+    </PageShell>
+  );
+}

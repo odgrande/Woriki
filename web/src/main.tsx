@@ -59,6 +59,8 @@ const StartStore = lazyPage(() => import('./pages/StartStore'));
 const Unsubscribe = lazyPage(() => import('./pages/Unsubscribe'));
 const Switch = lazyPage(() => import('./pages/app/Switch'));
 const SwitchPage = lazyPage(() => import('./pages/Switch'));
+const FoundersPage = lazyPage(() => import('./pages/Founders'));
+const FeaturesPage = lazyPage(() => import('./pages/Features'));
 const PartnerPage = lazyPage(() => import('./pages/Partner'));
 const AdminPartners = lazyPage(() => import('./pages/admin/Partners'));
 const Security = lazyPage(() => import('./pages/Security'));
@@ -147,6 +149,8 @@ createRoot(document.getElementById('root')!).render(
         <Route path="/auth/confirm" element={<AuthConfirm />} />
         <Route path="/me" element={<Me />} />
         <Route path="/about" element={<About />} />
+        <Route path="/founders" element={<FoundersPage />} />
+        <Route path="/features" element={<FeaturesPage />} />
         <Route path="/s/:slug" element={<StoreRoute />}>{storePages}</Route>
         <Route path="/pricing" element={<Pricing />} />
         {/* Woriki-only pages; on a store's own domain these paths belong to the store. */}

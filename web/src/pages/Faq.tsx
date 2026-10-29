@@ -4,6 +4,7 @@ import {
   ArrowRight, BadgeCheck, Clock, Globe, Lock, MessageCircle, Package, Smartphone, Store, Truck, Users,
 } from 'lucide-react';
 import PageShell from '../components/PageShell';
+import HowItWorksFilm from '../components/HowItWorksFilm';
 import { EmailLink } from '../components/SiteFooter';
 
 // "Woriki in one minute": one seller, five panels. Built from icons and
@@ -138,6 +139,11 @@ export default function Faq() {
         <h2 className="text-2xl lg:text-3xl font-extrabold uppercase tracking-tight mb-2">Woriki in one minute</h2>
         <p className="opacity-70 mb-6 max-w-[65ch]">One seller, five steps. Mama Bisi and Tunde are examples, not real customers.</p>
         {story}
+      </section>
+
+      <section className="mb-16 border-beam p-6 lg:p-12" aria-label="One order, start to finish">
+        <p className="label text-signal mb-6">Watch one order, start to finish</p>
+        <HowItWorksFilm />
       </section>
 
       <div className="grid lg:grid-cols-2 gap-x-12 gap-y-14 items-start">

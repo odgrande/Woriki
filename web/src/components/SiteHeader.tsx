@@ -9,6 +9,7 @@ import { AUTH_CHANGED, readBuyer, readSeller, type BuyerHint, type SellerHint } 
 // One header for every public Woriki page: few links, one clear action.
 const nav = [
   { to: '/switch', label: 'Switch to Woriki' },
+  { to: '/features', label: 'Features' },
   { to: '/market', label: 'Market' },
   { to: '/about', label: 'About' },
 ];
