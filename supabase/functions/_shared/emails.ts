@@ -255,6 +255,8 @@ export function render(kind: string, d: EmailData, site: string, demoFor?: strin
         `<b>${esc(name)}</b> wants to be paid into <b>${esc(d.account_name ?? '')}</b> at ${esc(d.bank ?? '')}. The bank gave that name.`,
         d.match === 'business'
           ? `It matches the registered business name <b>${esc(d.business_name ?? '')}</b>${d.business_number ? ` (${esc(d.business_number)})` : ''}. Check it on the CAC search before approving.`
+          : d.match === 'owner'
+          ? 'It is the owner’s own personal account: the name matches the name Bachs verified against their ID and BVN.'
           : `It matches the store's name${d.business_number ? `; CAC number ${esc(d.business_number)}` : ''}.`,
         'Approve it only if it is the business’s own account. No money can go to it until you do.',
       ], cta: { label: 'Open Payouts', url: `${site}/admin/payouts` } });

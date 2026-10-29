@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { bankList, feeFromEvent, resolvedName } from './payout.ts';
+import { bankList, feeFromEvent, resolvedName, verifiedName } from './payout.ts';
 import { render } from './emails.ts';
 
 test('the bank list is read whichever way it is wrapped, sorted, without duplicates or bad codes', () => {
@@ -63,6 +63,8 @@ test('Bachs money, destinations and payouts are read safely', async () => {
 test('what Bachs has checked is read as statuses only, in plain words', async () => {
   const { verificationOf } = await import('./payout.ts');
   // Your store today: nothing submitted, everything still due.
+  assert.equal(verifiedName({ items: [{ first_name: 'Afeez', middle_name: 'Olanrewaju', last_name: 'Olayiwola', relationship: { representative: true } }] }), 'Afeez Olanrewaju Olayiwola');
+  assert.equal(verifiedName({ items: [] }), null);
   const none = verificationOf({ requirements: { currently_due: ['persons.representative.first_name', 'persons.representative.dob', 'persons.representative.id_document', 'payout_destination'], eventually_due: [], past_due: [], pending_verification: [], errors: [] } }, { items: [] }, 'sandbox');
   assert.deepEqual([none.mode, none.identity, none.due], ['sandbox', 'missing', ['Your full name', 'Your date of birth', 'A photo of your ID', 'A bank account']]);
   const passed = verificationOf({ requirements: { currently_due: [], eventually_due: [], past_due: [], pending_verification: [], errors: [] } },

@@ -58,7 +58,7 @@ export default function Payouts() {
                   <span><span className="label text-[10px] block">Account number</span><span className="font-tech tracking-widest">{b.account_number}</span></span>
                 </div>
                 <p className="text-sm flex items-center gap-2"><BadgeCheck className="w-4 h-4 text-emerald-600" />
-                  {b.match === 'store' ? 'Matches the store’s name.' : <>Matches the registered business name <b>{b.business_name}</b>.</>}
+                  {b.match === 'store' ? 'Matches the store’s name.' : b.match === 'owner' ? 'The owner’s own personal account: matches the name Bachs verified against their ID and BVN.' : <>Matches the registered business name <b>{b.business_name}</b>.</>}
                   {b.business_number && <> CAC <b className="font-tech">{b.business_number}</b> · <a href="https://search.cac.gov.ng/" target="_blank" rel="noreferrer" className="underline inline-flex items-center gap-1">check on CAC <ExternalLink className="w-3 h-3" /></a></>}
                 </p>
                 {b.looks_personal && <p className="text-sm font-bold text-signal flex items-center gap-2"><AlertTriangle className="w-4 h-4" /> No business word in the name: it may be a person’s own account. Approve only if CAC shows it is this business.</p>}

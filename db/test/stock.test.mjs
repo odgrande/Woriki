@@ -2912,6 +2912,8 @@ test('launch offer: the first stores that register from launch day and open get 
   const status = () => anon((c) => q1(c, 'select public.launch_offer_status() s')).then((r) => r.s);
   const before = await status();
   assert.equal(before.places, 20);
+  // Only this test's stores are new enough to count.
+  await admin.query(`update merchants set created_at = '2026-10-01' where slug not like 'launch-%'`);
   const open = async (slug, created, owner) => {
     const s = owner ? { owner, m: await user(owner, (c) => q1(c, 'select * from public.create_merchant($1, $2)', [`Shop ${slug}`, slug])) } : await ownedStore(slug);
     await admin.query(`update merchants set whatsapp_phone = '08030000000', city = 'Lagos', approval = 'approved', approved_at = $2, created_at = $2 where id = $1`, [s.m.id, created]);
@@ -2920,10 +2922,12 @@ test('launch offer: the first stores that register from launch day and open get 
   };
   const a = await open('launch-a', '2026-12-02T09:00:00+01:00');
   const b = await open('launch-b', '2026-12-03T09:00:00+01:00');
-  await open('launch-early', '2026-11-20T09:00:00+01:00');            // registered before launch day
+  await open('launch-early', '2026-10-20T09:00:00+01:00');            // registered before the offer opened
+  const boss = await makeAdmin('boss-launch@example.com');
+  await open('launch-admin', '2026-12-01T09:00:00+01:00', boss);     // Woriki's own team never takes a place
   const b2 = await open('launch-b-second', '2026-12-04T09:00:00+01:00', b.owner);   // same owner, second store
   const claim = (at) => service((c) => q1(c, 'select public.claim_launch_places($1) n', [at])).then((r) => r.n);
-  assert.equal(await claim('2026-11-30T12:00:00+01:00'), 0);         // not open yet
+  assert.equal(await claim('2026-10-28T12:00:00+01:00'), 0);         // not open yet
   const n = await claim('2026-12-05T12:00:00+01:00');
   const places = await admin.query(`select m.slug, p.place from launch_offer_places p join merchants m on m.id = p.merchant_id where m.slug like 'launch-%' order by p.place`).then((r) => r.rows);
   assert.deepEqual(places.map((p) => p.slug), ['launch-a', 'launch-b']);
@@ -2942,4 +2946,30 @@ test('launch offer: the first stores that register from launch day and open get 
   assert.equal(Number((await pay('month', coupons[0].code)).amount_kobo), full / 2);
   assert.equal(await claim('2027-01-02T12:00:00+01:00'), 0);         // offer over
   await assert.rejects(anon((c) => c.query('select public.claim_launch_places()')), /permission denied/);
+});
+
+test('owner payouts: a personal account in the owner’s verified name is accepted without a company; anyone else’s is not; staff never see the name', async () => {
+  const s = await ownedStore('owner-pay');
+  const staff = await newUser('owner-pay-staff@example.com');
+  await admin.query(`insert into merchant_members (merchant_id, user_id, role) values ($1, $2, 'staff')`, [s.m.id, staff]);
+  const begin = (name) => service((c) => q1(c, 'select public.payout_bank_begin($1, $2, $3, $4, $5, $6, null, null) r', [s.owner, s.m.id, 'GTBank', '058', '0123456711', name])).then((r) => r.r);
+  const check = (name) => service((c) => q1(c, 'select public.payout_name_check($1, $2, null) r', [s.m.id, name])).then((r) => r.r);
+  // Not verified yet: a personal name is refused, as before.
+  await assert.rejects(begin('OLAYIWOLA AFEEZ'), /name_mismatch/);
+  // Bachs passed the owner's ID: the verified name is saved for the server only.
+  await service((c) => c.query(`select public.set_store_identity($1, 'passed', 'ok', 'sandbox', '{}', 'Afeez Olanrewaju Olayiwola')`, [s.m.id]));
+  await assert.rejects(user(staff, (c) => c.query('select name from store_identity_names')), /permission denied/);
+  await assert.rejects(user(s.owner, (c) => c.query('select name from store_identity_names')), /permission denied/);
+  assert.deepEqual(await check('OLAYIWOLA AFEEZ'), { match: 'owner', store_name: 'Shop owner-pay', looks_personal: false, owner_verified: true });   // bank left out the middle name
+  assert.equal((await check('AFEEZ')).match, null);                      // one word is not enough
+  assert.equal((await check('AFEEZ OLAYIWOLA BELLO')).match, null);      // a word that is not on the ID
+  assert.equal((await check('CHIDI OKAFOR')).match, null);               // someone else
+  const r = await begin('OLAYIWOLA AFEEZ OLANREWAJU');                   // no CAC number needed
+  assert.ok(r.sent_to);
+  const code = await admin.query(`select payload from payout_codes where merchant_id = $1 order by created_at desc limit 1`, [s.m.id]).then((x) => x.rows[0]?.payload).catch(() => null);
+  if (code) assert.equal(code.match, 'owner');
+  // A failed check later forgets the name.
+  await service((c) => c.query(`select public.set_store_identity($1, 'failed', 'ok', 'sandbox', '{}', null)`, [s.m.id]));
+  assert.equal(await admin.query('select count(*)::int n from store_identity_names where merchant_id = $1', [s.m.id]).then((x) => x.rows[0].n), 0);
+  await assert.rejects(begin('OLAYIWOLA AFEEZ'), /name_mismatch/);
 });

@@ -86,6 +86,17 @@ const FIELD: [RegExp, string][] = [
 ];
 const plain = (key: string) => FIELD.find(([r]) => r.test(key))?.[1] ?? 'More details';
 
+/** The representative's full name as Bachs holds it, for matching the owner's own bank account. Server only. */
+export function verifiedName(persons: unknown): string | null {
+  const p = obj(persons);
+  const people = (Array.isArray(p?.items) ? p!.items : Array.isArray(persons) ? persons : []).map((x) => obj(x)).filter(Boolean) as Record<string, unknown>[];
+  const rep = people.find((x) => obj(x.relationship)?.representative === true) ?? people[0];
+  if (!rep) return null;
+  const parts = [rep.first_name, rep.middle_name, rep.last_name].filter((x): x is string => typeof x === 'string' && x.trim() !== '').map((x) => x.trim());
+  const full = parts.length ? parts.join(' ') : typeof rep.name === 'string' ? rep.name.trim() : '';
+  return full.length >= 2 ? full.slice(0, 160) : null;
+}
+
 /** The verification summary from GET /v1/accounts/{id} and its /persons. */
 export function verificationOf(account: unknown, persons: unknown, mode: 'live' | 'sandbox'): Verification {
   const a = obj(account) ?? {};

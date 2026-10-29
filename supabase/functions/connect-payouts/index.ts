@@ -14,7 +14,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { BACHS_LIVE_API, BACHS_SANDBOX_API, connectAccountBody } from '../_shared/bachs.ts';
 import { corsHeaders, json, SITE_URL } from '../_shared/http.ts';
-import { decimalKobo, destinationOf, koboDecimal, payoutState, verificationOf } from '../_shared/payout.ts';
+import { decimalKobo, destinationOf, koboDecimal, payoutState, verificationOf, verifiedName } from '../_shared/payout.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY')!;
@@ -112,7 +112,8 @@ async function readVerification(account: string, merchantId: string) {
   const [acct, persons] = await Promise.all([bachs(`/v1/accounts/${account}`), bachs(`/v1/accounts/${account}/persons`)]);
   const v = verificationOf(acct.data, persons.data, KEY.startsWith('sk_live_') ? 'live' : 'sandbox');
   if (acct.ok) {
-    const { error } = await admin.rpc('set_store_identity', { p_merchant: merchantId, p_identity: v.identity, p_bvn: v.bvn, p_mode: v.mode, p_due: v.due });
+    // The verified name stays on the server: it lets the owner be paid out to their own personal account.
+    const { error } = await admin.rpc('set_store_identity', { p_merchant: merchantId, p_identity: v.identity, p_bvn: v.bvn, p_mode: v.mode, p_due: v.due, p_name: v.identity === 'passed' ? verifiedName(persons.data) : null });
     if (error) console.error('set_store_identity failed', error);
   }
   return v;
@@ -216,7 +217,7 @@ Deno.serve(async (req) => {
     if (!created.ok || typeof created.data.id !== 'string') {
       console.error('bachs account create failed', created.status, created.text.slice(0, 500));
       // Woriki's own Bachs account must hold the connect capability first.
-      return json(req, 503, { error: 'Direct payouts are opening soon. Until then, payments reach Woriki and we pay you out.' });
+      return json(req, 503, { error: 'Payment accounts are opening soon. Until then, buyers send their orders to your WhatsApp and pay you directly.' });
     }
     account = created.data.id;
     await admin.rpc('set_payment_account', { p_merchant: merchantId, p_account: account });

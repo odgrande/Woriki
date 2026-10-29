@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Check, ChevronDown, MessageCircle, Minus, X } from 'lucide-react';
+import { ArrowRight, Check, ChevronDown, MessageCircle, Minus, ShieldCheck, X } from 'lucide-react';
 import { LogoA } from '../components/Logo';
 import StoreSignup from '../components/StoreSignup';
 import { START_URL } from '../components/SiteHeader';
 import OfferBar, { Clock, useOffer } from '../components/OfferBar';
 import LivePulse from '../components/LivePulse';
 import Reviews from '../components/Reviews';
+import Ticker from '../components/MarketTicker';
+import People from '../components/People';
 import { COMPANY } from '../lib/company';
 import { FREE_LIMITS } from '../lib/plan';
 
@@ -103,12 +105,10 @@ export default function StartStore() {
         <section className="grid lg:grid-cols-[1.15fr_1fr] border-b-2 border-black">
           <div className="px-5 sm:px-10 py-10 lg:py-16 grid content-center gap-7 max-w-3xl min-w-0">
             <p className="label text-signal">Stock · orders · delivery · for wholesalers</p>
-            <h1 className="text-[11vw] sm:text-6xl lg:text-[4.8vw] font-extrabold uppercase tracking-tightest leading-[0.88] [text-wrap:balance]">
-              Your stock, orders and deliveries in one place. <span className="text-signal">Your money goes straight to you.</span>
+            <h1 className="text-[13vw] sm:text-7xl lg:text-[5.6vw] font-extrabold uppercase tracking-tightest leading-[0.86] [text-wrap:balance]">
+              Stock. Orders. Delivery. <span className="text-signal">One place.</span>
             </h1>
-            <p className="text-lg leading-relaxed max-w-xl">
-              Woriki keeps one stock count for your website, WhatsApp and the shop floor, gives resellers their wholesale price, and follows every order to the buyer’s door, by itself. Free forever. We never hold your money.
-            </p>
+            <p className="text-lg leading-relaxed max-w-xl">Free forever. Your money goes straight to you.</p>
             <div className="grid gap-2 justify-items-start">
               {cta()}
               <span className="font-tech text-[10px] uppercase opacity-60">Free forever · no card · your email and a code</span>
@@ -129,6 +129,8 @@ export default function StartStore() {
           </div>
         </section>
 
+        <Ticker />
+
         {/* The offer, while it is open */}
         {open && offer && (
           <section className="bg-black text-concrete border-b-2 border-black px-5 sm:px-10 py-10 grid lg:grid-cols-[1.2fr_1fr] gap-8 items-center">
@@ -144,6 +146,8 @@ export default function StartStore() {
             </div>
           </section>
         )}
+
+        <People />
 
         {/* The problems sellers told us about */}
         <section className="border-b-2 border-black" aria-labelledby="start-pains">
@@ -198,6 +202,20 @@ export default function StartStore() {
         </section>
 
         <Reviews />
+
+        {/* Safe */}
+        <section className="border-b-2 border-black bg-white" aria-label="Safe by design">
+          <Link to="/security" className="group px-5 sm:px-10 py-6 flex flex-wrap items-center justify-between gap-4 hover:bg-black hover:text-white">
+            <span className="flex items-center gap-4 min-w-0">
+              <ShieldCheck className="w-8 h-8 text-signal shrink-0" aria-hidden />
+              <span className="grid">
+                <span className="text-xl lg:text-2xl font-extrabold uppercase tracking-tight">You and your buyers are safe.</span>
+                <span className="text-sm opacity-80">Card details never reach Woriki, payments count only when the payment provider confirms them, no passwords to steal, every store walled off.</span>
+              </span>
+            </span>
+            <span className="label text-[11px] inline-flex items-center gap-2">How we keep you safe <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" /></span>
+          </Link>
+        </section>
 
         {/* Free vs Pro */}
         <section className="grid md:grid-cols-2 gap-0.5 bg-black border-b-2 border-black" aria-label="Free and Pro">

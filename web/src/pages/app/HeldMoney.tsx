@@ -313,7 +313,7 @@ function CodeBox({ what, sentTo, minutes, onSubmit, onResend, onCancel }: {
   );
 }
 
-type Looked = { account_name: string; bank: string; match: 'store' | 'business' | null; store_name: string; looks_personal: boolean };
+type Looked = { account_name: string; bank: string; match: 'store' | 'business' | 'owner' | null; store_name: string; looks_personal: boolean; owner_verified?: boolean };
 
 function BankForm({ merchantId, storeName, minutes, waitHours, onDone, onCancel }: {
   merchantId: string; storeName: string; minutes: number; waitHours: number; onDone: () => void; onCancel?: () => void;
@@ -378,7 +378,7 @@ function BankForm({ merchantId, storeName, minutes, waitHours, onDone, onCancel 
 
   return (
     <form onSubmit={(e) => { e.preventDefault(); if (canSave) save(); }} className="grid gap-3">
-      <p className="text-sm">Payouts go only to a <b>business account in your store’s name</b> ({storeName}) or your business name registered with CAC. Personal accounts are not accepted: it protects you and your buyers from fraud.</p>
+      <p className="text-sm">Payouts go to an account in your store’s name ({storeName}), your business name registered with CAC, or <b>your own personal account</b> once your identity check has passed: the bank’s name for the account must be the name on your ID. No company account needed. Never anyone else’s account: it protects you and your buyers from fraud.</p>
       <div className="grid sm:grid-cols-2 gap-3">
         <label className="grid gap-1"><span className="label text-[10px]">Bank</span>
           <select value={bankCode} onChange={(e) => setBankCode(e.target.value)} className="field" required disabled={!banks}>
@@ -398,7 +398,8 @@ function BankForm({ merchantId, storeName, minutes, waitHours, onDone, onCancel 
           <span className="text-lg font-extrabold">{looked.account_name}</span>
           {looked.match === 'store' && <span className="text-sm flex items-center gap-1.5"><BadgeCheck className="w-4 h-4 text-emerald-600" /> Matches your store’s name</span>}
           {looked.match === 'business' && <span className="text-sm flex items-center gap-1.5"><BadgeCheck className="w-4 h-4 text-emerald-600" /> Matches your registered business name</span>}
-          {!looked.match && <span className="text-sm font-semibold text-signal">This account is not in your store’s name ({looked.store_name}){registered ? ' or the business name you typed' : ''}. Use your business account, or say below that your business is registered under this name.</span>}
+          {looked.match === 'owner' && <span className="text-sm flex items-center gap-1.5"><BadgeCheck className="w-4 h-4 text-emerald-600" /> Your own account: matches the name on your verified ID</span>}
+          {!looked.match && <span className="text-sm font-semibold text-signal">This account is not in your store’s name ({looked.store_name}){registered ? ' or the business name you typed' : ''}{looked.owner_verified ? ' or the name on your verified ID' : ''}. {looked.owner_verified ? 'Use an account in one of those names.' : 'Use your business account, say below that your business is registered under this name, or finish your identity check to use your own personal account.'}</span>}
         </div>
       )}
 

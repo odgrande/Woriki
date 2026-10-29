@@ -10,16 +10,8 @@ import RevealText from '../components/RevealText';
 import OfferBar from '../components/OfferBar';
 import Reviews from '../components/Reviews';
 import StoreSignup from '../components/StoreSignup';
-
-// Major markets across Nigeria, mixed by region so it never reads as Lagos only.
-const markets = [
-  'Balogun, Lagos', 'Onitsha Main Market', 'Kantin Kwari, Kano', 'Dugbe, Ibadan', 'Oil Mill, Port Harcourt',
-  'Trade Fair, Lagos', 'Ariaria, Aba', 'Wuse, Abuja', 'Oba Market, Benin City', 'Alaba International, Lagos',
-  'Kurmi, Kano', 'Ogbete, Enugu', 'Bodija, Ibadan', 'Computer Village, Ikeja', 'Nkwo Nnewi',
-  'Kasuwan Barci, Kaduna', 'Watt Market, Calabar', 'Idumota, Lagos', 'Ogbeogonogo, Asaba', 'Garki, Abuja',
-  'Itoku, Abeokuta', 'Ladipo, Lagos', 'Terminus, Jos', 'Akpan Andem, Uyo', 'Oke-Arin, Lagos',
-  'Mile One, Port Harcourt', 'Singer, Kano', 'Eke Awka', 'Oja Oba, Ilorin', 'Mile 12, Lagos', 'Tejuosho, Yaba', 'Monday Market, Maiduguri',
-];
+import Ticker from '../components/MarketTicker';
+import People from '../components/People';
 
 // Woriki's major features, a line each. Pro ones are marked.
 const boxes: [string, string, boolean?][] = [
@@ -165,57 +157,6 @@ function MoneyStrip() {
     <section className="border-beam-b grid md:grid-cols-[auto_1fr] bg-signal text-white" aria-label="Your money">
       <p className="px-6 lg:px-12 py-5 md:border-r-2 border-black text-2xl lg:text-3xl font-extrabold uppercase tracking-tight leading-none self-center">Your money never passes through Woriki.</p>
       <p className="px-6 lg:px-12 py-5 text-sm lg:text-base leading-relaxed self-center">Buyers pay into your own account at Bachs, our licensed payment provider, or pay you directly on WhatsApp. Woriki keeps your stock, orders and deliveries in order. <Link to="/terms#how-stores-get-paid" className="underline font-bold">How stores get paid</Link></p>
-    </section>
-  );
-}
-
-function Ticker() {
-  const row = [...markets, ...markets];
-  return (
-    <section aria-label="Markets Woriki is built for" className="ticker-wrap bg-black text-concrete border-beam-b overflow-hidden">
-      <ul className="ticker flex w-max font-tech text-xs uppercase tracking-widest" style={{ animationDuration: `${markets.length * 4}s` }}>
-        {row.map((m, i) => (
-          <li key={i} className="flex items-center gap-6 px-6 py-3 whitespace-nowrap" aria-hidden={i >= markets.length}>
-            <span className="w-1.5 h-1.5 bg-signal" aria-hidden /> {m}
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-const people = [
-  { img: '/img/pass-reseller.webp', pass: 'Wholesale', name: 'The reseller', lines: ['Wholesale price, any quantity', 'Registers once, you approve'] },
-  { img: '/img/pass-buyer.webp', pass: 'Retail', name: 'The walk-in buyer', lines: ['Retail price, no account needed', 'Wholesale from your minimum'] },
-  { img: '/img/pass-staff.webp', pass: 'Staff', name: 'Your shop staff', lines: ['Records stall sales, even offline', 'Ticks each delivery step'] },
-];
-
-/** One store, three kinds of people: each card turns orange with what they get. */
-function People() {
-  return (
-    <section className="border-beam-b" aria-labelledby="people-title">
-      <div className="px-6 lg:px-12 py-5 border-beam-b flex justify-between items-center bg-white">
-        <h2 id="people-title" className="text-xl font-extrabold uppercase tracking-tight">Three passes, one store</h2>
-        <span className="label text-[10px] hidden sm:inline">Tap or hover a pass</span>
-      </div>
-      <div className="grid md:grid-cols-3 gap-0.5 bg-black">
-        {people.map((p) => (
-          <div key={p.name} tabIndex={0} className="group relative h-[380px] lg:h-[440px] overflow-hidden bg-gray-300 focus:outline-none">
-            <img src={p.img} alt="" loading="lazy" className="mono-img w-full h-full object-cover group-hover:scale-105" />
-            <div className="absolute top-4 left-4 bg-concrete border-beam px-3 py-2 flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full border-2 border-black" aria-hidden />
-              <span className="font-tech text-[10px] uppercase font-bold">Pass: {p.pass}</span>
-            </div>
-            <div className="absolute inset-0 bg-signal/90 opacity-0 group-hover:opacity-100 group-focus:opacity-100 transition-opacity duration-200 flex flex-col justify-end p-6 text-white">
-              <p className="text-3xl font-extrabold uppercase tracking-tightest leading-none mb-4">{p.name}</p>
-              <ul className="font-tech text-xs uppercase space-y-1 border-t-2 border-white pt-3">
-                {p.lines.map((l) => <li key={l}>{l}</li>)}
-              </ul>
-            </div>
-            <p className="absolute inset-x-0 bottom-0 bg-black text-white px-5 py-3 font-bold uppercase group-hover:opacity-0 group-focus:opacity-0">{p.name}</p>
-          </div>
-        ))}
-      </div>
     </section>
   );
 }

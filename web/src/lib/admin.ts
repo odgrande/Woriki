@@ -98,7 +98,7 @@ export type PayoutRequest = {
 };
 export type BankReview = {
   store: { id: string; name: string; slug: string; created_at: string; status: string }; owners: string[];
-  bank: string; bank_code: string; account_number: string; account_name: string; match: 'store' | 'business';
+  bank: string; bank_code: string; account_number: string; account_name: string; match: 'store' | 'business' | 'owner';
   business_name: string | null; business_number: string | null; changed_at: string; looks_personal: boolean; renamed: boolean;
   changes_30_days: number; other_stores: string[]; fraud_hold: boolean;
 };
