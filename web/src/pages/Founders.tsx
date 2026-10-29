@@ -15,20 +15,20 @@ const founders = [
     name: 'Odunayo Bolarinwa', sign: 'Odunayo Bolarinwa', initials: 'OB',
     role: 'Co-founder · CTO & COO',
     note: [
-      'I am an IBM-certified full-stack developer who designs, with more than ten years in design and development. I have built websites, online stores and web applications for many clients in Nigeria and abroad, especially in the USA, the UK and Canada: custom web apps, Shopify and WooCommerce stores, payment integrations and automation.',
+      'I am an IBM-certified full-stack developer who designs, with more than ten years in design and development, including over six years in front-end engineering. I have built websites, online stores and web applications for many clients in Nigeria and abroad, especially in the USA, the UK and Canada: custom web apps, Shopify and WooCommerce stores, payment integrations and automation.',
       'I have also built my own applications that did not last. They were made well, but they solved problems I imagined, not problems people had every day. Woriki is what I learned from that. I build what sellers tell us slows them down, test it with them, and keep the screens simple enough to use at the stall.',
     ],
-    creds: ['IBM-certified developer (IBM Digital Nation: Web Development; HTML & CSS)', 'Apprenticeship certificates through Acadium: One by One Design (India), OrangeBee Money Global (USA), and The Miranda Team, Keyes Company (USA)'] as string[],
+    creds: ['IBM-certified developer', 'Apprenticeship certificates through Acadium'] as string[],
     links: [{ label: 'odunayobolarinwa.com', url: 'https://odunayobolarinwa.com' }, { label: 'Credentials', url: 'https://odunayobolarinwa.com/credentials/' }],
   },
   {
     name: 'Adeniyi Abiodun Adekunle', sign: 'Adeniyi Adekunle', initials: 'AA',
     role: 'Co-founder · CEO (Strategy)',
     note: [
-      'For more than twenty years I have worked as a licensed auditor and a Lagos State contractor, and I have audited for major companies in Lagos, including telecoms operators such as Airtel and MTN.',
+      'For more than twenty years I have worked as a licensed auditor and a Lagos State contractor, and I have audited for major companies in Lagos, including telecom giants.',
       'An audit shows you where a business leaks: stock that is not where the books say, sales nobody wrote down, money nobody can trace. Big companies have systems to stop that. The trader at Balogun or Onitsha has a notebook and a phone full of chats. Woriki puts those systems in that phone: every sale recorded, one true stock count, and money that goes straight to the seller.',
     ],
-    creds: ['Licensed auditor, 20+ years', 'Lagos State contractor', 'Audits for major companies in Lagos, including telecoms operators', 'Leads Woriki’s strategy'],
+    creds: ['Licensed auditor, 20+ years', 'Lagos State contractor', 'Audits for major companies in Lagos, including telecom giants', 'Leads Woriki’s strategy'],
     links: [] as { label: string; url: string }[],
   },
 ];
