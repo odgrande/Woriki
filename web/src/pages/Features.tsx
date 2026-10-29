@@ -44,7 +44,7 @@ const F: [string, string, Plan][] = [
   ['Retail and wholesale prices', 'One link, two prices: approved resellers see wholesale, everyone else retail, or wholesale from your minimum.', 'free'],
   ['Shops and pickup points', `${FREE_LIMITS.locations} on Free, up to ${PRO_LIMITS.locations} on Pro, with opening hours and a map.`, 'both'],
   ['Social accounts on your store', `Your WhatsApp plus ${FREE_LIMITS.socials} on Free; every account on Pro.`, 'both'],
-  ['Speak to record stock', 'Say it the way you talk, in Nigerian English or Pidgin: “sold three gold hoops for nine thousand”, “twenty turquoise don land”, “e remain four”. It listens until you tap, learns the words you use for your items, and saves only when you tap Save. You can type it too.', 'free'],
+  ['Speak to record stock', 'Say it the way you talk, in Nigerian English or Pidgin: “sold three gold hoops for nine thousand”, “twenty turquoise don land”, “e remain four”. It listens until you tap, learns the words you use for your items, and saves only when you tap Save. You can type it too.', 'pro'],
   ['Staff accounts', `Up to ${PRO_LIMITS.staff} staff who record sales and tick delivery steps; only owners see the money.`, 'pro'],
   ['Store design', 'Your logo, banner, colours, about page and branches, so it looks like your own website.', 'free'],
   ['Tracking page', 'Every buyer gets a link that shows each step, so they stop calling to ask.', 'free'],

@@ -12,7 +12,7 @@ export const PRO_LIMITS = { staff: 5, locations: 5, featured: 8 };
 
 export type Feature =
   | 'custom_domain' | 'instagram_feed' | 'alerts' | 'branches' | 'bulk_orders'
-  | 'ad_images' | 'no_badge' | 'featured_spot' | 'priority_help' | 'invoice_reminders';
+  | 'ad_images' | 'no_badge' | 'featured_spot' | 'priority_help' | 'invoice_reminders' | 'voice_stock';
 
 /** Pro features. Enforced: custom_domain, branches (database), instagram_feed (server), alerts (sender). Courier booking is free for every store. */
 export const PRO_FEATURES: Record<Feature, string> = {
@@ -21,6 +21,7 @@ export const PRO_FEATURES: Record<Feature, string> = {
   ad_images: 'Ready-made ad posts and Stories, and printable QR product cards',
   instagram_feed: 'Instagram and Facebook shop that follows your stock',
   alerts: 'Low-stock email alerts',
+  voice_stock: 'Speak to record stock, in Nigerian English or Pidgin',
   branches: 'Up to 5 shops and pickup points',
   custom_domain: 'Your own web address (shop.yourname.com)',
   no_badge: 'No "Store built with Woriki" line',
