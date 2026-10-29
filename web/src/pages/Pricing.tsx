@@ -6,6 +6,7 @@ import { EmailLink } from '../components/SiteFooter';
 import { ENTERPRISE_FEATURES, FREE_FEATURES, FREE_LIMITS, PRO_FEATURES, PRO_LIMITS } from '../lib/plan';
 import { Clock, placesLeft, useOffer } from '../components/OfferBar';
 import CompareTable from '../components/CompareTable';
+import Shape from '../components/Shape';
 
 // Every line here comes from lib/plan.ts, the same list the dashboard locks
 // use, so what is sold is exactly what opens.
@@ -40,7 +41,7 @@ export default function Pricing() {
         <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-0.5 bg-ink border-beam">
           <section className="bg-concrete p-6 lg:p-8 grid gap-5 content-start">
             <div>
-              <p className="label text-signal mb-2">Free</p>
+              <p className="label text-signal mb-2 flex items-center gap-2"><Shape name="asterisk" className="w-5 h-5" /> Free</p>
               <p className="text-5xl font-extrabold tracking-tightest">₦0</p>
               <p className="font-tech text-[10px] uppercase opacity-60 mt-1">Free forever · everything to start and sell</p>
             </div>

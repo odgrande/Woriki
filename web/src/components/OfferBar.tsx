@@ -4,6 +4,7 @@ import { ArrowRight } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useSecondsLeft } from './Countdown';
 import { START_URL } from './SiteHeader';
+import Shape from './Shape';
 
 export type LaunchOffer = { places: number; taken: number; left: number; percent: number; payments: number; starts: string; ends: string; state: 'soon' | 'open' | 'full' | 'ended' };
 
@@ -57,7 +58,8 @@ export default function OfferBar({ className = '' }: { className?: string }) {
     <div role="region" aria-label="Pro offer" className={`bg-signal text-white border-beam-b ${className}`}>
       <div className="max-w-6xl mx-auto px-3 sm:px-4 py-2 sm:py-2.5 grid gap-2 sm:flex sm:flex-wrap sm:items-center sm:justify-center sm:gap-x-4">
         <p className="flex items-center justify-between sm:justify-center gap-2 min-w-0">
-          <span className="font-extrabold uppercase text-[12px] leading-tight sm:text-base tracking-tight">
+          <span className="font-extrabold uppercase text-[12px] leading-tight sm:text-base tracking-tight flex items-center gap-2">
+            <Shape name="star" className="w-4 h-4 sm:w-5 sm:h-5 shrink-0 text-white" />
             <span className="sm:hidden">{o.percent}% off Pro · {o.payments} months</span>
             <span className="hidden sm:inline">Only {o.places} places · {o.percent}% off Pro for {o.payments} months</span>
           </span>

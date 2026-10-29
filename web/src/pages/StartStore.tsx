@@ -15,19 +15,21 @@ import People from '../components/People';
 import HowItWorksFilm from '../components/HowItWorksFilm';
 import { COMPANY } from '../lib/company';
 import { FREE_LIMITS } from '../lib/plan';
+import Shape from '../components/Shape';
+import type { ShapeName } from '../lib/shapes';
 
 // woriki.app/start: the page ads, flyers and WhatsApp messages point to.
 // A sales page: the promise, the problems sellers told us about, what runs by
 // itself, where the money goes, Free vs Pro, questions, one action. Every
 // claim is true today; numbers are live or not shown; no dates about Woriki.
 
-const pains = [
-  { was: 'Sold out, still selling', fix: 'One stock count for your website, WhatsApp and the shop floor. A sale anywhere comes off everywhere, even recorded offline at the stall.' },
-  { was: 'Hundreds of WhatsApp chats', fix: 'Every product has a link to paste in a chat. Orders land in one list with a number, the pieces held, and the reply written for you.' },
-  { was: 'Uploading takes a week', fix: 'Photos and a price from your phone, every colour and size in one grid, or import your price list from a spreadsheet in one go.' },
-  { was: 'Buyers pick the wrong colour', fix: 'Tap a colour and the photo changes to that colour, big, so nobody orders gold when they wanted silver.' },
-  { was: 'Two shops for retail and wholesale', fix: 'One link. Walk-in buyers see retail prices; resellers you approve see wholesale, even below your minimum.' },
-  { was: '“Has it left?” fifty times a day', fix: 'Every order has a tracking page: packed, sent, at the park, delivered. Buyers check it instead of calling you.' },
+const pains: { was: string; fix: string; shape: ShapeName }[] = [
+  { shape: 'checker', was: 'Sold out, still selling', fix: 'One stock count for your website, WhatsApp and the shop floor. A sale anywhere comes off everywhere, even recorded offline at the stall.' },
+  { shape: 'chevrons', was: 'Hundreds of WhatsApp chats', fix: 'Every product has a link to paste in a chat. Orders land in one list with a number, the pieces held, and the reply written for you.' },
+  { shape: 'arrow', was: 'Uploading takes a week', fix: 'Photos and a price from your phone, every colour and size in one grid, or import your price list from a spreadsheet in one go.' },
+  { shape: 'rings', was: 'Buyers pick the wrong colour', fix: 'Tap a colour and the photo changes to that colour, big, so nobody orders gold when they wanted silver.' },
+  { shape: 'dot', was: 'Two shops for retail and wholesale', fix: 'One link. Walk-in buyers see retail prices; resellers you approve see wholesale, even below your minimum.' },
+  { shape: 'target', was: '“Has it left?” fifty times a day', fix: 'Every order has a tracking page: packed, sent, at the park, delivered. Buyers check it instead of calling you.' },
 ];
 
 const automatic = [
@@ -128,7 +130,7 @@ export default function StartStore() {
         {open && offer && (
           <section className="bg-black text-concrete border-b-2 border-black px-5 sm:px-10 py-10 grid lg:grid-cols-[1.2fr_1fr] gap-8 items-center">
             <div className="grid gap-3">
-              <p className="label text-signal">Only {offer.places} places · {placesLeft(offer)}</p>
+              <p className="label text-signal flex items-center gap-2"><Shape name="star" className="w-5 h-5" /> Only {offer.places} places · {placesLeft(offer)}</p>
               <h2 className="text-3xl lg:text-5xl font-extrabold uppercase tracking-tightest leading-[0.9]">{offer.percent}% off Pro for your first {offer.payments} months.</h2>
               <p className="opacity-80 max-w-xl">Open your store while places last and, if you ever choose Pro, your first {offer.payments} monthly payments are half price. You never have to go Pro: Free runs your store and keeps running it.</p>
             </div>
@@ -162,7 +164,7 @@ export default function StartStore() {
           <ol className="grid sm:grid-cols-2 lg:grid-cols-3 gap-0.5 bg-black border-t-2 border-black">
             {pains.map((p, i) => (
               <li key={p.was} className="bg-concrete hover:bg-white p-6 lg:p-8 grid gap-3 content-start">
-                <span className="font-extrabold text-4xl text-signal leading-none">{String(i + 1).padStart(2, '0')}</span>
+                <span className="flex items-center justify-between"><span className="font-extrabold text-4xl text-signal leading-none">{String(i + 1).padStart(2, '0')}</span><Shape name={p.shape} className="w-10 h-10 text-signal" /></span>
                 <h3 className="text-lg font-extrabold uppercase tracking-tight"><s className="decoration-signal decoration-2">{p.was}</s></h3>
                 <p className="text-sm leading-relaxed opacity-85">{p.fix}</p>
               </li>
@@ -173,6 +175,7 @@ export default function StartStore() {
         {/* What runs by itself */}
         <section className="grid lg:grid-cols-2 border-b-2 border-black" aria-labelledby="start-auto">
           <div className="px-5 sm:px-10 py-12 grid gap-4 content-center">
+            <Shape name="spiral" className="w-14 h-14 text-signal" />
             <p className="label text-signal">Automatic</p>
             <h2 id="start-auto" className="text-3xl lg:text-5xl font-extrabold uppercase tracking-tightest leading-[0.9]">It runs by itself.</h2>
             <p className="opacity-80 max-w-md">You sell. Woriki does the counting, holding, booking and telling.</p>

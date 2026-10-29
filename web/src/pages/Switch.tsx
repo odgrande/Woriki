@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, Check } from 'lucide-react';
 import PageShell from '../components/PageShell';
 import { START_URL } from '../components/SiteHeader';
+import Shape from '../components/Shape';
 
 // Where sellers come from, and exactly what to do from each.
 const sources = [
@@ -66,7 +67,7 @@ export default function SwitchPage() {
 
         <section className="grid gap-6">
           <div className="grid gap-2">
-            <p className="label text-signal">Switch as easy as A, B, C</p>
+            <p className="label text-signal flex items-center gap-2"><Shape name="chevrons" className="w-6 h-6" /> Switch as easy as A, B, C</p>
             <h2 className="text-3xl lg:text-5xl font-extrabold uppercase tracking-tightest leading-[0.9]">Where do you sell now?</h2>
           </div>
           <div className="flex flex-wrap border-beam bg-black gap-0.5" role="tablist" aria-label="Where you sell now">
