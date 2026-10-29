@@ -2,7 +2,7 @@ import { StrictMode, Suspense } from 'react';
 import { lazyPage } from './lib/lazy';
 import { RouteBoundary } from './components/ErrorBoundary';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter, Route, Routes, useParams } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useParams } from 'react-router-dom';
 import './index.css';
 import Landing from './pages/Landing';
 import CookieNotice from './components/CookieNotice';
@@ -146,6 +146,7 @@ createRoot(document.getElementById('root')!).render(
         {ownHost && <Route path="/partner" element={<PartnerPage />} />}
         {ownHost && <Route path="/security" element={<Security />} />}
         {ownHost && <Route path="/join/:code" element={<JoinRoute />} />}
+        {ownHost && <Route path="/join" element={<Navigate to="/start" replace />} />}
         {ownHost && <Route path="/start" element={<StartStore />} />}
         {ownHost && <Route path="/unsubscribe" element={<Unsubscribe />} />}
         {ownHost && <Route path="/test" element={<Tester />} />}

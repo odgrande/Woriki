@@ -11,6 +11,7 @@ const groups: { title: string; links: { label: string; to: string }[] }[] = [
     title: 'Woriki',
     links: [
       { label: 'Start free', to: '/login?next=/app/start' },
+      { label: 'Why Woriki', to: '/start' },
       { label: 'Switch to Woriki', to: '/switch' },
       { label: 'Pricing', to: '/pricing' },
       { label: 'Woriki Market', to: '/market' },
