@@ -14,7 +14,6 @@ const groups: { title: string; links: { label: string; to: string }[] }[] = [
       { label: 'Start free', to: '/login?next=/app/start' },
       { label: 'Why Woriki', to: '/start' },
       { label: 'Switch to Woriki', to: '/switch' },
-      { label: 'All features, A to Z', to: '/features' },
       { label: 'Pricing', to: '/pricing' },
       { label: 'Woriki Market', to: '/market' },
       { label: 'Security', to: '/security' },
@@ -27,6 +26,7 @@ const groups: { title: string; links: { label: string; to: string }[] }[] = [
     title: 'Help',
     links: [
       { label: 'How Woriki works', to: '/faq' },
+      { label: 'All features, A to Z', to: '/features' },
       { label: 'Track an order', to: '/track' },
       { label: 'My orders', to: '/me' },
       { label: 'About Woriki', to: '/about' },

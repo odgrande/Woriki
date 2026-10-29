@@ -36,6 +36,9 @@ export default function Security() {
               <p className="text-sm leading-relaxed opacity-80">{i.body}</p>
             </li>
           ))}
+          {/* Fill the last row so no black gap shows (2 across on tablets, 3 on computers). */}
+          {Array.from({ length: items.length % 2 }, (_, i) => <li key={`s${i}`} aria-hidden className="hidden sm:block lg:hidden bg-concrete" />)}
+          {Array.from({ length: (3 - (items.length % 3)) % 3 }, (_, i) => <li key={`l${i}`} aria-hidden className="hidden lg:block bg-concrete" />)}
         </ul>
         <div className="border-beam p-6 lg:p-8 grid sm:grid-cols-[1fr_auto] gap-4 items-center">
           <div>
