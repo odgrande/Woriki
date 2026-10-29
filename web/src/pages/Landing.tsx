@@ -8,6 +8,7 @@ import { naira } from '../lib/money';
 import SiteFooter from '../components/SiteFooter';
 import RevealText from '../components/RevealText';
 import OfferBar from '../components/OfferBar';
+import ReceiptPrinter from '../components/ReceiptPrinter';
 import Reviews from '../components/Reviews';
 import StoreSignup from '../components/StoreSignup';
 import Ticker from '../components/MarketTicker';
@@ -384,7 +385,7 @@ function Receipt() {
         </p>
         <Link to="/security" className="inline-flex items-center gap-2 label border-b-2 border-black pb-1 hover:text-signal hover:border-signal">How we keep stores and buyers safe <ArrowRight className="w-4 h-4" /></Link>
       </div>
-      <div className="justify-self-center w-full max-w-sm bg-white torn pb-10 shadow-[8px_8px_0_#000] border-2 border-black border-b-0">
+      <ReceiptPrinter className="justify-self-center" screen={<div className="flex justify-between gap-3"><span>WRK-48213 · 24 pcs</span><b>₦72,000</b></div>}>
         <div className="px-6 pt-6 pb-4 text-center border-b-2 border-dashed border-black/40">
           <Wordmark className="w-28 h-auto mx-auto mb-2" />
           <p className="font-tech text-[10px] uppercase">Stall 14 · Balogun · Lagos</p>
@@ -403,7 +404,7 @@ function Receipt() {
           <span className="text-4xl font-bold text-signal">0</span>
         </div>
         <p className="px-6 mt-4 font-tech text-[9px] uppercase opacity-60 text-center">Thank you. Come again on market day.</p>
-      </div>
+      </ReceiptPrinter>
     </section>
   );
 }

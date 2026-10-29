@@ -131,3 +131,33 @@ body:has(.storefront) .noise { display: none; }
 .film-paused .film-fill { animation-play-state: paused; }
 @keyframes film-rise { from { transform: translateY(10px); opacity: 0; } to { transform: none; opacity: 1; } }
 .film-rise { animation: film-rise .45s ease-out both; }
+
+/* Receipt printer: the paper feeds out in steps, like a real thermal printer. */
+@keyframes receipt-feed {
+  0% { transform: translateY(-100%); }
+  7.0% { transform: translateY(-86.3%); }
+  10.0% { transform: translateY(-86.3%); }
+  17.0% { transform: translateY(-73.2%); }
+  20.0% { transform: translateY(-73.2%); }
+  27.0% { transform: translateY(-60.7%); }
+  30.0% { transform: translateY(-60.7%); }
+  37.0% { transform: translateY(-48.9%); }
+  40.0% { transform: translateY(-48.9%); }
+  47.0% { transform: translateY(-37.9%); }
+  50.0% { transform: translateY(-37.9%); }
+  57.0% { transform: translateY(-27.7%); }
+  60.0% { transform: translateY(-27.7%); }
+  67.0% { transform: translateY(-18.5%); }
+  70.0% { transform: translateY(-18.5%); }
+  77.0% { transform: translateY(-10.5%); }
+  80.0% { transform: translateY(-10.5%); }
+  87.0% { transform: translateY(-4.0%); }
+  90.0% { transform: translateY(-4.0%); }
+  97.0% { transform: translateY(0.0%); }
+  100% { transform: translateY(0); }
+}
+.receipt-feed { animation: receipt-feed 1.9s linear both; }
+.receipt-out { transform: translateY(-100%); }
+.receipt-tear { clip-path: polygon(0 0, 100% 0, 100% calc(100% - 6px), 98.33% 100%, 96.67% calc(100% - 6px), 95.00% 100%, 93.33% calc(100% - 6px), 91.67% 100%, 90.00% calc(100% - 6px), 88.33% 100%, 86.67% calc(100% - 6px), 85.00% 100%, 83.33% calc(100% - 6px), 81.67% 100%, 80.00% calc(100% - 6px), 78.33% 100%, 76.67% calc(100% - 6px), 75.00% 100%, 73.33% calc(100% - 6px), 71.67% 100%, 70.00% calc(100% - 6px), 68.33% 100%, 66.67% calc(100% - 6px), 65.00% 100%, 63.33% calc(100% - 6px), 61.67% 100%, 60.00% calc(100% - 6px), 58.33% 100%, 56.67% calc(100% - 6px), 55.00% 100%, 53.33% calc(100% - 6px), 51.67% 100%, 50.00% calc(100% - 6px), 48.33% 100%, 46.67% calc(100% - 6px), 45.00% 100%, 43.33% calc(100% - 6px), 41.67% 100%, 40.00% calc(100% - 6px), 38.33% 100%, 36.67% calc(100% - 6px), 35.00% 100%, 33.33% calc(100% - 6px), 31.67% 100%, 30.00% calc(100% - 6px), 28.33% 100%, 26.67% calc(100% - 6px), 25.00% 100%, 23.33% calc(100% - 6px), 21.67% 100%, 20.00% calc(100% - 6px), 18.33% 100%, 16.67% calc(100% - 6px), 15.00% 100%, 13.33% calc(100% - 6px), 11.67% 100%, 10.00% calc(100% - 6px), 8.33% 100%, 6.67% calc(100% - 6px), 5.00% 100%, 3.33% calc(100% - 6px), 1.67% 100%, 0.00% calc(100% - 6px)); }
+@keyframes spin-slow { to { transform: rotate(360deg); } }
+.spin { animation: spin-slow .9s linear infinite; }
