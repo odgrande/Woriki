@@ -13,22 +13,22 @@ const SIG_FONT = 'https://fonts.googleapis.com/css2?family=Mrs+Saint+Delafield&d
 const founders = [
   {
     name: 'Odunayo Bolarinwa', sign: 'Odunayo Bolarinwa', initials: 'OB',
-    role: 'Co-founder · Product Developer & Product Engineer',
+    role: 'Co-founder · CTO & COO',
     note: [
-      'I am a full-stack developer who designs. For more than five years I have built websites, online stores and web applications, with over 22 projects shipped for businesses in Nigeria, the UK, Canada and the USA: custom web apps, Shopify and WooCommerce stores, payment integrations and automation.',
+      'I am a full-stack developer who designs, with more than ten years in design and development. I have built websites, online stores and web applications for many clients in Nigeria and abroad, especially in the USA, the UK and Canada: custom web apps, Shopify and WooCommerce stores, payment integrations and automation.',
       'I have also built my own applications that did not last. They were made well, but they solved problems I imagined, not problems people had every day. Woriki is what I learned from that. I build what sellers tell us slows them down, test it with them, and keep the screens simple enough to use at the stall.',
     ],
-    creds: ['IBM Digital Nation: Web Development badge', 'IBM: HTML & CSS certificate', 'Apprenticeships through Acadium with One by One Design (India), OrangeBee Money Global (USA) and The Miranda Team, Keyes Company (USA)', 'Designer of the Year award'],
+    creds: [] as string[],
     links: [{ label: 'odunayobolarinwa.com', url: 'https://odunayobolarinwa.com' }, { label: 'Credentials', url: 'https://odunayobolarinwa.com/credentials/' }],
   },
   {
     name: 'Adeniyi Abiodun Adekunle', sign: 'Adeniyi Adekunle', initials: 'AA',
-    role: 'Co-founder · CEO, CTO & Strategist',
+    role: 'Co-founder · CEO',
     note: [
       'For more than twenty years I have worked as a licensed auditor and a Lagos State contractor, and I have audited for major companies in Lagos, including telecoms operators such as Airtel and MTN.',
       'An audit shows you where a business leaks: stock that is not where the books say, sales nobody wrote down, money nobody can trace. Big companies have systems to stop that. The trader at Balogun or Onitsha has a notebook and a phone full of chats. Woriki puts those systems in that phone: every sale recorded, one true stock count, and money that goes straight to the seller.',
     ],
-    creds: ['Licensed auditor, 20+ years', 'Lagos State contractor', 'Audits for major companies in Lagos, including telecoms operators'],
+    creds: ['Licensed auditor, 20+ years', 'Lagos State contractor', 'Audits for major companies in Lagos, including telecoms operators', 'Leads Woriki’s strategy'],
     links: [] as { label: string; url: string }[],
   },
 ];
@@ -62,9 +62,9 @@ export default function Founders() {
             <div className="grid gap-5 content-start">
               {f.note.map((p) => <p key={p.slice(0, 24)} className="text-lg leading-relaxed max-w-[62ch]">{p}</p>)}
               <p className="text-5xl sm:text-6xl leading-none text-ink -rotate-2 origin-left mt-2" style={{ fontFamily: '"Mrs Saint Delafield", cursive' }} aria-label={`Signed, ${f.name}`}>{f.sign}</p>
-              <ul className="grid gap-1.5 text-sm border-t-2 border-ink pt-4">
+              {f.creds.length > 0 && <ul className="grid gap-1.5 text-sm border-t-2 border-ink pt-4">
                 {f.creds.map((c) => <li key={c} className="flex gap-2"><span className="w-1.5 h-1.5 bg-signal mt-2 shrink-0" aria-hidden />{c}</li>)}
-              </ul>
+              </ul>}
               {f.links.length > 0 && (
                 <div className="flex flex-wrap gap-3">
                   {f.links.map((l) => <a key={l.url} href={l.url} target="_blank" rel="noreferrer" className="label text-[11px] inline-flex items-center gap-1.5 border-b-2 border-ink pb-0.5 hover:text-signal hover:border-signal">{l.label} <ExternalLink className="w-3.5 h-3.5" /></a>)}
