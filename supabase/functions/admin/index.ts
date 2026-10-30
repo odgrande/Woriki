@@ -88,9 +88,14 @@ Deno.serve(async (req) => {
     if (!res.ok) { console.error('bachs accounts/me failed', res.status); return json(req, 200, { env, connect: false, capabilities: [], note: `Bachs answered ${res.status}.` }); }
     const raw = body.enabled_capabilities;
     const capabilities = Array.isArray(raw) ? raw.map(String) : raw && typeof raw === 'object' ? Object.keys(raw as object) : [];
+    // accounts/me does not list connect; being allowed to list connected accounts is the real sign it is on.
+    const base = env === 'live' ? BACHS_LIVE_API : BACHS_SANDBOX_API;
+    const list = await fetch(`${base}/v1/accounts?limit=100`, { headers: { Authorization: `Bearer ${key}`, Accept: 'application/json' } });
+    const listed = await list.json().catch(() => ({})) as { data?: unknown[] };
+    const stores = list.ok && Array.isArray(listed.data) ? listed.data.length : null;
     const caps = body.capabilities && typeof body.capabilities === 'object' ? body.capabilities as Record<string, { status?: string } | string> : {};
     const connectStatus = typeof caps.connect === 'string' ? caps.connect : caps.connect?.status ?? null;
-    return json(req, 200, { env, account: typeof body.id === 'string' ? body.id : null, connect: capabilities.includes('connect') || connectStatus === 'active', connect_status: connectStatus, capabilities, type: typeof body.business_type === 'string' ? body.business_type : typeof body.type === 'string' ? body.type : null });
+    return json(req, 200, { env, account: typeof body.id === 'string' ? body.id : null, connect: list.ok || capabilities.includes('connect') || connectStatus === 'active', connect_status: connectStatus, stores, capabilities, type: typeof body.business_type === 'string' ? body.business_type : typeof body.type === 'string' ? body.type : null });
   }
 
   return json(req, 400, { error: 'Unknown action.' });

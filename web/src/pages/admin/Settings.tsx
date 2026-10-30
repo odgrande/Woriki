@@ -94,7 +94,7 @@ export default function Settings() {
             <div className="grid gap-1.5 text-sm">
               <p><b>{bachs.data.connect ? 'Active' : 'Not active yet'}</b>{bachs.data.env ? ` on the ${bachs.data.env} Bachs account` : ''}.{' '}
                 {bachs.data.connect
-                  ? 'Stores can open their own Bachs account from Verify & get paid, and buyers pay them directly.'
+                  ? `Stores can open their own Bachs account from Verify & get paid, and buyers pay them directly.${typeof bachs.data.stores === 'number' ? ` ${bachs.data.stores} store account${bachs.data.stores === 1 ? '' : 's'} so far.` : ''}`
                   : 'Until Bachs switches Connect on, stores take orders on WhatsApp and buyers pay them directly. Bachs turns it on after Woriki’s business details are approved in the Bachs dashboard.'}</p>
               <p className="font-tech text-[10px] uppercase opacity-60">Account {bachs.data.account ?? 'unknown'}{bachs.data.connect_status ? ` · connect: ${bachs.data.connect_status}` : ''} · Switched on at Bachs: {bachs.data.capabilities.length ? bachs.data.capabilities.join(', ') : 'none listed'}{bachs.data.note ? ` · ${bachs.data.note}` : ''}</p>
             </div>
