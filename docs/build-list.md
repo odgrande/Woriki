@@ -84,7 +84,7 @@ Done in order, top to bottom. ✅ built and live · 🔨 in progress · ⏳ wait
 
 ## H. Getting paid
 - ✅ H1 Get paid now: Woriki holds each store's money (less Bachs's fee) and pays it out to an approved business account in the store's name (bank name check, CAC number, emailed codes, 48-hour wait, admin approval).
-- ⏳ H2 Paid directly through Bachs Connect: built and ready (store accounts, hosted Bachs sign-up, capability webhook, Verify page, withdrawals). Waiting on Bachs: Woriki’s Bachs account must be upgraded to a registered business and Woriki’s business details approved, then Bachs turns on the connect capability. Woriki Control → Switches shows “Bachs Connect for Woriki” (read live from Bachs, 29 Oct) so we see the moment it is on.
+- 🔨 H2 Paid directly through Bachs Connect. Sandbox: working end to end (30 Oct): Woriki’s sandbox Bachs account is a registered business with Connect on; two test stores (Odgrande Digital, Learners Field) have their own active Bachs accounts and take card and transfer payments with “Connect only” on; Woriki Control → Switches shows Connect status read live from Bachs. Live: ODGRANDE’s live Bachs account is upgraded to a registered business (29 Oct); waiting on the business verification Bachs asks for (company details, directors and owners, CAC documents, Woriki business details), then Bachs’s review. Until then live stores take WhatsApp orders paid directly.
 - ✅ H3 Settled 29 Oct by A19 (lawyer-confirmed): every store moves to Connect, and with “Bachs Connect only” on, Woriki takes in no store’s money; until a store’s own Bachs account is active it is paid directly on WhatsApp. No Woriki-held payouts needed.
 
 ## I. Launch
