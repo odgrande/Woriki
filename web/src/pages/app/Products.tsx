@@ -77,7 +77,7 @@ export default function Products() {
     const share = `${p.name}${first ? ` from ${naira(first.retail_price_kobo)}` : ''}. Pick yours and pay here: ${url}`;
     return (
       <div className="flex items-center gap-1.5">
-        <Link to={`/app/products/${p.id}`} className="btn py-1.5 px-3 flex-1 sm:flex-none"><Pencil className="w-3.5 h-3.5" /> Edit</Link>
+        <Link to={`/app/products/${p.id}`} className="btn py-1.5 px-2 sm:px-3 flex-1 min-w-0 sm:flex-none"><Pencil className="w-3.5 h-3.5" /> Edit</Link>
         <button onClick={() => copy(p.id, url)} className="btn py-1.5 px-2.5 sm:px-3" aria-live="polite" aria-label="Copy product link" title="Copy link">
           {copied === p.id ? <><Check className="w-3.5 h-3.5" /><span className="hidden sm:inline"> Copied</span></> : <><Copy className="w-3.5 h-3.5" /><span className="hidden sm:inline"> Link</span></>}
         </button>
@@ -168,15 +168,20 @@ export default function Products() {
                       <span>{Number.isFinite(fromPrice(p)) ? naira(fromPrice(p)) : '—'}</span><span>·</span><span>{available(p)} left</span>
                     </p>
                   </div>
-                  <div className="flex items-center gap-1.5 min-h-[14px]">
+                  <div className="flex flex-wrap items-center gap-1.5 min-h-[14px]">
                     {p.product_variants.slice(0, 6).map((v) => <span key={v.id} title={v.label} className="w-3.5 h-3.5 border-2 border-ink" style={{ background: v.swatch_hex ?? '#999' }} />)}
                     {p.product_variants.length > 6 && <span className="muted">+{p.product_variants.length - 6}</span>}
-                    <span className="ml-auto">{status(p)}</span>
+                    <span className="ml-auto shrink-0 whitespace-nowrap">{status(p)}</span>
                   </div>
                   <div className="mt-1">{actions(p)}</div>
                 </div>
               </li>
             );
+          })}
+          {/* Fill the last row, so no gap shows the grid lines behind the cards. */}
+          {[0, 1, 2].map((k) => {
+            const n = page.length, need = (c: number) => k < (c - (n % c)) % c;
+            return <li key={`fill${k}`} aria-hidden className={`bg-concrete ${need(2) ? 'block' : 'hidden'} ${need(3) ? 'md:block' : 'md:hidden'} ${need(4) ? 'xl:block' : 'xl:hidden'}`} />;
           })}
         </ul>
       ) : (

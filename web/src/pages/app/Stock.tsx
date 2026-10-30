@@ -78,8 +78,8 @@ export function Stock() {
                       <span className="flex items-center gap-3 min-w-0">
                         <span className="w-4 h-4 border-2 border-ink shrink-0" style={{ background: v.swatch_hex ?? undefined }} aria-hidden />
                         <span className="min-w-0">
-                          <span className="block truncate"><span className="font-semibold">{v.product}</span><span className="opacity-60"> · {v.label}</span></span>
-                          <span className="block font-tech text-[10px] uppercase opacity-50">{v.sku}</span>
+                          <span className="block truncate font-semibold" title={v.product}>{v.product}</span>
+                          <span className="block truncate text-sm"><span>{v.label}</span><span className="font-tech text-[10px] uppercase opacity-50"> · {v.sku}</span></span>
                         </span>
                       </span>
                       <span className="text-right tabular-nums">
