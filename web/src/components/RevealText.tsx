@@ -24,7 +24,11 @@ export default function RevealText({ as: Tag = 'h1', className = '', children, d
         type: 'lines,words',
         mask: 'lines',
         autoSplit: true,
-        onSplit: (self) => gsap.from(self.words, { yPercent: 110, duration: 0.8, ease: 'expo.out', stagger, delay }),
+        onSplit: (self) => {
+          // Room above and below each masked line, so accents and dots (Yorùbá, Igbo) are never cut off.
+          (self.masks as HTMLElement[] | undefined)?.forEach((m) => { m.style.paddingBlock = '0.2em'; m.style.marginBlock = '-0.2em'; });
+          return gsap.from(self.words, { yPercent: 110, duration: 0.8, ease: 'expo.out', stagger, delay });
+        },
       });
       revert = () => split.revert();
     }).catch(() => { /* no animation; the text is already there */ });

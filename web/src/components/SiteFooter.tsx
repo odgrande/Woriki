@@ -5,6 +5,7 @@ import { Wordmark } from './Logo';
 import { COMPANY } from '../lib/company';
 import SocialLinks from './SocialLinks';
 import LivePulse from './LivePulse';
+import { useSiteLang } from '../lib/siteLang';
 
 // One footer for every page. The email address is never printed, only linked.
 const groups: { title: string; links: { label: string; to: string }[] }[] = [
@@ -56,19 +57,20 @@ export function EmailLink({ children, className = '', to = 'support', show = fal
 }
 
 export default function SiteFooter({ children }: { children?: ReactNode }) {
+  const { t } = useSiteLang();
   return (
     <footer className="bg-black text-concrete">
       {children}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-0.5 bg-concrete/15 border-y-2 border-concrete/15">
         {groups.map((g) => (
-          <nav key={g.title} aria-label={g.title} className="bg-black p-6 lg:p-10">
-            <p className="label text-signal mb-4">{g.title}</p>
+          <nav key={g.title} aria-label={t(g.title)} className="bg-black p-6 lg:p-10">
+            <p className="label text-signal mb-4">{t(g.title)}</p>
             <ul className="grid gap-3">
               {g.links.map((l) => (
                 <li key={l.label}>
                   {l.to.startsWith('/#')
-                    ? <a href={l.to} className="text-sm font-semibold hover:text-signal">{l.label}</a>
-                    : <Link to={l.to} className="text-sm font-semibold hover:text-signal">{l.label}</Link>}
+                    ? <a href={l.to} className="text-sm font-semibold hover:text-signal">{t(l.label)}</a>
+                    : <Link to={l.to} className="text-sm font-semibold hover:text-signal">{t(l.label)}</Link>}
                 </li>
               ))}
             </ul>
@@ -76,22 +78,22 @@ export default function SiteFooter({ children }: { children?: ReactNode }) {
         ))}
         <div className="bg-black p-6 lg:p-10 flex flex-col justify-between gap-6">
           <div>
-            <p className="label text-signal mb-4">Talk to us</p>
+            <p className="label text-signal mb-4">{t('Talk to us')}</p>
             <EmailLink className="inline-flex items-center gap-2 text-lg font-extrabold uppercase tracking-tight hover:text-signal">
-              Email us <ArrowUpRight className="w-5 h-5" />
+              {t('Email us')} <ArrowUpRight className="w-5 h-5" />
             </EmailLink>
             <EmailLink show className="block mt-2 font-tech text-xs opacity-70 hover:opacity-100 hover:text-signal break-all" />
-            <p className="label text-signal mt-8 mb-3">Follow @woriki</p>
+            <p className="label text-signal mt-8 mb-3">{t('Follow @woriki')}</p>
             <SocialLinks />
           </div>
-          <div className="grid gap-2"><LivePulse /><p className="font-tech text-[10px] uppercase">Woriki never holds your money · payments go straight to the store</p><p className="font-tech text-[10px] uppercase opacity-50">Built in Lagos, Nigeria</p></div>
+          <div className="grid gap-2"><LivePulse /><p className="font-tech text-[10px] uppercase">{t('Woriki never holds your money · payments go straight to the store')}</p><p className="font-tech text-[10px] uppercase opacity-50">{t('Built in Lagos, Nigeria')}</p></div>
         </div>
       </div>
       <div className="px-4 sm:px-6 lg:px-10 pt-10 pb-6">
         <Wordmark className="w-full h-auto text-concrete" title="Woriki" />
         <div className="mt-6 flex flex-col sm:flex-row justify-between gap-2 font-tech text-[10px] uppercase opacity-40">
-          <span>© {new Date().getFullYear()} Woriki · Merchant Operating System</span>
-          <a href="/rss.xml" className="inline-flex items-center gap-1.5 hover:text-signal hover:opacity-100"><Rss className="w-3 h-3" /> RSS feed</a>
+          <span>{t('© {year} Woriki · Merchant Operating System', { year: new Date().getFullYear() })}</span>
+          <a href="/rss.xml" className="inline-flex items-center gap-1.5 hover:text-signal hover:opacity-100"><Rss className="w-3 h-3" /> {t('RSS feed')}</a>
         </div>
       </div>
     </footer>

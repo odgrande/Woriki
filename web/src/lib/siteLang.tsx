@@ -1,0 +1,62 @@
+import { useSyncExternalStore } from 'react';
+import type { Lang } from './lang';
+import { SITE_DICTS } from './siteDict';
+
+// Woriki's own pages in Yoruba, Hausa and Igbo. Until a native speaker has
+// checked a language, it shows only in preview: open any page with
+// ?lang=yo&preview=1 (or ha, ig). ?lang=en&preview=0 goes back to normal.
+// English text is the key; anything not translated stays in English.
+
+const LANG_KEY = 'woriki-site-lang';
+const PREVIEW_KEY = 'woriki-site-lang-preview';
+/** Languages a native speaker has checked: these show to everyone. None yet. */
+export const CHECKED: Lang[] = [];
+
+type State = { lang: Lang; preview: boolean };
+const listeners = new Set<() => void>();
+const read = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
+const write = (k: string, v: string | null) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* storage blocked */ } };
+const isLang = (v: unknown): v is Lang => v === 'en' || v === 'yo' || v === 'ha' || v === 'ig';
+
+function initial(): State {
+  if (typeof window !== 'undefined') {
+    const q = new URLSearchParams(window.location.search);
+    const p = q.get('preview'), l = q.get('lang');
+    if (p === '1') write(PREVIEW_KEY, '1');
+    if (p === '0') { write(PREVIEW_KEY, null); write(LANG_KEY, null); }
+    if (isLang(l)) write(LANG_KEY, l);
+  }
+  const preview = read(PREVIEW_KEY) === '1';
+  const saved = read(LANG_KEY);
+  const lang = isLang(saved) && (preview || CHECKED.includes(saved)) ? saved : 'en';
+  return { lang, preview };
+}
+let state: State = typeof window === 'undefined' ? { lang: 'en', preview: false } : initial();
+
+export function setSiteLang(lang: Lang) {
+  state = { ...state, lang };
+  write(LANG_KEY, lang);
+  if (typeof document !== 'undefined') document.documentElement.lang = lang === 'en' ? 'en-NG' : lang;
+  listeners.forEach((f) => f());
+}
+export function leavePreview() {
+  write(PREVIEW_KEY, null);
+  state = { lang: 'en', preview: false };
+  write(LANG_KEY, null);
+  if (typeof document !== 'undefined') document.documentElement.lang = 'en-NG';
+  listeners.forEach((f) => f());
+}
+
+const subscribe = (f: () => void) => { listeners.add(f); return () => listeners.delete(f); };
+const snapshot = () => state;
+
+/** Translate Woriki's own page text; {name} placeholders are filled from vars. */
+export function siteTranslate(lang: Lang, text: string, vars?: Record<string, string | number>) {
+  const out = lang === 'en' ? text : SITE_DICTS[lang]?.[text] ?? text;
+  return vars ? out.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m)) : out;
+}
+
+export function useSiteLang() {
+  const s = useSyncExternalStore(subscribe, snapshot, snapshot);
+  return { lang: s.lang, preview: s.preview, t: (text: string, vars?: Record<string, string | number>) => siteTranslate(s.lang, text, vars) };
+}
