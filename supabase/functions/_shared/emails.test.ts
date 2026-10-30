@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { render } from './emails.ts';
+import { render, undeliverable } from './emails.ts';
 
 const site = 'https://woriki.pages.dev';
 const order = { reference: 'WRK-1A2B3C4D', tracking_token: 'tok123', subtotal_kobo: 900000, channel: 'web',
@@ -197,4 +197,9 @@ test('tester feedback email for founders: how it felt, the page, escaped words',
   assert.match(e.html, /\/app\/products/);
   assert.match(e.html, /&lt;b&gt;Where/);
   assert.match(e.html, /\/admin\/testers/);
+});
+
+test('test addresses are never sent to', () => {
+  for (const e of ['kemi@example.com', 'a@shop.example.org', 'x@woriki.test', 'b@foo.invalid', 'no-at-sign', 'c@localhost']) assert.equal(undeliverable(e), true, e);
+  for (const e of ['ada@gmail.com', 'boss@odgrande.com.ng', 'me@examples.com', 'sales@testing.ng']) assert.equal(undeliverable(e), false, e);
 });

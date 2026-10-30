@@ -26,6 +26,10 @@ export type EmailData = {
 };
 export type Email = { subject: string; html: string; text: string };
 
+/** Addresses that can never receive mail (test data): skipped, so they never bounce and hurt our sending name. */
+export const undeliverable = (email: string) =>
+  !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || /@(?:[^@]+\.)?(?:example\.(?:com|org|net)|[^@]*\.(?:test|invalid|example|localhost))$/i.test(email);
+
 export const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 /** Rows of short promises with a ticked box, under the main button. */
 const promises = (rows: [string, string][]) => `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 0">${rows.map(([h, b]) =>

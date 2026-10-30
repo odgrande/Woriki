@@ -10,7 +10,7 @@
 //                    with a banner naming who would really receive it.
 //   NOTIFY_ADMIN     where early-access sign-ups are reported.
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { render, type EmailData } from '../_shared/emails.ts';
+import { render, undeliverable, type EmailData } from '../_shared/emails.ts';
 
 const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
 const KEY = Deno.env.get('RESEND_API_KEY') ?? '';
@@ -50,7 +50,7 @@ Deno.serve(async () => {
 
   let sent = 0, skipped = 0, failed = 0;
   for (const n of (data ?? []) as Claimed[]) {
-    const real = n.kind === 'early_access' || n.kind === 'domain_request' ? (ADMIN ? [ADMIN] : []) : (n.recipients ?? []).filter(Boolean);
+    const real = n.kind === 'early_access' || n.kind === 'domain_request' ? (ADMIN ? [ADMIN] : []) : (n.recipients ?? []).filter((e) => e && !undeliverable(e));
     const email = render(n.kind, n.data, SITE, DEMO_TO ? real : undefined);
     if (!email || (!DEMO_TO && real.length === 0)) {
       await admin.rpc('finish_notification', { p_id: n.id, p_status: 'skipped', p_error: email ? 'no recipient' : 'nothing to send' });
