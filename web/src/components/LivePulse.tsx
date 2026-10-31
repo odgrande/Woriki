@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import MarketClock from './MarketClock';
+import { useSiteLang } from '../lib/siteLang';
 
 // Real numbers only. Below this many open stores the figure would say more
 // about how new Woriki is than about Woriki, so the market clock shows instead.
@@ -9,6 +10,7 @@ const KEY = 'woriki-pulse';
 
 /** "43 stores open now · 128 orders paid today", live from the database; the market clock until it means something. */
 export default function LivePulse({ className = '' }: { className?: string }) {
+  const { t } = useSiteLang();
   const [p, setP] = useState<Pulse | null>(() => {
     try { const v = JSON.parse(sessionStorage.getItem(KEY) ?? 'null') as Pulse | null; return v && Date.now() - v.at < 300_000 ? v : null; } catch { return null; }
   });
@@ -32,8 +34,8 @@ export default function LivePulse({ className = '' }: { className?: string }) {
   return (
     <p className={`font-tech text-[10px] uppercase tracking-widest flex flex-wrap items-center gap-x-3 gap-y-1 ${className}`}>
       <span className="w-2 h-2 shrink-0 bg-signal animate-pulse" aria-hidden />
-      <span className="text-signal font-bold">{n(p.stores_open)} stores open now</span>
-      {p.orders_today > 0 && <span>{n(p.orders_today)} order{p.orders_today === 1 ? '' : 's'} paid today</span>}
+      <span className="text-signal font-bold">{t('{n} stores open now', { n: n(p.stores_open) })}</span>
+      {p.orders_today > 0 && <span>{t(p.orders_today === 1 ? '{n} order paid today' : '{n} orders paid today', { n: n(p.orders_today) })}</span>}
     </p>
   );
 }

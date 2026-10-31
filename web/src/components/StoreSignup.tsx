@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Phone } from 'lucide-react';
 import { rememberReturn } from './AuthReturn';
 import { CHECK_FAILED, isCaptchaError, useHumanCheck, WAIT_FOR_CHECK } from '../lib/humanCheck';
+import { useSiteLang } from '../lib/siteLang';
 
 type FormState = { kind: 'idle' } | { kind: 'sending' } | { kind: 'email' } | { kind: 'code'; email: string } | { kind: 'error'; message: string; back?: 'details' | 'email' };
 
@@ -13,6 +14,7 @@ type FormState = { kind: 'idle' } | { kind: 'sending' } | { kind: 'email' } | { 
  */
 export default function StoreSignup() {
   const human = useHumanCheck();
+  const { t } = useSiteLang();
   const [checking, setChecking] = useState(false);
   const navigate = useNavigate();
   const [state, setState] = useState<FormState>({ kind: 'idle' });
@@ -71,16 +73,16 @@ export default function StoreSignup() {
 
   const field = 'w-full bg-transparent border-2 border-concrete/35 px-4 py-3 font-tech text-sm text-white placeholder:text-concrete/40 placeholder:uppercase focus:border-signal focus:outline-none';
   const btn = 'bg-signal text-white px-8 py-3 font-bold uppercase text-sm hover:bg-white hover:text-black disabled:opacity-60 flex items-center justify-center gap-2 shrink-0';
-  const err = state.kind === 'error' && <p role="alert" className="font-tech text-xs text-signal">{state.message}</p>;
+  const err = state.kind === 'error' && <p role="alert" className="font-tech text-xs text-signal">{t(state.message)}</p>;
 
   if (state.kind === 'email' || (state.kind === 'error' && state.back === 'email')) {
     return (
       <form onSubmit={email} className="grid gap-3 max-w-xl" noValidate>
-        <p className="font-tech text-xs uppercase text-signal">Step 2 of 2 · your email</p>
-        <p className="opacity-80">We email you a sign-in link. Tap it and your store opens. No password to remember.</p>
+        <p className="font-tech text-xs uppercase text-signal">{t('Step 2 of 2 · your email')}</p>
+        <p className="opacity-80">{t('We email you a sign-in link. Tap it and your store opens. No password to remember.')}</p>
         <div className="flex flex-col sm:flex-row gap-3">
-          <input name="email" type="email" required autoComplete="email" aria-label="Email" placeholder="Email address" className={field} />
-          <button disabled={checking} className={btn}>{checking ? 'Checking…' : 'Email me a link'}</button>
+          <input name="email" type="email" required autoComplete="email" aria-label={t('Email address')} placeholder={t('Email address')} className={field} />
+          <button disabled={checking} className={btn}>{t(checking ? 'Checking…' : 'Email me a link')}</button>
         </div>
         {human.node}
         {err}
@@ -90,27 +92,27 @@ export default function StoreSignup() {
   if (state.kind === 'code') {
     return (
       <form onSubmit={verify} className="grid gap-3 max-w-xl">
-        <p className="font-tech text-xs uppercase text-signal">Check {state.email}</p>
-        <p className="opacity-80">Tap the link in the email on this phone and your store opens. Check spam if it is not there in a minute.</p>
-        <p className="font-tech text-[10px] uppercase opacity-60">Type the code from the email:</p>
+        <p className="font-tech text-xs uppercase text-signal">{t('Check {email}', { email: state.email })}</p>
+        <p className="opacity-80">{t('Tap the link in the email on this phone and your store opens. Check spam if it is not there in a minute.')}</p>
+        <p className="font-tech text-[10px] uppercase opacity-60">{t('Type the code from the email:')}</p>
         <div className="flex flex-col sm:flex-row gap-3">
-          <input value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} inputMode="numeric" autoComplete="one-time-code" maxLength={10} aria-label="Code" placeholder="Code from the email" className={`${field} tracking-[0.4em]`} />
-          <button className={btn}>Open my store</button>
+          <input value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} inputMode="numeric" autoComplete="one-time-code" maxLength={10} aria-label={t('Code from the email')} placeholder={t('Code from the email')} className={`${field} tracking-[0.4em]`} />
+          <button className={btn}>{t('Open my store')}</button>
         </div>
       </form>
     );
   }
   return (
     <form onSubmit={details} className="grid gap-3 max-w-xl" noValidate>
-      <input id="ea-business" name="business" aria-label="Business name" maxLength={120} placeholder="Business name" className={field} />
+      <input id="ea-business" name="business" aria-label={t('Business name')} maxLength={120} placeholder={t('Business name')} className={field} />
       <div className="grid sm:grid-cols-2 gap-3">
-        <input id="ea-phone" name="phone" aria-label="WhatsApp number" inputMode="tel" autoComplete="tel" placeholder="WhatsApp number" className={field} />
-        <input id="ea-market" name="market" aria-label="Market" maxLength={80} placeholder="Market (e.g. Balogun)" className={field} />
+        <input id="ea-phone" name="phone" aria-label={t('WhatsApp number')} inputMode="tel" autoComplete="tel" placeholder={t('WhatsApp number')} className={field} />
+        <input id="ea-market" name="market" aria-label={t('Market (e.g. Balogun)')} maxLength={80} placeholder={t('Market (e.g. Balogun)')} className={field} />
       </div>
       <div className="flex flex-col sm:flex-row gap-3">
-        <input id="ea-sells" name="sells" aria-label="What you sell" maxLength={120} placeholder="What you sell" className={field} />
+        <input id="ea-sells" name="sells" aria-label={t('What you sell')} maxLength={120} placeholder={t('What you sell')} className={field} />
         <button type="submit" disabled={state.kind === 'sending'} className={btn}>
-          <Phone className="w-4 h-4" /> {state.kind === 'sending' ? 'Saving…' : 'Open my store'}
+          <Phone className="w-4 h-4" /> {t(state.kind === 'sending' ? 'Saving…' : 'Open my store')}
         </button>
       </div>
       {err}

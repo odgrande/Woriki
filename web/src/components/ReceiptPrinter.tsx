@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { CheckCircle2, LoaderCircle, RotateCcw } from 'lucide-react';
+import { useSiteLang } from '../lib/siteLang';
 
 // A little thermal printer: the screen works through the stages, then the
 // receipt feeds out in steps with a torn edge. Plays when it comes into view;
@@ -15,6 +16,7 @@ const DEFAULT_STAGES: Stage[] = [
 
 export default function ReceiptPrinter({ screen, children, stages = DEFAULT_STAGES, done = 'Done · nobody oversold', className = '' }:
   { screen: ReactNode; children: ReactNode; stages?: Stage[]; done?: string; className?: string }) {
+  const { t } = useSiteLang();
   const reduced = typeof window !== 'undefined' && (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
   const [step, setStep] = useState(reduced ? stages.length : -1);   // -1 waiting, 0..n-1 working, n done
   const [run, setRun] = useState(0);
@@ -37,7 +39,7 @@ export default function ReceiptPrinter({ screen, children, stages = DEFAULT_STAG
 
   const printing = step >= stages.length - 1;          // the last stage feeds the paper
   const finished = step >= stages.length;
-  const label = finished ? done : step < 0 ? stages[0].label : stages[step].label;
+  const label = t(finished ? done : step < 0 ? stages[0].label : stages[step].label);
   return (
     <div ref={box} className={`grid justify-items-center w-full max-w-sm ${className}`}>
       {/* The machine */}
@@ -64,7 +66,7 @@ export default function ReceiptPrinter({ screen, children, stages = DEFAULT_STAG
         </div>
       </div>
       {finished && !reduced && (
-        <button onClick={() => { setRun(run + 1); setStep(0); }} className="mt-3 font-tech text-[10px] uppercase flex items-center gap-1.5 opacity-60 hover:opacity-100"><RotateCcw className="w-3 h-3" /> Print again</button>
+        <button onClick={() => { setRun(run + 1); setStep(0); }} className="mt-3 font-tech text-[10px] uppercase flex items-center gap-1.5 opacity-60 hover:opacity-100"><RotateCcw className="w-3 h-3" /> {t('Print again')}</button>
       )}
     </div>
   );

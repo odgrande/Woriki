@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { LAGOS, marketStatus } from '../lib/market';
+import { useSiteLang } from '../lib/siteLang';
 
 // Shows the visitor's own time (from their device's time zone, no location
 // permission needed) next to Lagos market time, and counts down to the next
@@ -11,6 +12,7 @@ const fmt = (m: number) => {
 
 export default function MarketClock({ className = '' }: { className?: string }) {
   const [now, setNow] = useState(() => new Date());
+  const { t } = useSiteLang();
   useEffect(() => {
     const id = window.setInterval(() => setNow(new Date()), 30_000);
     return () => window.clearInterval(id);
@@ -28,9 +30,9 @@ export default function MarketClock({ className = '' }: { className?: string }) 
     <p className={`font-tech text-[10px] uppercase tracking-widest flex flex-wrap items-center gap-x-3 gap-y-1 ${className}`} aria-live="off">
       <span className={`w-2 h-2 shrink-0 ${s.open ? 'bg-signal animate-pulse' : 'bg-current opacity-40'}`} aria-hidden />
       {!sameZone && <span>{city} {yours}</span>}
-      <span>Lagos {lagos}</span>
+      <span>{t('Lagos {time}', { time: lagos })}</span>
       <span className={s.open ? 'text-signal font-bold' : 'opacity-70'}>
-        Markets {s.open ? `open · close in ${fmt(s.minutes)}` : `closed · open in ${fmt(s.minutes)}`}
+        {s.open ? t('Markets open · close in {time}', { time: fmt(s.minutes) }) : t('Markets closed · open in {time}', { time: fmt(s.minutes) })}
       </span>
     </p>
   );

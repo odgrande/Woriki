@@ -56,6 +56,10 @@ export function siteTranslate(lang: Lang, text: string, vars?: Record<string, st
   return vars ? out.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m)) : out;
 }
 
+/** The site language now, for text built outside a component; the component still calls useSiteLang() so it redraws. */
+export const getSiteLang = (): Lang => state.lang;
+export const st = (text: string, vars?: Record<string, string | number>) => siteTranslate(state.lang, text, vars);
+
 export function useSiteLang() {
   const s = useSyncExternalStore(subscribe, snapshot, snapshot);
   return { lang: s.lang, preview: s.preview, t: (text: string, vars?: Record<string, string | number>) => siteTranslate(s.lang, text, vars) };
