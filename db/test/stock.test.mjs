@@ -3276,9 +3276,12 @@ test('sign-in security: money and team actions need the authenticator; new sign-
   const session = (sid, device) => as('authenticated', { sub: s.owner, session_id: sid }, (c) => c.query('select public.record_sign_in($1)', [device]));
   const alerts = () => admin.query(`select data from notifications where kind = 'new_sign_in' and data ->> 'user_id' = $1 order by id`, [s.owner]).then((r) => r.rows);
   const first = randomUUID(), second = randomUUID();
+  // A brand-new account (the sign-up itself): recorded, not alerted.
   await session(first, 'Chrome on Android');
   await session(first, 'Chrome on Android'); // the same session opening again: nothing new
-  assert.equal((await alerts()).length, 0, 'the very first sign-in is not an alert');
+  assert.equal((await alerts()).length, 0, 'the sign-up is not an alert');
+  // An account older than 10 minutes: every new sign-in is alerted, even the first one recorded.
+  await admin.query("update auth.users set created_at = now() - interval '30 days' where id = $1", [s.owner]);
   await session(second, 'Safari on iPhone');
   const a = await alerts();
   assert.equal(a.length, 1);
