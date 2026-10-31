@@ -98,8 +98,9 @@ const PRO_LIST = `<ul style="margin:0;padding-left:18px">${[
   'Every store you own on Woriki Market, plus featured spots',
   'Your own web address (shop.yourname.com)',
   'An Instagram and Facebook shop that follows your stock',
-  'Low-stock alerts and a 7pm daily sales email',
-  'Up to 5 shops and pickup points, and 5 staff',
+  'No product limit, unlimited bundles and invoices, and every social account',
+  'Low-stock alerts, and speak to record stock in Nigerian English or Pidgin',
+  'Up to 5 shops and pickup points, and you plus 2 staff with the permissions you choose',
   'Bulk tools, ready-made ad images and QR cards, and no Woriki line',
 ].map((x) => `<li>${x}</li>`).join('')}</ul>`;
 const when = (iso?: string) => (iso ? new Date(iso).toLocaleString('en-NG', { timeZone: 'Africa/Lagos', weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : 'soon');
@@ -492,7 +493,7 @@ export function render(kind: string, d: EmailData, site: string, demoFor?: strin
       subject = 'Your Woriki Pro ends soon';
       html = layout({ kicker: store, title: 'Pro ends soon', demoFor, lines: [
         `Woriki Pro for <b>${esc(store)}</b> ends on <b>${esc(d.until ? new Date(d.until).toLocaleDateString('en-NG', { day: 'numeric', month: 'long', year: 'numeric' }) : 'soon')}</b>.`,
-        'Renew now to keep your own web address, the Instagram shop, alerts, bulk tools and every store on Market. Renewing early adds to your end date.',
+        'Renew now to keep your own web address, the Instagram shop, alerts, your staff, bulk tools and every store on Market. Renewing early adds to your end date.',
       ], cta: { label: 'Renew Pro', url: `${site}/app/grow` } });
       break;
     case 'pro_ended':
@@ -500,6 +501,7 @@ export function render(kind: string, d: EmailData, site: string, demoFor?: strin
       html = layout({ kicker: store, title: 'Back on Free', demoFor, lines: [
         'Your Pro period ended, so your store is on Free. Your store, products and orders are all still here.',
         ...(d.unlisted ? [`${esc(d.unlisted)} of your stores came off Woriki Market: Free lists one. Open Market &amp; Pro and pick the store to list.`] : []),
+        'Your staff can still look at the store but cannot change anything until you renew.',
         'Renew any time and every Pro feature comes back at once.',
       ], cta: { label: 'Renew Pro', url: `${site}/app/grow` } });
       break;
@@ -518,9 +520,10 @@ export function render(kind: string, d: EmailData, site: string, demoFor?: strin
         `<ul style="margin:0;padding-left:18px">${[
           (d.listed ?? 0) > 1 ? `Your ${esc(d.listed)} stores come off Woriki Market; on Free you pick one to list` : 'Only one of your stores can be on Woriki Market',
           d.domain ? `Your own address <b>${esc(d.domain)}</b> stops working` : 'No own web address',
-          'The Instagram and Facebook shop, low-stock alerts and the 7pm sales email stop',
+          'The Instagram and Facebook shop and low-stock alerts stop (the 7pm sales email carries on)',
           (d.locations ?? 0) > 1 ? `Your ${esc(d.locations)} shops: Free shows one` : 'One shop location on Free',
-          'Bulk tools, ad images and QR cards lock, and the Woriki line comes back',
+          'Staff can still look but can no longer change anything; Free is you alone',
+          'Bulk tools, ad images, QR cards and speak to record stock lock, and the Woriki line comes back',
         ].map((x) => `<li>${x}</li>`).join('')}</ul>`,
         'Continue with Pro before then and nothing changes: ₦25,000 a month, or ₦20,000 a month paid yearly.',
       ], cta: { label: 'Keep Pro', url: `${site}/app/grow` } });
