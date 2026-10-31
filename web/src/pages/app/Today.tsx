@@ -90,7 +90,7 @@ export default function Today() {
               <Meter label="Products on sale" used={(products.data ?? []).filter((p) => p.is_active).length} max={FREE_LIMITS.products} />
               <p className="muted">{thisMonth} paid orders this month · orders are never limited.</p>
             </div>
-            <p className="muted">Free in early access · 30 days' notice before any limit</p>
+            <p className="muted">Free forever · 30 days' notice before any limit changes</p>
           </Card>
         </div>
       )}

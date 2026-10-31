@@ -12,7 +12,7 @@ const DESKS = [
 ] as const;
 
 const reasons = [
-  ['Early access for your store', 'Your business name, what you sell and which market you are in.'],
+  ['Help setting up your store', 'Your business name, what you sell and which market you are in.'],
   ['A problem with an order', 'The order reference (it starts with WRK-) from your tracking link.'],
   ['A payment that went wrong', 'The order reference and the time you paid. Never send card numbers or PINs.'],
   ['Partnerships and press', 'Who you are and what you have in mind.'],
