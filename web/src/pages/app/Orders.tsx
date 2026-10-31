@@ -267,6 +267,7 @@ function OrderRow({ o, onChange, picked, onPick, shipping, flag, check, onFlagge
     const { error } = await supabase.rpc('undo_direct_payment', { p_order_id: o.id, p_reason: undoWhy.trim() || null, p_courier_cancelled: courierCancelled });
     setBusy(false);
     if (error) {
+      if (error.message.includes('courier_booked')) onChange(); // shows the cancel-the-courier step
       setErr(error.message.includes('courier_booked') ? 'A courier is already booked for this order. Cancel it first in your Shipbubble account (or call the courier) before they pick it up, then tick the box and undo.'
         : error.message.includes('too_late_to_undo') ? 'This order has already left with the courier. Call the courier now, and flag the buyer to Woriki.' : friendlyError(error.message));
       return;
@@ -277,11 +278,12 @@ function OrderRow({ o, onChange, picked, onPick, shipping, flag, check, onFlagge
     onChange();
   }
   async function undoPacked() {
-    if (!supabase) return;
+    if (!supabase || busy) return;
+    if (!window.confirm(`Undo packed for ${o.reference}? It goes back to paid, waiting to be packed.`)) return;
     setBusy(true); setErr(null);
     const { error } = await supabase.rpc('undo_packed', { p_order_id: o.id });
     setBusy(false);
-    if (error) setErr(error.message.includes('courier_booked') ? 'A courier is already booked, so it stays packed. Cancel the courier first if this was a mistake.' : friendlyError(error.message));
+    if (error) { setErr(error.message.includes('courier_booked') ? 'A courier is already booked, so it stays packed. Cancel the courier first if this was a mistake.' : friendlyError(error.message)); setOpen(true); }
     else onChange();
   }
   async function call(body: Record<string, unknown>) {
@@ -331,7 +333,7 @@ function OrderRow({ o, onChange, picked, onPick, shipping, flag, check, onFlagge
           <p className="font-extrabold text-lg tracking-tight tabular-nums">{naira(o.subtotal_kobo)}</p>
           <p className="font-tech text-[10px] uppercase opacity-60">{pieces} piece{pieces === 1 ? '' : 's'}</p>
         </div>
-        <div className="col-span-2 lg:col-span-1 flex items-center gap-2 sm:gap-3 lg:justify-end min-w-0">
+        <div className="col-span-2 lg:col-span-1 flex flex-wrap items-center gap-2 sm:gap-3 lg:justify-end min-w-0">
           {at >= 0 ? (
             <span className="flex items-center gap-2 mr-auto lg:mr-0 min-w-0">
               <span className="flex gap-0.5" aria-hidden>{steps.map((s, i) => <span key={s.key} className={`w-2.5 sm:w-4 h-1 ${i <= at ? 'bg-signal' : 'bg-ink/15'}`} />)}</span>
@@ -339,8 +341,8 @@ function OrderRow({ o, onChange, picked, onPick, shipping, flag, check, onFlagge
             </span>
           ) : direct ? <span className="text-xs mr-auto lg:mr-0 text-signal font-semibold">Waiting for you · held until {o.hold_expires_at ? when(o.hold_expires_at) : ''}</span>
             : <span className={`text-xs mr-auto lg:mr-0 ${o.status === 'pending_payment' ? 'opacity-60' : 'text-signal font-semibold'}`}>{OTHER[o.status] ?? o.status}</span>}
-          {direct && <button disabled={busy} onClick={() => setConfirming(true)} className="btn btn-accent py-1.5 px-3 whitespace-nowrap"><Check className="w-3.5 h-3.5" /> {busy ? 'Saving…' : 'Payment received'}</button>}
-          {paidDirect && bookingAt && <button disabled={busy} onClick={() => setUndoing(true)} className="btn py-1.5 px-3 whitespace-nowrap border-signal text-signal" title="The courier is booked at this time">Courier at {new Date(bookingAt).toLocaleTimeString('en-NG', { hour: '2-digit', minute: '2-digit' })} · Undo</button>}
+          {direct && <button disabled={busy} onClick={() => { setErr(null); setConfirming(true); }} className="btn btn-accent py-1.5 px-3 whitespace-nowrap"><Check className="w-3.5 h-3.5" /> {busy ? 'Saving…' : 'Payment received'}</button>}
+          {paidDirect && bookingAt && <button disabled={busy} onClick={() => { setErr(null); setUndoing(true); }} className="btn py-1.5 px-3 whitespace-nowrap border-signal text-signal" title="The courier is booked at this time">Courier at {new Date(bookingAt).toLocaleTimeString('en-NG', { hour: '2-digit', minute: '2-digit' })} · Undo</button>}
           {canBook && <button disabled={busy} onClick={getRates} className="btn btn-accent py-1.5 px-3 whitespace-nowrap"><Truck className="w-3.5 h-3.5" /> Book courier</button>}
           {retryWoriki && <button disabled={busy} onClick={async () => { setBusy(true); setErr(null); try { await call({ action: 'auto', order_id: o.id }); onChange(); } catch (x) { setErr((x as Error).message); setOpen(true); } setBusy(false); }} className="btn btn-accent py-1.5 px-3 whitespace-nowrap"><Truck className="w-3.5 h-3.5" /> Book the paid courier</button>}
           {/* Packing is always the store's step, even when the courier is already booked; after that the courier's updates move the order. */}
@@ -356,8 +358,8 @@ function OrderRow({ o, onChange, picked, onPick, shipping, flag, check, onFlagge
               <Copy className="w-4 h-4" /> {copied ? 'Copied' : 'Copy tracking link'}
             </button>
             {direct && o.customers?.phone && <a href={waLink(o.customers.phone, payMsg)} target="_blank" rel="noreferrer"><MessageCircle className="w-4 h-4" /> Send payment details on WhatsApp</a>}
-            {direct && <button onClick={() => setDeclining(true)} className="text-signal"><X className="w-4 h-4" /> Decline order</button>}
-            {paidDirect && <button onClick={() => setUndoing(true)} className="text-signal"><X className="w-4 h-4" /> Undo payment received (I was tricked)</button>}
+            {direct && <button onClick={() => { setErr(null); setDeclining(true); }} className="text-signal"><X className="w-4 h-4" /> Decline order</button>}
+            {paidDirect && <button onClick={() => { setErr(null); setUndoing(true); }} className="text-signal"><X className="w-4 h-4" /> Undo payment received (I was tricked)</button>}
             {o.status === 'packaged' && !o.courier_order_id && <button onClick={undoPacked}><X className="w-4 h-4" /> Undo packed</button>}
             {!direct && o.customers?.phone && <a href={waLink(o.customers.phone, msg)} target="_blank" rel="noreferrer"><MessageCircle className="w-4 h-4" /> Send “{steps[Math.max(at, 0)]?.label ?? OTHER[o.status] ?? 'update'}” on WhatsApp</a>}
             <a href={`/app/print?kind=packing&orders=${o.id}`} target="_blank" rel="noreferrer"><Printer className="w-4 h-4" /> Print packing slip</a>
@@ -367,7 +369,7 @@ function OrderRow({ o, onChange, picked, onPick, shipping, flag, check, onFlagge
             {o.buyer_email && <Link to={`/app/messages?order=${o.id}&ref=${encodeURIComponent(o.reference)}&name=${encodeURIComponent(first)}`}><MessagesSquare className="w-4 h-4" /> Message buyer</Link>}
             {canCheck && <button onClick={() => setChecking(true)}><Truck className="w-4 h-4" /> Courier not updating?</button>}
             {!flag && <button onClick={() => setFlagging(true)}><Flag className="w-4 h-4" /> Flag buyer to Woriki</button>}
-            {canDelete && <button onClick={() => setDeleting(true)} className="text-signal"><Trash2 className="w-4 h-4" /> Delete order</button>}
+            {canDelete && <button onClick={() => { setErr(null); setDeleting(true); }} className="text-signal"><Trash2 className="w-4 h-4" /> Delete order</button>}
           </Menu>
           {flagging && <FlagBuyer o={o} onClose={() => setFlagging(false)} onDone={() => { setFlagging(false); onFlagged(); }} />}
           {declining && (

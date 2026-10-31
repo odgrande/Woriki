@@ -57,7 +57,8 @@ export function MerchantProvider({ userId, children }: { userId: string; childre
       .from('merchant_members')
       .select(`role, merchants(${FIELDS})`)
       .eq('user_id', userId);
-    if (error) { setMerchants([]); return; }
+    // A network blip keeps the stores already loaded (never sends the seller to "create a store").
+    if (error) { setMerchants((prev) => prev ?? []); return; }
     type Row = { role: 'owner' | 'staff'; merchants: Omit<Merchant, 'role'> | null };
     const mine = ((data ?? []) as unknown as Row[]).filter((r) => r.merchants).map((r) => ({ ...r.merchants!, role: r.role }));
     // An admin opened this store from Woriki Control: the database lets admins in, so load it directly.
@@ -72,6 +73,8 @@ export function MerchantProvider({ userId, children }: { userId: string; childre
       const m = mine.find((x) => x.id === p.merchant_id);
       if (m && p.permissions) m.permissions = p.permissions;
     }
+    // Enterprise is Pro and more: every Pro screen opens for it, whatever plan says.
+    for (const m of mine) if (m.enterprise && m.plan !== 'pro') m.plan = 'pro';
     setMerchants(mine);
   }, [userId]);
 

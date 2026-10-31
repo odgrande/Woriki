@@ -11,12 +11,14 @@ export async function strength(): Promise<Strength> {
   if (!supabase) return { level: 'aal1', hasAuthenticator: false, factorId: null };
   const [{ data: aal }, { data: f }] = await Promise.all([supabase.auth.mfa.getAuthenticatorAssuranceLevel(), supabase.auth.mfa.listFactors()]);
   const ready = f?.totp?.find((x) => x.status === 'verified') ?? null;
-  return { level: aal?.currentLevel === 'aal2' ? 'aal2' : 'aal1', hasAuthenticator: !!ready, factorId: ready?.id ?? null };
+  // nextLevel comes from the session itself: an authenticator is set up even if the factor list failed to load.
+  return { level: aal?.currentLevel === 'aal2' ? 'aal2' : 'aal1', hasAuthenticator: !!ready || aal?.nextLevel === 'aal2', factorId: ready?.id ?? null };
 }
 
 export function useStrength() {
   const [s, setS] = useState<Strength | null>(null);
-  const refresh = useCallback(() => { strength().then(setS).catch(() => setS({ level: 'aal1', hasAuthenticator: false, factorId: null })); }, []);
+  // If the check fails, treat the account as protected: the dashboard asks to reload instead of opening.
+  const refresh = useCallback(() => { strength().then(setS).catch(() => setS({ level: 'aal1', hasAuthenticator: true, factorId: null })); }, []);
   useEffect(() => {
     refresh();
     const sub = supabase?.auth.onAuthStateChange((e) => { if (e === 'TOKEN_REFRESHED' || e === 'MFA_CHALLENGE_VERIFIED' || e === 'SIGNED_IN') refresh(); });

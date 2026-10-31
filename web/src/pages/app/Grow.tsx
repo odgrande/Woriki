@@ -60,7 +60,7 @@ function Listing({ owner }: { owner: boolean }) {
   useEffect(() => {
     if (!current || !supabase) return;
     supabase.rpc('store_verified', { p_merchant: current.id }).then(({ data }) => setVerified(data === true));
-  }, [current]);
+  }, [current?.id]); // eslint-disable-line react-hooks/exhaustive-deps -- only when the store changes, not on every refresh
   const [kind, setKind] = useState<Kind>('both');
   const [category, setCategory] = useState('');
   const [city, setCity] = useState('');
@@ -70,7 +70,7 @@ function Listing({ owner }: { owner: boolean }) {
     if (!current) return;
     setListed(current.listed); setKind(current.kind); setCategory(current.category ?? '');
     setCity(current.city ?? ''); setTagline(current.tagline ?? '');
-  }, [current]);
+  }, [current?.id]); // eslint-disable-line react-hooks/exhaustive-deps -- only when the store changes, not on every refresh
   if (!current) return null;
 
   async function save(e: FormEvent) {
@@ -127,7 +127,7 @@ function Domain({ owner, pro }: { owner: boolean; pro: boolean }) {
   const { current, reload } = useMerchant();
   const [domain, setDomain] = useState('');
   const [msg, setMsg] = useState<string | null>(null);
-  useEffect(() => { setDomain(current?.custom_domain ?? ''); }, [current]);
+  useEffect(() => { setDomain(current?.custom_domain ?? ''); }, [current?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!current) return null;
 
   async function save(e: FormEvent) {
@@ -190,7 +190,7 @@ function AlertsForm({ owner, pro }: { owner: boolean; pro: boolean }) {
   const { current, reload } = useMerchant();
   const [a, setA] = useState<Alerts>({});
   const [msg, setMsg] = useState<string | null>(null);
-  useEffect(() => { setA(current?.alerts ?? {}); }, [current]);
+  useEffect(() => { setA(current?.alerts ?? {}); }, [current?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!current) return null;
   const off = !owner || !pro;
 

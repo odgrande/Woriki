@@ -58,7 +58,7 @@ export default function Payouts() {
       setV(data as Verification | null);
       if (current.role === 'owner' && (data as Verification | null)?.connected) call('refresh');
     });
-  }, [current]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [current?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Back from the payment provider: re-read; an expired link opens a new one.
   useEffect(() => {

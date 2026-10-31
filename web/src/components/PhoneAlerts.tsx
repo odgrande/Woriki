@@ -16,8 +16,9 @@ function useAlerts(key: string) {
 }
 
 /** Settings: this seller's phone. Free gets new orders; Pro adds the rest. */
-export function SellerPhoneAlerts({ client, pro }: { client: SupabaseClient; pro: boolean }) {
-  const KEY = 'woriki-alerts-seller';
+export function SellerPhoneAlerts({ client, pro, userId }: { client: SupabaseClient; pro: boolean; userId: string }) {
+  // Per person: two sellers sharing a phone each turn their own alerts on.
+  const KEY = `woriki-alerts-seller-${userId}`;
   const { state, on, setOn, setState } = useAlerts(KEY);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);

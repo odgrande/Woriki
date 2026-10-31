@@ -49,7 +49,7 @@ export default function Settings() {
       const h = data as { logo_path: string | null; socials: Socials | null } | null;
       setLogo(h?.logo_path ?? null); setSocials(h?.socials ?? {});
     });
-  }, [current]);
+  }, [current?.id]); // eslint-disable-line react-hooks/exhaustive-deps -- a background refresh never wipes what is being typed
 
   if (!current) return null;
   const owner = current.role === 'owner';
@@ -166,7 +166,7 @@ export default function Settings() {
       <Locations merchantId={current.id} owner={owner} pro={current.plan === 'pro'} />
       <Team merchantId={current.id} owner={owner} store={current.name} pro={has(current.plan, 'custom_domain') || current.enterprise} enterprise={current.enterprise} />
       <SignInSecurity />
-      {supabase && <SellerPhoneAlerts client={supabase} pro={has(current.plan, 'custom_domain') || current.enterprise} />}
+      {supabase && session && <SellerPhoneAlerts client={supabase} userId={session.user.id} pro={has(current.plan, 'custom_domain') || current.enterprise} />}
       <section className="p-5 lg:p-8 max-w-2xl grid gap-4 border-beam-t">
         <div>
           <h2 className="text-xl font-extrabold uppercase tracking-tight">Emails to you</h2>
@@ -281,7 +281,7 @@ function Team({ merchantId, owner, store, pro, enterprise }: { merchantId: strin
     // Before the permissions update reaches the database, invite the old way.
     if (error && /function|schema cache/i.test(error.message)) ({ error } = await supabase!.rpc('invite_staff', { p_merchant_id: merchantId, p_email: to }));
     setBusy(false);
-    if (error) { setMsg(INVITE_ERRORS[error.message] ?? 'Could not send the invite. Try again.'); return false; }
+    if (error) { setMsg(INVITE_ERRORS[error.message] ?? (error.message.includes('needs_authenticator') ? friendlyError(error.message) : 'Could not send the invite. Try again.')); return false; }
     setMsg(`Invite sent to ${to.trim()}. They join your store as soon as they sign in to Woriki with that email. You can also send it on WhatsApp below.`);
     load(); return true;
   }
@@ -290,7 +290,8 @@ function Team({ merchantId, owner, store, pro, enterprise }: { merchantId: strin
     if (await send(email)) setEmail('');
   }
   async function remove(m: Member) {
-    await supabase!.rpc('remove_staff', { p_merchant_id: merchantId, p_user_id: m.user_id, p_email: m.email });
+    const { error } = await supabase!.rpc('remove_staff', { p_merchant_id: merchantId, p_user_id: m.user_id, p_email: m.email });
+    if (error) { setMsg(friendlyError(error.message)); return; }
     setMsg(m.pending ? `Invite to ${m.email} cancelled.` : `${m.email} removed from your team.`);
     load();
   }
@@ -300,7 +301,7 @@ function Team({ merchantId, owner, store, pro, enterprise }: { merchantId: strin
     if (next.length === 0) { setMsg('Leave at least one thing ticked, or remove this person.'); return; }
     setTeam((t) => t.map((x) => (x.email === m.email ? { ...x, permissions: next } : x)));
     const { error } = await supabase!.rpc('set_staff_permissions', { p_merchant_id: merchantId, p_user_id: m.user_id, p_email: m.email, p_permissions: next });
-    setMsg(error ? 'Could not save that change. Try again.' : `Saved. ${m.email} can now: ${STAFF_PERMS.filter(([k]) => next.includes(k)).map(([, l]) => l.toLowerCase()).join(', ')}.`);
+    setMsg(error ? (error.message.includes('needs_authenticator') ? friendlyError(error.message) : 'Could not save that change. Try again.') : `Saved. ${m.email} can now: ${STAFF_PERMS.filter(([k]) => next.includes(k)).map(([, l]) => l.toLowerCase()).join(', ')}.`);
     if (error) load();
   }
   const staffCount = team.filter((m) => m.role === 'staff').length;

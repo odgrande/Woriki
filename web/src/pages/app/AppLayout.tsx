@@ -63,7 +63,11 @@ function Strong({ sessionKey: key, userId, email }: { sessionKey: string; userId
   const { s, refresh } = useStrength();
   useEffect(() => { recordSignIn(key); }, [key]);
   if (!s) return <Splash text="Opening your store…" />;
-  if (s.hasAuthenticator && s.level !== 'aal2' && s.factorId) return <AuthenticatorGate factorId={s.factorId} onDone={refresh} />;
+  if (s.hasAuthenticator && s.level !== 'aal2') {
+    // Never open the dashboard past an authenticator that could not be read: try again instead.
+    if (!s.factorId) return <Splash text="Checking your authenticator… If this stays, reload the page." />;
+    return <AuthenticatorGate factorId={s.factorId} onDone={refresh} />;
+  }
   return (
     <MerchantProvider userId={userId}>
       <Shell email={email} />

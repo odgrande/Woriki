@@ -8,7 +8,7 @@ import { useStrength, verifyCode, type Strength } from '../lib/security';
 
 // The authenticator app (Google Authenticator, Microsoft Authenticator, 1Password…):
 // a 6-digit code that changes every 30 seconds, on the seller's own phone. Someone
-// who only has their email cannot get past it.
+// who only has their email cannot open the dashboard or move money.
 
 function CodeInput({ value, onChange, autoFocus }: { value: string; onChange: (v: string) => void; autoFocus?: boolean }) {
   return <input value={value} onChange={(e) => onChange(e.target.value.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" autoComplete="one-time-code"
@@ -66,7 +66,7 @@ export function NeedsAuthenticator({ s, refresh, what }: { s: Strength | null; r
       ) : (
         <>
           <p className="text-sm opacity-80">So that nobody who gets into your email can move your money or your store, Woriki asks for a code from an authenticator app on your phone. It takes two minutes, once.</p>
-          <Link to="/app/settings#security" className="justify-self-start btn btn-accent">Set up my authenticator</Link>
+          <Link to="/app/settings#security" onClick={() => window.setTimeout(() => document.getElementById('security')?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 80)} className="justify-self-start btn btn-accent">Set up my authenticator</Link>
         </>
       )}
     </div>
@@ -85,7 +85,11 @@ export function SignInSecurity() {
   const [list, setList] = useState<SignIn[] | null>(null);
   const loadList = () => supabase?.rpc('my_sign_ins').then(({ data }) => setList((data ?? []) as SignIn[]));
   useEffect(() => { loadList(); }, []);
-  useEffect(() => { if (window.location.hash === '#security') window.setTimeout(() => document.getElementById('security')?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60); }, []);
+  useEffect(() => {
+    const go = () => { if (window.location.hash === '#security') window.setTimeout(() => document.getElementById('security')?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60); };
+    go(); window.addEventListener('hashchange', go);
+    return () => window.removeEventListener('hashchange', go);
+  }, []);
 
   async function start() {
     if (!supabase) return;
@@ -110,7 +114,7 @@ export function SignInSecurity() {
     setBusy(true); setMsg(null);
     const { error } = await supabase.auth.mfa.unenroll({ factorId: s.factorId });
     setBusy(false);
-    if (error) { setMsg('To remove it, first type your code above (or sign in again with it).'); return; }
+    if (error) { setMsg('To remove it, sign out and sign in again with your authenticator code, then try again.'); return; }
     await supabase.auth.refreshSession(); refresh(); setMsg('Removed.');
   }
   async function signOutOthers() {
@@ -167,7 +171,7 @@ export function SignInSecurity() {
             ))}
           </ul>
         ) : <p className="text-sm opacity-70">{list ? 'Nothing yet.' : 'Loading…'}</p>}
-        <p className="text-xs opacity-70">You get an email and a phone alert for every new sign-in. One you do not recognise? Sign out everywhere else, then set up your authenticator so it cannot happen again.</p>
+        <p className="text-xs opacity-70">You get an email and a phone alert each time someone opens your dashboard on a new device or browser. One you do not recognise? Sign out everywhere else, then set up your authenticator so it cannot happen again.</p>
         <button type="button" onClick={signOutOthers} disabled={busy} className="justify-self-start btn flex items-center gap-2"><LogOut className="w-4 h-4" /> Sign out everywhere else</button>
       </div>
       {msg && <p role="status" className="font-tech text-xs">{msg}</p>}
