@@ -14,7 +14,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { BACHS_LIVE_API, BACHS_SANDBOX_API, connectAccountBody } from '../_shared/bachs.ts';
 import { corsHeaders, json, SITE_URL } from '../_shared/http.ts';
-import { aalOf, NEEDS_AUTHENTICATOR } from '../_shared/aal.ts';
+import { aalOf, COOLING, NEEDS_AUTHENTICATOR } from '../_shared/aal.ts';
 import { decimalKobo, destinationOf, koboDecimal, payoutState, verificationOf, verifiedName } from '../_shared/payout.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
@@ -203,6 +203,7 @@ Deno.serve(async (req) => {
 
   if (input.action === 'update') {
     if (aalOf(req) !== 'aal2') return json(req, 403, { error: NEEDS_AUTHENTICATOR, code: 'needs_authenticator' });
+    if ((await admin.rpc('authenticator_cooling', { p_user: user.id })).data === true) return json(req, 403, { error: COOLING, code: 'authenticator_cooling' });
     if (!account) return json(req, 404, { error: 'This store has no payment account yet.' });
     const link = await bachs(`/v1/accounts/${account}/account-links`, {
       type: 'update', refresh_url: `${SITE_URL}/app/payouts?step=refresh`, return_url: `${SITE_URL}/app/payouts?step=done`,
@@ -219,6 +220,7 @@ Deno.serve(async (req) => {
   if (input.action !== 'start' && input.action !== 'refresh') return json(req, 400, { error: 'Unknown action.' });
   // The setup page is where details and the bank account are entered: authenticator code first.
   if (input.action === 'start' && aalOf(req) !== 'aal2') return json(req, 403, { error: NEEDS_AUTHENTICATOR, code: 'needs_authenticator' });
+  if (input.action === 'start' && account && (await admin.rpc('authenticator_cooling', { p_user: user.id })).data === true) return json(req, 403, { error: COOLING, code: 'authenticator_cooling' });
   if (!account) {
     const created = await bachs('/v1/accounts', connectAccountBody({ email: user.email, storeName: m.name, merchantId }), `woriki-account-${merchantId}`);
     if (!created.ok || typeof created.data.id !== 'string') {

@@ -11,7 +11,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { BACHS_LIVE_API, BACHS_SANDBOX_API } from '../_shared/bachs.ts';
 import { corsHeaders, json } from '../_shared/http.ts';
-import { aalOf, NEEDS_AUTHENTICATOR } from '../_shared/aal.ts';
+import { aalOf, COOLING, NEEDS_AUTHENTICATOR } from '../_shared/aal.ts';
 import { bankList, resolvedName, type Bank } from '../_shared/payout.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
@@ -104,7 +104,7 @@ Deno.serve(async (req) => {
       p_user: user.id, p_merchant: merchantId, p_bank: bank.name, p_bank_code: bank.code, p_account_number: number,
       p_account_name: found.name, p_business_name: str('business_name') || null, p_business_number: str('business_number') || null,
     });
-    if (error) return json(req, 409, { error: error.message, code: error.message });
+    if (error) return json(req, 409, { error: error.message === 'authenticator_cooling' ? COOLING : error.message, code: error.message });
     // Send the code now rather than at the next minute.
     fetch(`${SUPABASE_URL}/functions/v1/send-notifications`, { method: 'POST', headers: { Authorization: `Bearer ${ANON_KEY}`, 'Content-Type': 'application/json' }, body: '{}' })
       .catch((e) => console.error('send-notifications kick failed', e));

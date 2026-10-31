@@ -1,6 +1,5 @@
 import FraudWarning from './FraudWarning';
 import { useEffect, useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
 import { LogOut, ShieldCheck } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { signOut } from '../lib/auth';
@@ -42,6 +41,68 @@ export function AuthenticatorGate({ factorId, onDone }: { factorId: string; onDo
   );
 }
 
+/** Setting up the authenticator: scan a code (or type a key), then type the 6 digits. */
+export function AuthenticatorSetup({ onDone, label = 'Set up my authenticator' }: { onDone: () => void; label?: string }) {
+  const [setup, setSetup] = useState<{ id: string; qr: string; secret: string } | null>(null);
+  const [code, setCode] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  async function start() {
+    if (!supabase) return;
+    setBusy(true); setErr(null);
+    const { data } = await supabase.auth.mfa.listFactors();
+    for (const f of data?.all ?? []) if (f.factor_type === 'totp' && f.status !== 'verified') await supabase.auth.mfa.unenroll({ factorId: f.id });
+    const { data: e, error } = await supabase.auth.mfa.enroll({ factorType: 'totp', friendlyName: `Woriki ${new Date().toISOString().slice(0, 10)}` });
+    if (error || !e) setErr('Could not start the set-up. Try again in a moment.');
+    else setSetup({ id: e.id, qr: e.totp.qr_code, secret: e.totp.secret });
+    setBusy(false);
+  }
+  async function finish(ev: FormEvent) {
+    ev.preventDefault(); if (!setup) return;
+    setBusy(true); setErr(null);
+    try { await verifyCode(setup.id, code); setSetup(null); setCode(''); onDone(); }
+    catch { setErr(WRONG); setCode(''); }
+    setBusy(false);
+  }
+  if (!setup) return (
+    <div className="grid gap-2">
+      <button type="button" onClick={start} disabled={busy} className="justify-self-start bg-signal text-white px-6 py-3 font-bold uppercase hover:bg-ink disabled:opacity-60">{busy ? 'One moment…' : label}</button>
+      {err && <p role="alert" className="text-sm text-signal font-bold">{err}</p>}
+    </div>
+  );
+  return (
+    <form onSubmit={finish} className="grid gap-3">
+      <ol className="grid gap-1 text-sm list-decimal pl-5">
+        <li>Install Google Authenticator or Microsoft Authenticator on your phone (free).</li>
+        <li>Tap <b>+</b> and scan this code. On the same phone? Copy the key below instead.</li>
+        <li>Type the 6 digits it shows for Woriki.</li>
+      </ol>
+      <div className="bg-white p-3 justify-self-start border-2 border-ink"><img src={setup.qr} alt="Code to scan with your authenticator app" className="w-44 h-44" /></div>
+      <details className="text-xs opacity-80"><summary className="cursor-pointer">Cannot scan? Type this key instead</summary><code className="block mt-2 break-all font-tech select-all">{setup.secret}</code></details>
+      <CodeInput value={code} onChange={setCode} />
+      {err && <p role="alert" className="text-sm text-signal font-bold">{err}</p>}
+      <button disabled={busy || code.length !== 6} className="justify-self-start btn btn-accent">{busy ? 'Checking…' : 'Turn it on'}</button>
+    </form>
+  );
+}
+
+/** Store owners must have one: the real seller sets it up first, so nobody who takes over their email can. */
+export function AuthenticatorRequired({ onDone }: { onDone: () => void }) {
+  return (
+    <div className="min-h-screen grid place-items-center bg-concrete text-rebar p-5">
+      <div className="w-full max-w-md border-beam bg-paper shadow-[6px_6px_0_#FF3300] p-5 grid gap-4">
+        <p className="label text-signal flex items-center gap-1.5"><ShieldCheck className="w-4 h-4" /> One last step</p>
+        <h1 className="text-2xl font-extrabold uppercase tracking-tight leading-tight">Protect your store</h1>
+        <p className="text-sm opacity-80">Every Woriki store owner uses a free authenticator app on their phone. Then nobody who gets into your email can sign in, change where buyers pay you, or move your money. It takes two minutes, once.</p>
+        <AuthenticatorSetup onDone={onDone} label="Set it up now" />
+        <p className="text-xs opacity-70">No smartphone you can install an app on? Email support@woriki.app from your account’s email and we will help.</p>
+        <FraudWarning compact />
+        <button type="button" onClick={() => signOut()} className="label text-[10px] opacity-60 hover:opacity-100 justify-self-center">Sign out</button>
+      </div>
+    </div>
+  );
+}
+
 /** Shown on money and team actions when this session has not typed the code yet. */
 export function NeedsAuthenticator({ s, refresh, what }: { s: Strength | null; refresh: () => void; what: string }) {
   const [code, setCode] = useState('');
@@ -66,8 +127,8 @@ export function NeedsAuthenticator({ s, refresh, what }: { s: Strength | null; r
         </form>
       ) : (
         <>
-          <p className="text-sm opacity-80">So that nobody who gets into your email can move your money or your store, Woriki asks for a code from an authenticator app on your phone. It takes two minutes, once.</p>
-          <Link to="/app/settings#security" onClick={() => window.setTimeout(() => document.getElementById('security')?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 80)} className="justify-self-start btn btn-accent">Set up my authenticator</Link>
+          <p className="text-sm opacity-80">So that nobody who gets into your email can move money or confirm payments, Woriki asks for a code from an authenticator app on your phone. It takes two minutes, once.</p>
+          <AuthenticatorSetup onDone={refresh} />
         </>
       )}
     </div>
@@ -79,8 +140,6 @@ type SignIn = { device: string; ip: string | null; created_at: string; this_devi
 /** Settings: set up or remove the authenticator, recent sign-ins, sign out everywhere else. */
 export function SignInSecurity() {
   const { s, refresh } = useStrength();
-  const [setup, setSetup] = useState<{ id: string; qr: string; secret: string } | null>(null);
-  const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [list, setList] = useState<SignIn[] | null>(null);
@@ -92,26 +151,9 @@ export function SignInSecurity() {
     return () => window.removeEventListener('hashchange', go);
   }, []);
 
-  async function start() {
-    if (!supabase) return;
-    setBusy(true); setMsg(null);
-    const { data } = await supabase.auth.mfa.listFactors();
-    for (const f of data?.all ?? []) if (f.factor_type === 'totp' && f.status !== 'verified') await supabase.auth.mfa.unenroll({ factorId: f.id });
-    const { data: e, error } = await supabase.auth.mfa.enroll({ factorType: 'totp', friendlyName: `Woriki ${new Date().toISOString().slice(0, 10)}` });
-    if (error || !e) setMsg('Could not start the set-up. Try again in a moment.');
-    else setSetup({ id: e.id, qr: e.totp.qr_code, secret: e.totp.secret });
-    setBusy(false);
-  }
-  async function finish(ev: FormEvent) {
-    ev.preventDefault(); if (!setup) return;
-    setBusy(true); setMsg(null);
-    try { await verifyCode(setup.id, code); setSetup(null); setCode(''); setMsg('Done. Every sign-in now asks for this code, and so do withdrawals and bank changes.'); refresh(); }
-    catch { setMsg(WRONG); setCode(''); }
-    setBusy(false);
-  }
   async function remove() {
     if (!supabase || !s?.factorId) return;
-    if (!window.confirm('Remove your authenticator? Withdrawals, bank changes, deleting the store and adding staff will be blocked until you set it up again.')) return;
+    if (!window.confirm('Remove your authenticator? Store owners need one, so you will be asked to set up a new one straight away, and payment details stay locked for 72 hours after.')) return;
     setBusy(true); setMsg(null);
     const { error } = await supabase.auth.mfa.unenroll({ factorId: s.factorId });
     setBusy(false);
@@ -140,22 +182,10 @@ export function SignInSecurity() {
             <p className="text-sm"><b className="text-signal">● On.</b> Every sign-in asks for the 6-digit code from your phone, and so do withdrawals, bank changes, deleting the store and adding staff.</p>
             <button type="button" onClick={remove} disabled={busy} className="justify-self-start label text-[10px] underline opacity-70 hover:opacity-100">Remove my authenticator</button>
           </>
-        ) : setup ? (
-          <form onSubmit={finish} className="grid gap-3">
-            <ol className="grid gap-1 text-sm list-decimal pl-5">
-              <li>Install Google Authenticator or Microsoft Authenticator on your phone (free).</li>
-              <li>Tap <b>+</b> and scan this code. On the same phone? Copy the key below instead.</li>
-              <li>Type the 6 digits it shows for Woriki.</li>
-            </ol>
-            <div className="bg-white p-3 justify-self-start border-2 border-ink"><img src={setup.qr} alt="Code to scan with your authenticator app" className="w-44 h-44" /></div>
-            <details className="text-xs opacity-80"><summary className="cursor-pointer">Cannot scan? Type this key instead</summary><code className="block mt-2 break-all font-tech select-all">{setup.secret}</code></details>
-            <CodeInput value={code} onChange={setCode} />
-            <button disabled={busy || code.length !== 6} className="justify-self-start btn btn-accent">{busy ? 'Checking…' : 'Turn it on'}</button>
-          </form>
         ) : (
           <>
-            <p className="text-sm opacity-80">Off. Anyone who gets into your email could sign in with a code. Turn it on and they also need your phone. Withdrawals, bank changes, deleting the store and adding staff need it in any case.</p>
-            <button type="button" onClick={start} disabled={busy || !s} className="justify-self-start bg-signal text-white px-6 py-3 font-bold uppercase hover:bg-ink disabled:opacity-60">{busy ? 'One moment…' : 'Set up my authenticator'}</button>
+            <p className="text-sm opacity-80">Off. Anyone who gets into your email could sign in with a code. Turn it on and they also need your phone.</p>
+            <AuthenticatorSetup onDone={() => { refresh(); setMsg('Done. Every sign-in now asks for this code, and so do payments, withdrawals and bank changes.'); }} />
           </>
         )}
       </div>

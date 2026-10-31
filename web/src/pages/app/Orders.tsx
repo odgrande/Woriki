@@ -1,3 +1,5 @@
+import { NeedsAuthenticator } from '../../components/Authenticator';
+import { useStrength } from '../../lib/security';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Check, ChevronDown, Copy, Download, Flag, MessageCircle, Package, Printer, Trash2, Truck, X, MessagesSquare } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
@@ -400,6 +402,7 @@ function OrderRow({ o, onChange, picked, onPick, shipping, flag, check, onFlagge
                     <li>• When you confirm, the pieces come off your stock and the buyer is told it is paid.</li>
                     <li>• With automatic booking on, the courier is booked 15 minutes later. Until then you can undo.</li>
                   </ul>
+                  <PaymentStepUp />
                   <label className="flex gap-2 items-start text-sm font-semibold"><input type="checkbox" checked={sawMoney} onChange={(e) => setSawMoney(e.target.checked)} className="w-4 h-4 mt-0.5 accent-[#FF3300]" /> I see {naira(o.subtotal_kobo)} in my own bank app.</label>
                   {err && <p className="text-sm text-signal font-bold">{err}</p>}
                   <div className="flex gap-2 justify-end">
@@ -676,4 +679,10 @@ export function Wholesalers() {
       {more}
     </>
   );
+}
+
+/** In the Payment received dialog: the authenticator code (owners and staff alike). */
+function PaymentStepUp() {
+  const { s, refresh } = useStrength();
+  return <NeedsAuthenticator s={s} refresh={refresh} what="Confirming a payment" />;
 }

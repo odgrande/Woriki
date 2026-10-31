@@ -17,7 +17,7 @@ import { GoingLiveStrip } from './GoingLive';
 import { ClosingBanner } from './DeleteStore';
 import SiteBanner from '../../components/SiteBanner';
 import { EmailLink } from '../../components/SiteFooter';
-import { AuthenticatorGate } from '../../components/Authenticator';
+import { AuthenticatorGate, AuthenticatorRequired } from '../../components/Authenticator';
 import { recordSignIn, useStrength } from '../../lib/security';
 
 type Restrictions = { user: { status: string; reason: string | null; until: string | null } | null; stores: { id: string; name: string; status: string; reason: string | null }[] };
@@ -77,6 +77,7 @@ function Strong({ sessionKey: key, userId, email }: { sessionKey: string; userId
 
 function Shell({ email }: { email: string }) {
   const { merchants, current, choose } = useMerchant();
+  const { s: strong, refresh: refreshStrong } = useStrength();
   const [theme, toggleTheme] = useTheme();
   const location = useLocation();
   const online = useOnline();
@@ -120,6 +121,8 @@ function Shell({ email }: { email: string }) {
   if (location.pathname === '/app/start') {
     return <div data-theme={theme} className="min-h-screen bg-concrete text-rebar"><Outlet /></div>;
   }
+  // Every store owner has an authenticator: set up once, right after the store (Woriki admins viewing a store are already checked).
+  if (current?.role === 'owner' && !current.adminView && strong && !strong.hasAuthenticator) return <AuthenticatorRequired onDone={refreshStrong} />;
 
   const sync = !online
     ? { dot: 'bg-signal', text: pending ? `Offline · ${pending} saved on this phone` : 'Offline · changes save on this phone' }

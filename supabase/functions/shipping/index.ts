@@ -19,6 +19,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { autoBook, book, bookPaid, notBookable, ORDER_FIELDS, quote, reason, sb, shipFor } from '../_shared/courier.ts';
 import { corsHeaders, json } from '../_shared/http.ts';
+import { NEEDS_AUTHENTICATOR } from '../_shared/aal.ts';
 import { fullAddress } from '../_shared/delivery.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
@@ -126,6 +127,7 @@ Deno.serve(async (req) => {
     // the courier straight away if the store switched on automatic booking with its own account.
     const { error } = await caller.rpc('confirm_direct_payment', { p_order_id: order.id, p_note: str('note', 200) || null });
     if (error) {
+      if (error.message.includes('needs_authenticator')) return json(req, 403, { error: NEEDS_AUTHENTICATOR, code: 'needs_authenticator' });
       return json(req, 409, { error: error.message === 'invalid_status_change' ? 'This order is not waiting for payment any more. Refresh.' : 'Could not record the payment. Try again.' });
     }
     // Booked after the safety window, never at once: a fake payment can still be undone.

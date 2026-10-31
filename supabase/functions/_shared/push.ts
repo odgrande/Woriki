@@ -89,6 +89,10 @@ export function pushMessage(kind: string, d: EmailData, site: string): PushMessa
       return { title: 'New wholesaler request', body: `${d.customer?.business || d.customer?.name || 'A buyer'} asked for wholesale prices.`, url: `${site}/app/wholesalers`, tag: 'wholesale' };
     case 'new_sign_in':
       return { title: 'New sign-in to your Woriki account', body: `${d.device ?? 'A browser'}. Not you? Tap to sign out everywhere else.`, url: `${site}/app/settings#security`, tag: 'sign-in' };
+    case 'authenticator_added':
+      return { title: 'Authenticator added to your Woriki account', body: 'Not you? Change your email password and contact Woriki now.', url: `${site}/app/settings#security`, tag: 'authenticator' };
+    case 'authenticator_removed':
+      return { title: 'Authenticator removed from your Woriki account', body: 'Not you? Change your email password and contact Woriki now.', url: `${site}/app/settings#security`, tag: 'authenticator' };
     case 'store_message':
       return { title: `${d.buyer_name ?? 'A buyer'} replied`, body: (d.preview ?? '').slice(0, 140), url: `${site}/app/messages`, tag: 'messages' };
     default:

@@ -8,3 +8,4 @@ export function aalOf(req: Request): string {
   } catch { return 'aal1'; }
 }
 export const NEEDS_AUTHENTICATOR = 'This needs your authenticator code. Set it up or type it in Settings → Sign-in security, then try again.';
+export const COOLING = 'For your safety, payment details and bank accounts cannot change for 72 hours after a new authenticator is set up. Try again after that, or email support@woriki.app.';

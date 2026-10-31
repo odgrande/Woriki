@@ -2878,12 +2878,12 @@ test('whatsapp orders paid to the store: saved and held, the store confirms or d
   await assert.rejects(anon((c) => c.query("select public.make_direct_order('x')")), /permission denied/);
 
   // Only the store's team confirms; the pieces become a sale; Woriki records no payment of its own.
-  await assert.rejects(user(other.owner, (c) => c.query('select public.confirm_direct_payment($1)', [a.row.id])), /order_not_found/);
-  await user(s.owner, (c) => c.query(`select public.confirm_direct_payment($1, 'Transfer seen 10:42')`, [a.row.id]));
+  await assert.rejects(strong(other.owner, (c) => c.query('select public.confirm_direct_payment($1)', [a.row.id])), /order_not_found/);
+  await strong(s.owner, (c) => c.query(`select public.confirm_direct_payment($1, 'Transfer seen 10:42')`, [a.row.id]));
   const paid = await admin.query('select status, paid_at, paid_direct_at, paid_amount_kobo from orders where id = $1', [a.row.id]).then((r) => r.rows[0]);
   assert.equal(paid.status, 'paid'); assert.equal(paid.paid_at, null); assert.ok(paid.paid_direct_at); assert.equal(Number(paid.paid_amount_kobo), 3 * 500000);
   assert.deepEqual(await stock(), { stock_on_hand: 7, stock_reserved: 0 });
-  await assert.rejects(user(s.owner, (c) => c.query('select public.confirm_direct_payment($1)', [a.row.id])), /invalid_status_change/);
+  await assert.rejects(strong(s.owner, (c) => c.query('select public.confirm_direct_payment($1)', [a.row.id])), /invalid_status_change/);
   const ev = await admin.query("select note from order_events where order_id = $1 and status = 'paid'", [a.row.id]).then((r) => r.rows[0].note);
   assert.equal(ev, 'Paid to the store directly · Transfer seen 10:42');
   // The usual steps follow, and a delivered direct order counts for no balance and no Throne.
@@ -3305,7 +3305,7 @@ test('tricked by a fake payment: the store undoes Payment received, the stock co
   const { id } = await row();
 
   // The seller believes a screenshot: the pieces leave stock and a booking is planned in 15 minutes.
-  await user(s.owner, (c) => c.query('select public.confirm_direct_payment($1)', [id]));
+  await strong(s.owner, (c) => c.query('select public.confirm_direct_payment($1)', [id]));
   await admin.query("update orders set auto_book_at = now() + interval '15 minutes' where id = $1", [id]);
   assert.deepEqual(await stock(), { stock_on_hand: 6, stock_reserved: 0 });
 
@@ -3325,7 +3325,7 @@ test('tricked by a fake payment: the store undoes Payment received, the stock co
   assert.equal(last.status, 'pending_payment'); assert.match(last.note, /Screenshot was fake/);
 
   // Paid again for real, then the courier is booked: undo needs the courier cancelled first.
-  await user(s.owner, (c) => c.query('select public.confirm_direct_payment($1)', [id]));
+  await strong(s.owner, (c) => c.query('select public.confirm_direct_payment($1)', [id]));
   const paidMails = await admin.query("select count(*)::int n from notifications where dedupe_key like 'order:' || $1 || ':paid%'", [id]).then((r) => r.rows[0].n);
   assert.equal(paidMails, 2, 'the real payment is announced again after an undo');
   await admin.query("update orders set courier_order_id = 'SB-1' where id = $1", [id]);
@@ -3408,7 +3408,7 @@ test('undo payment: never for an invoice sale, never while a courier is being bo
   const o = await anon((c) => checkout(c, 'undo-guard-shop', 'Ada Obi', nextPhone(), [{ variant_id: v.id, quantity: 1 }]));
   await service((c) => c.query('select public.make_direct_order($1)', [o.order_reference]));
   const { id } = await order(o.order_reference);
-  await user(s.owner, (c) => c.query('select public.confirm_direct_payment($1)', [id]));
+  await strong(s.owner, (c) => c.query('select public.confirm_direct_payment($1)', [id]));
   assert.equal(await service((c) => q1(c, 'select public.claim_courier_booking($1) ok', [id])).then((r) => r.ok), true);
   await assert.rejects(user(s.owner, (c) => c.query(`select public.undo_direct_payment($1, 'x')`, [id])), /courier_booking/);
   await service((c) => c.query('select public.release_courier_booking($1)', [id]));
@@ -3417,4 +3417,35 @@ test('undo payment: never for an invoice sale, never while a courier is being bo
   await service((c) => c.query(`select public.link_courier_order($1, 'SB-LATE')`, [id]));
   assert.equal((await order(o.order_reference)).courier_order_id, null);
   await assertLedgerBalanced();
+});
+
+test('authenticator required: Payment received needs it; a new one is alerted; 72 hours before pay-to details change (not on joining day)', async () => {
+  const s = await ownedStore('authreq-shop');
+  const { variants: [v] } = await makeProduct(s.m.id, { variants: [{ sku: 'AR-1', stock: 5 }] });
+  await fillStore(s.m.id);
+  const o = await anon((c) => checkout(c, 'authreq-shop', 'Ada Obi', nextPhone(), [{ variant_id: v.id, quantity: 1 }]));
+  await service((c) => c.query('select public.make_direct_order($1)', [o.order_reference]));
+  const { id } = await order(o.order_reference);
+  await assert.rejects(user(s.owner, (c) => c.query('select public.confirm_direct_payment($1)', [id])), /needs_authenticator/);
+
+  // Joining day: the seller sets it up and can still fix their pay-to details.
+  await user(s.owner, (c) => c.query(`update merchants set pay_note = 'GTBank 0123456789' where id = $1`, [s.m.id]));
+  const { rows: [f] } = await admin.query(`insert into auth.mfa_factors (user_id, status) values ($1, 'verified') returning id`, [s.owner]);
+  await strong(s.owner, (c) => c.query(`update merchants set pay_note = 'GTBank 0123456789, Ada' where id = $1`, [s.m.id]));
+
+  // An older account that sets one up now (or someone who took the email over) waits 72 hours.
+  await admin.query(`update auth.users set created_at = now() - interval '60 days' where id = $1`, [s.owner]);
+  await assert.rejects(strong(s.owner, (c) => c.query(`update merchants set pay_note = 'Opay 9999999999' where id = $1`, [s.m.id])), /authenticator_cooling/);
+  await admin.query(`update auth.mfa_factors set updated_at = now() - interval '73 hours' where id = $1`, [f.id]);
+  await strong(s.owner, (c) => c.query(`update merchants set pay_note = 'GTBank 0123456789, Ada Ltd' where id = $1`, [s.m.id]));
+
+  // Added and removed authenticators are alerted once each, by Woriki's own job.
+  await admin.query('select public.queue_authenticator_alerts()');
+  await admin.query('select public.queue_authenticator_alerts()');
+  const kinds = () => admin.query(`select kind from notifications where kind like 'authenticator_%' and data ->> 'user_id' = $1 order by id`, [s.owner]).then((r) => r.rows.map((x) => x.kind));
+  assert.deepEqual(await kinds(), ['authenticator_added']);
+  await admin.query('delete from auth.mfa_factors where id = $1', [f.id]);
+  await admin.query('select public.queue_authenticator_alerts()');
+  assert.deepEqual(await kinds(), ['authenticator_added', 'authenticator_removed']);
+  await assert.rejects(user(s.owner, (c) => c.query('select public.queue_authenticator_alerts()')), /permission denied/);
 });

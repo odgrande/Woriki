@@ -417,6 +417,20 @@ export function render(kind: string, d: EmailData, site: string, demoFor?: strin
       ], cta: { label: 'Check my sign-ins', url: `${site}/app/settings#security` } });
       break;
     }
+    case 'authenticator_added':
+    case 'authenticator_removed': {
+      const added = kind === 'authenticator_added';
+      subject = added ? 'An authenticator app was added to your Woriki account' : 'The authenticator app was removed from your Woriki account';
+      html = layout({ kicker: 'Woriki · your account', title: 'Was this you?', demoFor, lines: [
+        added
+          ? 'An authenticator app was just set up for your Woriki account. From now on, signing in and moving money need its 6-digit code.'
+          : 'The authenticator app was just removed from your Woriki account.',
+        '<b>It was you?</b> Nothing to do.',
+        `<b>It was not you?</b> Someone may be in your email. Change your email password now, then email support@woriki.app from this address. ${added ? 'For your safety, your pay-to details, WhatsApp number and bank account cannot be changed for 72 hours after a new authenticator, so nothing can be redirected while we help you.' : ''}`,
+        '<b>Beware of fraudsters:</b> Woriki will never ask for your sign-in, authenticator or payout code.',
+      ], cta: { label: 'Check my account', url: `${site}/app/settings#security` } });
+      break;
+    }
     case 'new_order': {
       if (!d.order) return null;
       if (d.direct) {
