@@ -13,7 +13,7 @@ const sources = [
   { key: 'sheet', name: 'Excel or Google Sheets', steps: ['Save your sheet as CSV (File, then Download or Save as, then CSV).', 'Drop it in and tell us which column is the name, price, colour and stock.', 'Check the preview, tap Add. Or start from our template.'] },
   { key: 'meta', name: 'Facebook or Instagram shop', steps: ['In Meta Commerce Manager, open Catalogue, then Items, and download the items as a CSV file.', 'Drop it into Switch & import. Titles, prices, colours, sizes, stock and photo links are matched for you.', 'Check the list and tap Add. Live syncing with Instagram is coming once Meta approves Woriki.'] },
   { key: 'whatsapp', name: 'WhatsApp or Instagram', steps: ['Pick the product photos from your phone gallery, up to 60 at once.', 'Each photo becomes a product, with its colour read from the photo. Same name, two photos: one product in two colours.', 'Set the price once, tap Add, then send the ready-made message to your contacts.'] },
-  { key: 'book', name: 'A notebook', steps: ['Type or paste your price list, one item per line, like “Gold hoops - 4500”.', 'Add colours in brackets and “wholesale 3000 from 12” if you have them. We read it as you type.', 'Check the list and tap Add. Photos can come later.'] },
+  { key: 'book', name: 'A notebook', steps: ['Type or paste your price list, one item per line, like “Gold earrings - 4500”.', 'Add colours in brackets and “wholesale 3000 from 12” if you have them. We read it as you type.', 'Check the list and tap Add. Photos can come later.'] },
 ];
 
 const comes = [

@@ -262,8 +262,8 @@ export function ProductEdit() {
 // ---------------------------------------------------------------------------
 const TEMPLATE = [
   EXPORT_HEADER.join(','),
-  'Twisted hoop earrings,Gold,#D4AF37,4500,3000,12,240,,Medium 30mm,',
-  'Twisted hoop earrings,Silver,#C9CCD1,4200,2800,12,96,,Medium 30mm,',
+  'Twisted earrings,Gold,#D4AF37,4500,3000,12,240,,Medium 30mm,',
+  'Twisted earrings,Silver,#C9CCD1,4200,2800,12,96,,Medium 30mm,',
   'Layered bead necklace,Turquoise,#30B5A8,12500,8500,6,60,,3 rows,',
 ].join('\n');
 

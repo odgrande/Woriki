@@ -115,7 +115,7 @@ export default function Design() {
           </Field>
           <Field label="About your store (optional)">
             <textarea value={d.about} maxLength={800} rows={4} onChange={(e) => set('about', e.target.value)}
-              placeholder="Family business at Balogun since 2012. Hoops, beads and charm sets by the dozen, sent nationwide."
+              placeholder="Family business at Balogun since 2012. Earrings, beads and charm sets by the dozen, sent nationwide."
               className="border-beam bg-paper px-3 py-2.5 text-sm w-full" />
             <span className="font-tech text-[10px] uppercase opacity-60">Shown in the About section of your store</span>
           </Field>

@@ -4,7 +4,7 @@ import { useSearchParams } from 'react-router-dom';
 import { MoreHorizontal, Search, X } from 'lucide-react';
 
 /**
- * Filters kept in the address bar (?q=hoops&stock=low), so they survive a
+ * Filters kept in the address bar (?q=earrings&stock=low), so they survive a
  * refresh and a filtered list can be bookmarked or shared with staff.
  */
 export function useFilters<T extends Record<string, string>>(defaults: T): [T, (patch: Partial<T>) => void, () => void, boolean] {

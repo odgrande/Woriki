@@ -126,7 +126,7 @@ function Review({ merchant, drafts, notes = [], onDone }: { merchant: Merchant; 
   );
 }
 
-const SAMPLE = `Twisted hoops (gold, silver) - 4500 wholesale 3000 from 12
+const SAMPLE = `Twisted earrings (gold, silver) - 4500 wholesale 3000 from 12
 Bead necklace ₦6,000 x40
 Ankara head tie - wine, black, gold - 3.5k`;
 
@@ -140,7 +140,7 @@ export function PriceList({ merchant, onDone }: { merchant: Merchant; onDone: (n
     <div className="border-beam p-5 grid gap-4 bg-concrete">
       <div className="grid gap-1">
         <h2 className="text-lg font-extrabold uppercase tracking-tight">Paste your price list</h2>
-        <p className="text-sm opacity-75 max-w-[70ch]">Copy it from WhatsApp, Notes or anywhere. One item per line, like <b className="font-tech text-xs">Gold hoops - 4500</b>. Add colours in brackets, and “wholesale 3000 from 12” or “x40 pcs” if you have them.</p>
+        <p className="text-sm opacity-75 max-w-[70ch]">Copy it from WhatsApp, Notes or anywhere. One item per line, like <b className="font-tech text-xs">Gold earrings - 4500</b>. Add colours in brackets, and “wholesale 3000 from 12” or “x40 pcs” if you have them.</p>
       </div>
       <textarea value={text} onChange={(e) => setText(e.target.value)} rows={8} placeholder={SAMPLE} aria-label="Price list"
         className="border-beam bg-paper px-4 py-3 font-tech text-sm w-full" />

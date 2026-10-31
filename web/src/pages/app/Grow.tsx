@@ -103,7 +103,7 @@ function Listing({ owner }: { owner: boolean }) {
           <label className="grid gap-1"><span className="label text-[10px]">City or area</span>
             <input disabled={!owner} value={city} maxLength={60} onChange={(e) => setCity(e.target.value)} placeholder="Lagos Island" className={input} /></label>
           <label className="grid gap-1"><span className="label text-[10px]">One line about you</span>
-            <input disabled={!owner} value={tagline} maxLength={120} onChange={(e) => setTagline(e.target.value)} placeholder="Beads and hoops by the dozen, sent nationwide" className={input} /></label>
+            <input disabled={!owner} value={tagline} maxLength={120} onChange={(e) => setTagline(e.target.value)} placeholder="Beads and earrings by the dozen, sent nationwide" className={input} /></label>
         </div>
         <div className="border-beam bg-concrete p-4 grid gap-1 max-w-sm" aria-label="Preview of your Market card">
           <span className="label text-[9px] opacity-60">Preview</span>

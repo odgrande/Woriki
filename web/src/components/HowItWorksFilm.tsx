@@ -23,12 +23,12 @@ function Count({ from, to, on }: { from: number; to: number; on: boolean }) {
 
 const scenes: { title: string; caption: string; screen: (on: boolean) => ReactNode }[] = [
   {
-    title: 'Add your products', caption: 'Mama Bisi adds gold hoops from her phone: a photo, the retail and wholesale price, and how many she has.',
+    title: 'Add your products', caption: 'Mama Bisi adds gold earrings from her phone: a photo, the retail and wholesale price, and how many she has.',
     screen: () => (
       <div className="grid gap-2 text-[11px]">
         <p className="film-rise label text-[9px]" style={rise(0)}>{st('New product')}</p>
         <div className="film-rise h-20 border-2 border-black bg-[#D4AF37] grid place-items-end p-1" style={rise(1)}><span className="bg-white px-1 font-tech text-[8px] uppercase">{st('Gold')}</span></div>
-        <p className="film-rise border-2 border-black px-2 py-1.5 font-bold" style={rise(2)}>{st('Gold hoop earrings')}</p>
+        <p className="film-rise border-2 border-black px-2 py-1.5 font-bold" style={rise(2)}>{st('Gold earrings')}</p>
         <div className="film-rise grid grid-cols-2 gap-1" style={rise(3)}>
           <p className="border-2 border-black px-2 py-1"><span className="block font-tech text-[8px] uppercase opacity-60">{st('Retail')}</span>₦4,500</p>
           <p className="border-2 border-black px-2 py-1"><span className="block font-tech text-[8px] uppercase opacity-60">{st('Wholesale, 12+')}</span>₦3,000</p>
@@ -45,7 +45,7 @@ const scenes: { title: string; caption: string; screen: (on: boolean) => ReactNo
         <p className="film-rise bg-[#075E54] text-white -mx-2 -mt-2 px-2 py-2 font-bold flex items-center gap-2" style={rise(0)}><MessageCircle className="w-3.5 h-3.5" /> {st('Lagos traders')}</p>
         <div className="film-rise justify-self-end max-w-[85%] bg-[#DCF8C6] p-2 grid gap-1 shadow" style={rise(1)}>
           <span className="border border-black/20 bg-white p-1.5 grid gap-0.5"><span className="font-bold">Mama Bisi Beads</span><span className="opacity-60">woriki.app/s/mama-bisi</span></span>
-          <span>{st('New stock! Gold hoops, wholesale from 12 pieces.')}</span>
+          <span>{st('New stock! Gold earrings, wholesale from 12 pieces.')}</span>
           <span className="justify-self-end font-tech text-[8px] opacity-60">10:40 ✓✓</span>
         </div>
         <p className="film-rise max-w-[70%] bg-white p-2 shadow" style={rise(3)}>{st('Ordering now 👍')}</p>
@@ -57,7 +57,7 @@ const scenes: { title: string; caption: string; screen: (on: boolean) => ReactNo
     screen: () => (
       <div className="grid gap-2 text-[11px]">
         <div className="film-rise h-16 border-2 border-black bg-[#D4AF37]" style={rise(0)} />
-        <p className="film-rise font-bold" style={rise(1)}>{st('Gold hoop earrings')}</p>
+        <p className="film-rise font-bold" style={rise(1)}>{st('Gold earrings')}</p>
         <p className="film-rise flex items-center gap-2" style={rise(2)}><span className="text-lg font-extrabold">₦3,000</span><span className="bg-black text-white font-tech text-[8px] uppercase px-1">{st('Wholesale')}</span></p>
         <p className="film-rise border-2 border-black px-2 py-1 flex justify-between" style={rise(3)}><span>{st('Quantity')}</span><b>50</b></p>
         <p className="film-rise bg-[#FF3300] text-white text-center py-2 font-bold uppercase flex items-center justify-center gap-1.5" style={rise(4)}><Clock className="w-3.5 h-3.5" /> {st('Held for you · {time}', { time: '14:59' })}</p>

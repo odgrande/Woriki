@@ -6,8 +6,9 @@ import { useSiteLang } from '../lib/siteLang';
 
 /** Plain pages (contact, FAQ, legal): same header language as the landing page, quieter. */
 export default function PageShell({ title, kicker, children }: { title: string; kicker: string; children: ReactNode }) {
-  const { t } = useSiteLang();
-  useEffect(() => { document.title = `${title} · Woriki`; window.scrollTo(0, 0); }, [title]);
+  const { t, lang } = useSiteLang();
+  useEffect(() => { window.scrollTo(0, 0); }, [title]);
+  useEffect(() => { document.title = `${t(title)} · Woriki`; }, [title, lang]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="min-h-screen flex flex-col">
       <SiteHeader />

@@ -38,7 +38,7 @@ function saveLearned(store: string, l: Learned) {
 }
 
 /**
- * Speak to record: "sold three gold hoops for nine thousand". Keeps listening
+ * Speak to record: "sold three gold earrings for nine thousand". Keeps listening
  * through pauses until the seller taps Done (or a minute passes), shows what it
  * heard and what it understood, and saves nothing until the seller taps Save.
  */
@@ -129,11 +129,11 @@ export function VoiceStock<T extends VoiceRow>({ storeId, rows, onSave, onClose 
           </button>
         )}
         <button type="button" onClick={onClose} className="btn ml-auto">Close</button>
-        <p className="text-sm opacity-80 w-full max-w-[60ch]">Say what happened, how many and the item, the way you normally talk: <i>“sold three gold hoops for nine thousand”</i>, <i>“twenty turquoise don land”</i>, <i>“e remain four black bags”</i>. Take your time; it keeps listening until you tap.</p>
+        <p className="text-sm opacity-80 w-full max-w-[60ch]">Say what happened, how many and the item, the way you normally talk: <i>“sold three gold earrings for nine thousand”</i>, <i>“twenty turquoise don land”</i>, <i>“e remain four black bags”</i>. Take your time; it keeps listening until you tap.</p>
       </div>
       {!Ctor && <p className="text-sm">This browser can’t listen. Chrome on Android listens; on any phone you can type the same words here.</p>}
       <form onSubmit={submitTyped} className="flex gap-2 max-w-xl">
-        <input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Or type it: sold 3 gold hoops" aria-label="Type what happened" className="field" />
+        <input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Or type it: sold 3 gold earrings" aria-label="Type what happened" className="field" />
         <button className="btn whitespace-nowrap shrink-0">Read it</button>
       </form>
       {heard && <p className="font-tech text-xs uppercase" aria-live="polite"><span className="opacity-60">Heard: </span>“{heard}”</p>}

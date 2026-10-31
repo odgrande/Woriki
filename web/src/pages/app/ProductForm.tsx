@@ -188,7 +188,7 @@ export default function ProductForm({ merchant, initial, onSaved, submitLabel = 
     <div className="grid xl:grid-cols-[1fr_300px] gap-8 items-start">
     <form onSubmit={submit} className="grid gap-8 min-w-0" noValidate>
       <div className="grid md:grid-cols-[2fr_1fr] gap-4">
-        <Field label="Name"><input id="p-name" value={d.name} onChange={(e) => setD({ ...d, name: e.target.value })} placeholder="Twisted hoop earrings" className={input} /></Field>
+        <Field label="Name"><input id="p-name" value={d.name} onChange={(e) => setD({ ...d, name: e.target.value })} placeholder="Twisted earrings" className={input} /></Field>
         <Field label="Wholesale from (pieces)"><input id="p-moq" inputMode="numeric" value={d.moq} onChange={(e) => setD({ ...d, moq: e.target.value.replace(/\D/g, '') })} className={input} /></Field>
         <div className="md:col-span-2"><Field label="Description" hint="optional"><input id="p-desc" value={d.description} onChange={(e) => setD({ ...d, description: e.target.value })} placeholder={d.digital ? 'PDF, 120 pages' : 'Medium, 30 mm'} className={input} /></Field></div>
         <div className="md:col-span-2 border-2 border-ink p-4 grid gap-3">
