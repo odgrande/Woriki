@@ -81,6 +81,24 @@ Deno.serve(async (req) => {
   }
 
   const payment = paymentFromEvent(event);
+  // Which account the money landed in: none means Woriki's own, otherwise a store's connected account.
+  const landedIn = typeof (event as { account?: unknown }).account === 'string' ? (event as { account: string }).account : null;
+  // Woriki's own charges (Pro, Featured, Throne) count only when paid into Woriki's account,
+  // never when a store charges itself with a Woriki-looking reference.
+  if (payment && landedIn && /^(PRO|FEA|THR)-/.test(payment.orderReference)) {
+    console.warn('woriki reference paid into a store account, ignored', payment.orderReference, landedIn);
+    await admin.from('payment_events').insert({ id: event.id, type: event.type, order_ref: payment.orderReference, payload: event });
+    return new Response('ok', { status: 200 });
+  }
+  // An order counts only when paid into the account its checkout was opened for.
+  if (payment && landedIn && !/^(PRO|FEA|THR)-/.test(payment.orderReference)) {
+    const { data: o } = await admin.from('orders').select('paid_into').eq('reference', payment.orderReference).maybeSingle();
+    if (o && o.paid_into && o.paid_into !== landedIn) {
+      console.warn('order paid into a different account, ignored', payment.orderReference, landedIn);
+      await admin.from('payment_events').insert({ id: event.id, type: event.type, order_ref: payment.orderReference, payload: event });
+      return new Response('ok', { status: 200 });
+    }
+  }
   // A Woriki Pro payment (PRO-...) switches Pro on instead of filling an order.
   if (payment && payment.orderReference.startsWith('PRO-')) {
     const { data: r, error } = await admin.rpc('activate_pro', { p_reference: payment.orderReference, p_amount_kobo: Number(payment.amountKobo) });

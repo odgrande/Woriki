@@ -3342,3 +3342,16 @@ test('tricked by a fake payment: the store undoes Payment received, the stock co
   assert.deepEqual(await service((c) => c.query('select * from public.claim_due_auto_bookings()')).then((r) => r.rows), []);
   await assert.rejects(user(s.owner, (c) => c.query('select * from public.claim_due_auto_bookings()')), /permission denied|forbidden/);
 });
+
+test('payment details: changing where buyers pay or the WhatsApp number needs the authenticator; first set-up does not', async () => {
+  const s = await ownedStore('paydetails-shop');
+  // First time (set-up): fine with an email code.
+  await user(s.owner, (c) => c.query(`update merchants set pay_note = 'GTBank 0123456789, Ada Beads' where id = $1`, [s.m.id]));
+  // Changing them later with only an email code: refused.
+  await assert.rejects(user(s.owner, (c) => c.query(`update merchants set pay_note = 'Opay 9999999999, Thief' where id = $1`, [s.m.id])), /needs_authenticator/);
+  await assert.rejects(user(s.owner, (c) => c.query(`update merchants set whatsapp_phone = '08099999999' where id = $1`, [s.m.id])), /needs_authenticator/);
+  // With the authenticator code: fine. Other settings never need it.
+  await strong(s.owner, (c) => c.query(`update merchants set pay_note = 'GTBank 0123456789, Ada Beads Ltd' where id = $1`, [s.m.id]));
+  await user(s.owner, (c) => c.query(`update merchants set direct_hold_hours = 12 where id = $1`, [s.m.id]));
+  assert.equal((await admin.query('select pay_note from merchants where id = $1', [s.m.id])).rows[0].pay_note, 'GTBank 0123456789, Ada Beads Ltd');
+});

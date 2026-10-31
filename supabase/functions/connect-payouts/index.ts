@@ -98,7 +98,7 @@ async function syncPayouts(account: string, merchantId: string) {
     const r = p.bachs_payout_id
       ? await bachsAs(account, `/v1/payouts/${p.bachs_payout_id}`)
       : await bachsAs(account, `/v1/payouts?reference=${encodeURIComponent(p.reference)}`);
-    const one = Array.isArray(r.data.items) ? (r.data.items as Record<string, unknown>[])[0] : r.data;
+    const one = Array.isArray(r.data.items) ? (r.data.items as Record<string, unknown>[]).find((x) => x.reference === p.reference) : r.data;
     const st = payoutState(one);
     if (st) await admin.rpc('direct_payout_update', { p_reference: p.reference, p_status: st.status, p_bachs_id: st.id, p_fee_kobo: st.fee_kobo, p_note: st.note });
     // Never reached Bachs (the send failed before Bachs answered): give the money back after 10 minutes.
@@ -174,7 +174,7 @@ Deno.serve(async (req) => {
     const dest = await ensureDestination(account, merchantId);
     if ('error' in dest) return json(req, 409, { error: WHY[dest.error] ?? dest.error, code: dest.error });
     const { data, error } = await admin.rpc('direct_withdraw_begin', { p_user: user.id, p_merchant: merchantId, p_amount_kobo: amount });
-    if (error) return json(req, 409, { error: error.message, code: error.message });
+    if (error) { const code = /^[a-z_]+$/.test(error.message) ? error.message : 'failed'; return json(req, 409, { error: WHY[code] ?? code, code }); }
     sendNow();
     return json(req, 200, data);
   }
@@ -183,7 +183,7 @@ Deno.serve(async (req) => {
     if (aalOf(req) !== 'aal2') return json(req, 403, { error: NEEDS_AUTHENTICATOR, code: 'needs_authenticator' });
     if (!account) return json(req, 404, { error: 'This store has no payment account yet.' });
     const { data: r, error } = await admin.rpc('direct_withdraw_confirm', { p_user: user.id, p_merchant: merchantId, p_code: str('code') });
-    if (error) return json(req, 409, { error: error.message, code: error.message });
+    if (error) { const code = /^[a-z_]+$/.test(error.message) ? error.message : 'failed'; return json(req, 409, { error: WHY[code] ?? code, code }); }
     if (!r?.ok) return json(req, 200, r);
     const sent = await bachsAs(account, '/v1/payouts', 'POST', { destination: r.destination, amount: koboDecimal(r.amount_kobo), reference: r.reference }, r.reference);
     const st = payoutState(sent.data);
@@ -216,6 +216,9 @@ Deno.serve(async (req) => {
 
   // Only 'start' creates the store's payment account; a refresh never does.
   if (!account && input.action !== 'start') return json(req, 200, { connected: false, payments: {} });
+  if (input.action !== 'start' && input.action !== 'refresh') return json(req, 400, { error: 'Unknown action.' });
+  // The setup page is where details and the bank account are entered: authenticator code first.
+  if (input.action === 'start' && aalOf(req) !== 'aal2') return json(req, 403, { error: NEEDS_AUTHENTICATOR, code: 'needs_authenticator' });
   if (!account) {
     const created = await bachs('/v1/accounts', connectAccountBody({ email: user.email, storeName: m.name, merchantId }), `woriki-account-${merchantId}`);
     if (!created.ok || typeof created.data.id !== 'string') {

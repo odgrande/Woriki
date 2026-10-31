@@ -57,6 +57,7 @@ export async function sendPush(sub: PushSubscriptionKeys, msg: PushMessage, v: V
     method: 'POST',
     headers: { Authorization: await vapidHeader(sub.endpoint, v), 'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream', TTL: '86400', Urgency: 'high' },
     body,
+    signal: AbortSignal.timeout(10_000),
   });
   await res.body?.cancel();
   return { ok: res.ok, gone: res.status === 404 || res.status === 410, status: res.status };

@@ -71,7 +71,7 @@ async function couriersDue() {
     .not('auto_book_at', 'is', null).lte('auto_book_at', new Date().toISOString());
   if (!count) return 0;
   const res = await fetch(`${Deno.env.get('SUPABASE_URL')}/functions/v1/shipping`, {
-    method: 'POST', headers: { Authorization: `Bearer ${Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')}`, 'Content-Type': 'application/json' }, body: '{"action":"due"}',
+    method: 'POST', headers: { Authorization: `Bearer ${Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')}`, 'Content-Type': 'application/json' }, body: '{"action":"due"}', signal: AbortSignal.timeout(25_000),
   });
   const out = await res.json().catch(() => ({})) as { booked?: number };
   return out.booked ?? 0;
@@ -88,17 +88,19 @@ Deno.serve(async () => {
   let sent = 0, skipped = 0, failed = 0, alerts = 0;
   for (const n of (data ?? []) as Claimed[]) {
     alerts += await pushFor(n).catch((e) => { console.error('push', e); return 0; });
-    const real = n.kind === 'early_access' || n.kind === 'domain_request' ? (ADMIN ? [ADMIN] : []) : (n.recipients ?? []).filter((e) => e && !undeliverable(e));
-    const email = render(n.kind, n.data, SITE, DEMO_TO ? real : undefined);
-    if (!email || (!DEMO_TO && real.length === 0)) {
-      await admin.rpc('finish_notification', { p_id: n.id, p_status: 'skipped', p_error: email ? 'no recipient' : 'nothing to send' });
-      skipped++; continue;
-    }
     try {
+      // Inside the try: one notification with odd data is marked failed, the rest still go.
+      const real = n.kind === 'early_access' || n.kind === 'domain_request' ? (ADMIN ? [ADMIN] : []) : (n.recipients ?? []).filter((e) => e && !undeliverable(e));
+      const email = render(n.kind, n.data, SITE, DEMO_TO ? real : undefined);
+      if (!email || (!DEMO_TO && real.length === 0)) {
+        await admin.rpc('finish_notification', { p_id: n.id, p_status: 'skipped', p_error: email ? 'no recipient' : 'nothing to send' });
+        skipped++; continue;
+      }
       const res = await fetch('https://api.resend.com/emails', {
         method: 'POST',
         headers: { Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json', 'Idempotency-Key': `woriki-notification-${n.id}` },
         body: JSON.stringify({ from: FROM, reply_to: REPLY_TO, to: DEMO_TO ? [DEMO_TO] : real, subject: email.subject, html: email.html, text: email.text }),
+        signal: AbortSignal.timeout(15_000),
       });
       if (!res.ok) throw new Error(`${res.status} ${(await res.text()).slice(0, 300)}`);
       await admin.rpc('finish_notification', { p_id: n.id, p_status: 'sent' });

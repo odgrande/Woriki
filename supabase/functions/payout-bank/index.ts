@@ -84,6 +84,8 @@ Deno.serve(async (req) => {
   const bank = (await getBanks()).find((b) => b.code === bankCode);
   if (!bank) return json(req, 400, { error: 'Choose your bank from the list.', code: 'bad_bank' });
 
+  // Saving a bank account needs the authenticator code; checked before any lookup is used up.
+  if (input.action === 'save' && aalOf(req) !== 'aal2') return json(req, 403, { error: NEEDS_AUTHENTICATOR, code: 'needs_authenticator' });
   // Owner only, and a limited number of lookups per store per hour.
   const { data: allowed, error: limitError } = await admin.rpc('payout_lookup_allowed', { p_user: user.id, p_merchant: merchantId });
   if (limitError) return json(req, 403, { error: 'Only a store owner can add the bank account.', code: 'owner_only' });
@@ -98,7 +100,6 @@ Deno.serve(async (req) => {
   }
 
   if (input.action === 'save') {
-    if (aalOf(req) !== 'aal2') return json(req, 403, { error: NEEDS_AUTHENTICATOR, code: 'needs_authenticator' });
     const { data, error } = await admin.rpc('payout_bank_begin', {
       p_user: user.id, p_merchant: merchantId, p_bank: bank.name, p_bank_code: bank.code, p_account_number: number,
       p_account_name: found.name, p_business_name: str('business_name') || null, p_business_number: str('business_number') || null,

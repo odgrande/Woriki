@@ -25,6 +25,13 @@ const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY')!;
 const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const admin = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
+/** Compares two strings in constant time (the service key). */
+function sameText(a: string, b: string) {
+  const x = new TextEncoder().encode(a), y = new TextEncoder().encode(b);
+  let diff = x.length ^ y.length;
+  for (let i = 0; i < Math.max(x.length, y.length); i++) diff |= (x[i] ?? 0) ^ (y[i] ?? 0);
+  return diff === 0;
+}
 /** How long a WhatsApp payment can be undone before the courier is booked by itself. */
 const SAFETY_MINUTES = 15;
 
@@ -33,14 +40,25 @@ async function bookDue() {
   const { data } = await admin.rpc('claim_due_auto_bookings');
   let booked = 0, failed = 0;
   for (const id of (data ?? []) as string[]) {
-    const { data: o } = await admin.from('orders').select(ORDER_FIELDS).eq('id', id).maybeSingle();
-    if (!o) continue;
-    const order = o as Record<string, unknown>;
-    const via = await shipFor(admin, order.merchant_id as string);
-    if (!via || via.by !== 'store' || !via.ship.auto_book) continue;
-    const b = await autoBook(admin, via.ship, order);
-    if (b.ok) booked++;
-    else { failed++; await admin.rpc('add_order_note', { p_order_reference: order.reference, p_note: `Automatic courier booking did not go through: ${b.error} Book it from Orders.` }); }
+    let ref: unknown = null;
+    try {
+      const { data: o } = await admin.from('orders').select(ORDER_FIELDS).eq('id', id).maybeSingle();
+      if (!o) continue;
+      const order = o as Record<string, unknown>;
+      ref = order.reference;
+      const via = await shipFor(admin, order.merchant_id as string);
+      if (!via || via.by !== 'store' || !via.ship.auto_book) {
+        await admin.rpc('add_order_note', { p_order_reference: ref, p_note: 'Automatic courier booking is off now, so no courier was booked. Book it from Orders.' });
+        continue;
+      }
+      const b = await autoBook(admin, via.ship, order);
+      if (b.ok) booked++;
+      else { failed++; await admin.rpc('add_order_note', { p_order_reference: ref, p_note: `Automatic courier booking did not go through: ${b.error} Book it from Orders.` }); }
+    } catch (e) {
+      failed++;
+      console.error('due booking failed', id, String(e).slice(0, 200));
+      if (ref) await admin.rpc('add_order_note', { p_order_reference: ref, p_note: 'Automatic courier booking did not go through (the courier service did not answer). Book it from Orders.' }).then(() => {}, () => {});
+    }
   }
   return { ok: true, booked, failed };
 }
@@ -49,7 +67,7 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders(req) });
   if (req.method !== 'POST') return json(req, 405, { error: 'Use POST.' });
 
-  if ((req.headers.get('Authorization') ?? '') === `Bearer ${SERVICE_KEY}`) return json(req, 200, await bookDue());
+  if (SERVICE_KEY && sameText(req.headers.get('Authorization') ?? '', `Bearer ${SERVICE_KEY}`)) return json(req, 200, await bookDue());
   const caller = createClient(SUPABASE_URL, ANON_KEY, { auth: { persistSession: false }, global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } } });
   const { data: { user } } = await caller.auth.getUser();
   if (!user) return json(req, 401, { error: 'Sign in again.' });
@@ -124,6 +142,11 @@ Deno.serve(async (req) => {
   // anything else would be shipped at Woriki's cost.
   if (via.by === 'woriki' && order.delivery_by !== 'woriki') {
     return json(req, 409, { error: 'This order was not paid with Woriki Delivery, so Woriki cannot book its courier. Arrange this delivery yourself and add the courier and waybill on the order.' });
+  }
+  // On Woriki's own courier account, only the courier the buyer paid for is booked ('auto'):
+  // no price list (Woriki's costs) and no free choice of a dearer courier.
+  if (via.by === 'woriki' && (action === 'rates' || action === 'book')) {
+    return json(req, 409, { error: 'Woriki books the courier the buyer paid for. Use “Book the paid courier” on the order.' });
   }
   const ship = via.ship;
   const why = notBookable(order);
