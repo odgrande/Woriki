@@ -51,7 +51,7 @@
     "id": "whatsapp-orders-recorded",
     "date": "2026-10-29",
     "title": "WhatsApp orders, recorded and held",
-    "summary": "An order sent to a store on WhatsApp now gets a WRK- number and a tracking link, and its pieces are held while the store confirms. Tap Payment received and the stock comes off, the buyer is told, and the courier is booked if you switched that on. Not taken in time, the pieces go back on sale by themselves."
+    "summary": "An order sent to a store on WhatsApp now gets a WRK- number and a tracking link, and its pieces are held while the store confirms. Tap Payment received and the stock comes off and the buyer is told; with automatic booking on, the courier is booked 15 minutes later. Not taken in time, the pieces go back on sale by themselves."
   },
   {
     "id": "how-woriki-works-film",
@@ -111,7 +111,7 @@
     "id": "pro-tools",
     "date": "2026-10-21",
     "title": "Pro: own web address, Instagram shop, stock alerts",
-    "summary": "Pro stores can use their own domain, tag products on Instagram and Facebook from a catalogue that follows their stock, get an email when an item runs low and a sales summary at 7pm, and list up to 20 shops and pickup points."
+    "summary": "Pro stores can use their own domain, tag products on Instagram and Facebook from a catalogue that follows their stock, get told when an item runs low, and list up to 5 shops and pickup points."
   },
   {
     "id": "branches-and-payouts",
@@ -142,11 +142,5 @@
     "date": "2026-10-20",
     "title": "Stock that cannot be sold twice",
     "summary": "Website, WhatsApp and stall sales come off one count. When two buyers go for the last pieces at the same moment, only one gets them, tested with 60 buyers racing for 10 pieces."
-  },
-  {
-    "id": "early-access-opens",
-    "date": "2026-10-20",
-    "title": "Woriki early access opens",
-    "summary": "Woriki is opening to a small group of wholesalers first. Register your stall on the home page and we will set your store up with you."
   }
 ]

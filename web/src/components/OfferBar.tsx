@@ -58,7 +58,7 @@ export default function OfferBar({ className = '' }: { className?: string }) {
   const { t } = useSiteLang();
   if (!o || o.state !== 'open' || o.left <= 0) return null;
   return (
-    <div role="region" aria-label="Pro offer" className={`bg-signal text-white border-beam-b ${className}`}>
+    <div role="region" aria-label={t('Pro offer')} className={`bg-signal text-white border-beam-b ${className}`}>
       <div className="max-w-6xl mx-auto px-3 sm:px-4 py-2 sm:py-2.5 grid gap-2 sm:flex sm:flex-wrap sm:items-center sm:justify-center sm:gap-x-4">
         <p className="flex items-center justify-between sm:justify-center gap-2 min-w-0">
           <span className="font-extrabold uppercase text-[12px] leading-tight sm:text-base tracking-tight flex items-center gap-2">

@@ -16,6 +16,14 @@ import { LANGS, LangProvider, useT, type Lang } from '../../lib/i18n';
  * the footer.
  */
 export default function StoreLayout({ slug, base, children, allowClosed = false }: { slug: string; base: string; children?: React.ReactNode; allowClosed?: boolean }) {
+  // Woriki's app manifest opens the seller dashboard. On a store or tracking page,
+  // Add to Home Screen should open this page instead, so the manifest is set aside here.
+  useEffect(() => {
+    const link = document.querySelector('link[rel="manifest"]');
+    const parent = link?.parentNode;
+    link?.remove();
+    return () => { if (link && parent) parent.appendChild(link); };
+  }, []);
   return (
     <StoreProvider slug={slug} base={base}>
       <LangProvider><Frame allowClosed={allowClosed}>{children ?? <Outlet />}</Frame></LangProvider>

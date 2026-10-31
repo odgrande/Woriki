@@ -68,7 +68,7 @@
       <link>https://woriki.app/updates#whatsapp-orders-recorded</link>
       <guid isPermaLink="false">woriki-whatsapp-orders-recorded</guid>
       <pubDate>Thu, 29 Oct 2026 04:00:00 GMT</pubDate>
-      <description>An order sent to a store on WhatsApp now gets a WRK- number and a tracking link, and its pieces are held while the store confirms. Tap Payment received and the stock comes off, the buyer is told, and the courier is booked if you switched that on. Not taken in time, the pieces go back on sale by themselves.</description>
+      <description>An order sent to a store on WhatsApp now gets a WRK- number and a tracking link, and its pieces are held while the store confirms. Tap Payment received and the stock comes off and the buyer is told; with automatic booking on, the courier is booked 15 minutes later. Not taken in time, the pieces go back on sale by themselves.</description>
     </item>
     <item>
       <title>See one order, start to finish</title>
@@ -138,7 +138,7 @@
       <link>https://woriki.app/updates#pro-tools</link>
       <guid isPermaLink="false">woriki-pro-tools</guid>
       <pubDate>Tue, 20 Oct 2026 18:00:00 GMT</pubDate>
-      <description>Pro stores can use their own domain, tag products on Instagram and Facebook from a catalogue that follows their stock, get an email when an item runs low and a sales summary at 7pm, and list up to 20 shops and pickup points.</description>
+      <description>Pro stores can use their own domain, tag products on Instagram and Facebook from a catalogue that follows their stock, get told when an item runs low, and list up to 5 shops and pickup points.</description>
     </item>
     <item>
       <title>Shop locations and getting paid</title>
@@ -174,13 +174,6 @@
       <guid isPermaLink="false">woriki-stock-cannot-oversell</guid>
       <pubDate>Mon, 19 Oct 2026 13:00:00 GMT</pubDate>
       <description>Website, WhatsApp and stall sales come off one count. When two buyers go for the last pieces at the same moment, only one gets them, tested with 60 buyers racing for 10 pieces.</description>
-    </item>
-    <item>
-      <title>Woriki early access opens</title>
-      <link>https://woriki.app/updates#early-access-opens</link>
-      <guid isPermaLink="false">woriki-early-access-opens</guid>
-      <pubDate>Mon, 19 Oct 2026 12:00:00 GMT</pubDate>
-      <description>Woriki is opening to a small group of wholesalers first. Register your stall on the home page and we will set your store up with you.</description>
     </item>
   </channel>
 </rss>

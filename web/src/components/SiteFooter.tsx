@@ -53,7 +53,7 @@ const groups: { title: string; links: { label: string; to: string }[] }[] = [
 /** A mailto link to one of Woriki's addresses (support unless told otherwise). `show` prints the address itself. */
 export function EmailLink({ children, className = '', to = 'support', show = false }: { children?: ReactNode; className?: string; to?: keyof typeof COMPANY.emails; show?: boolean }) {
   const address = COMPANY.emails[to];
-  return <a href={`mailto:${address}`} className={className}>{children ?? (show ? address : 'Email us')}</a>;
+  return <a href={`mailto:${address}`} className={className}>{children ?? (show ? address.replace('@', '​@') : 'Email us')}</a>;
 }
 
 export default function SiteFooter({ children }: { children?: ReactNode }) {
@@ -82,7 +82,7 @@ export default function SiteFooter({ children }: { children?: ReactNode }) {
             <EmailLink className="inline-flex items-center gap-2 text-lg font-extrabold uppercase tracking-tight hover:text-signal">
               {t('Email us')} <ArrowUpRight className="w-5 h-5" />
             </EmailLink>
-            <EmailLink show className="block mt-2 font-tech text-xs opacity-70 hover:opacity-100 hover:text-signal break-all" />
+            <EmailLink show className="block mt-2 font-tech text-xs opacity-70 hover:opacity-100 hover:text-signal break-words" />
             <p className="label text-signal mt-8 mb-3">{t('Follow @woriki')}</p>
             <SocialLinks />
           </div>

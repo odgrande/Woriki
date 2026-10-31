@@ -7,7 +7,12 @@ import { useSiteLang } from '../lib/siteLang';
 /** Plain pages (contact, FAQ, legal): same header language as the landing page, quieter. */
 export default function PageShell({ title, kicker, children }: { title: string; kicker: string; children: ReactNode }) {
   const { t, lang } = useSiteLang();
-  useEffect(() => { window.scrollTo(0, 0); }, [title]);
+  // A link to a section (/terms#woriki-affiliate) lands on that section; anything else starts at the top.
+  useEffect(() => {
+    const id = window.location.hash.slice(1);
+    if (id) window.setTimeout(() => document.getElementById(decodeURIComponent(id))?.scrollIntoView({ block: 'start' }), 80);
+    else window.scrollTo(0, 0);
+  }, [title]);
   useEffect(() => { document.title = `${t(title)} · Woriki`; }, [title, lang]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="min-h-screen flex flex-col">

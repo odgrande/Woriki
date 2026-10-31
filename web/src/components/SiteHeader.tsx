@@ -38,10 +38,10 @@ export default function SiteHeader({ fixed = false }: { fixed?: boolean }) {
     {!fixed && <SiteBanner />}
     <header className={`${fixed ? 'fixed top-0 inset-x-0' : 'sticky top-0'} z-50 bg-concrete border-beam-b`}>
       <div className="flex items-stretch h-[68px] lg:h-[76px]">
-        <Link to="/" className="flex items-center px-4 lg:px-6 border-beam-r" aria-label="Woriki home">
+        <Link to="/" className="flex items-center px-4 lg:px-6 border-beam-r" aria-label={t('Woriki home')}>
           <LogoA className="w-[92px] lg:w-[104px] text-[11px] lg:text-[12px]" />
         </Link>
-        <nav aria-label="Main" className="hidden lg:flex items-stretch label">
+        <nav aria-label={t('Main')} className="hidden lg:flex items-stretch label">
           {nav.map((n) => (
             <NavLink key={n.to} to={n.to}
               className={({ isActive }) => `flex items-center px-6 whitespace-nowrap border-r-2 border-black ${isActive ? 'bg-black text-white' : 'hover:bg-black hover:text-white'}`}>{t(n.label)}</NavLink>
@@ -90,7 +90,7 @@ export default function SiteHeader({ fixed = false }: { fixed?: boolean }) {
         </div>
       </div>
       {open && (
-        <nav id="site-nav" aria-label="Main" className="lg:hidden grid label border-t-2 border-black bg-concrete">
+        <nav id="site-nav" aria-label={t('Main')} className="lg:hidden grid label border-t-2 border-black bg-concrete">
           {nav.map((n) => <Link key={n.to} to={n.to} onClick={() => setOpen(false)} className="px-5 py-4 border-b-2 border-black">{t(n.label)}</Link>)}
           <Link to="/track" onClick={() => setOpen(false)} className="px-5 py-4 border-b-2 border-black">{t('Track an order')}</Link>
           {me ? (

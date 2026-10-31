@@ -136,6 +136,25 @@ const yo: Dict = {
   'On iPhone: tap Share, then Add to Home Screen, open it from there and turn alerts on.': 'Lórí iPhone: tẹ Share, lẹ́yìn náà Add to Home Screen, ṣí i láti ibẹ̀ kí o sì tan ìkìlọ̀.',
   'Alerts are blocked for this site in your browser settings.': 'A ti dí ìkìlọ̀ fún ojú-òpó yìí nínú ètò ẹ̀rọ aṣàwákiri rẹ.',
   'Could not turn alerts on. Try again.': 'A kò lè tan ìkìlọ̀. Tún gbìyànjú.',
+  // WhatsApp orders on store pages
+  'Delivery progress': 'Bí ìfiránṣẹ́ ṣe ń lọ',
+  'Order {ref} saved': 'A ti fi àṣẹ {ref} pamọ́',
+  'Now send it on WhatsApp': 'Báyìí fi ránṣẹ́ lórí WhatsApp',
+  'Your pieces are held for you until {time}. Send the order to {store}: they confirm the delivery and tell you how to pay them. You pay the store directly; Woriki does not take or hold this payment.': 'A di ọjà rẹ mú fún ọ títí di {time}. Fi àṣẹ náà ránṣẹ́ sí {store}: wọn yóò fìdí ìfiránṣẹ́ múlẹ̀, wọn yóò sì sọ bí o ṣe máa san owó fún wọn. O máa sanwó tààrà fún ṣọ́ọ̀bù; Woriki kì í gba tàbí di owó yìí mú.',
+  'Send order on WhatsApp': 'Fi àṣẹ ránṣẹ́ lórí WhatsApp',
+  'The tracking page moves on by itself when the store confirms your payment, packs and sends it.': 'Ojú-ewé ìtọpa máa ń yí padà fúnra rẹ̀ nígbà tí ṣọ́ọ̀bù bá fìdí ìsanwó rẹ múlẹ̀, tí wọ́n dì í, tí wọ́n sì fi ránṣẹ́.',
+  'Email': 'Ímeèlì',
+  'Order on WhatsApp, pay the store': 'Béèrè lórí WhatsApp, sanwó fún ṣọ́ọ̀bù',
+  '{store} takes payment directly. We save your order and hold your pieces, then you send it to them on WhatsApp; they confirm the delivery and tell you how to pay them. Woriki does not take or hold this payment.': '{store} ń gba owó tààrà. A ó fi àṣẹ rẹ pamọ́, a ó di ọjà rẹ mú, lẹ́yìn náà o máa fi ránṣẹ́ sí wọn lórí WhatsApp; wọn yóò fìdí ìfiránṣẹ́ múlẹ̀, wọn yóò sì sọ bí o ṣe máa san owó fún wọn. Woriki kì í gba tàbí di owó yìí mú.',
+  'Hold my order and send it on WhatsApp': 'Di àṣẹ mi mú kí o sì fi ránṣẹ́ lórí WhatsApp',
+  'Delivery anywhere in Nigeria, arranged with the store': 'Ìfiránṣẹ́ sí ibikíbi ní Nàìjíríà, tí a ṣètò pẹ̀lú ṣọ́ọ̀bù',
+  'Agree stock, delivery and payment with the store on WhatsApp': 'Fẹnukò lórí ọjà, ìfiránṣẹ́ àti ìsanwó pẹ̀lú ṣọ́ọ̀bù lórí WhatsApp',
+  'You pay the store directly; Woriki does not hold this payment': 'O máa sanwó tààrà fún ṣọ́ọ̀bù; Woriki kì í di owó yìí mú',
+  'Held until {time}': 'A di í mú títí di {time}',
+  'Order {ref} is with {store} on WhatsApp. Pay the store directly as you agree.': 'Àṣẹ {ref} wà lọ́dọ̀ {store} lórí WhatsApp. Sanwó tààrà fún ṣọ́ọ̀bù bí ẹ ṣe fẹnukò.',
+  'Order {ref} was cancelled, and its pieces went back on sale.': 'A fagilé àṣẹ {ref}, àwọn ọjà rẹ̀ sì padà sí títà.',
+  'See why': 'Wo ìdí',
+  'The store confirmed your payment for order {ref}. Thank you!': 'Ṣọ́ọ̀bù ti fìdí ìsanwó rẹ fún àṣẹ {ref} múlẹ̀. A dúpẹ́!',
 };
 
 const ha: Dict = {
@@ -262,6 +281,25 @@ const ha: Dict = {
   'On iPhone: tap Share, then Add to Home Screen, open it from there and turn alerts on.': 'A iPhone: taɓa Share, sannan Add to Home Screen, buɗe shi daga can ka kunna sanarwa.',
   'Alerts are blocked for this site in your browser settings.': 'An toshe sanarwa don wannan shafin a saitunan burauzarka.',
   'Could not turn alerts on. Try again.': 'Ba a iya kunna sanarwa ba. Sake gwadawa.',
+  // WhatsApp orders on store pages
+  'Delivery progress': 'Ci gaban isarwa',
+  'Order {ref} saved': 'An ajiye oda {ref}',
+  'Now send it on WhatsApp': 'Yanzu aika ta a WhatsApp',
+  'Your pieces are held for you until {time}. Send the order to {store}: they confirm the delivery and tell you how to pay them. You pay the store directly; Woriki does not take or hold this payment.': 'An riƙe maka kayanka har zuwa {time}. Aika odar ga {store}: za su tabbatar da isarwa su gaya maka yadda za ka biya su. Kana biyan shagon kai tsaye; Woriki ba ya karɓa ko riƙe wannan kuɗin.',
+  'Send order on WhatsApp': 'Aika oda a WhatsApp',
+  'The tracking page moves on by itself when the store confirms your payment, packs and sends it.': 'Shafin bibiya yana ci gaba da kansa idan shagon ya tabbatar da biyanka, ya ɗaure kuma ya aika.',
+  'Email': 'Imel',
+  'Order on WhatsApp, pay the store': 'Yi oda a WhatsApp, biya shagon',
+  '{store} takes payment directly. We save your order and hold your pieces, then you send it to them on WhatsApp; they confirm the delivery and tell you how to pay them. Woriki does not take or hold this payment.': '{store} yana karɓar kuɗi kai tsaye. Muna ajiye odarka mu riƙe kayanka, sannan ka aika musu ta WhatsApp; za su tabbatar da isarwa su gaya maka yadda za ka biya su. Woriki ba ya karɓa ko riƙe wannan kuɗin.',
+  'Hold my order and send it on WhatsApp': 'Riƙe odata ka aika ta a WhatsApp',
+  'Delivery anywhere in Nigeria, arranged with the store': 'Isarwa ko’ina a Najeriya, da aka shirya tare da shagon',
+  'Agree stock, delivery and payment with the store on WhatsApp': 'Ku amince kan kaya, isarwa da biya tare da shagon a WhatsApp',
+  'You pay the store directly; Woriki does not hold this payment': 'Kana biyan shagon kai tsaye; Woriki ba ya riƙe wannan kuɗin',
+  'Held until {time}': 'An riƙe har zuwa {time}',
+  'Order {ref} is with {store} on WhatsApp. Pay the store directly as you agree.': 'Oda {ref} tana wurin {store} a WhatsApp. Biya shagon kai tsaye kamar yadda kuka amince.',
+  'Order {ref} was cancelled, and its pieces went back on sale.': 'An soke oda {ref}, kuma kayanta sun koma kasuwa.',
+  'See why': 'Duba dalili',
+  'The store confirmed your payment for order {ref}. Thank you!': 'Shagon ya tabbatar da biyanka na oda {ref}. Na gode!',
 };
 
 const ig: Dict = {
@@ -388,6 +426,25 @@ const ig: Dict = {
   'On iPhone: tap Share, then Add to Home Screen, open it from there and turn alerts on.': 'Na iPhone: pịa Share, wee Add to Home Screen, mepee ya site n’ebe ahụ ma gbanye ọkwa.',
   'Alerts are blocked for this site in your browser settings.': 'Egbochiri ọkwa maka saịtị a na ntọala ihe nchọgharị gị.',
   'Could not turn alerts on. Try again.': 'Enweghị ike ịgbanye ọkwa. Nwaa ọzọ.',
+  // WhatsApp orders on store pages
+  'Delivery progress': 'Ọganihu nnyefe',
+  'Order {ref} saved': 'Echekwala ọda {ref}',
+  'Now send it on WhatsApp': 'Ugbu a zipu ya na WhatsApp',
+  'Your pieces are held for you until {time}. Send the order to {store}: they confirm the delivery and tell you how to pay them. You pay the store directly; Woriki does not take or hold this payment.': 'E jidere gị iberibe gị ruo {time}. Zigara {store} ọda ahụ: ha ga-akwado nnyefe ma gwa gị otú ị ga-esi kwụọ ha ụgwọ. Ị na-akwụ ụlọ ahịa ozugbo; Woriki anaghị anata ma ọ bụ ejide ego a.',
+  'Send order on WhatsApp': 'Zipu ọda na WhatsApp',
+  'The tracking page moves on by itself when the store confirms your payment, packs and sends it.': 'Ibe nsochi na-aga n’ihu n’onwe ya mgbe ụlọ ahịa kwadoro ịkwụ ụgwọ gị, kwakọọ ma zipu ya.',
+  'Email': 'Email',
+  'Order on WhatsApp, pay the store': 'Nye ọda na WhatsApp, kwụọ ụlọ ahịa',
+  '{store} takes payment directly. We save your order and hold your pieces, then you send it to them on WhatsApp; they confirm the delivery and tell you how to pay them. Woriki does not take or hold this payment.': '{store} na-anata ụgwọ ozugbo. Anyị na-echekwa ọda gị ma jide iberibe gị, wee zigara ha ya na WhatsApp; ha ga-akwado nnyefe ma gwa gị otú ị ga-esi kwụọ ha ụgwọ. Woriki anaghị anata ma ọ bụ ejide ego a.',
+  'Hold my order and send it on WhatsApp': 'Jide ọda m ma zipu ya na WhatsApp',
+  'Delivery anywhere in Nigeria, arranged with the store': 'Nnyefe ebe ọ bụla na Naịjirịa, e hazie ya na ụlọ ahịa',
+  'Agree stock, delivery and payment with the store on WhatsApp': 'Kwekọrịta ngwaahịa, nnyefe na ịkwụ ụgwọ na ụlọ ahịa na WhatsApp',
+  'You pay the store directly; Woriki does not hold this payment': 'Ị na-akwụ ụlọ ahịa ozugbo; Woriki anaghị ejide ego a',
+  'Held until {time}': 'E jidere ya ruo {time}',
+  'Order {ref} is with {store} on WhatsApp. Pay the store directly as you agree.': 'Ọda {ref} nọ n’aka {store} na WhatsApp. Kwụọ ụlọ ahịa ozugbo dịka unu kwekọrịtara.',
+  'Order {ref} was cancelled, and its pieces went back on sale.': 'Akagbuola ọda {ref}, iberibe ya alaghachikwa n’ire ere.',
+  'See why': 'Hụ ihe kpatara ya',
+  'The store confirmed your payment for order {ref}. Thank you!': 'Ụlọ ahịa ekwadola ịkwụ ụgwọ gị maka ọda {ref}. Daalụ!',
 };
 
 export const DICTS: Record<Lang, Dict> = { en: {}, yo, ha, ig };

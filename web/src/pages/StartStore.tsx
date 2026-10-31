@@ -98,7 +98,7 @@ export default function StartStore() {
     <div className="min-h-screen bg-concrete text-rebar flex flex-col">
       <div className="sticky top-0 z-40"><SiteLangNote /><OfferBar /></div>
       <header className="px-5 sm:px-10 py-4 flex items-center justify-between gap-4 border-b-2 border-black">
-        <Link to="/" aria-label="Woriki home"><LogoA className="w-[92px] text-[11px]" /></Link>
+        <Link to="/" aria-label={t('Woriki home')}><LogoA className="w-[92px] text-[11px]" /></Link>
         <span className="flex items-center gap-4"><Link to="/login?next=/app" className="label text-[11px] underline underline-offset-4 hover:text-signal">{t('Already selling? Sign in')}</Link>{preview && <SiteLangPicker />}<ThemeToggle /></span>
       </header>
 
@@ -228,7 +228,7 @@ export default function StartStore() {
         </section>
 
         {/* Free vs Pro */}
-        <section className="grid md:grid-cols-2 gap-0.5 bg-black border-b-2 border-black" aria-label="Free and Pro">
+        <section className="grid md:grid-cols-2 gap-0.5 bg-black border-b-2 border-black" aria-label={t('Free and Pro')}>
           <div className="bg-concrete p-6 sm:p-10 grid gap-3 content-start">
             <p className="label text-signal">{t('Free · forever')}</p>
             <p className="text-5xl font-extrabold tracking-tightest">₦0</p>
@@ -282,7 +282,7 @@ export default function StartStore() {
 
       <footer className="px-5 sm:px-10 py-6 flex flex-wrap items-center justify-between gap-4 font-tech text-[10px] uppercase">
         <span className="opacity-70">Woriki · {COMPANY.operator} · {COMPANY.rc} · {t('Lagos, Nigeria')}</span>
-        <nav aria-label="More" className="flex flex-wrap gap-4">
+        <nav aria-label={t('More')} className="flex flex-wrap gap-4">
           <Link to="/" className="hover:text-signal">{t('Woriki home')}</Link>
           <Link to="/faq" className="hover:text-signal">{t('FAQ')}</Link>
           <Link to="/contact" className="hover:text-signal">{t('Contact')}</Link>
