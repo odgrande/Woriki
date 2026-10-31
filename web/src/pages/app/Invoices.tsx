@@ -79,7 +79,7 @@ export default function Invoices() {
         <div className="bg-concrete p-5"><p className="label text-[10px]">Still to be paid</p><p className="text-2xl font-extrabold tabular-nums">{nairaExact(owed)}</p></div>
         <div className="bg-concrete p-5"><p className="label text-[10px]">Overdue</p><p className={`text-2xl font-extrabold tabular-nums ${late ? 'text-signal' : ''}`}>{nairaExact(late)}</p></div>
         <div className="bg-concrete p-5"><p className="label text-[10px]">This month</p><p className="text-2xl font-extrabold tabular-nums">{monthCount}{pro ? '' : <span className="text-base opacity-60"> of 10 on Free</span>}</p>
-          {!pro && <Link to="/app/grow" className="font-tech text-[10px] uppercase underline">Pro: unlimited, with automatic reminders</Link>}</div>
+          {!pro && <Link to="/app/grow#upgrade" className="font-tech text-[10px] uppercase underline">Pro: unlimited, with automatic reminders</Link>}</div>
       </div>
       <div className="px-5 lg:px-8 py-3 border-beam-b flex flex-wrap gap-1.5">
         {[['open', 'Waiting for money'], ['overdue', 'Overdue'], ['draft', 'Drafts'], ['paid', 'Paid'], ['all', 'All']].map(([k, l]) => (

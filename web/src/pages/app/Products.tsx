@@ -115,7 +115,7 @@ export default function Products() {
             <button onClick={exportCsv} disabled={list.length === 0}><Download className="w-4 h-4" /> Export all products</button>
             {has(current.plan, 'ad_images')
               ? <a href={`/app/print?kind=qr&store=${current.slug}&products=${shown.slice(0, 120).map((p) => p.id).join(',')}`} target="_blank" rel="noreferrer"><Printer className="w-4 h-4" /> Print QR cards ({Math.min(shown.length, 120)})</a>
-              : <a href="/app/grow"><Printer className="w-4 h-4" /> Print QR cards · Pro</a>}
+              : <a href="/app/grow#upgrade"><Printer className="w-4 h-4" /> Print QR cards · Pro</a>}
           </Menu>
           <Link to={'/app/products/new'} className="btn btn-accent"><Plus className="w-4 h-4" /> Add product</Link>
         </div>
@@ -124,7 +124,7 @@ export default function Products() {
         <div className="px-5 lg:px-8 py-3 border-beam-b flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
           <span className="font-bold">{list.filter((p) => p.is_active).length} of {FREE_LIMITS.products} on sale (Free)</span>
           <span className="opacity-70">Hidden products do not count. Pro has no limit.</span>
-          <Link to="/app/grow" className="underline ml-auto">Go Pro</Link>
+          <Link to="/app/grow#upgrade" className="underline ml-auto">Go Pro</Link>
         </div>
       )}
       {limit && <p role="alert" className="px-5 lg:px-8 py-3 border-beam-b bg-signal text-white text-sm">{limit}</p>}

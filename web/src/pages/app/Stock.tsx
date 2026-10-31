@@ -48,7 +48,7 @@ export function Stock() {
       <PageHead title="Stock" sub="One count for website, WhatsApp and stall. Tap an item to record a sale or new stock, or say it.">
         {rows.length > 0 && !voice && (has(current?.plan, 'voice_stock') || current?.enterprise
           ? <button type="button" onClick={() => setVoice(true)} className="btn btn-dark flex items-center gap-2"><Mic className="w-4 h-4" /> Speak to record</button>
-          : <Link to="/app/grow" className="btn flex items-center gap-2" title="Speak to record is on Pro"><Mic className="w-4 h-4" /> Speak to record · Pro</Link>)}
+          : <Link to="/app/grow#upgrade" className="btn flex items-center gap-2" title="Speak to record is on Pro"><Mic className="w-4 h-4" /> Speak to record · Pro</Link>)}
       </PageHead>
       {voice && current && rows.length > 0 && (has(current.plan, 'voice_stock') || current.enterprise) && <VoiceStock storeId={current.id} rows={rows} onSave={(v, k, n, amount) => record(v, k, n, amount)} onClose={() => setVoice(false)} />}
       {error && <p className="px-5 lg:px-8 text-signal text-sm">{error}</p>}

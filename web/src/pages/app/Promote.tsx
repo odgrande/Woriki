@@ -43,7 +43,7 @@ export default function Promote({ item, store, slug, plan, accent, onClose }: { 
                 <AdImage item={item} store={store} scan={scan} accent={accent} w={1080} h={1920} label="Story / Status · 1080 × 1920" />
               </div>
             ) : (
-              <p className="text-sm opacity-80">Pro makes finished ads for this product in one tap: a square post and a Story, with your photo, price, store name and a QR code to buy. <a href="/app/grow" className="underline font-semibold">Get Pro</a></p>
+              <p className="text-sm opacity-80">Pro makes finished ads for this product in one tap: a square post and a Story, with your photo, price, store name and a QR code to buy. <a href="/app/grow#upgrade" className="underline font-semibold">Get Pro</a></p>
             )}
             <p className="muted">Tip: post the Story to WhatsApp Status and Instagram. Buyers screenshot it and scan, or tap your link.</p>
           </div>

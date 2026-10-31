@@ -70,7 +70,7 @@ export default function Messages() {
   const pane = newTo ? (
     <div className="grid gap-3 p-4">
       <p className="text-sm">New message to <b>{newTo.name}</b>{newTo.reference ? <> about <b>{newTo.reference}</b></> : null}. They get an email and read it in My orders.</p>
-      {allow && allow.limit !== null && allow.used >= allow.limit && <p className="text-sm font-semibold">This month’s {allow.limit} new conversations are used (if you have written to this buyer before, it still goes). <Link to="/app/grow" className="underline">Go Pro</Link> for unlimited.</p>}
+      {allow && allow.limit !== null && allow.used >= allow.limit && <p className="text-sm font-semibold">This month’s {allow.limit} new conversations are used (if you have written to this buyer before, it still goes). <Link to="/app/grow#upgrade" className="underline">Go Pro</Link> for unlimited.</p>}
       <Conversation me="store" messages={[]} placeholder="Write to the buyer…" onSend={async (body) => {
         const { data, error } = await supabase!.rpc('send_buyer_message', { p_merchant: current.id, p_order: newTo.orderId, p_body: body });
         if (error) return friendlyError(error.message);
@@ -98,7 +98,7 @@ export default function Messages() {
     <>
       <PageHead title="Messages" sub="Write to buyers about their orders. They read and answer in My orders, and get an email.">
         {allow && allow.limit !== null && (
-          <p className="text-sm text-right"><b className="tabular-nums">{allow.used} of {allow.limit}</b> new conversations this month<span className="block text-xs opacity-70">Replies are always free. {allow.used >= allow.limit ? <Link to="/app/grow" className="underline font-semibold">Go Pro for unlimited</Link> : `Resets ${new Date(allow.resets).toLocaleDateString('en-NG', { day: 'numeric', month: 'short' })}.`}</span></p>
+          <p className="text-sm text-right"><b className="tabular-nums">{allow.used} of {allow.limit}</b> new conversations this month<span className="block text-xs opacity-70">Replies are always free. {allow.used >= allow.limit ? <Link to="/app/grow#upgrade" className="underline font-semibold">Go Pro for unlimited</Link> : `Resets ${new Date(allow.resets).toLocaleDateString('en-NG', { day: 'numeric', month: 'short' })}.`}</span></p>
         )}
       </PageHead>
       {threads && threads.length === 0 && !pane ? (

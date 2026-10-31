@@ -114,7 +114,7 @@ export default function Settings() {
             <option value="retail">Retail only</option>
           </select></label>
         <fieldset className="grid gap-3">
-          <legend className="label text-[10px] mb-2">Social accounts (shown on your store){!pro && <span className="normal-case opacity-70"> · Free: WhatsApp + one. <a href="/app/grow" className="underline">Pro</a> shows them all.</span>}</legend>
+          <legend className="label text-[10px] mb-2">Social accounts (shown on your store){!pro && <span className="normal-case opacity-70"> · Free: WhatsApp + one. <a href="/app/grow#upgrade" className="underline">Pro</a> shows them all.</span>}</legend>
           <div className="grid sm:grid-cols-2 gap-3">
             {SOCIALS.map((so) => {
               // Free: WhatsApp + one account. Once one is filled, the others wait for Pro.

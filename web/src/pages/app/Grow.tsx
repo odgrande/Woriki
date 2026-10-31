@@ -5,6 +5,7 @@ import { useMerchant, type Alerts } from '../../lib/merchant';
 import { friendlyError } from '../../lib/auth';
 import { CATEGORIES, KINDS, type Kind } from '../../lib/directory';
 import { PageHead } from './AppLayout';
+import { COMPANY } from '../../lib/company';
 import Throne from './Throne';
 import Featured from './Featured';
 
@@ -22,10 +23,11 @@ export default function Grow() {
       <PageHead title="Market & Pro" sub="Get found by new buyers, invite other sellers, and the tools for stores that are growing.">
         <span className={`label text-[10px] border-2 px-2 py-1 ${pro ? 'border-signal text-signal' : 'border-ink'}`}>{pro ? 'Pro plan' : 'Free plan'}</span>
       </PageHead>
+      {!pro && !current.enterprise && <Upgrade owner={owner} />}
       <Listing owner={owner} />
       <Featured owner={owner} />
       <Throne owner={owner} />
-      <Upgrade owner={owner} />
+      {(pro || current.enterprise) && <Upgrade owner={owner} />}
       <Invite owner={owner} />
       <Domain owner={owner} pro={pro} />
       <Catalogue pro={pro} />
@@ -249,6 +251,10 @@ function Upgrade({ owner }: { owner: boolean }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [useCoupon, setUseCoupon] = useState(true);
+  useEffect(() => {
+    const h = window.location.hash;
+    if (h === '#upgrade' || h === '#enterprise') window.setTimeout(() => document.getElementById(h.slice(1))?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60);
+  }, []);
   // Back from the payment page: Pro switches on as soon as the payment lands.
   useEffect(() => {
     if (!new URLSearchParams(window.location.search).has('pro')) return;
@@ -293,12 +299,12 @@ function Upgrade({ owner }: { owner: boolean }) {
   }
 
   return (
-    <section className="mx-5 lg:mx-8 mt-8 max-w-3xl border-beam bg-ink text-concrete p-5 lg:p-6 grid gap-4">
+    <section id="upgrade" className="mx-5 lg:mx-8 mt-8 max-w-3xl border-beam bg-ink text-concrete p-5 lg:p-6 grid gap-4 scroll-mt-24">
       <div className="flex flex-wrap items-baseline justify-between gap-3">
         <p className="label text-signal">Woriki Pro</p>
         {pro && <p className="font-tech text-[10px] uppercase opacity-80">{current.enterprise ? 'Enterprise' : until ? `Active until ${until.toLocaleDateString('en-NG', { day: 'numeric', month: 'long', year: 'numeric' })}` : 'Active'}</p>}
       </div>
-      <p className="text-sm opacity-90">Bulk order tools, ad images and QR cards, Instagram shop, low-stock alerts and a daily sales email, 5 shops, your own address and no Woriki line. Courier booking is free on every plan.</p>
+      <p className="text-sm opacity-90">No product limit, you plus 2 staff, phone alerts for low stock, wholesaler requests and buyer replies, phone alerts for your buyers on their orders, speak to record stock, bulk order tools, ad images and QR cards, an Instagram and Facebook shop, 5 shops, your own address and no Woriki line. New-order phone alerts and courier booking are free on every plan.</p>
       {trial && until && <p className="border-2 border-signal px-4 py-3 font-tech text-[11px] uppercase">Pro trial · ends {until.toLocaleString('en-NG', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} · then back to Free by itself, unless you pay below</p>}
       {canTrial && (
         <div className="grid gap-2 border-2 border-signal p-4">
@@ -332,6 +338,15 @@ function Upgrade({ owner }: { owner: boolean }) {
       <p className="text-xs opacity-70">{busy ? 'Opening the payment page…' : 'Pay by card or bank transfer. Pro switches on as soon as the payment lands; renewing early adds to your end date.'}</p>
       {msg && <p role="status" className="font-tech text-xs">{msg}</p>}
       {owner && <FreeMonths coupons={r?.coupons ?? []} onUsed={() => { reload(); reloadRef(); }} blocked={current.enterprise || (pro && !until)} />}
+      {!current.enterprise && (
+        <div id="enterprise" className="border-t-2 border-concrete/30 pt-4 grid gap-2 scroll-mt-24">
+          <p className="label text-signal">Enterprise</p>
+          <p className="text-sm opacity-90">For big wholesalers: several stores or brands under one team, unlimited staff, up to 50 shops and warehouses, your systems connected, and set-up done with you. Priced for your size.</p>
+          <a href={`mailto:${COMPANY.emails.support}?subject=${encodeURIComponent(`Enterprise for ${current.name}`)}&body=${encodeURIComponent(`Store: ${current.name} (woriki.app/s/${current.slug})\nShops or brands: \nStaff: \nWhat we need: \n`)}`}
+            className="justify-self-start border-2 border-concrete px-5 py-3 label font-bold hover:bg-concrete hover:text-ink">Ask for Enterprise</a>
+          <p className="text-xs opacity-70">Opens an email to the Woriki team with your store filled in. We reply within one working day.</p>
+        </div>
+      )}
     </section>
   );
 }

@@ -45,7 +45,7 @@ export default function Bundles() {
         {!editing && <button onClick={() => setEditing('new')} className="btn btn-accent"><Plus className="w-4 h-4" /> New bundle</button>}
       </PageHead>
       <div className="p-5 lg:p-8 grid gap-6 max-w-5xl">
-        {current.plan !== 'pro' && !current.enterprise && <p className="text-sm opacity-75">Free has 1 bundle on sale at a time. <a href="/app/grow" className="underline">Pro</a> has no limit.</p>}
+        {current.plan !== 'pro' && !current.enterprise && <p className="text-sm opacity-75">Free has 1 bundle on sale at a time. <a href="/app/grow#upgrade" className="underline">Pro</a> has no limit.</p>}
         {note && <p role="alert" className="bg-signal text-white px-4 py-3 text-sm">{note}</p>}
         {editing && <BundleForm key={editing === 'new' ? 'new' : editing.id} merchantId={current.id} start={editing === 'new' ? null : editing}
           products={products.data ?? []} onDone={() => { setEditing(null); load(); products.reload(); }} onCancel={() => setEditing(null)} />}

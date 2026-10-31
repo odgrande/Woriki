@@ -494,7 +494,7 @@ export function render(kind: string, d: EmailData, site: string, demoFor?: strin
       html = layout({ kicker: store, title: 'Pro ends soon', demoFor, lines: [
         `Woriki Pro for <b>${esc(store)}</b> ends on <b>${esc(d.until ? new Date(d.until).toLocaleDateString('en-NG', { day: 'numeric', month: 'long', year: 'numeric' }) : 'soon')}</b>.`,
         'Renew now to keep your own web address, the Instagram shop, alerts, your staff, bulk tools and every store on Market. Renewing early adds to your end date.',
-      ], cta: { label: 'Renew Pro', url: `${site}/app/grow` } });
+      ], cta: { label: 'Renew Pro', url: `${site}/app/grow#upgrade` } });
       break;
     case 'pro_ended':
       subject = 'Your store is back on Woriki Free';
@@ -503,7 +503,7 @@ export function render(kind: string, d: EmailData, site: string, demoFor?: strin
         ...(d.unlisted ? [`${esc(d.unlisted)} of your stores came off Woriki Market: Free lists one. Open Market &amp; Pro and pick the store to list.`] : []),
         'Your staff can still look at the store but cannot change anything until you renew.',
         'Renew any time and every Pro feature comes back at once.',
-      ], cta: { label: 'Renew Pro', url: `${site}/app/grow` } });
+      ], cta: { label: 'Renew Pro', url: `${site}/app/grow#upgrade` } });
       break;
     case 'trial_started':
       subject = 'Your 3-day Woriki Pro trial is on';
@@ -511,7 +511,7 @@ export function render(kind: string, d: EmailData, site: string, demoFor?: strin
         `Until <b>${esc(when(d.until))}</b>, <b>${esc(store)}</b> has every Pro feature. Try these:`,
         PRO_LIST,
         'Nothing to set up and no card needed. When the 3 days end, your store goes back to Free by itself.',
-      ], cta: { label: 'Open Pro', url: `${site}/app/grow` } });
+      ], cta: { label: 'Open Pro', url: `${site}/app/grow#upgrade` } });
       break;
     case 'trial_ending':
       subject = 'Your Pro trial ends tomorrow';
@@ -526,7 +526,7 @@ export function render(kind: string, d: EmailData, site: string, demoFor?: strin
           'Bulk tools, ad images, QR cards and speak to record stock lock, and the Woriki line comes back',
         ].map((x) => `<li>${x}</li>`).join('')}</ul>`,
         'Continue with Pro before then and nothing changes: ₦25,000 a month, or ₦20,000 a month paid yearly.',
-      ], cta: { label: 'Keep Pro', url: `${site}/app/grow` } });
+      ], cta: { label: 'Keep Pro', url: `${site}/app/grow#upgrade` } });
       break;
     case 'trial_ended':
       subject = 'Your Pro trial has ended';
@@ -535,7 +535,7 @@ export function render(kind: string, d: EmailData, site: string, demoFor?: strin
         ...(d.unlisted ? [`${esc(d.unlisted)} of your stores came off Woriki Market. Free lists one: open Market &amp; Pro and pick the store to list.`] : []),
         'Liked it? Go Pro and everything comes back at once:',
         PRO_LIST,
-      ], cta: { label: 'Go Pro', url: `${site}/app/grow` } });
+      ], cta: { label: 'Go Pro', url: `${site}/app/grow#upgrade` } });
       break;
     case 'referral_joined':
       subject = `${d.joined ?? 'A business'} opened a store with your link`;

@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Check } from 'lucide-react';
 import PageShell from '../components/PageShell';
-import { EmailLink } from '../components/SiteFooter';
 import { ENTERPRISE_FEATURES, FREE_FEATURES, FREE_LIMITS, PRO_FEATURES, PRO_LIMITS } from '../lib/plan';
 import { Clock, useOffer } from '../components/OfferBar';
 import CompareTable from '../components/CompareTable';
@@ -75,7 +74,7 @@ export default function Pricing() {
               {li(t('Up to {f} featured products, and you plus {s} staff with the permissions you choose', { f: PRO_LIMITS.featured, s: PRO_LIMITS.staff }))}
               {Object.entries(PRO_FEATURES).map(([k, t]) => li(t, k))}
             </ul>
-            <Link to="/login?next=/app/grow" className="justify-self-start bg-signal text-white px-6 py-3.5 font-bold uppercase hover:bg-concrete hover:text-ink">{t('Try Pro free for 3 days')}</Link>
+            <Link to={`/login?next=${encodeURIComponent('/app/grow#upgrade')}`} className="justify-self-start bg-signal text-white px-6 py-3.5 font-bold uppercase hover:bg-concrete hover:text-ink">{t('Try Pro free for 3 days')}</Link>
             <p className="font-tech text-[10px] uppercase opacity-70 -mt-2">{t('No card needed. It goes back to Free by itself after 3 days.')}</p>
             <p className="text-xs opacity-70">{t('Pay by card or bank transfer. Pro switches on as soon as the payment lands and never renews by itself.')}</p>
           </section>
@@ -87,7 +86,7 @@ export default function Pricing() {
               <p className="font-tech text-[10px] uppercase opacity-60 mt-1">{t('Big wholesalers, many shops, many brands')}</p>
             </div>
             <ul className="grid gap-2 text-sm">{ENTERPRISE_FEATURES.map((t) => li(t))}</ul>
-            <EmailLink className="justify-self-start border-beam px-6 py-3 label hover:bg-ink hover:text-concrete">{t('Talk to us')}</EmailLink>
+            <Link to={`/login?next=${encodeURIComponent('/app/grow#enterprise')}`} className="justify-self-start border-beam px-6 py-3 label hover:bg-ink hover:text-concrete">{t('Talk to us')}</Link>
           </section>
         </div>
 
