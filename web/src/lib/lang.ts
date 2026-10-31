@@ -127,6 +127,15 @@ const yo: Dict = {
   '{price} each from {n} pieces, any mix of colours and sizes (for example 4 + 6 + 2 = 12)': '{price} ọ̀kọ̀ọ̀kan láti ègé {n}, àwọ̀ àti ìwọ̀n èyíkéyìí (fún àpẹẹrẹ 4 + 6 + 2 = 12)',
   'This store sells wholesale only: reach the minimum for each product to check out.': 'Ṣọ́ọ̀bù yìí ń ta olópòó nìkan: dé iye tó kéré jù fún ọjà kọ̀ọ̀kan kí o tó sanwó.',
   '{name}: add {n} more to reach the minimum of {m} (any colours and sizes)': '{name}: fi {n} sí i láti dé {m} (àwọ̀ àti ìwọ̀n èyíkéyìí)',
+  // Phone alerts on the tracking page
+  'Get updates on this phone': 'Gba ìròyìn lórí fóònù yìí',
+  'We tell you when your order is paid, packed, on the way and delivered, even with this page closed.': 'A máa sọ fún ọ nígbà tí a bá sanwó fún ọjà rẹ, tí a dì í, tí ó wà lójú ọ̀nà àti tí ó dé, kódà tí ojú-ewé yìí bá ti pa.',
+  'Turn on alerts': 'Tan ìkìlọ̀',
+  'Turn off': 'Pa á',
+  'Alerts are on for this order': 'Ìkìlọ̀ ti tàn fún ọjà yìí',
+  'On iPhone: tap Share, then Add to Home Screen, open it from there and turn alerts on.': 'Lórí iPhone: tẹ Share, lẹ́yìn náà Add to Home Screen, ṣí i láti ibẹ̀ kí o sì tan ìkìlọ̀.',
+  'Alerts are blocked for this site in your browser settings.': 'A ti dí ìkìlọ̀ fún ojú-òpó yìí nínú ètò ẹ̀rọ aṣàwákiri rẹ.',
+  'Could not turn alerts on. Try again.': 'A kò lè tan ìkìlọ̀. Tún gbìyànjú.',
 };
 
 const ha: Dict = {
@@ -244,6 +253,15 @@ const ha: Dict = {
   '{price} each from {n} pieces, any mix of colours and sizes (for example 4 + 6 + 2 = 12)': '{price} kowanne daga guda {n}, kowane haɗin launuka da girma (misali 4 + 6 + 2 = 12)',
   'This store sells wholesale only: reach the minimum for each product to check out.': 'Wannan shago yana sayar da sari kawai: kai mafi ƙarancin adadi ga kowane kaya kafin ka biya.',
   '{name}: add {n} more to reach the minimum of {m} (any colours and sizes)': '{name}: ƙara {n} don kai {m} (kowane launi da girma)',
+  // Phone alerts on the tracking page
+  'Get updates on this phone': 'Sami labarai a wannan wayar',
+  'We tell you when your order is paid, packed, on the way and delivered, even with this page closed.': 'Za mu sanar da kai idan an biya odarka, an ɗaure ta, tana hanya kuma ta isa, ko da wannan shafin a rufe yake.',
+  'Turn on alerts': 'Kunna sanarwa',
+  'Turn off': 'Kashe',
+  'Alerts are on for this order': 'Sanarwa a kunne take don wannan odar',
+  'On iPhone: tap Share, then Add to Home Screen, open it from there and turn alerts on.': 'A iPhone: taɓa Share, sannan Add to Home Screen, buɗe shi daga can ka kunna sanarwa.',
+  'Alerts are blocked for this site in your browser settings.': 'An toshe sanarwa don wannan shafin a saitunan burauzarka.',
+  'Could not turn alerts on. Try again.': 'Ba a iya kunna sanarwa ba. Sake gwadawa.',
 };
 
 const ig: Dict = {
@@ -361,6 +379,15 @@ const ig: Dict = {
   '{price} each from {n} pieces, any mix of colours and sizes (for example 4 + 6 + 2 = 12)': '{price} nke ọ bụla site na iberibe {n}, agba na nha ọ bụla (dịka ọmụmaatụ 4 + 6 + 2 = 12)',
   'This store sells wholesale only: reach the minimum for each product to check out.': 'Ụlọ ahịa a na-ere naanị ọnụ ahịa ukwu: ruo opekata mpe maka ngwongwo ọ bụla tupu ịkwụ ụgwọ.',
   '{name}: add {n} more to reach the minimum of {m} (any colours and sizes)': '{name}: tinye {n} ọzọ iji ruo {m} (agba na nha ọ bụla)',
+  // Phone alerts on the tracking page
+  'Get updates on this phone': 'Nweta ozi na ekwentị a',
+  'We tell you when your order is paid, packed, on the way and delivered, even with this page closed.': 'Anyị ga-agwa gị mgbe a kwụrụ ụgwọ ọda gị, a kwakọbara ya, ọ nọ n’ụzọ na mgbe o ruru, ọbụna ma ibe a mechiri emechi.',
+  'Turn on alerts': 'Gbanye ọkwa',
+  'Turn off': 'Gbanyụọ',
+  'Alerts are on for this order': 'Ọkwa gbanyere maka ọda a',
+  'On iPhone: tap Share, then Add to Home Screen, open it from there and turn alerts on.': 'Na iPhone: pịa Share, wee Add to Home Screen, mepee ya site n’ebe ahụ ma gbanye ọkwa.',
+  'Alerts are blocked for this site in your browser settings.': 'Egbochiri ọkwa maka saịtị a na ntọala ihe nchọgharị gị.',
+  'Could not turn alerts on. Try again.': 'Enweghị ike ịgbanye ọkwa. Nwaa ọzọ.',
 };
 
 export const DICTS: Record<Lang, Dict> = { en: {}, yo, ha, ig };

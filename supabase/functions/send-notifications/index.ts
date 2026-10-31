@@ -9,8 +9,11 @@
 //   NOTIFY_DEMO_TO   demo mode: every email goes to this address instead,
 //                    with a banner naming who would really receive it.
 //   NOTIFY_ADMIN     where early-access sign-ups are reported.
+//   VAPID_PRIVATE_KEY phone alerts (web push): the private key as a JWK. Without it
+//                    no alerts go out; emails are unaffected.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { render, undeliverable, type EmailData } from '../_shared/emails.ts';
+import { pushMessage, sendPush, type Vapid } from '../_shared/push.ts';
 
 const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
 const KEY = Deno.env.get('RESEND_API_KEY') ?? '';
@@ -20,7 +23,28 @@ const REPLY_TO = Deno.env.get('NOTIFY_REPLY_TO') ?? 'support@woriki.app';
 const ADMIN = Deno.env.get('NOTIFY_ADMIN') ?? DEMO_TO;
 const SITE = (Deno.env.get('SITE_URL') ?? 'https://woriki.app').trim().replace(/\/+$/, '');
 
+const VAPID: Vapid | null = (() => {
+  try { const k = Deno.env.get('VAPID_PRIVATE_KEY'); return k ? { jwk: JSON.parse(k), subject: 'mailto:support@woriki.app' } : null; } catch { return null; }
+})();
+
 type Claimed = { id: number; kind: string; recipients: string[]; data: EmailData };
+
+// The phone alert for this notification, once (push_targets claims it), to every phone that asked.
+async function pushFor(n: Claimed) {
+  const msg = VAPID && pushMessage(n.kind, n.data, SITE);
+  if (!msg) return 0;
+  const { data } = await admin.rpc('push_targets', { p_notification: n.id });
+  let sent = 0;
+  for (const sub of (data ?? []) as { endpoint: string; p256dh: string; auth: string }[]) {
+    try {
+      const r = await sendPush(sub, msg, VAPID!);
+      if (r.ok) sent++;
+      else if (r.gone) await admin.rpc('push_gone', { p_endpoint: sub.endpoint });
+      else console.error('push refused', r.status, new URL(sub.endpoint).host);
+    } catch (e) { console.error('push failed', String(e).slice(0, 200)); }
+  }
+  return sent;
+}
 
 // A deleted store's photos: every file in its folder, through the storage service.
 async function purgePhotos() {
@@ -48,8 +72,9 @@ Deno.serve(async () => {
   const { data, error } = await admin.rpc('claim_notifications', { p_limit: 20 });
   if (error) return Response.json({ ok: false, error: error.message }, { status: 500 });
 
-  let sent = 0, skipped = 0, failed = 0;
+  let sent = 0, skipped = 0, failed = 0, alerts = 0;
   for (const n of (data ?? []) as Claimed[]) {
+    alerts += await pushFor(n).catch((e) => { console.error('push', e); return 0; });
     const real = n.kind === 'early_access' || n.kind === 'domain_request' ? (ADMIN ? [ADMIN] : []) : (n.recipients ?? []).filter((e) => e && !undeliverable(e));
     const email = render(n.kind, n.data, SITE, DEMO_TO ? real : undefined);
     if (!email || (!DEMO_TO && real.length === 0)) {
@@ -70,5 +95,5 @@ Deno.serve(async () => {
       failed++;
     }
   }
-  return Response.json({ ok: true, sent, skipped, failed, photos, demo: !!DEMO_TO });
+  return Response.json({ ok: true, sent, skipped, failed, alerts, photos, demo: !!DEMO_TO });
 });

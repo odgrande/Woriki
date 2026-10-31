@@ -36,6 +36,7 @@ const F: [string, string, Plan, Record<string, number>?][] = [
   ['Offline stall sales', 'Record sales on the shop phone without data; they sync when the network is back.', 'free'],
   ['One stock count', 'Website, WhatsApp and stall sales all come off the same number.', 'free'],
   ['Own web address', 'shop.yourname.com, with your store on it.', 'pro'],
+  ['Phone alerts', 'A pop-up on your phone the moment an order comes in, even with Woriki closed. Pro adds low stock, wholesaler requests, buyer replies, staff phones, and alerts for your buyers on their orders.', 'both'],
   ['Pieces held while buyers pay', 'Nobody can buy what another buyer is paying for; unpaid holds go back on sale by themselves.', 'free'],
   ['Pro trial', 'Try every Pro feature free for 3 days.', 'free'],
   ['Products', 'Up to {free} on sale on Free; no limit on Pro.', 'both', { free: FREE_LIMITS.products }],

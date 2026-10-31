@@ -1,5 +1,11 @@
 [
   {
+    "id": "phone-alerts",
+    "date": "2026-10-31",
+    "title": "Phone alerts for new orders",
+    "summary": "Turn on Phone alerts in Settings and your phone pops up the moment an order comes in, like a WhatsApp message, even with Woriki closed. Free on every plan, and your emails keep coming. On Pro you also get low stock, wholesaler requests and buyer replies, your staff get the alerts their ticks allow, and your buyers can turn on alerts on their tracking page: paid, packed, on the way, delivered. On iPhone, add Woriki to the home screen first."
+  },
+  {
     "id": "site-languages",
     "date": "2026-10-31",
     "title": "Woriki in Yoruba, Hausa and Igbo",

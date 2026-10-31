@@ -14,6 +14,7 @@ import TrackForm from '../../components/TrackForm';
 import { useT } from '../../lib/i18n';
 import { waLink } from '../../lib/whatsapp';
 import { mmss, useSecondsLeft } from '../../components/Countdown';
+import { OrderPhoneAlerts } from '../../components/PhoneAlerts';
 
 const TrackMap = lazyPage(() => import('../../components/TrackMap'));
 
@@ -124,6 +125,8 @@ function TrackView({ t, updated }: { t: Tracking; updated: Date | null }) {
           <RefreshCw className="w-3 h-3" /> {tr('Updates by itself')}{updated ? ` · ${tr('checked {time}', { time: updated.toLocaleTimeString('en-NG', { hour: '2-digit', minute: '2-digit' }) })}` : ''}
           {t.eta && t.status !== 'delivered' && <> · {tr('expected {date}', { date: new Date(t.eta).toLocaleDateString('en-NG', { weekday: 'short', day: 'numeric', month: 'short' }) })}</>}
         </p>
+
+        {supabase && t.tracking_token && !['delivered', 'cancelled', 'refunded', 'expired'].includes(t.status) && <OrderPhoneAlerts client={supabase} token={t.tracking_token} tr={tr} />}
 
         {/* Digital items: the links, once paid. */}
         {t.items.some((i) => i.download_url) && (

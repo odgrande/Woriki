@@ -10,6 +10,7 @@ import { STATES } from '../store/ui';
 import { Completion, LiveSwitch } from './GoingLive';
 import DeleteStore from './DeleteStore';
 import { NewsSetting } from '../../components/NewsConsent';
+import { SellerPhoneAlerts } from '../../components/PhoneAlerts';
 import BirthdayPicker from '../../components/BirthdayPicker';
 import { ALL_PERMS, has, PRO_LIMITS, STAFF_PERMS, type StaffPerm } from '../../lib/plan';
 
@@ -162,6 +163,7 @@ export default function Settings() {
       <Delivery merchantId={current.id} owner={owner} name={current.name} whatsapp={current.whatsapp_phone} />
       <Locations merchantId={current.id} owner={owner} pro={current.plan === 'pro'} />
       <Team merchantId={current.id} owner={owner} store={current.name} pro={has(current.plan, 'custom_domain') || current.enterprise} enterprise={current.enterprise} />
+      {supabase && <SellerPhoneAlerts client={supabase} pro={has(current.plan, 'custom_domain') || current.enterprise} />}
       <section className="p-5 lg:p-8 max-w-2xl grid gap-4 border-beam-t">
         <div>
           <h2 className="text-xl font-extrabold uppercase tracking-tight">Emails to you</h2>

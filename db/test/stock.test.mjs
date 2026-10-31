@@ -3209,3 +3209,51 @@ test('staff permissions: Pro has 2 staff, each does only what the owner ticked, 
   await assert.rejects(user(stall, (c) => c.query(`select * from public.record_stock_movement($1, -1, 'sale', 'shop', $2, 'Sold')`, [v.id, randomUUID()])), /variant_not_found|not/);
   await owner((c) => c.query(`select * from public.record_stock_movement($1, -1, 'sale', 'shop', $2, 'Sold')`, [v.id, randomUUID()]));
 });
+
+test('phone alerts: Free owners get new orders; Pro adds stock, staff and buyers; each alert goes once', async () => {
+  const s = await ownedStore('alert-shop');
+  const { variants: [v] } = await makeProduct(s.m.id, { variants: [{ sku: 'ALERT-1', stock: 10 }] });
+  await fillStore(s.m.id);
+  const key = (n) => ['B' + String(n).repeat(86).slice(0, 86), 'A' + String(n).repeat(21).slice(0, 21)];
+  const ep = (n) => `https://fcm.googleapis.com/fcm/send/phone-${n}`;
+  const owner = (fn) => user(s.owner, fn);
+  const targets = (id) => service((c) => c.query('select endpoint from public.push_targets($1) order by endpoint', [id])).then((r) => r.rows.map((x) => x.endpoint));
+  let seq = 0;
+  const queue = (kind, orderId = null) => admin.query(
+    `insert into notifications (kind, dedupe_key, merchant_id, order_id, data) values ($1, $2, $3, $4, '{}') returning id`,
+    [kind, `alert-test-${seq++}`, s.m.id, orderId]).then((r) => r.rows[0].id);
+
+  await assert.rejects(anon((c) => c.query('select public.push_subscribe($1, $2, $3)', [ep(1), ...key(1)])), /permission denied/);
+  await owner((c) => c.query('select public.push_subscribe($1, $2, $3)', [ep(1), ...key(1)]));
+  await owner((c) => c.query('select public.push_subscribe($1, $2, $3)', [ep(1), ...key(1)])); // twice: still one row
+
+  const o = await anon((c) => checkout(c, s.m.slug, 'Bola Ade', nextPhone(), [{ variant_id: v.id, quantity: 1 }]));
+  const row = await order(o.order_reference);
+
+  // Free: new orders reach the owner, once; nothing else, and buyers cannot sign up.
+  const first = await queue('new_order', row.id);
+  assert.deepEqual(await targets(first), [ep(1)]);
+  assert.deepEqual(await targets(first), [], 'sent once, even if the email is retried');
+  assert.deepEqual(await targets(await queue('low_stock')), []);
+  assert.equal(await anon((c) => c.query('select public.push_order_available($1) a', [row.tracking_token])).then((r) => r.rows[0].a), false);
+  await assert.rejects(anon((c) => c.query('select public.push_subscribe_order($1, $2, $3, $4)', [row.tracking_token, ep(2), ...key(2)])), /not available/);
+  await assert.rejects(anon((c) => c.query('select * from public.push_targets(1)')), /permission denied/);
+
+  // Pro: low stock too, buyers on their own order, staff only what they are ticked for.
+  await admin.query("update merchants set plan = 'pro', pro_until = now() + interval '30 days' where id = $1", [s.m.id]);
+  assert.equal(await anon((c) => c.query('select public.push_order_available($1) a', [row.tracking_token])).then((r) => r.rows[0].a), true);
+  await anon((c) => c.query('select public.push_subscribe_order($1, $2, $3, $4)', [row.tracking_token, ep(2), ...key(2)]));
+  assert.deepEqual(await targets(await queue('order_update', row.id)), [ep(2)]);
+  const stall = await newUser('alert-stall@example.com');
+  await admin.query(`insert into merchant_members (merchant_id, user_id, role, permissions) values ($1, $2, 'staff', array['stock'])`, [s.m.id, stall]);
+  await user(stall, (c) => c.query('select public.push_subscribe($1, $2, $3)', [ep(3), ...key(3)]));
+  assert.deepEqual(await targets(await queue('low_stock')), [ep(1), ep(3)]);
+  assert.deepEqual(await targets(await queue('new_order', row.id)), [ep(1)], 'stock-only staff never see buyers’ orders');
+
+  // Off again: the buyer's own order only, and a phone the push service dropped is forgotten.
+  await anon((c) => c.query('select public.push_unsubscribe($1, $2)', [ep(2), row.tracking_token]));
+  assert.deepEqual(await targets(await queue('order_update', row.id)), []);
+  await service((c) => c.query('select public.push_gone($1)', [ep(3)]));
+  assert.equal(await admin.query('select count(*)::int n from push_subscriptions where endpoint = $1', [ep(3)]).then((r) => r.rows[0].n), 0);
+  assert.equal(await admin.query('select count(*)::int n from push_subscriptions where endpoint = $1', [ep(1)]).then((r) => r.rows[0].n), 1);
+});
