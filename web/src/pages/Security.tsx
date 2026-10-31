@@ -3,6 +3,7 @@ import { CreditCard, FileSignature, KeyRound, Lock, MapPinOff, PackageCheck, Ser
 import PageShell from '../components/PageShell';
 import { EmailLink } from '../components/SiteFooter';
 import WorikiReceipt from '../components/WorikiReceipt';
+import { useSiteLang } from '../lib/siteLang';
 
 // Only what Woriki actually does. Nothing here is a promise we do not keep.
 const items: { icon: ReactNode; title: string; body: string }[] = [
@@ -19,12 +20,13 @@ const items: { icon: ReactNode; title: string; body: string }[] = [
 ];
 
 export default function Security() {
+  const { t } = useSiteLang();
   return (
     <PageShell title="Safe by design." kicker="Security">
       <div className="grid gap-10">
         <div className="grid lg:grid-cols-[1fr_auto] gap-10 items-center">
           <p className="text-lg lg:text-xl leading-relaxed max-w-[60ch] opacity-90">
-            Sellers trust Woriki with their stock and their buyers’ money. Here is exactly how we protect both, in plain words. Our rules, printed: one stock count, nothing oversold, no card details kept, and none of a store’s money held by Woriki.
+            {t('Sellers trust Woriki with their stock and their buyers’ money. Here is exactly how we protect both, in plain words. Our rules, printed: one stock count, nothing oversold, no card details kept, and none of a store’s money held by Woriki.')}
           </p>
           <WorikiReceipt className="justify-self-center" />
         </div>
@@ -32,8 +34,8 @@ export default function Security() {
           {items.map((i) => (
             <li key={i.title} className="bg-concrete p-6 lg:p-8 grid gap-3 content-start">
               <span className="text-signal">{i.icon}</span>
-              <h2 className="font-extrabold uppercase tracking-tight text-lg leading-tight">{i.title}</h2>
-              <p className="text-sm leading-relaxed opacity-80">{i.body}</p>
+              <h2 className="font-extrabold uppercase tracking-tight text-lg leading-tight">{t(i.title)}</h2>
+              <p className="text-sm leading-relaxed opacity-80">{t(i.body)}</p>
             </li>
           ))}
           {/* Fill the last row so no black gap shows (2 across on tablets, 3 on computers). */}
@@ -42,10 +44,10 @@ export default function Security() {
         </ul>
         <div className="border-beam p-6 lg:p-8 grid sm:grid-cols-[1fr_auto] gap-4 items-center">
           <div>
-            <p className="font-extrabold uppercase tracking-tight text-xl">Found a problem?</p>
-            <p className="opacity-80 mt-1">If you think you have found a security issue, tell us first and privately at <EmailLink show className="underline font-semibold" />. We reply quickly and fix it.</p>
+            <p className="font-extrabold uppercase tracking-tight text-xl">{t('Found a problem?')}</p>
+            <p className="opacity-80 mt-1">{t('If you think you have found a security issue, tell us first and privately at')} <EmailLink show className="underline font-semibold" />. {t('We reply quickly and fix it.')}</p>
           </div>
-          <EmailLink className="justify-self-start bg-black text-white px-7 py-4 font-bold uppercase hover:bg-signal">Email us</EmailLink>
+          <EmailLink className="justify-self-start bg-black text-white px-7 py-4 font-bold uppercase hover:bg-signal">{t('Email us')}</EmailLink>
         </div>
       </div>
     </PageShell>

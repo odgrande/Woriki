@@ -4,6 +4,7 @@ import { ArrowRight, Check } from 'lucide-react';
 import PageShell from '../components/PageShell';
 import { START_URL } from '../components/SiteHeader';
 import Shape from '../components/Shape';
+import { useSiteLang } from '../lib/siteLang';
 
 // Where sellers come from, and exactly what to do from each.
 const sources = [
@@ -34,7 +35,7 @@ const rivals = [
   { row: 'Wholesale and retail prices', woriki: 'Every plan, Free included', bumpa: '“Wholesale Pricing (coming soon)”, a paid add-on below Scale', shopify: 'B2B catalogues, up to 3 below Plus' },
   { row: 'Courier booking and tracking', woriki: 'Every plan, Free included', bumpa: 'Growth plan and up', shopify: 'Not listed on the pricing page' },
   { row: 'Extra fee on each sale', woriki: 'None from Woriki', bumpa: 'Not stated on the pricing page', shopify: '2% on Basic with other payment providers' },
-  { row: 'Staff accounts', woriki: 'Up to 5 on Pro', bumpa: '3 on Starter', shopify: 'None on Basic; 5 on Grow' },
+  { row: 'Staff accounts', woriki: 'You plus 2 on Pro, with permissions you choose', bumpa: '3 on Starter', shopify: 'None on Basic; 5 on Grow' },
   { row: 'Shop-floor sales', woriki: 'Included, even offline', bumpa: 'POS app and offline order recording', shopify: 'POS Pro add-on, US$89 a month per location' },
   { row: 'Prices in', woriki: 'Naira', bumpa: 'Naira', shopify: 'US dollars' },
 ];
@@ -47,6 +48,7 @@ const faq = [
 ];
 
 export default function SwitchPage() {
+  const { t } = useSiteLang();
   const [from, setFrom] = useState(sources[0].key);
   const [now, setNow] = useState('');
   const src = sources.find((s) => s.key === from)!;
@@ -57,44 +59,44 @@ export default function SwitchPage() {
       <div className="grid gap-16 lg:gap-24">
         <div className="grid lg:grid-cols-[1.3fr_1fr] gap-8 items-end">
           <p className="text-lg lg:text-xl leading-relaxed max-w-[56ch] opacity-90">
-            Bring your products, colours, prices and photos from wherever they are today. Nothing is saved until you check it, and your buyers keep one link from then on.
+            {t('Bring your products, colours, prices and photos from wherever they are today. Nothing is saved until you check it, and your buyers keep one link from then on.')}
           </p>
           <div className="flex flex-wrap gap-3 lg:justify-end">
-            <Link to={START_URL} className="flex items-center gap-3 bg-signal text-white px-7 py-4 font-bold uppercase hover:bg-black">Start free <ArrowRight className="w-4 h-4" /></Link>
-            <Link to="/login?next=/app/switch" className="border-beam px-6 py-[14px] label hover:bg-black hover:text-white">I have a store: open the tools</Link>
+            <Link to={START_URL} className="flex items-center gap-3 bg-signal text-white px-7 py-4 font-bold uppercase hover:bg-black">{t('Start free')} <ArrowRight className="w-4 h-4" /></Link>
+            <Link to="/login?next=/app/switch" className="border-beam px-6 py-[14px] label hover:bg-black hover:text-white">{t('I have a store: open the tools')}</Link>
           </div>
         </div>
 
         <section className="grid gap-6">
           <div className="grid gap-2">
-            <p className="label text-signal flex items-center gap-2"><Shape name="chevrons" className="w-6 h-6" /> Switch as easy as A, B, C</p>
-            <h2 className="text-3xl lg:text-5xl font-extrabold uppercase tracking-tightest leading-[0.9]">Where do you sell now?</h2>
+            <p className="label text-signal flex items-center gap-2"><Shape name="chevrons" className="w-6 h-6" /> {t('Switch as easy as A, B, C')}</p>
+            <h2 className="text-3xl lg:text-5xl font-extrabold uppercase tracking-tightest leading-[0.9]">{t('Where do you sell now?')}</h2>
           </div>
-          <div className="flex flex-wrap border-beam bg-black gap-0.5" role="tablist" aria-label="Where you sell now">
+          <div className="flex flex-wrap border-beam bg-black gap-0.5" role="tablist" aria-label={t('Where do you sell now?')}>
             {sources.map((s) => (
               <button key={s.key} role="tab" aria-selected={from === s.key} onClick={() => setFrom(s.key)}
-                className={`flex-1 min-w-[140px] px-4 py-4 label text-[11px] ${from === s.key ? 'bg-black text-white' : 'bg-concrete hover:bg-white'}`}>{s.name}</button>
+                className={`flex-1 min-w-[140px] px-4 py-4 label text-[11px] ${from === s.key ? 'bg-black text-white' : 'bg-concrete hover:bg-white'}`}>{t(s.name)}</button>
             ))}
           </div>
           <ol key={src.key} className="grid md:grid-cols-3 gap-0.5 bg-black border-beam feed-in" role="tabpanel">
-            {src.steps.map((t, i) => (
-              <li key={t} className="bg-concrete p-6 lg:p-8 grid gap-4 content-start">
+            {src.steps.map((step, i) => (
+              <li key={step} className="bg-concrete p-6 lg:p-8 grid gap-4 content-start">
                 <span className="text-5xl font-extrabold tracking-tightest text-signal">{'ABC'[i]}</span>
-                <p className="leading-relaxed">{t}</p>
+                <p className="leading-relaxed">{t(step)}</p>
               </li>
             ))}
           </ol>
           <div className="flex flex-wrap items-center gap-3">
-            <Link to={START_URL} className="flex items-center gap-3 bg-signal text-white px-6 py-3.5 font-bold uppercase hover:bg-black">Start free, then step A <ArrowRight className="w-4 h-4" /></Link>
-            <Link to="/login?next=/app/switch" className="label text-[11px] border-b-2 border-black pb-1 hover:text-signal hover:border-signal">Already on Woriki? Open Switch &amp; import</Link>
+            <Link to={START_URL} className="flex items-center gap-3 bg-signal text-white px-6 py-3.5 font-bold uppercase hover:bg-black">{t('Start free, then step A')} <ArrowRight className="w-4 h-4" /></Link>
+            <Link to="/login?next=/app/switch" className="label text-[11px] border-b-2 border-black pb-1 hover:text-signal hover:border-signal">{t('Already on Woriki? Open Switch & import')}</Link>
           </div>
         </section>
 
         <section className="grid gap-6" aria-labelledby="vs">
           <div className="grid gap-2">
-            <p className="label text-signal">Side by side</p>
-            <h2 id="vs" className="text-3xl lg:text-5xl font-extrabold uppercase tracking-tightest leading-[0.9]">Woriki, Bumpa and Shopify.</h2>
-            <p className="opacity-80 max-w-[62ch]">Built for wholesalers: wholesale prices and courier booking on every plan, one stock count with the stall, no fee from Woriki on your sales, and your money goes straight to you. Bumpa’s first plan costs less than Woriki Pro; Woriki Free costs nothing.</p>
+            <p className="label text-signal">{t('Side by side')}</p>
+            <h2 id="vs" className="text-3xl lg:text-5xl font-extrabold uppercase tracking-tightest leading-[0.9]">{t('Woriki, Bumpa and Shopify.')}</h2>
+            <p className="opacity-80 max-w-[62ch]">{t('Built for wholesalers: wholesale prices and courier booking on every plan, one stock count with the stall, no fee from Woriki on your sales, and your money goes straight to you. Bumpa’s first plan costs less than Woriki Pro; Woriki Free costs nothing.')}</p>
           </div>
           <div className="overflow-x-auto -mx-4 sm:mx-0 px-4 sm:px-0">
             <table className="w-full min-w-[680px] border-2 border-black text-sm">
@@ -104,67 +106,67 @@ export default function SwitchPage() {
               <tbody>
                 {rivals.map((r) => (
                   <tr key={r.row} className="border-t-2 border-black/15 align-top">
-                    <th scope="row" className="text-left p-3 font-bold uppercase text-xs">{r.row}</th>
-                    <td className="p-3 bg-white font-semibold">{r.woriki}</td>
-                    <td className="p-3">{r.bumpa}</td>
-                    <td className="p-3">{r.shopify}</td>
+                    <th scope="row" className="text-left p-3 font-bold uppercase text-xs">{t(r.row)}</th>
+                    <td className="p-3 bg-white font-semibold">{t(r.woriki)}</td>
+                    <td className="p-3">{t(r.bumpa)}</td>
+                    <td className="p-3">{t(r.shopify)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
           <p className="font-tech text-[10px] uppercase opacity-60 leading-relaxed">
-            Bumpa and Shopify details from their own pricing pages, checked {CHECKED}: <a href="https://www.getbumpa.com/pricing" target="_blank" rel="noreferrer" className="underline">getbumpa.com/pricing</a> · <a href="https://www.shopify.com/ng/pricing" target="_blank" rel="noreferrer" className="underline">shopify.com/ng/pricing</a>. Prices and features change, so check their sites. Bumpa and Shopify are trademarks of their owners; Woriki is not connected with them.
+            {t('Bumpa and Shopify details from their own pricing pages, checked {date}:', { date: CHECKED })} <a href="https://www.getbumpa.com/pricing" target="_blank" rel="noreferrer" className="underline">getbumpa.com/pricing</a> · <a href="https://www.shopify.com/ng/pricing" target="_blank" rel="noreferrer" className="underline">shopify.com/ng/pricing</a>. {t('Prices and features change, so check their sites. Bumpa and Shopify are trademarks of their owners; Woriki is not connected with them.')}
           </p>
         </section>
 
         <section className="grid lg:grid-cols-[1fr_1.6fr] gap-8">
-          <h2 className="text-3xl lg:text-5xl font-extrabold uppercase tracking-tightest leading-[0.9]">What comes with you</h2>
+          <h2 className="text-3xl lg:text-5xl font-extrabold uppercase tracking-tightest leading-[0.9]">{t('What comes with you')}</h2>
           <ul className="grid sm:grid-cols-2 gap-x-8 gap-y-6">
-            {comes.map(([t, d]) => (
-              <li key={t} className="flex gap-3"><Check className="w-5 h-5 shrink-0 text-signal mt-0.5" /><span><b className="block uppercase tracking-tight">{t}</b><span className="text-sm opacity-75">{d}</span></span></li>
+            {comes.map(([c, d]) => (
+              <li key={c} className="flex gap-3"><Check className="w-5 h-5 shrink-0 text-signal mt-0.5" /><span><b className="block uppercase tracking-tight">{t(c)}</b><span className="text-sm opacity-75">{t(d)}</span></span></li>
             ))}
           </ul>
         </section>
 
         <section className="border-beam grid lg:grid-cols-2">
           <div className="p-6 lg:p-10 grid gap-4 content-start lg:border-beam-r border-beam-b lg:border-b-0">
-            <p className="label text-signal">Cost check</p>
-            <h2 className="text-3xl lg:text-4xl font-extrabold uppercase tracking-tightest leading-[0.9]">What do you pay now?</h2>
-            <p className="opacity-75">Your store plan, apps and extra fees each month, in naira.</p>
+            <p className="label text-signal">{t('Cost check')}</p>
+            <h2 className="text-3xl lg:text-4xl font-extrabold uppercase tracking-tightest leading-[0.9]">{t('What do you pay now?')}</h2>
+            <p className="opacity-75">{t('Your store plan, apps and extra fees each month, in naira.')}</p>
             <label className="flex items-center border-beam bg-slab max-w-xs">
               <span className="px-4 font-tech text-sm opacity-60">₦</span>
-              <input value={now} onChange={(e) => setNow(e.target.value)} inputMode="numeric" placeholder="45,000" aria-label="What you pay each month" className="py-3 pr-4 font-tech text-lg w-full outline-none bg-transparent" />
+              <input value={now} onChange={(e) => setNow(e.target.value)} inputMode="numeric" placeholder="45,000" aria-label={t('What do you pay now?')} className="py-3 pr-4 font-tech text-lg w-full outline-none bg-transparent" />
             </label>
           </div>
           <dl className="grid grid-rows-2">
             <div className="p-6 lg:p-10 border-beam-b">
-              <dt className="label text-[11px]">On Woriki Free, a year</dt>
-              <dd className="text-4xl lg:text-5xl font-extrabold tracking-tightest mt-2">You keep ₦{(monthly * 12).toLocaleString('en-NG')}</dd>
+              <dt className="label text-[11px]">{t('On Woriki Free, a year')}</dt>
+              <dd className="text-4xl lg:text-5xl font-extrabold tracking-tightest mt-2">{t('You keep {amount}', { amount: '₦' + (monthly * 12).toLocaleString('en-NG') })}</dd>
             </div>
             <div className="p-6 lg:p-10">
-              <dt className="label text-[11px]">On Woriki Pro yearly (₦240,000)</dt>
+              <dt className="label text-[11px]">{t('On Woriki Pro yearly (₦240,000)')}</dt>
               <dd className="text-4xl lg:text-5xl font-extrabold tracking-tightest mt-2">
-                {monthly * 12 > 240000 ? `You keep ₦${(monthly * 12 - 240000).toLocaleString('en-NG')}` : monthly ? 'About the same, with more built in' : '—'}
+                {monthly * 12 > 240000 ? t('You keep {amount}', { amount: '₦' + (monthly * 12 - 240000).toLocaleString('en-NG') }) : monthly ? t('About the same, with more built in') : '—'}
               </dd>
             </div>
           </dl>
         </section>
 
         <section className="grid lg:grid-cols-[1fr_1.6fr] gap-8">
-          <h2 className="text-3xl lg:text-5xl font-extrabold uppercase tracking-tightest leading-[0.9]">Questions</h2>
+          <h2 className="text-3xl lg:text-5xl font-extrabold uppercase tracking-tightest leading-[0.9]">{t('Questions')}</h2>
           <dl className="grid gap-0.5 bg-black border-beam">
             {faq.map(([q, a]) => (
-              <div key={q} className="bg-concrete p-6"><dt className="font-extrabold uppercase tracking-tight">{q}</dt><dd className="opacity-80 mt-2 leading-relaxed">{a}</dd></div>
+              <div key={q} className="bg-concrete p-6"><dt className="font-extrabold uppercase tracking-tight">{t(q)}</dt><dd className="opacity-80 mt-2 leading-relaxed">{t(a)}</dd></div>
             ))}
           </dl>
         </section>
 
         <section className="bg-black text-concrete border-beam p-8 lg:p-14 grid lg:grid-cols-[1.4fr_1fr] gap-8 items-end">
-          <h2 className="text-4xl lg:text-6xl font-extrabold uppercase tracking-tightest leading-[0.88]">Open before the next market day.</h2>
+          <h2 className="text-4xl lg:text-6xl font-extrabold uppercase tracking-tightest leading-[0.88]">{t('Open before the next market day.')}</h2>
           <div className="grid gap-3 lg:justify-items-end">
-            <Link to={START_URL} className="flex items-center gap-3 bg-signal text-white px-8 py-4 font-bold uppercase hover:bg-white hover:text-black">Start free <ArrowRight className="w-4 h-4" /></Link>
-            <p className="font-tech text-[10px] uppercase opacity-60">Free plan · no card needed</p>
+            <Link to={START_URL} className="flex items-center gap-3 bg-signal text-white px-8 py-4 font-bold uppercase hover:bg-white hover:text-black">{t('Start free')} <ArrowRight className="w-4 h-4" /></Link>
+            <p className="font-tech text-[10px] uppercase opacity-60">{t('Free plan · no card needed')}</p>
           </div>
         </section>
       </div>
