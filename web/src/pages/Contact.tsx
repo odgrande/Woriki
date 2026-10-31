@@ -4,6 +4,7 @@ import { ArrowRight, Copy, HelpCircle, Mail, MessageCircle } from 'lucide-react'
 import PageShell from '../components/PageShell';
 import { COMPANY } from '../lib/company';
 import SocialLinks from '../components/SocialLinks';
+import { useSiteLang } from '../lib/siteLang';
 
 const DESKS = [
   { key: 'support', title: 'Support', body: 'Questions, accounts, stores, payments, privacy and anything else.' },
@@ -20,6 +21,7 @@ const reasons = [
 ];
 
 export default function Contact() {
+  const { t } = useSiteLang();
   const [copied, setCopied] = useState<string | null>(null);
   const copy = async (address: string) => {
     try { await navigator.clipboard.writeText(address); setCopied(address); setTimeout(() => setCopied(null), 2000); } catch { /* user can select the text */ }
@@ -31,19 +33,19 @@ export default function Contact() {
         <span className="flex items-start gap-4">
           <HelpCircle className="w-8 h-8 shrink-0 text-signal" />
           <span>
-            <span className="block font-extrabold uppercase text-lg tracking-tight">Quick answers first?</span>
-            <span className="block opacity-70 group-hover:opacity-90">How Woriki works, how wholesale prices work, how payment and delivery work, with real examples.</span>
+            <span className="block font-extrabold uppercase text-lg tracking-tight">{t('Quick answers first?')}</span>
+            <span className="block opacity-70 group-hover:opacity-90">{t('How Woriki works, how wholesale prices work, how payment and delivery work, with real examples.')}</span>
           </span>
         </span>
-        <span className="label flex items-center gap-2 shrink-0">Read the FAQ <ArrowRight className="w-4 h-4" /></span>
+        <span className="label flex items-center gap-2 shrink-0">{t('Read the FAQ')} <ArrowRight className="w-4 h-4" /></span>
       </Link>
       <div className={`grid ${COMPANY.whatsapp ? 'lg:grid-cols-2' : ''} gap-0.5 bg-black border-beam`}>
         <section className="bg-concrete p-6 lg:p-10 flex flex-col gap-6">
           <Mail className="w-8 h-8" />
           <div>
-            <h2 className="label mb-2">Email</h2>
+            <h2 className="label mb-2">{t('Email')}</h2>
             <p className="text-2xl lg:text-3xl font-extrabold tracking-tight break-all">{COMPANY.emails.support}</p>
-            <p className="opacity-70 mt-2">Tap to open your email app, or copy the address. We answer every email.</p>
+            <p className="opacity-70 mt-2">{t('Tap to open your email app, or copy the address. We answer every email.')}</p>
           </div>
           <ul className="grid gap-0.5 bg-black border-beam">
             {DESKS.map((d) => {
@@ -51,14 +53,14 @@ export default function Contact() {
               return (
                 <li key={d.key} className="bg-concrete p-4 grid sm:grid-cols-[1fr_auto] gap-3 sm:items-center">
                   <div className="min-w-0">
-                    <p className="label text-[10px] text-signal">{d.title}</p>
+                    <p className="label text-[10px] text-signal">{t(d.title)}</p>
                     <a href={`mailto:${address}`} className="block font-extrabold text-lg tracking-tight break-all hover:text-signal">{address}</a>
-                    <p className="text-sm opacity-70">{d.body}</p>
+                    <p className="text-sm opacity-70">{t(d.body)}</p>
                   </div>
                   <div className="flex gap-2">
-                    <a href={`mailto:${address}`} className="bg-signal text-white px-4 py-2.5 label text-[10px] font-bold hover:bg-black">Write</a>
+                    <a href={`mailto:${address}`} className="bg-signal text-white px-4 py-2.5 label text-[10px] font-bold hover:bg-black">{t('Write')}</a>
                     <button onClick={() => copy(address)} className="border-beam px-4 py-2.5 label text-[10px] hover:bg-black hover:text-white flex items-center gap-2">
-                      <Copy className="w-3.5 h-3.5" /> {copied === address ? 'Copied' : 'Copy'}
+                      <Copy className="w-3.5 h-3.5" /> {copied === address ? t('Copied') : t('Copy')}
                     </button>
                   </div>
                 </li>
@@ -78,23 +80,23 @@ export default function Contact() {
       </div>
 
       <section className="mt-12 border-beam bg-concrete p-6 lg:p-10 grid gap-3">
-        <h2 className="text-2xl font-extrabold uppercase tracking-tight">Follow @woriki</h2>
-        <p className="opacity-80">News and tips on Facebook, X, Instagram and LinkedIn.</p>
+        <h2 className="text-2xl font-extrabold uppercase tracking-tight">{t('Follow @woriki')}</h2>
+        <p className="opacity-80">{t('News and tips on Facebook, X, Instagram and LinkedIn.')}</p>
         <SocialLinks />
       </section>
 
       <section className="mt-12">
-        <h2 className="text-2xl font-extrabold uppercase tracking-tight mb-6">What to include</h2>
+        <h2 className="text-2xl font-extrabold uppercase tracking-tight mb-6">{t('What to include')}</h2>
         <div className="border-beam-t">
           {reasons.map(([title, body]) => (
             <div key={title} className="grid md:grid-cols-[1fr_2fr] gap-2 py-4 border-b-2 border-black px-2">
-              <p className="font-bold uppercase">{title}</p>
-              <p className="opacity-80">{body}</p>
+              <p className="font-bold uppercase">{t(title)}</p>
+              <p className="opacity-80">{t(body)}</p>
             </div>
           ))}
         </div>
         <p className="font-tech text-xs uppercase opacity-60 mt-6">
-          Bought from a store on Woriki? The store itself handles your goods and delivery. Its details are on your tracking link.
+          {t('Bought from a store on Woriki? The store itself handles your goods and delivery. Its details are on your tracking link.')}
         </p>
       </section>
     </PageShell>

@@ -4,6 +4,7 @@ import { Lock } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { HEADLINE, STEPS, when } from '../lib/tracking';
 import { useT } from '../lib/i18n';
+import { useSiteLang } from '../lib/siteLang';
 
 type Status = {
   reference: string; status: string; created_at: string; eta: string | null; merchant: string; merchant_slug: string;
@@ -14,10 +15,11 @@ type Status = {
  * Track with a Woriki order number. The number alone shows where the order
  * is (nothing personal). Add the last 4 digits of the buyer's phone to open
  * the full tracking page with items, map and receipt.
+ * `site`: on Woriki's own /track page, words follow the site language, not a store's.
  */
-export default function TrackForm({ compact = false }: { compact?: boolean }) {
+export default function TrackForm({ compact = false, site = false }: { compact?: boolean; site?: boolean }) {
   const navigate = useNavigate();
-  const { t } = useT();
+  const t = useTrackT(site);
   const [ref, setRef] = useState('');
   const [last4, setLast4] = useState('');
   const [busy, setBusy] = useState(false);
@@ -56,16 +58,16 @@ export default function TrackForm({ compact = false }: { compact?: boolean }) {
           {compact && <button disabled={busy} className="sm:mt-[22px] bg-black text-white px-6 py-3 font-bold uppercase hover:bg-[var(--accent,#FF3300)] disabled:opacity-60">{busy ? t('Looking…') : t('Track')}</button>}
         </div>
         {!compact && <button disabled={busy} className="bg-black text-white py-4 font-bold uppercase hover:bg-[var(--accent,#FF3300)] disabled:opacity-60">{busy ? t('Looking…') : t('Track my order')}</button>}
-        {err && <p role="alert" className="font-tech text-xs uppercase text-[var(--accent,#FF3300)]">{err}</p>}
+        {err && <p role="alert" className="font-tech text-xs uppercase text-[var(--accent,#FF3300)]">{t(err)}</p>}
         <p className="font-tech text-[10px] uppercase opacity-60 leading-relaxed flex items-start gap-2"><Lock className="w-3 h-3 shrink-0 mt-[3px]" aria-hidden /> {t('The number alone shows the delivery step only. Add the phone digits to see items, map and receipt.')}</p>
       </form>
-      {found && <StatusCard s={found} />}
+      {found && <StatusCard s={found} site={site} />}
     </div>
   );
 }
 
-function StatusCard({ s }: { s: Status }) {
-  const { t } = useT();
+function StatusCard({ s, site }: { s: Status; site: boolean }) {
+  const t = useTrackT(site);
   const at = STEPS.findIndex((x) => x.key === s.status);
   return (
     <section className="border-beam p-5 sm:p-6 grid gap-5 feed-in" aria-live="polite">
@@ -74,7 +76,7 @@ function StatusCard({ s }: { s: Status }) {
         <h2 className="text-3xl sm:text-4xl font-extrabold uppercase tracking-tightest leading-[0.9]">{t(HEADLINE[s.status] ?? s.status)}</h2>
         {s.eta && s.status !== 'delivered' && <p className="font-tech text-[10px] uppercase opacity-60 mt-2">{t('expected {date}', { date: new Date(s.eta).toLocaleDateString('en-NG', { weekday: 'short', day: 'numeric', month: 'short' }) })}</p>}
       </div>
-      <ol className="grid grid-cols-5 gap-1" aria-label="Delivery progress">
+      <ol className="grid grid-cols-5 gap-1" aria-label={t('Delivery progress')}>
         {STEPS.map((x, i) => (
           <li key={x.key} className="grid gap-1">
             <span className={`h-3 ${at >= 0 && i <= at ? 'bg-[var(--accent,#FF3300)]' : 'bg-black/15'}`} />
@@ -91,6 +93,13 @@ function StatusCard({ s }: { s: Status }) {
       <Link to={`/s/${s.merchant_slug}`} className="justify-self-start label underline">{t('Visit {store}', { store: s.merchant })}</Link>
     </section>
   );
+}
+
+/** The store's words inside a store; the site's words on Woriki's own pages. */
+function useTrackT(site: boolean) {
+  const store = useT();
+  const own = useSiteLang();
+  return site ? own.t : store.t;
 }
 
 const message = (m: string) =>

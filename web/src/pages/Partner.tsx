@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { Check } from 'lucide-react';
 import PageShell from '../components/PageShell';
+import { useSiteLang } from '../lib/siteLang';
 
 // /partner: organisations that work with traders. Only what Woriki can
 // really do for a partner today; the rest is agreed one by one.
@@ -23,6 +24,7 @@ const GET = [
 ];
 
 export default function Partner() {
+  const { t } = useSiteLang();
   useEffect(() => { document.title = 'Become a partner · Woriki'; }, []);
   const [f, setF] = useState({ org: '', kind: 'market', contact: '', email: '', phone: '', website: '', city: '', reach: '', message: '' });
   const [state, setState] = useState<'idle' | 'sending' | 'sent' | { error: string }>('idle');
@@ -48,53 +50,53 @@ export default function Partner() {
     <PageShell title="Grow with the traders you serve." kicker="Become a partner">
       <div className="grid gap-12">
         <p className="text-lg leading-relaxed max-w-[62ch] opacity-90">
-          Woriki is stock control, orders and delivery tracking for wholesalers and their shops. If your organisation works with traders, we would like to work with you.
-          Woriki never holds anyone’s money, and Free stays free for every seller you bring.
+          {t('Woriki is stock control, orders and delivery tracking for wholesalers and their shops. If your organisation works with traders, we would like to work with you.')}{' '}
+          {t('Woriki never holds anyone’s money, and Free stays free for every seller you bring.')}
         </p>
 
-        <section aria-labelledby="who"><h2 id="who" className="text-2xl font-extrabold uppercase tracking-tight mb-4">Who we partner with</h2>
+        <section aria-labelledby="who"><h2 id="who" className="text-2xl font-extrabold uppercase tracking-tight mb-4">{t('Who we partner with')}</h2>
           <ul className="grid sm:grid-cols-2 lg:grid-cols-3 gap-0.5 bg-ink border-beam">
-            {KINDS.map(([, t, b]) => <li key={t} className="bg-concrete p-5 grid gap-1 content-start"><h3 className="font-extrabold uppercase">{t}</h3><p className="text-sm opacity-80">{b}</p></li>)}
+            {KINDS.map(([, title, b]) => <li key={title} className="bg-concrete p-5 grid gap-1 content-start"><h3 className="font-extrabold uppercase">{t(title)}</h3><p className="text-sm opacity-80">{t(b)}</p></li>)}
           </ul>
         </section>
 
         <section className="grid lg:grid-cols-2 gap-8" aria-labelledby="get">
           <div className="grid gap-3 content-start">
-            <h2 id="get" className="text-2xl font-extrabold uppercase tracking-tight">What partners get</h2>
-            <ul className="grid gap-2">{GET.map((t) => <li key={t} className="flex gap-2"><Check className="w-4 h-4 text-signal shrink-0 mt-1" />{t}</li>)}</ul>
-            <h2 className="text-2xl font-extrabold uppercase tracking-tight mt-6">How it works</h2>
+            <h2 id="get" className="text-2xl font-extrabold uppercase tracking-tight">{t('What partners get')}</h2>
+            <ul className="grid gap-2">{GET.map((g) => <li key={g} className="flex gap-2"><Check className="w-4 h-4 text-signal shrink-0 mt-1" />{t(g)}</li>)}</ul>
+            <h2 className="text-2xl font-extrabold uppercase tracking-tight mt-6">{t('How it works')}</h2>
             <ol className="grid gap-2 list-decimal pl-5">
-              <li>Tell us about your organisation below.</li>
-              <li>We reply by email within a few working days and set up a call.</li>
-              <li>We agree what we do together, then start with a few traders.</li>
+              <li>{t('Tell us about your organisation below.')}</li>
+              <li>{t('We reply by email within a few working days and set up a call.')}</li>
+              <li>{t('We agree what we do together, then start with a few traders.')}</li>
             </ol>
-            <p className="text-sm opacity-70">Want to earn from the stores you bring instead? See <Link to="/affiliate" className="underline">Woriki Affiliate</Link>.</p>
+            <p className="text-sm opacity-70">{t('Want to earn from the stores you bring instead? See')} <Link to="/affiliate" className="underline">{t('Woriki Affiliate')}</Link>.</p>
           </div>
 
           {state === 'sent' ? (
             <div className="border-beam bg-white p-6 grid gap-2 content-start" role="status">
-              <p className="text-2xl font-extrabold uppercase tracking-tight">Thank you.</p>
-              <p className="opacity-80">We have your request and will reply by email.</p>
+              <p className="text-2xl font-extrabold uppercase tracking-tight">{t('Thank you.')}</p>
+              <p className="opacity-80">{t('We have your request and will reply by email.')}</p>
             </div>
           ) : (
             <form onSubmit={send} className="border-beam bg-white p-5 grid gap-3 content-start" noValidate>
-              <p className="label text-signal">Apply</p>
-              <input value={f.org} onChange={set('org')} maxLength={120} placeholder="Organisation" aria-label="Organisation" className={field} />
-              <select value={f.kind} onChange={set('kind')} aria-label="What you do" className={field}>
-                {KINDS.map(([k, t]) => <option key={k} value={k}>{t}</option>)}<option value="other">Something else</option>
+              <p className="label text-signal">{t('Apply')}</p>
+              <input value={f.org} onChange={set('org')} maxLength={120} placeholder={t('Organisation')} aria-label={t('Organisation')} className={field} />
+              <select value={f.kind} onChange={set('kind')} aria-label={t('What you do')} className={field}>
+                {KINDS.map(([k, title]) => <option key={k} value={k}>{t(title)}</option>)}<option value="other">{t('Something else')}</option>
               </select>
               <div className="grid sm:grid-cols-2 gap-3">
-                <input value={f.contact} onChange={set('contact')} maxLength={80} placeholder="Your name" aria-label="Your name" className={field} />
-                <input value={f.email} onChange={set('email')} type="email" placeholder="Email" aria-label="Email" className={field} />
-                <input value={f.phone} onChange={set('phone')} inputMode="tel" placeholder="Phone (optional)" aria-label="Phone" className={field} />
-                <input value={f.city} onChange={set('city')} maxLength={80} placeholder="City" aria-label="City" className={field} />
-                <input value={f.website} onChange={set('website')} maxLength={200} placeholder="Website or page (optional)" aria-label="Website" className={field} />
-                <input value={f.reach} onChange={set('reach')} maxLength={80} placeholder="Traders you work with, e.g. 300" aria-label="How many traders" className={field} />
+                <input value={f.contact} onChange={set('contact')} maxLength={80} placeholder={t('Your name')} aria-label={t('Your name')} className={field} />
+                <input value={f.email} onChange={set('email')} type="email" placeholder={t('Email')} aria-label={t('Email')} className={field} />
+                <input value={f.phone} onChange={set('phone')} inputMode="tel" placeholder={t('Phone (optional)')} aria-label={t('Phone')} className={field} />
+                <input value={f.city} onChange={set('city')} maxLength={80} placeholder={t('City')} aria-label={t('City')} className={field} />
+                <input value={f.website} onChange={set('website')} maxLength={200} placeholder={t('Website or page (optional)')} aria-label={t('Website')} className={field} />
+                <input value={f.reach} onChange={set('reach')} maxLength={80} placeholder={t('Traders you work with, e.g. 300')} aria-label={t('How many traders')} className={field} />
               </div>
-              <textarea value={f.message} onChange={set('message')} maxLength={2000} rows={4} placeholder="How would you like to work together?" aria-label="Message" className={field} />
-              {typeof state === 'object' && <p role="alert" className="text-sm text-signal font-bold">{state.error}</p>}
-              <button disabled={state === 'sending'} className="justify-self-start bg-signal text-white px-6 py-3.5 font-bold uppercase hover:bg-ink disabled:opacity-60">{state === 'sending' ? 'Sending…' : 'Send'}</button>
-              <p className="font-tech text-[10px] uppercase opacity-60">We use these details only to reply to you. <Link to="/privacy" className="underline">Privacy</Link></p>
+              <textarea value={f.message} onChange={set('message')} maxLength={2000} rows={4} placeholder={t('How would you like to work together?')} aria-label={t('Message')} className={field} />
+              {typeof state === 'object' && <p role="alert" className="text-sm text-signal font-bold">{t(state.error)}</p>}
+              <button disabled={state === 'sending'} className="justify-self-start bg-signal text-white px-6 py-3.5 font-bold uppercase hover:bg-ink disabled:opacity-60">{state === 'sending' ? t('Sending…') : t('Send')}</button>
+              <p className="font-tech text-[10px] uppercase opacity-60">{t('We use these details only to reply to you.')} <Link to="/privacy" className="underline">{t('Privacy')}</Link></p>
             </form>
           )}
         </section>
