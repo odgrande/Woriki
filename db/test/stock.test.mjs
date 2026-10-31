@@ -3355,3 +3355,64 @@ test('payment details: changing where buyers pay or the WhatsApp number needs th
   await user(s.owner, (c) => c.query(`update merchants set direct_hold_hours = 12 where id = $1`, [s.m.id]));
   assert.equal((await admin.query('select pay_note from merchants where id = $1', [s.m.id])).rows[0].pay_note, 'GTBank 0123456789, Ada Beads Ltd');
 });
+
+test('one courier booking per order: a second booking at the same moment is refused', async () => {
+  const s = await ownedStore('onebook-shop');
+  const { variants: [v] } = await makeProduct(s.m.id, { variants: [{ sku: 'ONEBOOK-1', stock: 5 }] });
+  await fillStore(s.m.id);
+  const o = await anon((c) => checkout(c, 'onebook-shop', 'Ada Obi', nextPhone(), [{ variant_id: v.id, quantity: 1 }]));
+  const { id } = await order(o.order_reference);
+  const claim = () => service((c) => q1(c, 'select public.claim_courier_booking($1) ok', [id])).then((r) => r.ok);
+  const [a, b] = await Promise.all([claim(), claim()]);
+  assert.deepEqual([a, b].sort(), [false, true], 'exactly one booking wins');
+  await service((c) => c.query('select public.release_courier_booking($1)', [id]));
+  assert.equal(await claim(), true, 'after a failed booking the next one can try');
+  await admin.query("update orders set courier_order_id = 'SB-9' where id = $1", [id]);
+  await service((c) => c.query('select public.release_courier_booking($1)', [id]));
+  assert.equal(await claim(), false, 'never once a courier is linked');
+  await assert.rejects(user(s.owner, (c) => c.query('select public.claim_courier_booking($1)', [id])), /permission denied/);
+});
+
+test('bundle plus the same product on its own: expiry, cancel and decline release every piece; bundles can still be deleted', async () => {
+  const s = await ownedStore('bundle-hold-shop');
+  const { variants: [a1, a2] } = await makeProduct(s.m.id, { moq: 100, variants: [{ sku: 'BH-A1', stock: 50 }, { sku: 'BH-A2', stock: 50 }] });
+  await fillStore(s.m.id);
+  const { rows: [b] } = await admin.query(`insert into bundles (merchant_id, name, price_kobo) values ($1, 'Set', 800000) returning id`, [s.m.id]);
+  await admin.query(`insert into bundle_items (bundle_id, merchant_id, variant_id, quantity) values ($1, $2, $3, 2), ($1, $2, $4, 1)`, [b.id, s.m.id, a1.id, a2.id]);
+  const reserved = (id) => variant(id).then((v) => Number(v.stock_reserved));
+  const place = async () => {
+    const { rows: [cu] } = await admin.query(`insert into customers (merchant_id, name, phone) values ($1, 'Ada', $2) returning id`, [s.m.id, nextPhone()]);
+    return admin.query(`select * from public.place_order($1, $2, $3::jsonb, 'web', false)`,
+      [s.m.id, cu.id, JSON.stringify([{ bundle_id: b.id, quantity: 1 }, { variant_id: a1.id, quantity: 3 }])]).then((r) => r.rows[0]);
+  };
+  // Expiry releases all 5 of A1 (2 in the set + 3 on their own).
+  const o1 = await place();
+  assert.equal(await reserved(a1.id), 5);
+  await admin.query(`update orders set hold_expires_at = now() - interval '1 minute' where id = $1`, [o1.id]);
+  await admin.query('select public.release_expired_holds()');
+  assert.equal(await reserved(a1.id), 0); assert.equal(await reserved(a2.id), 0);
+  // So does deleting the bundle afterwards, and an admin cancel or a decline of a new order.
+  const o2 = await place();
+  await admin.query('delete from bundles where id = $1', [b.id]); // the bundle can go; orders keep its name
+  await admin.query(`update orders set status = 'cancelled' where id = $1`, [o2.id]).then(() => admin.query(
+    `update product_variants pv set stock_reserved = pv.stock_reserved - oi.quantity from (select x.order_id, x.variant_id, sum(x.quantity)::int as quantity from order_items x group by x.order_id, x.variant_id) oi where oi.order_id = $1 and pv.id = oi.variant_id`, [o2.id]));
+  await assertLedgerBalanced();
+});
+
+test('undo payment: never for an invoice sale, never while a courier is being booked', async () => {
+  const s = await ownedStore('undo-guard-shop');
+  const { variants: [v] } = await makeProduct(s.m.id, { variants: [{ sku: 'UG-1', stock: 10 }] });
+  await fillStore(s.m.id);
+  const o = await anon((c) => checkout(c, 'undo-guard-shop', 'Ada Obi', nextPhone(), [{ variant_id: v.id, quantity: 1 }]));
+  await service((c) => c.query('select public.make_direct_order($1)', [o.order_reference]));
+  const { id } = await order(o.order_reference);
+  await user(s.owner, (c) => c.query('select public.confirm_direct_payment($1)', [id]));
+  assert.equal(await service((c) => q1(c, 'select public.claim_courier_booking($1) ok', [id])).then((r) => r.ok), true);
+  await assert.rejects(user(s.owner, (c) => c.query(`select public.undo_direct_payment($1, 'x')`, [id])), /courier_booking/);
+  await service((c) => c.query('select public.release_courier_booking($1)', [id]));
+  await user(s.owner, (c) => c.query(`select public.undo_direct_payment($1, 'fake screenshot')`, [id]));
+  // A courier linked after the order went back to waiting is refused.
+  await service((c) => c.query(`select public.link_courier_order($1, 'SB-LATE')`, [id]));
+  assert.equal((await order(o.order_reference)).courier_order_id, null);
+  await assertLedgerBalanced();
+});

@@ -269,7 +269,9 @@ function OrderRow({ o, onChange, picked, onPick, shipping, flag, check, onFlagge
     if (error) {
       if (error.message.includes('courier_booked')) onChange(); // shows the cancel-the-courier step
       setErr(error.message.includes('courier_booked') ? 'A courier is already booked for this order. Cancel it first in your Shipbubble account (or call the courier) before they pick it up, then tick the box and undo.'
-        : error.message.includes('too_late_to_undo') ? 'This order has already left with the courier. Call the courier now, and flag the buyer to Woriki.' : friendlyError(error.message));
+        : error.message.includes('too_late_to_undo') ? 'This order has already left with the courier. Call the courier now, and flag the buyer to Woriki.'
+        : error.message.includes('courier_booking') ? 'A courier is being booked for this order right now. Wait a minute, then cancel it with the courier and undo.'
+        : error.message.includes('invoice_sale') ? 'This sale came from a paid invoice. Mark the invoice instead, from Invoices.' : friendlyError(error.message));
       return;
     }
     setUndoing(false); setUndoWhy(''); setCourierCancelled(false);
