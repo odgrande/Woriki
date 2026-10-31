@@ -173,3 +173,8 @@ body:has(.storefront) .noise { display: none; }
 [data-theme="dark"] .bg-black.text-concrete, [data-theme="dark"] .bg-black .text-concrete:not(.bg-ink, .bg-ink *, .bg-rebar, .bg-rebar *) { color: rgb(230 230 230); }
 [data-theme="dark"] .bg-black [class*="text-concrete/"] { color: rgb(230 230 230 / 0.45); }
 [data-theme="dark"] .bg-black [class*="border-concrete"], [data-theme="dark"] .bg-black[class*="border-concrete"] { border-color: rgb(230 230 230 / 0.2); }
+
+/* Phone alerts section: the alerts slide onto the lock screen one by one. */
+@keyframes alert-in { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+.reveal-alert { animation: alert-in .45s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .reveal-alert { animation: none; } }

@@ -30,7 +30,7 @@ const F: [string, string, Plan, Record<string, number>?][] = [
   ['Instagram and Facebook shop', 'Your products on Instagram and Facebook, following your stock.', 'pro'],
   ['Invoices', 'Invoices sent as a link and PDF, paid to you, turned into orders when paid. {free} a month on Free; unlimited on Pro, with automatic reminders.', 'both', { free: FREE_LIMITS.invoices }],
   ['Invite sellers, earn Pro', 'Sellers who open a store from your link get 20% off Pro; you get a free month when they pay.', 'free'],
-  ['Low-stock alerts', 'An email when a product runs low, before it sells out.', 'pro'],
+  ['Low-stock alerts', 'An email and a phone alert when a product runs low, before it sells out.', 'pro'],
   ['Messages with buyers', 'Talk to buyers inside Woriki, with scam warnings. {free} new conversations a month on Free, unlimited on Pro.', 'both', { free: FREE_LIMITS.conversations }],
   ['No Woriki line', 'Your store and invoices without “Built with Woriki”.', 'pro'],
   ['Offline stall sales', 'Record sales on the shop phone without data; they sync when the network is back.', 'free'],

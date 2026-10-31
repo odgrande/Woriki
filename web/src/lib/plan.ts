@@ -23,7 +23,7 @@ export const ALL_PERMS: StaffPerm[] = STAFF_PERMS.map(([k]) => k);
 
 export type Feature =
   | 'custom_domain' | 'instagram_feed' | 'alerts' | 'branches' | 'bulk_orders'
-  | 'ad_images' | 'no_badge' | 'featured_spot' | 'priority_help' | 'invoice_reminders' | 'voice_stock';
+  | 'ad_images' | 'no_badge' | 'featured_spot' | 'priority_help' | 'invoice_reminders' | 'voice_stock' | 'phone_alerts_plus';
 
 /** Pro features. Enforced: custom_domain, branches (database), instagram_feed (server), alerts (sender). Courier booking is free for every store. */
 export const PRO_FEATURES: Record<Feature, string> = {
@@ -31,7 +31,8 @@ export const PRO_FEATURES: Record<Feature, string> = {
   bulk_orders: 'Bulk actions: pack, print, book couriers and export hundreds of orders at once',
   ad_images: 'Ready-made ad posts and Stories, and printable QR product cards',
   instagram_feed: 'Instagram and Facebook shop that follows your stock',
-  alerts: 'Low-stock email alerts',
+  alerts: 'Low-stock alerts by email and on your phone',
+  phone_alerts_plus: 'Phone alerts for wholesaler requests, buyer replies and your staff, and for your buyers on their orders',
   voice_stock: 'Speak to record stock, in Nigerian English or Pidgin',
   branches: 'Up to 5 shops and pickup points',
   custom_domain: 'Your own web address (shop.yourname.com)',
@@ -57,6 +58,7 @@ export const FREE_FEATURES = [
   'Invoices: 10 a month, sent as a link and PDF on WhatsApp or email; paid invoices take stock off and become orders',
   'Buyer accounts inside your store, and order tracking by number',
   'Email for every order, wholesaler request and delivery step, and a 7pm daily sales email',
+  'Phone alerts for every new order, even with Woriki closed',
   'Up to 15 products on sale, 1 bundle and 1 featured product, with unlimited orders',
   'Your WhatsApp and one social account (Instagram, TikTok…) on your store',
   'Switch tools: bring products from Shopify, WooCommerce, a spreadsheet, a WhatsApp price list or your phone photos',

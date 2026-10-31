@@ -14,12 +14,13 @@ import Ticker from '../components/MarketTicker';
 import People from '../components/People';
 import { useSiteLang } from '../lib/siteLang';
 import { SiteLangNote } from '../components/SiteLang';
+import AlertsSection from '../components/AlertsSection';
 
 // Woriki's major features, a line each. Pro ones are marked.
 const boxes: [string, string, boolean?][] = [
   ['One stock count', 'Website, WhatsApp and shop-floor sales come off the same number, even offline. Never sell what you do not have.'],
   ['Wholesale and retail prices', 'Approve a reseller once. They see wholesale prices on every order; everyone else sees retail.'],
-  ['Runs by itself', 'Pieces held while buyers pay and released if they do not, couriers booked when an order is paid, buyers told every step.'],
+  ['Runs by itself', 'Pieces held while buyers pay, couriers booked when an order is paid, your phone alerted the second an order comes in, buyers told every step.'],
   ['Upload in minutes', 'Photos and a price. Every colour and size from one grid, or import your price list.'],
   ['Paid straight to you', 'Card and transfer into your own payment account, or paid to you directly on WhatsApp. Woriki never holds your money.'],
   ['Couriers from the order', 'Connect your courier account and book from the order. The waybill and tracking link go to your buyer.'],
@@ -69,6 +70,7 @@ export default function Landing() {
         <Ticker />
         <MoneyStrip />
         <HowItWorks />
+        <AlertsSection />
         <People />
         <Colours />
         <Boxes />

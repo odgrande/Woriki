@@ -19,6 +19,7 @@ import Shape from '../components/Shape';
 import type { ShapeName } from '../lib/shapes';
 import { useSiteLang } from '../lib/siteLang';
 import { SiteLangNote, SiteLangPicker } from '../components/SiteLang';
+import AlertsSection from '../components/AlertsSection';
 
 // woriki.app/start: the page ads, flyers and WhatsApp messages point to.
 // A sales page: the promise, the problems sellers told us about, what runs by
@@ -38,6 +39,7 @@ const automatic = [
   'Stock comes off the moment a sale is paid or confirmed, on every channel',
   'Pieces are held while a buyer pays, and go back on sale by themselves if they do not',
   'Couriers booked by themselves when an order is paid, if you switch it on',
+  'Your phone pops up the moment an order comes in, free; on Pro your buyers get an alert at every step',
   'The buyer’s tracking page and emails move on with every step',
   'WhatsApp messages for each step written for you, in English or Pidgin',
   'A sales email at 7pm every day, and low-stock alerts on Pro',
@@ -176,6 +178,8 @@ export default function StartStore() {
             ))}
           </ol>
         </section>
+
+        <AlertsSection compact />
 
         {/* What runs by itself */}
         <section className="grid lg:grid-cols-2 border-b-2 border-black" aria-labelledby="start-auto">

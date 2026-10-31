@@ -8,6 +8,7 @@ const compare: { row: string; notebook: boolean | string; builder: boolean | str
   { row: 'One stock count for WhatsApp, website and stall', notebook: false, builder: 'Website only', woriki: true },
   { row: 'Pieces held while the buyer pays', notebook: false, builder: 'Sometimes', woriki: true },
   { row: 'Courier booking and a tracking page', notebook: false, builder: 'Extra apps', woriki: true },
+  { row: 'A phone alert the moment an order comes in', notebook: false, builder: 'With their app', woriki: true },
   { row: 'Works offline at the stall', notebook: true, builder: false, woriki: true },
   { row: 'Your money goes straight to you', notebook: true, builder: 'Varies', woriki: true },
   { row: 'Free to start and run', notebook: true, builder: 'Varies', woriki: true },
