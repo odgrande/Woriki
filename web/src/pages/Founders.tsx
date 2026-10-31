@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, ExternalLink } from 'lucide-react';
 import PageShell from '../components/PageShell';
 import { START_URL } from '../components/SiteHeader';
+import { AppIcon } from '../components/Logo';
 import { useSiteLang } from '../lib/siteLang';
 
 // /founders: who built Woriki, and why. Each note is signed with the founder's
@@ -13,7 +14,7 @@ const SIG_FONT = 'https://fonts.googleapis.com/css2?family=Mrs+Saint+Delafield&d
 
 const founders = [
   {
-    name: 'Odunayo Bolarinwa', sign: 'Odunayo Bolarinwa', initials: 'OB',
+    name: 'Odunayo Bolarinwa', sign: 'Odunayo Bolarinwa', photo: '/img/founder-odunayo.webp',
     role: 'Co-founder · CTO & COO',
     note: [
       'I am an IBM-certified full-stack developer who designs, with more than ten years in design and development, including over six years in front-end engineering. I have built websites, online stores and web applications for many clients in Nigeria and abroad, especially in the USA, the UK and Canada: custom web apps, Shopify and WooCommerce stores, payment integrations and automation.',
@@ -23,7 +24,7 @@ const founders = [
     links: [{ label: 'odunayobolarinwa.com', url: 'https://odunayobolarinwa.com' }, { label: 'Credentials', url: 'https://odunayobolarinwa.com/credentials/' }],
   },
   {
-    name: 'Adeniyi Abiodun Adekunle', sign: 'Adeniyi Adekunle', initials: 'AA',
+    name: 'Adeniyi Abiodun Adekunle', sign: 'Adeniyi Adekunle', photo: '/img/founder-adeniyi.webp',
     role: 'Co-founder · CEO (Strategy)',
     note: [
       'For more than twenty years I have worked as a licensed auditor and a Lagos State contractor, and I have audited for major companies in Lagos, including telecom giants.',
@@ -44,7 +45,10 @@ export default function Founders() {
     <PageShell title="Built by people who saw the problem." kicker="The founders">
       <div className="grid gap-16 lg:gap-24">
         <section className="grid lg:grid-cols-[1fr_1.4fr] gap-8" aria-labelledby="story">
-          <h2 id="story" className="text-3xl lg:text-5xl font-extrabold uppercase tracking-tightest leading-[0.9]">{t('How Woriki started')}</h2>
+          <div className="grid gap-6 lg:gap-10 content-start">
+            <h2 id="story" className="text-3xl lg:text-5xl font-extrabold uppercase tracking-tightest leading-[0.9]">{t('How Woriki started')}</h2>
+            <AppIcon className="w-20 lg:w-36 border-beam" />
+          </div>
           <div className="grid gap-4 text-lg leading-relaxed max-w-[62ch]">
             <p>{t('Over the years, Odunayo built app after app. Many were good products, and most of them failed for the same reason: they did not solve a problem anyone had every morning.')}</p>
             <p>{t('Woriki started the other way round: with the bottlenecks wholesalers kept naming. A stock count that never matches. Hundreds of WhatsApp orders and no record. Resellers asking for a different price. Buyers calling fifty times to ask where their goods are. Money that is hard to see.')}</p>
@@ -55,7 +59,7 @@ export default function Founders() {
         {founders.map((f, i) => (
           <section key={f.name} className={`grid lg:grid-cols-[280px_1fr] gap-8 lg:gap-14 border-beam p-6 lg:p-10 ${i % 2 ? 'bg-white' : 'bg-concrete'}`} aria-labelledby={`f${i}`}>
             <div className="grid gap-4 content-start">
-              <div className="aspect-square bg-ink text-concrete grid place-items-center text-7xl font-extrabold tracking-tightest" aria-hidden>{f.initials}</div>
+              <img src={f.photo} alt={f.name} width={720} height={720} loading="lazy" decoding="async" className="w-full aspect-square object-cover grayscale border-beam bg-ink" />
               <div>
                 <h2 id={`f${i}`} className="text-2xl font-extrabold uppercase tracking-tight leading-tight">{f.name}</h2>
                 <p className="font-tech text-[11px] uppercase text-signal mt-1">{t(f.role)}</p>

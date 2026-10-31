@@ -24,6 +24,16 @@ export function Glyph({ className = '' }: { className?: string }) {
   );
 }
 
+/** The app icon (as on the favicon): black tile, concrete "w", orange dot top right. */
+export function AppIcon({ className = 'w-16' }: { className?: string }) {
+  return (
+    <span className={`relative inline-grid place-items-center aspect-square bg-[#000] text-[#E6E6E6] ${className}`} role="img" aria-label="Woriki">
+      <Glyph className="w-[69%] h-auto -translate-x-[6%] translate-y-[8%]" />
+      <span className="absolute w-[19%] aspect-square rounded-full bg-signal top-[17%] right-[9%]" aria-hidden />
+    </span>
+  );
+}
+
 /** Study A: the founder lockup. Word over a two-line tagline. Public website. */
 export function LogoA({ className = 'w-40', tagline = true }: { className?: string; tagline?: boolean }) {
   return (
