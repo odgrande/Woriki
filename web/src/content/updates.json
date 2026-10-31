@@ -1,5 +1,11 @@
 [
   {
+    "id": "balance-protected",
+    "date": "2026-10-31",
+    "title": "Your balance, better protected",
+    "summary": "Withdrawals and bank account changes now need a second check on your own phone, not just your email. So your balance and your bank details stay yours, even if someone gets into your email. Your money still goes straight to your own account, and Woriki never holds it. Set it up in two minutes in Settings."
+  },
+  {
     "id": "phone-alerts",
     "date": "2026-10-31",
     "title": "Phone alerts for new orders",

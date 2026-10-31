@@ -1,11 +1,10 @@
-import { Facebook, Instagram, Linkedin } from 'lucide-react';
+import { Facebook, Instagram } from 'lucide-react';
 
 // Woriki's own accounts (@woriki everywhere).
 export const SOCIALS = [
   { name: 'Facebook', url: 'https://www.facebook.com/woriki' },
   { name: 'X', url: 'https://x.com/woriki' },
   { name: 'Instagram', url: 'https://www.instagram.com/woriki' },
-  { name: 'LinkedIn', url: 'https://www.linkedin.com/company/woriki' },
 ] as const;
 
 const XLogo = ({ className = '' }: { className?: string }) => (
@@ -13,7 +12,6 @@ const XLogo = ({ className = '' }: { className?: string }) => (
 );
 const ICON: Record<string, (p: { className?: string }) => JSX.Element> = {
   Facebook: (p) => <Facebook {...p} aria-hidden />, X: XLogo, Instagram: (p) => <Instagram {...p} aria-hidden />,
-  LinkedIn: (p) => <Linkedin {...p} aria-hidden />,
 };
 
 /** Woriki on social media: a row of icon links. */

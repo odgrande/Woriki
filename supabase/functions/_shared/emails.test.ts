@@ -203,3 +203,12 @@ test('test addresses are never sent to', () => {
   for (const e of ['kemi@example.com', 'a@shop.example.org', 'x@woriki.test', 'b@foo.invalid', 'no-at-sign', 'c@localhost']) assert.equal(undeliverable(e), true, e);
   for (const e of ['ada@gmail.com', 'boss@odgrande.com.ng', 'me@examples.com', 'sales@testing.ng']) assert.equal(undeliverable(e), false, e);
 });
+
+test('new sign-in: device, Lagos time, what to do, and the device name is escaped', () => {
+  const e = render('new_sign_in', { device: 'Chrome on <Android>', ip: '102.89.x.x', signed_in_at: '2026-10-31T09:42:00Z' }, 'https://woriki.app')!;
+  assert.match(e.subject, /New sign-in/);
+  assert.match(e.html, /Chrome on &lt;Android&gt;/);
+  assert.match(e.html, /10:42/);
+  assert.match(e.html, /Sign out everywhere else/);
+  assert.match(e.html, /app\/settings#security/);
+});

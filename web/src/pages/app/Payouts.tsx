@@ -1,3 +1,6 @@
+import FraudWarning from '../../components/FraudWarning';
+import { NeedsAuthenticator } from '../../components/Authenticator';
+import { useStrength } from '../../lib/security';
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { BadgeCheck, Check, Circle, Clock, ExternalLink, ShieldAlert, XCircle } from 'lucide-react';
@@ -21,6 +24,7 @@ const ICON = { done: Check, wait: Clock, todo: Circle, bad: XCircle };
 // itself (HeldMoney) works before and after.
 export default function Payouts() {
   const { current } = useMerchant();
+  const { s: strong, refresh: refreshStrong } = useStrength();
   const [params, setParams] = useSearchParams();
   const [v, setV] = useState<Verification | null>(null);
   const [busy, setBusy] = useState(false);
@@ -91,6 +95,8 @@ export default function Payouts() {
   return (
     <>
       <PageHead title="Verify & get paid" sub={v.verified ? 'Your money, your balance, your bank account.' : 'Get the verified badge, then get paid straight to your own account.'} />
+      {owner && <div className="px-5 lg:px-8 pt-5 max-w-3xl"><NeedsAuthenticator s={strong} refresh={refreshStrong} what="Withdrawals and bank changes" /></div>}
+      <div className="px-5 lg:px-8 pt-5 max-w-3xl"><FraudWarning /></div>
       <div className="p-5 lg:p-8 max-w-3xl grid gap-6">
         {v.verified ? (
           <div className="border-beam bg-paper p-5 flex flex-wrap items-center gap-4">

@@ -1,5 +1,6 @@
+import FraudWarning from '../components/FraudWarning';
 import type { ReactNode } from 'react';
-import { CreditCard, FileSignature, KeyRound, Lock, MapPinOff, PackageCheck, ServerCog, ShieldCheck, EyeOff } from 'lucide-react';
+import { BellRing, CreditCard, FileSignature, KeyRound, Landmark, Lock, MapPinOff, PackageCheck, ServerCog, ShieldCheck, EyeOff } from 'lucide-react';
 import PageShell from '../components/PageShell';
 import { EmailLink } from '../components/SiteFooter';
 import WorikiReceipt from '../components/WorikiReceipt';
@@ -10,7 +11,9 @@ const items: { icon: ReactNode; title: string; body: string }[] = [
   { icon: <ShieldCheck className="w-6 h-6" />, title: 'Woriki never holds your money', body: 'Card and transfer payments go into the store’s own account at Bachs, our licensed payment provider; WhatsApp orders are paid to the store directly. Woriki records orders, holds stock and tracks deliveries, and never receives or keeps a store’s money.' },
   { icon: <CreditCard className="w-6 h-6" />, title: 'Card details never touch Woriki', body: 'Buyers pay on the payment company’s own secure page, by card or bank transfer. Woriki never sees or stores card numbers or PINs.' },
   { icon: <FileSignature className="w-6 h-6" />, title: 'A payment only counts when it is signed', body: 'An order is marked paid only when the payment company sends a confirmation signed with a secret key, and only if the amount matches the order. The same message twice is counted once.' },
-  { icon: <KeyRound className="w-6 h-6" />, title: 'No passwords to steal', body: 'Everyone signs in with a one-time link or code sent to their email. There is no password list that could leak, and each link works once.' },
+  { icon: <KeyRound className="w-6 h-6" />, title: 'No passwords to steal', body: 'Everyone signs in with a one-time code sent to their email, so there is no password list to leak. Sellers can add an authenticator app: every sign-in then also needs a code from their phone, so a stolen email is not enough.' },
+  { icon: <Landmark className="w-6 h-6" />, title: 'Money moves only with your phone', body: 'Withdrawals, bank account changes, deleting a store and adding staff always need the authenticator code. Our servers check it too, not just the screen.' },
+  { icon: <BellRing className="w-6 h-6" />, title: 'Every new sign-in, told', body: 'Sellers get an email and a phone alert for every new sign-in, see their recent sign-ins in Settings, and can sign out every other device in one tap.' },
   { icon: <ShieldCheck className="w-6 h-6" />, title: 'Every store is walled off', body: 'Rules inside the database decide who sees what. A store’s team sees only that store. Staff cannot change the plan or payouts. Buyers see only their own orders.' },
   { icon: <Lock className="w-6 h-6" />, title: 'Encrypted on every page', body: 'Every Woriki page and store loads over HTTPS, the padlock in your browser, so what you type cannot be read on the way.' },
   { icon: <PackageCheck className="w-6 h-6" />, title: 'Stock that cannot be oversold', body: 'At checkout the pieces are held for the buyer while they pay. Two people cannot buy the last piece. We test this with dozens of orders at the same moment.' },
@@ -42,6 +45,7 @@ export default function Security() {
           {Array.from({ length: items.length % 2 }, (_, i) => <li key={`s${i}`} aria-hidden className="hidden sm:block lg:hidden bg-concrete" />)}
           {Array.from({ length: (3 - (items.length % 3)) % 3 }, (_, i) => <li key={`l${i}`} aria-hidden className="hidden lg:block bg-concrete" />)}
         </ul>
+        <FraudWarning />
         <div className="border-beam p-6 lg:p-8 grid sm:grid-cols-[1fr_auto] gap-4 items-center">
           <div>
             <p className="font-extrabold uppercase tracking-tight text-xl">{t('Found a problem?')}</p>

@@ -1,3 +1,4 @@
+import FraudWarning from '../components/FraudWarning';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Copy, HelpCircle, Mail, MessageCircle } from 'lucide-react';
@@ -29,6 +30,7 @@ export default function Contact() {
 
   return (
     <PageShell title="Talk to us." kicker="Contact">
+      <FraudWarning className="mb-8" />
       <Link to="/faq" className="group mb-8 border-beam bg-slab hover:bg-black hover:text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 lg:p-6">
         <span className="flex items-start gap-4">
           <HelpCircle className="w-8 h-8 shrink-0 text-signal" />
@@ -81,7 +83,7 @@ export default function Contact() {
 
       <section className="mt-12 border-beam bg-concrete p-6 lg:p-10 grid gap-3">
         <h2 className="text-2xl font-extrabold uppercase tracking-tight">{t('Follow @woriki')}</h2>
-        <p className="opacity-80">{t('News and tips on Facebook, X, Instagram and LinkedIn.')}</p>
+        <p className="opacity-80">{t('News and tips on Facebook, X and Instagram.')}</p>
         <SocialLinks />
       </section>
 

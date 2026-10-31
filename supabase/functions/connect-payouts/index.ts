@@ -14,6 +14,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { BACHS_LIVE_API, BACHS_SANDBOX_API, connectAccountBody } from '../_shared/bachs.ts';
 import { corsHeaders, json, SITE_URL } from '../_shared/http.ts';
+import { aalOf, NEEDS_AUTHENTICATOR } from '../_shared/aal.ts';
 import { decimalKobo, destinationOf, koboDecimal, payoutState, verificationOf, verifiedName } from '../_shared/payout.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
@@ -162,6 +163,7 @@ Deno.serve(async (req) => {
   }
 
   if (input.action === 'withdraw_begin') {
+    if (aalOf(req) !== 'aal2') return json(req, 403, { error: NEEDS_AUTHENTICATOR, code: 'needs_authenticator' });
     if (!account) return json(req, 404, { error: 'This store has no payment account yet.' });
     const amount = Number((input as Record<string, unknown>).amount_kobo);
     if (!Number.isInteger(amount) || amount <= 0) return json(req, 400, { error: 'Type the amount in naira.', code: 'bad_amount' });
@@ -178,6 +180,7 @@ Deno.serve(async (req) => {
   }
 
   if (input.action === 'withdraw_confirm') {
+    if (aalOf(req) !== 'aal2') return json(req, 403, { error: NEEDS_AUTHENTICATOR, code: 'needs_authenticator' });
     if (!account) return json(req, 404, { error: 'This store has no payment account yet.' });
     const { data: r, error } = await admin.rpc('direct_withdraw_confirm', { p_user: user.id, p_merchant: merchantId, p_code: str('code') });
     if (error) return json(req, 409, { error: error.message, code: error.message });
@@ -199,6 +202,7 @@ Deno.serve(async (req) => {
   }
 
   if (input.action === 'update') {
+    if (aalOf(req) !== 'aal2') return json(req, 403, { error: NEEDS_AUTHENTICATOR, code: 'needs_authenticator' });
     if (!account) return json(req, 404, { error: 'This store has no payment account yet.' });
     const link = await bachs(`/v1/accounts/${account}/account-links`, {
       type: 'update', refresh_url: `${SITE_URL}/app/payouts?step=refresh`, return_url: `${SITE_URL}/app/payouts?step=done`,

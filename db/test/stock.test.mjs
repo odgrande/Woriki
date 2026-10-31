@@ -37,6 +37,8 @@ async function as(role, claims, fn, client) {
 const anon = (fn) => as('anon', {}, fn);
 const service = (fn) => as('service_role', {}, fn);
 const user = (id, fn) => as('authenticated', { sub: id }, fn);
+// Signed in with the authenticator code too (aal2): money and team actions need it.
+const strong = (id, fn) => as('authenticated', { sub: id, aal: 'aal2' }, fn);
 
 // Orders are placed by the checkout server (service role) on behalf of the
 // signed-in buyer or a guest, like create-checkout does.
@@ -563,8 +565,8 @@ test('staff invites: owner invites an email, that person joins on sign-in, owner
   const { rows: [stranger] } = await admin.query(`insert into auth.users (email) values ('rando@example.com') returning id`);
 
   await admin.query("update merchants set plan = 'pro', pro_until = now() + interval '30 days' where id = $1", [m.id]); // staff come with Pro
-  await assert.rejects(user(stranger.id, (c) => c.query(`select public.invite_staff($1, 'x@example.com')`, [m.id])), /owner_only/);
-  await user(owner.id, (c) => c.query(`select public.invite_staff($1, ' Sales.Girl@Example.com ')`, [m.id]));
+  await assert.rejects(strong(stranger.id, (c) => c.query(`select public.invite_staff($1, 'x@example.com')`, [m.id])), /owner_only/);
+  await strong(owner.id, (c) => c.query(`select public.invite_staff($1, ' Sales.Girl@Example.com ')`, [m.id]));
 
   const { rows: [staff] } = await admin.query(`insert into auth.users (email) values ('sales.girl@example.com') returning id`);
   const joined = await as('authenticated', { sub: staff.id, email: 'sales.girl@example.com' }, (c) => c.query('select public.accept_invites() n')).then((r) => r.rows[0].n);
@@ -645,7 +647,7 @@ test('notifications: events queue once, recipients resolve at send time, failure
   const cust = await user(b.id, (c) => c.query(`select * from public.register_wholesaler($1, 'Ike', $2, 'Ike Ventures')`, [m.slug, nextPhone()])).then((r) => r.rows[0]);
   await user(owner.id, (c) => c.query('select public.decide_wholesaler($1, true)', [cust.id]));
   await admin.query("update merchants set plan = 'pro', pro_until = now() + interval '30 days' where id = $1", [m.id]); // staff come with Pro
-  await user(owner.id, (c) => c.query(`select public.invite_staff($1, 'helper@example.com')`, [m.id]));
+  await strong(owner.id, (c) => c.query(`select public.invite_staff($1, 'helper@example.com')`, [m.id]));
   await anon((c) => c.query(`insert into public.early_access (business_name, phone) values ('Test Biz', '08031112233')`));
   const kinds = await admin.query(`select kind, to_email from notifications where status = 'queued' order by id`).then((r) => r.rows);
   for (const k of ['wholesale_request', 'wholesale_approved', 'staff_invite', 'early_access']) assert.ok(kinds.some((x) => x.kind === k), k);
@@ -1611,7 +1613,7 @@ test('courier booked is not "packed": the order stays paid with a note; pickup m
 test('team invites: clear refusals, a real resend, and joining on any sign-in', async () => {
   const { owner, m } = await ownedStore('team-shop');
   const ownerEmail = 'team-shop-owner@example.com';
-  const asOwner = (fn) => as('authenticated', { sub: owner, email: ownerEmail }, fn);
+  const asOwner = (fn) => as('authenticated', { sub: owner, email: ownerEmail, aal: 'aal2' }, fn);
   const helper = await newUser('team-helper@example.com');
   const emails = () => admin.query(`select count(*)::int n from notifications where kind = 'staff_invite' and to_email = 'team-helper@example.com'`).then((r) => r.rows[0].n);
 
@@ -1634,7 +1636,7 @@ test('team invites: clear refusals, a real resend, and joining on any sign-in', 
   assert.deepEqual(joined.map((j) => j.slug), ['team-shop']);
   assert.equal(await user(helper, (c) => q1(c, 'select public.is_member($1) as ok', [m.id])).then((x) => x.ok), true);
   assert.equal(await as('authenticated', { sub: helper, email: 'team-helper@example.com' }, (c) => c.query('select * from public.accept_my_invites()')).then((r) => r.rows.length), 0);
-  await assert.rejects(as('authenticated', { sub: helper, email: 'team-helper@example.com' }, (c) => c.query(`select public.invite_staff($1, 'x@example.com')`, [m.id])), /owner_only/);
+  await assert.rejects(as('authenticated', { sub: helper, email: 'team-helper@example.com', aal: 'aal2' }, (c) => c.query(`select public.invite_staff($1, 'x@example.com')`, [m.id])), /owner_only/);
   // Inviting someone already on the team is refused.
   await assert.rejects(asOwner((c) => c.query(`select public.invite_staff($1, 'team-helper@example.com')`, [m.id])), /already_member/);
 });
@@ -1961,7 +1963,7 @@ test('bundles: one price for a set, stock comes off each piece, the buyer pays e
 
 test('Free vs Pro: 15 products, 1 featured, 1 bundle, 1 social, no staff on Free; nothing is deleted when Pro ends', async () => {
   const { owner, m } = await ownedStore('plan-shop');
-  const asOwner = (fn) => user(owner, fn);
+  const asOwner = (fn) => strong(owner, fn);
   const add = (n) => asOwner((c) => c.query(`insert into products (merchant_id, name) values ($1, $2) returning id`, [m.id, `P${n}`])).then((r) => r.rows[0].id);
   const ids = [];
   for (let i = 0; i < 15; i++) ids.push(await add(i));
@@ -2288,7 +2290,7 @@ test('deleting a store: typed name, not while buyers wait, closed for 30 days wi
   const { rows: [cu] } = await admin.query(`insert into customers (merchant_id, name, phone, email) values ($1, 'Kemi Buyer', '08035556666', 'kemi@example.com') returning id`, [s.m.id]);
   const { rows: [o] } = await admin.query(`insert into orders (merchant_id, customer_id, channel, status, subtotal_kobo, paid_amount_kobo, paid_at, buyer_email, delivery)
     values ($1, $2, 'web', 'paid', 500000, 500000, now(), 'kemi@example.com', '{"method":"delivery","address":"12 Allen Ave","city":"Ikeja","phone":"08035556666"}') returning id, reference`, [s.m.id, cu.id]);
-  const del = (who, confirm, reason = 'not_selling') => user(who, (c) => q1(c, 'select public.request_store_deletion($1, $2, $3, $4) at', [s.m.id, confirm, reason, 'Moving to a shop.'])).then((r) => r.at);
+  const del = (who, confirm, reason = 'not_selling') => strong(who, (c) => q1(c, 'select public.request_store_deletion($1, $2, $3, $4) at', [s.m.id, confirm, reason, 'Moving to a shop.'])).then((r) => r.at);
   await assert.rejects(del(staff, 'Shop gone-shop'), /owner_only/);
   await assert.rejects(del(s.owner, 'Wrong name'), /confirm_mismatch/);
   await assert.rejects(del(s.owner, 'shop gone-shop', 'woriki'), /bad_reason/);
@@ -2439,7 +2441,7 @@ test('payouts: Woriki holds the money, less Bachs’s fee; owners withdraw to an
   const code = mails[0].data.code;
   assert.match(code, /^[0-9]{6}$/);
   assert.equal(await admin.query(`select count(*)::int n from payout_codes where code_hash like '%' || $1 || '%'`, [code]).then((r) => r.rows[0].n), 0);
-  const confirmBank = (who, c) => user(who, (x) => q1(x, 'select public.payout_bank_confirm($1, $2) r', [s.m.id, c])).then((r) => r.r);
+  const confirmBank = (who, c) => strong(who, (x) => q1(x, 'select public.payout_bank_confirm($1, $2) r', [s.m.id, c])).then((r) => r.r);
   // The earlier code (Odgrande) no longer works; a wrong code counts down, then locks.
   assert.deepEqual(await confirmBank(s.owner, code === '000000' ? '111111' : '000000'), { ok: false, why: 'bad_code', left: 4 });
   assert.equal((await confirmBank(s.owner, code)).ok, true);
@@ -2450,7 +2452,7 @@ test('payouts: Woriki holds the money, less Bachs’s fee; owners withdraw to an
   assert.equal(await admin.query(`select count(*)::int n from notifications where kind = 'admin_payout_bank' and to_email = 'boss-payouts@example.com'`).then((r) => r.rows[0].n), 1);
 
   // Withdrawing: Woriki approves the account first, then 48 hours, then a code.
-  const ask = (who, kobo) => user(who, (c) => q1(c, 'select public.payout_withdraw_begin($1, $2) r', [s.m.id, kobo])).then((r) => r.r);
+  const ask = (who, kobo) => strong(who, (c) => q1(c, 'select public.payout_withdraw_begin($1, $2) r', [s.m.id, kobo])).then((r) => r.r);
   await assert.rejects(ask(s.owner, 1000000), /bank_not_approved/);
   const queue = (await asAdmin(boss, (c) => q1(c, 'select public.admin_payouts() p'))).p;
   const q = queue.banks.find((b) => b.store.id === s.m.id);
@@ -2465,7 +2467,7 @@ test('payouts: Woriki holds the money, less Bachs’s fee; owners withdraw to an
   await ask(s.owner, 1000000);
   const wcode = (await admin.query(`select data from notifications where kind = 'payout_code' order by id desc limit 1`)).rows[0].data;
   assert.deepEqual([wcode.purpose, wcode.amount_kobo, wcode.account_name], ['withdraw', 1000000, 'ADA-BEADS ENTERPRISES']);
-  const confirmPay = (c) => user(s.owner, (x) => q1(x, 'select public.payout_withdraw_confirm($1, $2) r', [s.m.id, c])).then((r) => r.r);
+  const confirmPay = (c) => strong(s.owner, (x) => q1(x, 'select public.payout_withdraw_confirm($1, $2) r', [s.m.id, c])).then((r) => r.r);
   const done = await confirmPay(wcode.code);
   assert.match(done.reference, /^PAY-[0-9A-F]{10}$/);
   await assert.rejects(ask(s.owner, 100000), /payout_open/);
@@ -2532,7 +2534,7 @@ test('verified stores withdraw from their own Bachs balance: the same approved a
   // The bank account goes through the same checks and Woriki's approval.
   await service((c) => c.query(`select public.payout_bank_begin($1, $2, 'GTBank', '058', '0123456780', 'KEMI WIGS ENTERPRISES', null, null)`, [s.owner, s.m.id]));
   const code1 = (await admin.query(`select data from notifications where kind = 'payout_code' and to_email = 'kemi-own-owner@example.com' order by id desc limit 1`)).rows[0].data.code;
-  assert.equal((await user(s.owner, (c) => q1(c, 'select public.payout_bank_confirm($1, $2) r', [s.m.id, code1]))).r.ok, true);
+  assert.equal((await strong(s.owner, (c) => q1(c, 'select public.payout_bank_confirm($1, $2) r', [s.m.id, code1]))).r.ok, true);
   await assert.rejects(begin(100000), /bank_not_approved/);
   await asAdmin(boss, (c) => c.query(`select public.admin_review_payout_bank($1, 'approved')`, [s.m.id]));
   await admin.query(`update store_payout_banks set changed_at = now() - interval '49 hours' where merchant_id = $1`, [s.m.id]);
@@ -3167,7 +3169,7 @@ test('affiliates: apply, Woriki approves, a store opened from the link is theirs
 test('staff permissions: Pro has 2 staff, each does only what the owner ticked, and nothing on Free', async () => {
   const s = await ownedStore('perm-shop');
   const { variants: [v] } = await makeProduct(s.m.id, { variants: [{ sku: 'PERM-1', stock: 10 }] });
-  const owner = (fn) => as('authenticated', { sub: s.owner, email: 'perm-shop-owner@example.com' }, fn);
+  const owner = (fn) => as('authenticated', { sub: s.owner, email: 'perm-shop-owner@example.com', aal: 'aal2' }, fn);
   await assert.rejects(owner((c) => c.query(`select public.invite_staff($1, 'a@example.com', array['stock'])`, [s.m.id])), /pro_only_staff/);
   await admin.query("update merchants set plan = 'pro', pro_until = now() + interval '30 days' where id = $1", [s.m.id]);
 
@@ -3202,7 +3204,7 @@ test('staff permissions: Pro has 2 staff, each does only what the owner ticked, 
   await owner((c) => c.query(`select public.set_staff_permissions($1, $2, null, array['stock', 'products'])`, [s.m.id, stall]));
   await user(stall, (c) => c.query('update product_variants set retail_price_kobo = 450000 where id = $1', [v.id]));
   assert.equal(Number((await variant(v.id)).retail_price_kobo), 450000);
-  await assert.rejects(user(stall, (c) => c.query(`select public.set_staff_permissions($1, $2, null, array['orders'])`, [s.m.id, stall])), /owner_only/);
+  await assert.rejects(strong(stall, (c) => c.query(`select public.set_staff_permissions($1, $2, null, array['orders'])`, [s.m.id, stall])), /owner_only/);
 
   // Pro ends: staff can no longer act, the owner still can.
   await admin.query("update merchants set plan = 'free', pro_until = null where id = $1", [s.m.id]);
@@ -3256,4 +3258,35 @@ test('phone alerts: Free owners get new orders; Pro adds stock, staff and buyers
   await service((c) => c.query('select public.push_gone($1)', [ep(3)]));
   assert.equal(await admin.query('select count(*)::int n from push_subscriptions where endpoint = $1', [ep(3)]).then((r) => r.rows[0].n), 0);
   assert.equal(await admin.query('select count(*)::int n from push_subscriptions where endpoint = $1', [ep(1)]).then((r) => r.rows[0].n), 1);
+});
+
+test('sign-in security: money and team actions need the authenticator; new sign-ins are recorded and alerted', async () => {
+  const s = await ownedStore('safe-shop');
+  await admin.query("update merchants set plan = 'pro', pro_until = now() + interval '30 days' where id = $1", [s.m.id]);
+  // Email code only (aal1): refused, whatever the action.
+  for (const sql of [
+    `select public.invite_staff($1, 'thief-helper@example.com', array['orders'])`,
+    `select public.request_store_deletion($1, 'Shop safe-shop', 'not_selling', null)`,
+    `select public.payout_withdraw_begin($1, 100000)`,
+    `select public.payout_bank_confirm($1, '12345678')`,
+  ]) await assert.rejects(user(s.owner, (c) => c.query(sql, [s.m.id])), /needs_authenticator/, sql);
+  // With the authenticator code (aal2) the same invite goes through.
+  await strong(s.owner, (c) => c.query(`select public.invite_staff($1, 'real-helper@example.com', array['orders'])`, [s.m.id]));
+
+  const session = (sid, device) => as('authenticated', { sub: s.owner, session_id: sid }, (c) => c.query('select public.record_sign_in($1)', [device]));
+  const alerts = () => admin.query(`select data from notifications where kind = 'new_sign_in' and data ->> 'user_id' = $1 order by id`, [s.owner]).then((r) => r.rows);
+  const first = randomUUID(), second = randomUUID();
+  await session(first, 'Chrome on Android');
+  await session(first, 'Chrome on Android'); // the same session opening again: nothing new
+  assert.equal((await alerts()).length, 0, 'the very first sign-in is not an alert');
+  await session(second, 'Safari on iPhone');
+  const a = await alerts();
+  assert.equal(a.length, 1);
+  assert.equal(a[0].data.device, 'Safari on iPhone');
+  const mine = await as('authenticated', { sub: s.owner, session_id: second }, (c) => c.query('select * from public.my_sign_ins()')).then((r) => r.rows);
+  assert.deepEqual(mine.map((r) => [r.device, r.this_device]), [['Safari on iPhone', true], ['Chrome on Android', false]]);
+  // Someone else sees none of it, and anonymous visitors cannot call it.
+  const other = await newUser('safe-stranger@example.com');
+  assert.equal(await user(other, (c) => c.query('select * from public.my_sign_ins()')).then((r) => r.rowCount), 0);
+  await assert.rejects(anon((c) => c.query('select public.record_sign_in($1)', ['x'])), /permission denied/);
 });

@@ -1,3 +1,5 @@
+import { NeedsAuthenticator } from '../../components/Authenticator';
+import { useStrength } from '../../lib/security';
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, RotateCcw, Trash2 } from 'lucide-react';
@@ -80,6 +82,7 @@ export default function DeleteStore() {
   return (
     <section id="delete" className="p-5 lg:p-8 max-w-3xl grid gap-4 scroll-mt-20">
       <h2 className="text-xl font-extrabold uppercase tracking-tight flex items-center gap-2 text-signal"><Trash2 className="w-5 h-5" /> Delete this store</h2>
+      <StepUp what="Deleting the store" />
       {st.delete_after ? (
         <div className="border-2 border-signal bg-paper p-4 grid gap-3">
           <p><b>{st.name}</b> is closed to buyers and will be erased on <b>{day(st.delete_after)}</b>.</p>
@@ -121,4 +124,10 @@ export default function DeleteStore() {
       {err && !open && <p role="alert" className="text-sm text-signal font-bold">{err}</p>}
     </section>
   );
+}
+
+/** The authenticator prompt, when this session has not typed the code yet. */
+function StepUp({ what }: { what: string }) {
+  const { s, refresh } = useStrength();
+  return <NeedsAuthenticator s={s} refresh={refresh} what={what} />;
 }

@@ -13,6 +13,7 @@ export type EmailData = {
   product?: string; label?: string; sku?: string; left?: number; at?: number;
   until?: string; listed?: number; unlisted?: number; locations?: number; day?: string; orders?: number; sales_kobo?: number; to_send?: number; low?: number; waiting?: number; domain?: string;
   joined?: string;
+  device?: string; ip?: string | null; signed_in_at?: string; user_id?: string;
   reason?: string; missing?: string[]; days?: number;
   pending?: number; pending_finished?: number; oldest_waiting_hours?: number | null; new_stores?: number; paid_orders?: number; paid_kobo?: number; new_accounts?: number; on_hold?: number;
   open_reports?: number; new_reports?: number;
@@ -402,6 +403,18 @@ export function render(kind: string, d: EmailData, site: string, demoFor?: strin
         `<b>Reports:</b> ${n(d.open_reports)} waiting (${n(d.new_reports)} new) · <a href="${site}/admin/reports">open Reports</a>`,
         `<b>Withdrawals to send:</b> ${n(d.payouts_waiting)}${d.payouts_waiting ? ` (${naira(d.payouts_waiting_kobo ?? 0)})` : ''} · <b>bank accounts to check:</b> ${n(d.banks_to_review)} · <a href="${site}/admin/payouts">open Payouts</a>`,
       ], cta: { label: 'Open Approvals', url: `${site}/admin/approvals` } });
+      break;
+    }
+    case 'new_sign_in': {
+      const at = d.signed_in_at ? new Date(d.signed_in_at).toLocaleString('en-NG', { timeZone: 'Africa/Lagos', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'just now';
+      subject = `New sign-in to your Woriki account: ${d.device ?? 'a browser'}`;
+      html = layout({ kicker: 'Woriki · your account', title: 'Was this you?', demoFor, lines: [
+        `Someone signed in to your Woriki account on <b>${esc(d.device ?? 'a browser')}</b>, ${esc(at)} (Lagos time)${d.ip ? `, from ${esc(d.ip)}` : ''}.`,
+        '<b>It was you?</b> Nothing to do.',
+        '<b>It was not you?</b> Open Woriki, go to Settings → Sign-in security and tap <b>Sign out everywhere else</b>. Then set up your authenticator app there: after that, nobody can sign in with your email alone. Change your email password too.',
+        'Withdrawals and bank changes always need your authenticator code, so your money cannot be moved with a code from your email.',
+        '<b>Beware of fraudsters:</b> Woriki will never ask for your sign-in, authenticator or payout code, and never asks you to pay into any account.',
+      ], cta: { label: 'Check my sign-ins', url: `${site}/app/settings#security` } });
       break;
     }
     case 'new_order': {

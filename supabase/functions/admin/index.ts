@@ -2,6 +2,7 @@
 //
 // { action: 'user_status', user_id, status: 'active' | 'suspended' | 'banned', until?, reason? }
 // { action: 'undo', audit_id }
+// { action: 'reset_authenticator', email, reason }  lost phone: switch off a seller's authenticator
 // { action: 'bachs_status' }  read-only: is Bachs Connect active on Woriki's own Bachs account?
 //
 // The database decides who may do this (a listed admin whose session passed
@@ -26,6 +27,7 @@ const ERRORS: Record<string, [number, string]> = {
   not_undoable: [409, 'That change cannot be undone.'],
   changed_since: [409, 'It has changed since; undo the newer change first.'],
   coupon_in_use: [409, 'That coupon is already being used.'],
+  reason_required: [400, 'Write how you checked it is really them (at least 10 characters).'],
 };
 
 /** Matches the sign-in ban to the account's state. */
@@ -73,6 +75,20 @@ Deno.serve(async (req) => {
     const out = data as { target_type: string; target_id: string; status?: string; until?: string | null };
     if (out.target_type === 'user' && out.status) await syncBan(out.target_id, out);
     return json(req, 200, { ok: true, result: out });
+  }
+
+  if (input.action === 'reset_authenticator') {
+    // As the caller: the database checks admin + second step, finds the account and logs it.
+    const { data: id, error } = await caller.rpc('admin_authenticator_reset', { p_email: str('email', 200), p_reason: str('reason') });
+    if (error) return fail(error.message);
+    const { data: f, error: le } = await service.auth.admin.mfa.listFactors({ userId: id as string });
+    if (le) return fail(le.message);
+    let removed = 0;
+    for (const x of f?.factors ?? []) {
+      const { error: de } = await service.auth.admin.mfa.deleteFactor({ id: x.id, userId: id as string });
+      if (!de) removed++;
+    }
+    return json(req, 200, { ok: true, removed });
   }
 
   if (input.action === 'bachs_status') {

@@ -17,6 +17,8 @@ import { GoingLiveStrip } from './GoingLive';
 import { ClosingBanner } from './DeleteStore';
 import SiteBanner from '../../components/SiteBanner';
 import { EmailLink } from '../../components/SiteFooter';
+import { AuthenticatorGate } from '../../components/Authenticator';
+import { recordSignIn, useStrength } from '../../lib/security';
 
 type Restrictions = { user: { status: string; reason: string | null; until: string | null } | null; stores: { id: string; name: string; status: string; reason: string | null }[] };
 
@@ -48,9 +50,23 @@ export default function AppLayout() {
   const location = useLocation();
   if (session === undefined) return <Splash text="Opening your store…" />;
   if (!session) return <Navigate to={`/login?next=${encodeURIComponent(location.pathname + location.search + location.hash)}`} replace />;
+  return <Strong sessionKey={sessionKey(session.access_token)} userId={session.user.id} email={session.user.email ?? ''} />;
+}
+
+// The session's own id (in the token), so each sign-in is recorded once.
+const sessionKey = (token: string): string => {
+  try { return JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).session_id ?? token.slice(-16); } catch { return token.slice(-16); }
+};
+
+/** Records the sign-in (sellers are alerted about new ones), then asks for the authenticator code if they set one up. */
+function Strong({ sessionKey: key, userId, email }: { sessionKey: string; userId: string; email: string }) {
+  const { s, refresh } = useStrength();
+  useEffect(() => { recordSignIn(key); }, [key]);
+  if (!s) return <Splash text="Opening your store…" />;
+  if (s.hasAuthenticator && s.level !== 'aal2' && s.factorId) return <AuthenticatorGate factorId={s.factorId} onDone={refresh} />;
   return (
-    <MerchantProvider userId={session.user.id}>
-      <Shell email={session.user.email ?? ''} />
+    <MerchantProvider userId={userId}>
+      <Shell email={email} />
     </MerchantProvider>
   );
 }

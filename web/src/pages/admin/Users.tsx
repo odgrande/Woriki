@@ -157,6 +157,18 @@ function UserDetail({ id, onClose }: { id: string; onClose: () => void }) {
         ))}</ul>}
       </section>
 
+      {!isAdmin && (
+        <section className="grid gap-2">
+          <h3 className="label text-[11px]">Lost phone: authenticator</h3>
+          <p className="text-sm opacity-80">Only after checking it is really them (a reply from this email address plus a call on the store’s WhatsApp number, or a video call with ID). This lets them sign in with an email code and set up a new authenticator. It is logged.</p>
+          <button className="btn justify-self-start" onClick={() => setAsk({
+            title: 'Switch off their authenticator', body: `${u.email} can then sign in with an email code alone until they set up a new one. Write how you checked it is them.`,
+            danger: true, reason: true, confirm: 'Switch off',
+            run: async (reason) => { const r = await api.resetAuthenticator(u.email, reason ?? ''); say(r.removed ? 'Done. They can set up a new authenticator in Settings.' : 'They had no authenticator set up.'); d.reload(); },
+          })}>Switch off authenticator</button>
+        </section>
+      )}
+
       <DeletePanel what="account" confirmText={u.email} deleteAfter={closing.data?.delete_after ?? null} say={say}
         blockedReason={isAdmin ? 'A founder’s account cannot be deleted from here.' : null}
         onDelete={async (typed, reason, now) => { await api.deleteAccount(id, typed, reason, now); if (now) onClose(); else { d.reload(); closing.reload(); } }}

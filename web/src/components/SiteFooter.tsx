@@ -86,7 +86,7 @@ export default function SiteFooter({ children }: { children?: ReactNode }) {
             <p className="label text-signal mt-8 mb-3">{t('Follow @woriki')}</p>
             <SocialLinks />
           </div>
-          <div className="grid gap-2"><LivePulse /><p className="font-tech text-[10px] uppercase">{t('Woriki never holds your money · payments go straight to the store')}</p><p className="font-tech text-[10px] uppercase opacity-50">{t('Built in Lagos, Nigeria')}</p></div>
+          <div className="grid gap-2"><LivePulse /><p className="font-tech text-[10px] uppercase">{t('Woriki never holds your money · payments go straight to the store')}</p><p className="font-tech text-[10px] uppercase text-signal">{t('Woriki never asks for your codes or for payment into any account.')}</p><p className="font-tech text-[10px] uppercase opacity-50">{t('Built in Lagos, Nigeria')}</p></div>
         </div>
       </div>
       <div className="px-4 sm:px-6 lg:px-10 pt-10 pb-6">

@@ -11,6 +11,8 @@ import { Completion, LiveSwitch } from './GoingLive';
 import DeleteStore from './DeleteStore';
 import { NewsSetting } from '../../components/NewsConsent';
 import { SellerPhoneAlerts } from '../../components/PhoneAlerts';
+import { NeedsAuthenticator, SignInSecurity } from '../../components/Authenticator';
+import { useStrength } from '../../lib/security';
 import BirthdayPicker from '../../components/BirthdayPicker';
 import { ALL_PERMS, has, PRO_LIMITS, STAFF_PERMS, type StaffPerm } from '../../lib/plan';
 
@@ -163,6 +165,7 @@ export default function Settings() {
       <Delivery merchantId={current.id} owner={owner} name={current.name} whatsapp={current.whatsapp_phone} />
       <Locations merchantId={current.id} owner={owner} pro={current.plan === 'pro'} />
       <Team merchantId={current.id} owner={owner} store={current.name} pro={has(current.plan, 'custom_domain') || current.enterprise} enterprise={current.enterprise} />
+      <SignInSecurity />
       {supabase && <SellerPhoneAlerts client={supabase} pro={has(current.plan, 'custom_domain') || current.enterprise} />}
       <section className="p-5 lg:p-8 max-w-2xl grid gap-4 border-beam-t">
         <div>
@@ -310,6 +313,7 @@ function Team({ merchantId, owner, store, pro, enterprise }: { merchantId: strin
         <p className="text-sm opacity-70">Free is you alone. Pro is you plus {PRO_LIMITS.staff} staff; Enterprise has as many as you need. Tick what each person may do. Money, payouts, your plan, design and store settings always stay with you.</p>
         {!pro && staffCount > 0 && <p className="text-sm text-signal">Your store is on Free, so your staff can see the store but cannot change anything until you are on Pro again.</p>}
       </div>
+      {owner && <TeamStepUp />}
       <ul className="border-beam divide-y-2 divide-ink/10 bg-paper">
         {team.map((m) => (
           <li key={m.email} className="grid gap-2 px-4 py-3">
@@ -518,4 +522,9 @@ function Delivery({ merchantId, owner, name, whatsapp }: { merchantId: string; o
       {msg && <p role="status" className="font-tech text-xs">{msg}</p>}
     </section>
   );
+}
+
+function TeamStepUp() {
+  const { s, refresh } = useStrength();
+  return <NeedsAuthenticator s={s} refresh={refresh} what="Adding staff and changing what they may do" />;
 }

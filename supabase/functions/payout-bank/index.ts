@@ -11,6 +11,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { BACHS_LIVE_API, BACHS_SANDBOX_API } from '../_shared/bachs.ts';
 import { corsHeaders, json } from '../_shared/http.ts';
+import { aalOf, NEEDS_AUTHENTICATOR } from '../_shared/aal.ts';
 import { bankList, resolvedName, type Bank } from '../_shared/payout.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
@@ -97,6 +98,7 @@ Deno.serve(async (req) => {
   }
 
   if (input.action === 'save') {
+    if (aalOf(req) !== 'aal2') return json(req, 403, { error: NEEDS_AUTHENTICATOR, code: 'needs_authenticator' });
     const { data, error } = await admin.rpc('payout_bank_begin', {
       p_user: user.id, p_merchant: merchantId, p_bank: bank.name, p_bank_code: bank.code, p_account_number: number,
       p_account_name: found.name, p_business_name: str('business_name') || null, p_business_number: str('business_number') || null,

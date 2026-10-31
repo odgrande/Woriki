@@ -1,3 +1,4 @@
+import FraudWarning from '../components/FraudWarning';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { rememberReturn } from '../components/AuthReturn';
@@ -128,6 +129,7 @@ export default function Login() {
             </form>
           )}
 
+          <FraudWarning compact className="mt-2" />
           {!error && params.get('link') === 'expired' && <p role="alert" className="font-tech text-xs text-signal">That sign-in link has expired or was already used. Ask for a new code.</p>}
           {error && <p role="alert" className="font-tech text-xs text-signal">{error}</p>}
           <p className="text-xs opacity-70 border-l-4 border-ink/30 pl-3">Shopping, not selling? Sign in on the store you bought from, or see all your orders in <Link to="/me" className="underline">My orders</Link>.</p>

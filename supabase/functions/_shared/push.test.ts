@@ -62,6 +62,9 @@ test('alerts say the same as the emails, and only for order events', () => {
   assert.equal(sent.url, 'https://woriki.app/t/tok');
   assert.match(sent.body, /GIG-48213/);
   assert.equal(pushMessage('order_update', { order, status: 'pending' }, site), null);
+  const signIn = pushMessage('new_sign_in', { device: 'Safari on iPhone' }, site)!;
+  assert.match(signIn.body, /Safari on iPhone/);
+  assert.equal(signIn.url, 'https://woriki.app/app/settings#security');
   assert.equal(pushMessage('seller_birthday', {}, site), null);
   assert.equal(pushMessage('payout_code', { code: '123456' }, site), null, 'codes never go to a lock screen');
 });
