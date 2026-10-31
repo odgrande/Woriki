@@ -80,7 +80,7 @@ Done in order, top to bottom. ✅ built and live · 🔨 in progress · ⏳ wait
 
 ## G. WhatsApp automation
 - ✅ G1 One-tap WhatsApp updates to buyers: after each step (packed, sent, at the park, delivered) a green “Send on WhatsApp” bar on the order with the message written (status, courier, waybill, tracking link; English or Pidgin, remembered); every order’s menu sends the message for where it is now, including “waiting for payment” with the pay link.
-- ☐ G2 Automatic WhatsApp messages (seller: new order; buyer: paid, sent, delivered) through the WhatsApp Business Platform once Woriki’s Meta account is approved. Pro includes an allowance; more by top-up.
+- ✅ G2 Instead of paid WhatsApp messages (user, 31 Oct: no per-message cost, no Meta wait): phone alerts (web push), migration 66. Free: the owner gets every new order on their phone. Pro: low stock, wholesaler requests, buyer replies, staff phones (by their ticks) and buyers’ alerts from the tracking link. Same events as the emails, each sent once. Tested live on a phone 31 Oct. The paid WhatsApp Business Platform and live Instagram sync are dropped.
 
 ## H. Getting paid
 - ✅ H1 Get paid now: Woriki holds each store's money (less Bachs's fee) and pays it out to an approved business account in the store's name (bank name check, CAC number, emailed codes, 48-hour wait, admin approval).
