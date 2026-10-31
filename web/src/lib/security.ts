@@ -18,7 +18,8 @@ export async function strength(): Promise<Strength> {
 export function useStrength() {
   const [s, setS] = useState<Strength | null>(null);
   // If the check fails, treat the account as protected: the dashboard asks to reload instead of opening.
-  const refresh = useCallback(() => { strength().then(setS).catch(() => setS({ level: 'aal1', hasAuthenticator: true, factorId: null })); }, []);
+  // A later check that fails keeps what was already known, so an open dashboard is never replaced.
+  const refresh = useCallback(() => { strength().then(setS).catch(() => setS((prev) => prev ?? { level: 'aal1', hasAuthenticator: true, factorId: null })); }, []);
   useEffect(() => {
     refresh();
     const sub = supabase?.auth.onAuthStateChange((e) => { if (e === 'TOKEN_REFRESHED' || e === 'MFA_CHALLENGE_VERIFIED' || e === 'SIGNED_IN') refresh(); });

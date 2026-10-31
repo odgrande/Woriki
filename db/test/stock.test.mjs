@@ -3326,6 +3326,8 @@ test('tricked by a fake payment: the store undoes Payment received, the stock co
 
   // Paid again for real, then the courier is booked: undo needs the courier cancelled first.
   await user(s.owner, (c) => c.query('select public.confirm_direct_payment($1)', [id]));
+  const paidMails = await admin.query("select count(*)::int n from notifications where dedupe_key like 'order:' || $1 || ':paid%'", [id]).then((r) => r.rows[0].n);
+  assert.equal(paidMails, 2, 'the real payment is announced again after an undo');
   await admin.query("update orders set courier_order_id = 'SB-1' where id = $1", [id]);
   await assert.rejects(user(s.owner, (c) => c.query(`select public.undo_direct_payment($1, 'x')`, [id])), /courier_booked/);
   await assert.rejects(user(s.owner, (c) => c.query('select public.undo_packed($1)', [id])), /invalid_status_change/);

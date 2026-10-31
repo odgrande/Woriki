@@ -23,11 +23,11 @@ export default function Grow() {
       <PageHead title="Market & Pro" sub="Get found by new buyers, invite other sellers, and the tools for stores that are growing.">
         <span className={`label text-[10px] border-2 px-2 py-1 ${pro ? 'border-signal text-signal' : 'border-ink'}`}>{pro ? 'Pro plan' : 'Free plan'}</span>
       </PageHead>
-      {!pro && !current.enterprise && <Upgrade owner={owner} />}
+      {!pro && !current.enterprise && <Upgrade key="upgrade" owner={owner} />}
       <Listing owner={owner} />
       <Featured owner={owner} />
       <Throne owner={owner} />
-      {(pro || current.enterprise) && <Upgrade owner={owner} />}
+      {(pro || current.enterprise) && <Upgrade key="upgrade" owner={owner} />}
       <Invite owner={owner} />
       <Domain owner={owner} pro={pro} />
       <Catalogue pro={pro} />

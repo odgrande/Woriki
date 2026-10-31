@@ -49,7 +49,8 @@ export function NeedsAuthenticator({ s, refresh, what }: { s: Strength | null; r
   const [err, setErr] = useState<string | null>(null);
   if (!s || s.level === 'aal2') return null;
   async function go(e: FormEvent) {
-    e.preventDefault(); if (!s?.factorId) return;
+    e.preventDefault();
+    if (!s?.factorId) { setErr('Your authenticator could not be read just now. Reload the page and try again.'); return; }
     setBusy(true); setErr(null);
     try { await verifyCode(s.factorId, code); refresh(); } catch { setErr(WRONG); setCode(''); }
     setBusy(false);

@@ -10,7 +10,8 @@
 //                    with a banner naming who would really receive it.
 //   NOTIFY_ADMIN     where early-access sign-ups are reported.
 //   VAPID_PRIVATE_KEY phone alerts (web push): the private key as a JWK. Without it
-//                    no alerts go out; emails are unaffected.
+//                    no alerts go out; emails are unaffected. Alerts go out with the
+//                    email batch, so they also need RESEND_API_KEY.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { render, undeliverable, type EmailData } from '../_shared/emails.ts';
 import { pushMessage, sendPush, type Vapid } from '../_shared/push.ts';
