@@ -1,5 +1,11 @@
 [
   {
+    "id": "undo-fake-payment",
+    "date": "2026-10-31",
+    "title": "Tricked by a fake payment? Undo it",
+    "summary": "Before you mark a WhatsApp order as paid, Woriki now asks you to check your own bank app, because screenshots can be faked. If you were tricked anyway, Undo payment received puts the pieces back in your stock and the order back to waiting for payment. With automatic courier booking, the courier is booked 15 minutes after you confirm, so there is time to undo before anything leaves your shop."
+  },
+  {
     "id": "balance-protected",
     "date": "2026-10-31",
     "title": "Your balance, better protected",

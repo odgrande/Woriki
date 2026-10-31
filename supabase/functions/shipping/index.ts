@@ -10,8 +10,10 @@
 //     Books the courier. The waybill, tracking link and every later update
 //     arrive automatically (see shipbubble-webhook).
 // { action: 'received', order_id, note? }
-//     A WhatsApp order paid to the store directly: records the payment, then books the
-//     cheapest courier at once if the store switched on automatic booking.
+//     A WhatsApp order paid to the store directly: records the payment. With automatic
+//     booking on, the cheapest courier is booked 15 minutes later, so a store tricked by
+//     a fake payment can undo it first (Woriki's every-minute job books what is due).
+// { action: 'due' }   Woriki's own job only (service key): books the couriers now due.
 // { action: 'auto', order_id }
 //     Prices the order and books the cheapest courier in one go (bulk booking).
 import { createClient } from 'npm:@supabase/supabase-js@2';
@@ -21,12 +23,33 @@ import { fullAddress } from '../_shared/delivery.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY')!;
-const admin = createClient(SUPABASE_URL, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
+const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+const admin = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
+/** How long a WhatsApp payment can be undone before the courier is booked by itself. */
+const SAFETY_MINUTES = 15;
+
+// Couriers due after the safety window: book each one, or leave a note on the order.
+async function bookDue() {
+  const { data } = await admin.rpc('claim_due_auto_bookings');
+  let booked = 0, failed = 0;
+  for (const id of (data ?? []) as string[]) {
+    const { data: o } = await admin.from('orders').select(ORDER_FIELDS).eq('id', id).maybeSingle();
+    if (!o) continue;
+    const order = o as Record<string, unknown>;
+    const via = await shipFor(admin, order.merchant_id as string);
+    if (!via || via.by !== 'store' || !via.ship.auto_book) continue;
+    const b = await autoBook(admin, via.ship, order);
+    if (b.ok) booked++;
+    else { failed++; await admin.rpc('add_order_note', { p_order_reference: order.reference, p_note: `Automatic courier booking did not go through: ${b.error} Book it from Orders.` }); }
+  }
+  return { ok: true, booked, failed };
+}
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders(req) });
   if (req.method !== 'POST') return json(req, 405, { error: 'Use POST.' });
 
+  if ((req.headers.get('Authorization') ?? '') === `Bearer ${SERVICE_KEY}`) return json(req, 200, await bookDue());
   const caller = createClient(SUPABASE_URL, ANON_KEY, { auth: { persistSession: false }, global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } } });
   const { data: { user } } = await caller.auth.getUser();
   if (!user) return json(req, 401, { error: 'Sign in again.' });
@@ -87,16 +110,13 @@ Deno.serve(async (req) => {
     if (error) {
       return json(req, 409, { error: error.message === 'invalid_status_change' ? 'This order is not waiting for payment any more. Refresh.' : 'Could not record the payment. Try again.' });
     }
-    let booking: { ok: boolean; error?: string } | null = null;
-    if (via && via.by === 'store' && via.ship.auto_book) {
-      const { data: fresh } = await admin.from('orders').select(ORDER_FIELDS).eq('id', order.id).single();
-      if (fresh && (fresh.delivery as { method?: string } | null)?.method === 'delivery') {
-        const b = await autoBook(admin, via.ship, fresh as Record<string, unknown>);
-        booking = b.ok ? { ok: true } : { ok: false, error: b.error };
-        if (!b.ok) await admin.rpc('add_order_note', { p_order_reference: fresh.reference, p_note: `Automatic courier booking did not go through: ${b.error} Book it from Orders.` });
-      }
+    // Booked after the safety window, never at once: a fake payment can still be undone.
+    let scheduled: string | null = null;
+    if (via && via.by === 'store' && via.ship.auto_book && (order.delivery as { method?: string } | null)?.method === 'delivery') {
+      scheduled = new Date(Date.now() + SAFETY_MINUTES * 60_000).toISOString();
+      await admin.from('orders').update({ auto_book_at: scheduled }).eq('id', order.id);
     }
-    return json(req, 200, { ok: true, booking });
+    return json(req, 200, { ok: true, scheduled });
   }
 
   if (!via) return json(req, 400, { error: 'Connect your Shipbubble account in Settings first.' });

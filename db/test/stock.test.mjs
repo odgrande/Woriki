@@ -3290,3 +3290,52 @@ test('sign-in security: money and team actions need the authenticator; new sign-
   assert.equal(await user(other, (c) => c.query('select * from public.my_sign_ins()')).then((r) => r.rowCount), 0);
   await assert.rejects(anon((c) => c.query('select public.record_sign_in($1)', ['x'])), /permission denied/);
 });
+
+test('tricked by a fake payment: the store undoes Payment received, the stock comes back and the planned courier booking is dropped', async () => {
+  const s = await ownedStore('undo-shop');
+  const { variants: [v] } = await makeProduct(s.m.id, { variants: [{ sku: 'UNDO-1', stock: 10 }] });
+  await fillStore(s.m.id);
+  const o = await anon((c) => checkout(c, 'undo-shop', 'Fake Payer', nextPhone(), [{ variant_id: v.id, quantity: 4 }]));
+  await service((c) => c.query('select public.make_direct_order($1)', [o.order_reference]));
+  const row = () => admin.query('select * from orders where reference = $1', [o.order_reference]).then((r) => r.rows[0]);
+  const stock = () => admin.query('select stock_on_hand, stock_reserved from product_variants where id = $1', [v.id]).then((r) => r.rows[0]);
+  const { id } = await row();
+
+  // The seller believes a screenshot: the pieces leave stock and a booking is planned in 15 minutes.
+  await user(s.owner, (c) => c.query('select public.confirm_direct_payment($1)', [id]));
+  await admin.query("update orders set auto_book_at = now() + interval '15 minutes' where id = $1", [id]);
+  assert.deepEqual(await stock(), { stock_on_hand: 6, stock_reserved: 0 });
+
+  // Not yet due: nothing to book. Someone else's store cannot undo it.
+  assert.deepEqual(await service((c) => c.query('select * from public.claim_due_auto_bookings()')).then((r) => r.rows), []);
+  const other = await ownedStore('undo-other');
+  await assert.rejects(user(other.owner, (c) => c.query(`select public.undo_direct_payment($1, 'x')`, [id])), /order_not_found/);
+
+  // "I was tricked": back to waiting for payment, the pieces held again, no booking.
+  await user(s.owner, (c) => c.query(`select public.undo_direct_payment($1, 'Screenshot was fake')`, [id]));
+  const back = await row();
+  assert.equal(back.status, 'pending_payment');
+  assert.equal(back.auto_book_at, null);
+  assert.ok(new Date(back.hold_expires_at) > new Date());
+  assert.deepEqual(await stock(), { stock_on_hand: 10, stock_reserved: 4 });
+  const last = await admin.query('select status, note from order_events where order_id = $1 order by id desc limit 1', [id]).then((r) => r.rows[0]);
+  assert.equal(last.status, 'pending_payment'); assert.match(last.note, /Screenshot was fake/);
+
+  // Paid again for real, then the courier is booked: undo needs the courier cancelled first.
+  await user(s.owner, (c) => c.query('select public.confirm_direct_payment($1)', [id]));
+  await admin.query("update orders set courier_order_id = 'SB-1' where id = $1", [id]);
+  await assert.rejects(user(s.owner, (c) => c.query(`select public.undo_direct_payment($1, 'x')`, [id])), /courier_booked/);
+  await assert.rejects(user(s.owner, (c) => c.query('select public.undo_packed($1)', [id])), /invalid_status_change/);
+
+  // Packed by mistake (no courier): back to paid.
+  await admin.query("update orders set courier_order_id = null where id = $1", [id]);
+  await user(s.owner, (c) => c.query(`select public.update_order_status($1, 'packaged', null, null, null)`, [id]));
+  await user(s.owner, (c) => c.query('select public.undo_packed($1)', [id]));
+  assert.equal((await row()).status, 'paid');
+
+  // A due booking is claimed once.
+  await admin.query("update orders set auto_book_at = now() - interval '1 minute' where id = $1", [id]);
+  assert.deepEqual(await service((c) => c.query('select * from public.claim_due_auto_bookings() id')).then((r) => r.rows.map((x) => x.id)), [id]);
+  assert.deepEqual(await service((c) => c.query('select * from public.claim_due_auto_bookings()')).then((r) => r.rows), []);
+  await assert.rejects(user(s.owner, (c) => c.query('select * from public.claim_due_auto_bookings()')), /permission denied|forbidden/);
+});

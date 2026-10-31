@@ -65,8 +65,21 @@ async function purgePhotos() {
   return removed;
 }
 
+// WhatsApp orders whose 15-minute safety window has passed: the courier service books them.
+async function couriersDue() {
+  const { count } = await admin.from('orders').select('id', { count: 'exact', head: true })
+    .not('auto_book_at', 'is', null).lte('auto_book_at', new Date().toISOString());
+  if (!count) return 0;
+  const res = await fetch(`${Deno.env.get('SUPABASE_URL')}/functions/v1/shipping`, {
+    method: 'POST', headers: { Authorization: `Bearer ${Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')}`, 'Content-Type': 'application/json' }, body: '{"action":"due"}',
+  });
+  const out = await res.json().catch(() => ({})) as { booked?: number };
+  return out.booked ?? 0;
+}
+
 Deno.serve(async () => {
   const photos = await purgePhotos().catch((e) => { console.error('photo purge failed', e); return 0; });
+  await couriersDue().catch((e) => console.error('courier booking failed', e));
   if (!KEY) return Response.json({ ok: true, photos, skipped: 'RESEND_API_KEY not set; queue kept' });
 
   const { data, error } = await admin.rpc('claim_notifications', { p_limit: 20 });
