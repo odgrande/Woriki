@@ -1,5 +1,11 @@
 [
   {
+    "id": "site-languages",
+    "date": "2026-10-31",
+    "title": "Woriki in Yoruba, Hausa and Igbo",
+    "summary": "Woriki’s own website now reads in Yoruba, Hausa and Igbo, checked by a native speaker. Pick your language at the top of any page: the home page, Pricing, the FAQ, the A to Z features and the rest follow it. Legal pages stay in English."
+  },
+  {
     "id": "staff-permissions",
     "date": "2026-10-29",
     "title": "Staff with permissions",

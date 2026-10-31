@@ -2,15 +2,15 @@ import { useSyncExternalStore } from 'react';
 import type { Lang } from './lang';
 import { SITE_DICTS } from './siteDict';
 
-// Woriki's own pages in Yoruba, Hausa and Igbo. Until a native speaker has
-// checked a language, it shows only in preview: open any page with
-// ?lang=yo&preview=1 (or ha, ig). ?lang=en&preview=0 goes back to normal.
+// Woriki's own pages in Yoruba, Hausa and Igbo. A language shows to everyone
+// once it is in CHECKED (a native speaker has read it); until then only in
+// preview: ?lang=yo&preview=1 (or ha, ig). ?lang=en&preview=0 goes back to normal.
 // English text is the key; anything not translated stays in English.
 
 const LANG_KEY = 'woriki-site-lang';
 const PREVIEW_KEY = 'woriki-site-lang-preview';
-/** Languages a native speaker has checked: these show to everyone. None yet. */
-export const CHECKED: Lang[] = [];
+/** Languages a native speaker has checked: these show to everyone. All three since 31 Oct 2026. */
+export const CHECKED: Lang[] = ['yo', 'ha', 'ig'];
 
 type State = { lang: Lang; preview: boolean };
 const listeners = new Set<() => void>();

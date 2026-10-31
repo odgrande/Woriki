@@ -5,7 +5,7 @@ import { LogoA } from './Logo';
 import SiteBanner from './SiteBanner';
 import { AUTH_CHANGED, readBuyer, readSeller, type BuyerHint, type SellerHint } from '../lib/sellerHint';
 import ThemeToggle from './ThemeToggle';
-import { useSiteLang } from '../lib/siteLang';
+import { CHECKED, useSiteLang } from '../lib/siteLang';
 import { SiteLangNote, SiteLangPicker } from './SiteLang';
 
 // One header for every public Woriki page: few links, one clear action.
@@ -81,7 +81,7 @@ export default function SiteHeader({ fixed = false }: { fixed?: boolean }) {
           {/* Phones: the seller's initial, straight to the dashboard. */}
           {shopper && <Link to="/me" aria-label={`My orders: signed in as ${shopper.email}`} className="sm:hidden px-4 grid place-items-center border-l-2 border-black hover:bg-paper"><Avatar who={buyerName} /></Link>}
           {me && <Link to="/app" aria-label={`Dashboard: signed in as ${me.email}`} className="sm:hidden px-4 grid place-items-center border-l-2 border-black hover:bg-paper"><Avatar who={who} /></Link>}
-          {preview && <SiteLangPicker className="px-3 border-l-2 border-black" />}
+          {(preview || CHECKED.length > 0) && <SiteLangPicker className="px-3 border-l-2 border-black" />}
           <ThemeToggle className="px-4 border-l-2 border-black" />
           <button className="lg:hidden px-5 border-l-2 border-black" onClick={() => setOpen(!open)}
             aria-expanded={open} aria-controls="site-nav" aria-label={open ? 'Close menu' : 'Open menu'}>
