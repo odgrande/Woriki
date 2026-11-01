@@ -1,11 +1,12 @@
 import { useSyncExternalStore } from 'react';
-import type { Lang } from './lang';
-import { SITE_DICTS } from './siteDict';
+import type { Lang } from './langs';
 
 // Woriki's own pages in Yoruba, Hausa and Igbo. A language shows to everyone
 // once it is in CHECKED (a native speaker has read it); until then only in
 // preview: ?lang=yo&preview=1 (or ha, ig). ?lang=en&preview=0 goes back to normal.
-// English text is the key; anything not translated stays in English.
+// English text is the key; anything not translated stays in English. The translation
+// table is large, so it loads only when a visitor picks Yoruba, Hausa or Igbo: English
+// visitors never download it, and a translated page shows in English for a moment first.
 
 const LANG_KEY = 'woriki-site-lang';
 const PREVIEW_KEY = 'woriki-site-lang-preview';
@@ -33,7 +34,21 @@ function initial(): State {
 }
 let state: State = typeof window === 'undefined' ? { lang: 'en', preview: false } : initial();
 
+type Dicts = Partial<Record<Lang, Record<string, string>>>;
+let dicts: Dicts | null = null;
+let loading: Promise<void> | null = null;
+function loadDicts() {
+  if (dicts || loading) return;
+  loading = import('./siteDict').then((m) => {
+    dicts = m.SITE_DICTS;
+    state = { ...state }; // a new snapshot, so every translated page redraws
+    listeners.forEach((f) => f());
+  }, () => { loading = null; /* offline: try again on the next language change */ });
+}
+if (state.lang !== 'en') loadDicts();
+
 export function setSiteLang(lang: Lang) {
+  if (lang !== 'en') loadDicts();
   state = { ...state, lang };
   write(LANG_KEY, lang);
   if (typeof document !== 'undefined') document.documentElement.lang = lang === 'en' ? 'en-NG' : lang;
@@ -52,7 +67,8 @@ const snapshot = () => state;
 
 /** Translate Woriki's own page text; {name} placeholders are filled from vars. */
 export function siteTranslate(lang: Lang, text: string, vars?: Record<string, string | number>) {
-  const out = lang === 'en' ? text : SITE_DICTS[lang]?.[text] ?? text;
+  if (lang !== 'en' && !dicts) loadDicts();
+  const out = lang === 'en' || !dicts ? text : dicts[lang]?.[text] ?? text;
   return vars ? out.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m)) : out;
 }
 

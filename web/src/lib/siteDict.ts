@@ -2,7 +2,7 @@
 // language can miss one. Written by Woriki; each language stays in preview
 // (lib/siteLang) until a native speaker has checked every row.
 // Order: English, Yorùbá, Hausa, Igbo. {name} placeholders must stay as they are.
-import type { Lang } from './lang';
+import type { Lang } from './langs';
 
 const ROWS: [string, string, string, string][] = [
   // Header and preview note

@@ -2,13 +2,8 @@
 // words. Anything missing falls back to English, so a new phrase never breaks
 // a store. {n}, {price}, {store} and the like are filled in at run time.
 // Have a native speaker check each language before a big launch.
-export type Lang = 'en' | 'yo' | 'ha' | 'ig';
-export const LANGS: { code: Lang; label: string; short: string }[] = [
-  { code: 'en', label: 'English', short: 'EN' },
-  { code: 'yo', label: 'Yorùbá', short: 'YO' },
-  { code: 'ha', label: 'Hausa', short: 'HA' },
-  { code: 'ig', label: 'Igbo', short: 'IG' },
-];
+import type { Lang } from './langs.ts';
+export { LANGS, type Lang } from './langs.ts';
 
 type Dict = Record<string, string>;
 

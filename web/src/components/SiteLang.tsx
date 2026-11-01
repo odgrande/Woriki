@@ -1,4 +1,4 @@
-import { LANGS } from '../lib/lang';
+import { LANGS } from '../lib/langs';
 import { CHECKED, leavePreview, setSiteLang, useSiteLang } from '../lib/siteLang';
 
 /** The language picker in the site header; shown only in language preview (or once a language is checked). */
