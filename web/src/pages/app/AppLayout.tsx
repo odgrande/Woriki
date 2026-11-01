@@ -1,3 +1,4 @@
+import IdleSignOut from '../../components/IdleSignOut';
 import { useEffect, useState } from 'react';
 import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { ArrowRightLeft, Compass,
@@ -50,7 +51,7 @@ export default function AppLayout() {
   const location = useLocation();
   if (session === undefined) return <Splash text="Opening your store…" />;
   if (!session) return <Navigate to={`/login?next=${encodeURIComponent(location.pathname + location.search + location.hash)}`} replace />;
-  return <Strong sessionKey={sessionKey(session.access_token)} userId={session.user.id} email={session.user.email ?? ''} />;
+  return <Strong sessionKey={sessionKey(session.access_token)} userId={session.user.id} />;
 }
 
 // The session's own id (in the token), so each sign-in is recorded once.
@@ -59,7 +60,7 @@ const sessionKey = (token: string): string => {
 };
 
 /** Records the sign-in (sellers are alerted about new ones), then asks for the authenticator code if they set one up. */
-function Strong({ sessionKey: key, userId, email }: { sessionKey: string; userId: string; email: string }) {
+function Strong({ sessionKey: key, userId }: { sessionKey: string; userId: string }) {
   const { s, refresh } = useStrength();
   useEffect(() => { recordSignIn(key); }, [key]);
   if (!s) return <Splash text="Opening your store…" />;
@@ -70,12 +71,12 @@ function Strong({ sessionKey: key, userId, email }: { sessionKey: string; userId
   }
   return (
     <MerchantProvider userId={userId}>
-      <Shell email={email} />
+      <Shell />
     </MerchantProvider>
   );
 }
 
-function Shell({ email }: { email: string }) {
+function Shell() {
   const { merchants, current, choose } = useMerchant();
   const { s: strong, refresh: refreshStrong } = useStrength();
   const [theme, toggleTheme] = useTheme();
@@ -163,13 +164,14 @@ function Shell({ email }: { email: string }) {
         <button onClick={toggleTheme} className="w-full flex items-center gap-3 px-5 py-3.5 border-b-2 border-ink hover:bg-paper text-left">
           {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />} {theme === 'dark' ? 'Light mode' : 'Dark mode'}
         </button>
-        <button onClick={() => signOut()} title={email} className="w-full flex items-center gap-3 px-5 py-3.5 hover:bg-paper text-left"><LogOut className="w-4 h-4" /> Sign out</button>
+        <button onClick={() => signOut()} className="w-full flex items-center gap-3 px-5 py-3.5 hover:bg-paper text-left"><LogOut className="w-4 h-4" /> Sign out</button>
       </div>
     </div>
   );
 
   return (
     <div data-theme={theme} className="min-h-screen bg-concrete text-rebar lg:grid lg:grid-cols-[248px_1fr]">
+      <IdleSignOut minutes={60} />
       <aside className="hidden lg:block sticky top-0 h-screen border-r-2 border-ink overflow-y-auto">{sidebar}</aside>
 
       {/* Phone: logo bar, bottom tabs, everything else in a drawer. */}

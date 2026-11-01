@@ -1,3 +1,4 @@
+import IdleSignOut from '../../components/IdleSignOut';
 import { useEffect, useState } from 'react';
 import { Navigate, NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
@@ -187,6 +188,7 @@ function Shell({ label, email }: { label: string; email: string }) {
 
   return (
     <div data-theme={theme} className="min-h-screen bg-concrete text-rebar lg:grid lg:grid-cols-[232px_1fr]">
+      <IdleSignOut minutes={20} />
       <aside className="hidden lg:block sticky top-0 h-screen border-r-2 border-ink overflow-y-auto">{side}</aside>
       <header className="lg:hidden sticky top-0 z-30 bg-concrete border-b-2 border-ink flex items-center justify-between gap-3 px-4 py-3">
         <span className="font-extrabold uppercase tracking-tight">Woriki <span className="text-signal">Control</span></span>

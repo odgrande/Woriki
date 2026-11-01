@@ -251,10 +251,6 @@ function Upgrade({ owner }: { owner: boolean }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [useCoupon, setUseCoupon] = useState(true);
-  useEffect(() => {
-    const h = window.location.hash;
-    if (h === '#upgrade' || h === '#enterprise') window.setTimeout(() => document.getElementById(h.slice(1))?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60);
-  }, []);
   // Back from the payment page: Pro switches on as soon as the payment lands.
   useEffect(() => {
     if (!new URLSearchParams(window.location.search).has('pro')) return;
@@ -381,7 +377,6 @@ function Invite({ owner }: { owner: boolean }) {
   const { r } = useReferral(owner);
   const [copied, setCopied] = useState(false);
   // Arriving from an email link to #invite: scroll here once the link has loaded.
-  useEffect(() => { if (r && window.location.hash === '#invite') document.getElementById('invite')?.scrollIntoView({ block: 'start' }); }, [r]);
   if (!owner) return null;
   const link = r ? `${window.location.origin}/join/${r.code}` : '';
   const message = `I run my shop on Woriki: one stock for WhatsApp, my website and the stall, wholesale prices and delivery tracking. Open your free store with my link and get 20% off Pro: ${link}`;

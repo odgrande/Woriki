@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, Rss } from 'lucide-react';
+import { ArrowUpRight, Rss, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { Wordmark } from './Logo';
 import { COMPANY } from '../lib/company';
 import SocialLinks from './SocialLinks';
@@ -35,7 +35,6 @@ const groups: { title: string; links: { label: string; to: string }[] }[] = [
       { label: 'Contact', to: '/contact' },
       { label: 'Report a problem', to: '/report' },
       { label: 'Updates', to: '/updates' },
-      { label: 'Sign in', to: '/login?next=/app' },
     ],
   },
   {
@@ -86,13 +85,18 @@ export default function SiteFooter({ children }: { children?: ReactNode }) {
             <p className="label text-signal mt-8 mb-3">{t('Follow @woriki')}</p>
             <SocialLinks />
           </div>
-          <div className="grid gap-2"><LivePulse /><p className="font-tech text-[10px] uppercase">{t('Woriki never holds your money · payments go straight to the store')}</p><p className="font-tech text-[10px] uppercase text-signal">{t('Woriki never asks for your codes or for payment into any account.')}</p><p className="font-tech text-[10px] uppercase opacity-50">{t('Built in Lagos, Nigeria')}</p></div>
+          <LivePulse />
         </div>
+      </div>
+      {/* Two promises, said once and plainly. */}
+      <div className="grid sm:grid-cols-2 gap-0.5 bg-concrete/15 border-b-2 border-concrete/15">
+        <p className="bg-black px-6 lg:px-10 py-5 flex items-center gap-3 text-sm font-semibold"><ShieldCheck className="w-5 h-5 shrink-0 text-signal" aria-hidden />{t('Woriki never holds your money. Buyers pay you directly.')}</p>
+        <p className="bg-black px-6 lg:px-10 py-5 flex items-center gap-3 text-sm font-semibold"><ShieldAlert className="w-5 h-5 shrink-0 text-signal" aria-hidden />{t('Woriki never asks for your codes, or for payment into any account.')}</p>
       </div>
       <div className="px-4 sm:px-6 lg:px-10 pt-10 pb-6">
         <Wordmark className="w-full h-auto text-concrete" title="Woriki" />
         <div className="mt-6 flex flex-col sm:flex-row justify-between gap-2 font-tech text-[10px] uppercase opacity-40">
-          <span>{t('© {year} Woriki · Merchant Operating System', { year: new Date().getFullYear() })}</span>
+          <span>{t('© {year} Woriki · Merchant Operating System', { year: new Date().getFullYear() })} · {t('Built in Lagos, Nigeria')}</span>
           <a href="/rss.xml" className="inline-flex items-center gap-1.5 hover:text-signal hover:opacity-100"><Rss className="w-3 h-3" /> {t('RSS feed')}</a>
         </div>
       </div>

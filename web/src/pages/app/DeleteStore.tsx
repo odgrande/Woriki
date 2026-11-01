@@ -65,7 +65,6 @@ export default function DeleteStore() {
   const [typed, setTyped] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  useEffect(() => { if (st && window.location.hash === '#delete') document.getElementById('delete')?.scrollIntoView({ block: 'start' }); }, [st]);
   if (!current || current.role !== 'owner' || !st) return null;
 
   async function remove() {

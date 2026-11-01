@@ -1,3 +1,4 @@
+import HashScroll from './components/HashScroll';
 import { StrictMode, Suspense } from 'react';
 import { lazyPage } from './lib/lazy';
 import { RouteBoundary } from './components/ErrorBoundary';
@@ -116,6 +117,7 @@ const Loading = () => <div className="min-h-screen grid place-items-center font-
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
+      <HashScroll />
       <AuthReturn />
       <PageViews />
       <InviteJoin />

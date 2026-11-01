@@ -48,7 +48,6 @@ export default function Throne({ owner }: { owner: boolean }) {
   }, [market, bids]);
   // Arriving from the "You won" email or back from paying: come straight here.
   useEffect(() => {
-    if (e && window.location.hash === '#throne') document.getElementById('throne')?.scrollIntoView({ block: 'start' });
     if (new URLSearchParams(window.location.search).get('throne') === 'paid') setMsg('Payment received. Your crown shows on Woriki Market from Monday.');
   }, [e]);
   if (!current || !e) return null;

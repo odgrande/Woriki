@@ -145,11 +145,6 @@ export function SignInSecurity() {
   const [list, setList] = useState<SignIn[] | null>(null);
   const loadList = () => supabase?.rpc('my_sign_ins').then(({ data }) => setList((data ?? []) as SignIn[]));
   useEffect(() => { loadList(); }, []);
-  useEffect(() => {
-    const go = () => { if (window.location.hash === '#security') window.setTimeout(() => document.getElementById('security')?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60); };
-    go(); window.addEventListener('hashchange', go);
-    return () => window.removeEventListener('hashchange', go);
-  }, []);
 
   async function remove() {
     if (!supabase || !s?.factorId) return;

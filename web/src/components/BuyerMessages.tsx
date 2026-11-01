@@ -25,7 +25,6 @@ export default function BuyerMessages() {
   }, [load]);
   useEffect(() => { load(); }, [load]);
   // Arriving from the email's link: scroll here.
-  useEffect(() => { if (threads?.length && window.location.hash === '#messages') document.getElementById('messages')?.scrollIntoView(); }, [threads]);
 
   if (!threads || threads.length === 0) return null;
   const unread = threads.reduce((t, x) => t + (x.unread > 0 ? 1 : 0), 0);

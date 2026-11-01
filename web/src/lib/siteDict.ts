@@ -789,6 +789,9 @@ const ROWS: [string, string, string, string][] = [
 
   // What's new page
   ['Follow by RSS', 'Tẹ̀lé pẹ̀lú RSS', 'Bi ta RSS', 'Soro site na RSS'],
+  ['My account', 'Àkáǹtì mi', 'Asusuna', 'Akaụntụ m'],
+  ['Woriki never holds your money. Buyers pay you directly.', 'Woriki kì í di owó rẹ mú. Àwọn olùrajà ń sanwó fún ọ tààrà.', 'Woriki ba ya riƙe kuɗinka. Masu saye suna biyan ka kai tsaye.', 'Woriki anaghị ejide ego gị. Ndị na-azụ na-akwụ gị ozugbo.'],
+  ['Woriki never asks for your codes, or for payment into any account.', 'Woriki kì í béèrè kóòdù rẹ, tàbí ìsanwó sínú àkáǹtì kankan.', 'Woriki ba ta tambayar lambobinka, ko biya a wani asusu.', 'Woriki anaghị ajụ koodu gị, ma ọ bụ ịkwụ ụgwọ n’akaụntụ ọ bụla.'],
 
   // Authenticator for every store owner
   ['Everyone signs in with a one-time code sent to their email, so there is no password list to leak. Every store owner also uses an authenticator app, set up with their store: signing in needs a code from their phone too, so a stolen email is not enough.', 'Gbogbo ènìyàn ń wọlé pẹ̀lú kóòdù ìgbà kan tí a fi ránṣẹ́ sí ímeèlì wọn, nítorí náà kò sí àkójọ ọ̀rọ̀ìgbaniwọlé tó lè jò. Gbogbo olówó ṣọ́ọ̀bù tún ń lo áàpù authenticator, tí wọ́n ṣètò pẹ̀lú ṣọ́ọ̀bù wọn: wíwọlé tún nílò kóòdù láti fóònù wọn, nítorí náà ímeèlì tí a jí kò tó.', 'Kowa yana shiga da lamba ta sau ɗaya da aka aika zuwa imel ɗinsa, don haka babu jerin kalmomin sirri da zai fita. Kowane mai shago kuma yana amfani da manhajar authenticator, wadda aka saita tare da shagonsa: shiga yana buƙatar lamba daga wayarsa ma, don haka imel da aka sace bai isa ba.', 'Onye ọ bụla na-abanye site na koodu otu oge e zitere na email ya, ya mere enweghị ndepụta okwuntughe ga-apụta. Onye nwe ụlọ ahịa ọ bụla na-ejikwa ngwa authenticator, nke ọ hazere ya na ụlọ ahịa ya: ịbanye na-achọkwa koodu site na ekwentị ya, ya mere email e zuru ezughị.'],

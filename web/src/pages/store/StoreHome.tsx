@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, LayoutGrid, List, MessageCircle, Search } from 'lucide-react';
 import { naira } from '../../lib/money';
 import { filterShop, shopColours, type ShopFilters } from '../../lib/listFilter';
@@ -13,7 +13,6 @@ import { useT } from '../../lib/i18n';
 export default function StoreHome() {
   const { head, base, design, products, cart, setQty, productQty, wholesaler, bundles } = useStore();
   const { t } = useT();
-  const location = useLocation();
   const [sp, setSp] = useSearchParams();
   const sf: ShopFilters = useMemo(() => ({ q: sp.get('q') ?? '', colour: sp.get('colour') ?? '', instock: sp.get('instock') === '1' ? '1' : '' }), [sp]);
   const sortParam = sp.get('sort');
@@ -24,10 +23,7 @@ export default function StoreHome() {
   const [limit, setLimit] = useState(24);
   useEffect(() => { setLimit(24); }, [sf, sort]);
   useEffect(() => { if (head) document.title = `${head.name} · Shop online`; }, [head]);
-  // Menu links like /#about scroll to their section.
-  useEffect(() => {
-    if (location.hash) setTimeout(() => document.querySelector(location.hash)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
-  }, [location.hash]);
+  // Menu links like /#about scroll to their section (components/HashScroll, site-wide).
 
   const sorted = useMemo(() => (sort ? sortProducts(products, sort) : [...products.filter((p) => p.featured), ...products.filter((p) => !p.featured)]), [products, sort]);
   const shown = useMemo(() => filterShop(sorted, sf), [sorted, sf]);
