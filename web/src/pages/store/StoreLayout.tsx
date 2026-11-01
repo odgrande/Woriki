@@ -36,7 +36,7 @@ function Frame({ children, allowClosed }: { children: React.ReactNode; allowClos
   const { t } = useT();
   const [menu, setMenu] = useState(false);
   const location = useLocation();
-  useEffect(() => { setMenu(false); window.scrollTo(0, 0); }, [location.pathname]);
+  useEffect(() => { setMenu(false); }, [location.pathname]); // scrolling: components/HashScroll
 
   const name = head?.name ?? '';
   const logo = imageUrl(head?.logo_path ?? null);

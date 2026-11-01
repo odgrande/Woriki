@@ -62,12 +62,24 @@ const sessionKey = (token: string): string => {
 /** Records the sign-in (sellers are alerted about new ones), then asks for the authenticator code if they set one up. */
 function Strong({ sessionKey: key, userId }: { sessionKey: string; userId: string }) {
   const { s, refresh } = useStrength();
+  const { pathname } = useLocation();
   useEffect(() => { recordSignIn(key); }, [key]);
+  // A store owner without an authenticator: the database shows them nothing until they set one up
+  // (after their first day), so ask here rather than offering to create a store.
+  const [ownsStore, setOwnsStore] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (!s || s.hasAuthenticator || !supabase) return;
+    supabase.rpc('owns_a_store').then(({ data, error }) => setOwnsStore(error ? false : data === true));
+  }, [s]);
   if (!s) return <Splash text="Opening your store…" />;
   if (s.hasAuthenticator && s.level !== 'aal2') {
     // Never open the dashboard past an authenticator that could not be read: try again instead.
     if (!s.factorId) return <Splash text="Checking your authenticator… If this stays, reload the page." />;
     return <AuthenticatorGate factorId={s.factorId} onDone={refresh} />;
+  }
+  if (!s.hasAuthenticator && pathname !== '/app/start') {
+    if (ownsStore === null) return <Splash text="Opening your store…" />;
+    if (ownsStore) return <AuthenticatorRequired onDone={refresh} />;
   }
   return (
     <MerchantProvider userId={userId}>

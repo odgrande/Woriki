@@ -13,7 +13,7 @@ const PREVIEW_KEY = 'woriki-site-lang-preview';
 /** Languages a native speaker has checked: these show to everyone. All three since 31 Oct 2026. */
 export const CHECKED: Lang[] = ['yo', 'ha', 'ig'];
 
-type State = { lang: Lang; preview: boolean };
+type State = { lang: Lang; preview: boolean; v?: number };
 const listeners = new Set<() => void>();
 const read = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
 const write = (k: string, v: string | null) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* storage blocked */ } };
@@ -37,14 +37,18 @@ let state: State = typeof window === 'undefined' ? { lang: 'en', preview: false 
 type Dicts = Partial<Record<Lang, Record<string, string>>>;
 let dicts: Dicts | null = null;
 let loading: Promise<void> | null = null;
-function loadDicts() {
-  if (dicts || loading) return;
+function loadDicts(): Promise<void> {
+  if (dicts) return Promise.resolve();
+  if (loading) return loading;
   loading = import('./siteDict').then((m) => {
     dicts = m.SITE_DICTS;
-    state = { ...state }; // a new snapshot, so every translated page redraws
+    state = { ...state, v: (state.v ?? 0) + 1 }; // a new snapshot (and version), so every translated page redraws
     listeners.forEach((f) => f());
   }, () => { loading = null; /* offline: try again on the next language change */ });
+  return loading ?? Promise.resolve();
 }
+/** Resolves once the chosen language's words are here (at once for English). The app waits for it before its first draw. */
+export const siteLangReady = (): Promise<void> => (state.lang === 'en' ? Promise.resolve() : loadDicts().catch(() => {}));
 if (state.lang !== 'en') loadDicts();
 
 export function setSiteLang(lang: Lang) {
@@ -78,5 +82,5 @@ export const st = (text: string, vars?: Record<string, string | number>) => site
 
 export function useSiteLang() {
   const s = useSyncExternalStore(subscribe, snapshot, snapshot);
-  return { lang: s.lang, preview: s.preview, t: (text: string, vars?: Record<string, string | number>) => siteTranslate(s.lang, text, vars) };
+  return { lang: s.lang, preview: s.preview, v: s.v ?? 0, t: (text: string, vars?: Record<string, string | number>) => siteTranslate(s.lang, text, vars) };
 }

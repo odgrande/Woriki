@@ -17,8 +17,8 @@ export function useSession(client: SupabaseClient | null = supabase): Session | 
 /** A shopper's own sign-in (stores, checkout, /me): never the seller's. */
 export const useBuyerSession = () => useSession(buyer);
 
-export async function signOut(client: SupabaseClient | null = supabase) {
-  await client?.auth.signOut();
+export async function signOut(client: SupabaseClient | null = supabase, scope: 'global' | 'local' | 'others' = 'global') {
+  await client?.auth.signOut({ scope });
 }
 
 /** Database error codes to sentences a merchant can act on. */

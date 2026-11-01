@@ -6,11 +6,10 @@ import { useSiteLang } from '../lib/siteLang';
 
 /** Plain pages (contact, FAQ, legal): same header language as the landing page, quieter. */
 export default function PageShell({ title, kicker, children }: { title: string; kicker: string; children: ReactNode }) {
-  const { t, lang } = useSiteLang();
+  const { t, lang, v } = useSiteLang();
   // A link to a section (/terms#woriki-affiliate) lands on that section; anything else starts at the top.
-  // A link to a section is handled site-wide (components/HashScroll); anything else starts at the top.
-  useEffect(() => { if (!window.location.hash) window.scrollTo(0, 0); }, [title]);
-  useEffect(() => { document.title = `${t(title)} · Woriki`; }, [title, lang]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Starting at the top, and links to a section, are handled site-wide (components/HashScroll).
+  useEffect(() => { document.title = `${t(title)} · Woriki`; }, [title, lang, v]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="min-h-screen flex flex-col">
       <SiteHeader />

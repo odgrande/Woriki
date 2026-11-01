@@ -133,7 +133,9 @@ export function buildProducts(rows: string[][], mapping: Mapping): { products: I
 /** The merchant's catalogue as a CSV in Woriki's template format (re-importable). */
 export function toCsv(rows: (string | number)[][]): string {
   const cell = (v: string | number) => {
-    const s = String(v ?? '');
+    let s = String(v ?? '');
+    // Text that a spreadsheet would run as a formula (a buyer named "=HYPERLINK(...)") is kept as plain text.
+    if (typeof v === 'string' && /^[=+\-@\t\r]/.test(s)) s = `'${s}`;
     return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   return '﻿' + rows.map((r) => r.map(cell).join(',')).join('\r\n') + '\r\n';

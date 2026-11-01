@@ -91,7 +91,7 @@ Deno.serve(async (req) => {
     return new Response('ok', { status: 200 });
   }
   // An order counts only when paid into the account its checkout was opened for.
-  if (payment && landedIn && !/^(PRO|FEA|THR)-/.test(payment.orderReference)) {
+  if (payment && !/^(PRO|FEA|THR)-/.test(payment.orderReference)) {
     const { data: o } = await admin.from('orders').select('paid_into').eq('reference', payment.orderReference).maybeSingle();
     // No account on the order means its checkout was opened on Woriki's own account.
     if (o && (o.paid_into ?? null) !== landedIn) {

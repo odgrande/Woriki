@@ -112,7 +112,7 @@ function Hero() {
   return (
     <section className="border-beam-b grid lg:grid-cols-[1.35fr_1fr]">
       <div className="p-5 sm:p-8 lg:p-12 lg:border-beam-r border-beam-b lg:border-b-0 flex flex-col justify-center gap-8 min-w-0">
-        <RevealText className="text-[13vw] sm:text-[10vw] lg:text-[6.6vw] font-extrabold uppercase tracking-tightest leading-[0.86]" stagger={0.09}>
+        <RevealText key={tr('Wholesale.')} className="text-[13vw] sm:text-[10vw] lg:text-[6.6vw] font-extrabold uppercase tracking-tightest leading-[0.86]" stagger={0.09}>
           {tr('Wholesale.')}<br />{tr('Retail.')}<br /><span className="text-signal">{tr('One store.')}</span>
         </RevealText>
         <p data-reveal="up" className="text-lg lg:text-xl font-medium leading-relaxed max-w-xl">

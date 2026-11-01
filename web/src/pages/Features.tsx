@@ -70,7 +70,7 @@ const badge = (p: Plan, t: (s: string) => string) => p === 'pro'
   : <span className="border-2 border-signal text-signal font-tech text-[9px] px-1 py-px">{t('Free')}</span>;
 
 export default function Features() {
-  const { t, lang } = useSiteLang();
+  const { t, lang, v } = useSiteLang();
   const [show, setShow] = useState<'all' | 'free' | 'pro'>('all');
   const groups = useMemo(() => {
     const list = F.filter(([, , p]) => show === 'all' || (show === 'free' ? p !== 'pro' : p !== 'free'))
@@ -81,7 +81,7 @@ export default function Features() {
     const letter = (name: string) => name.normalize('NFD').replace(/[̀́̄]/g, '').normalize('NFC').slice(0, 1).toUpperCase();
     for (const f of list) { const k = letter(f[0]); by.set(k, [...(by.get(k) ?? []), f]); }
     return [...by.entries()];
-  }, [show, lang]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [show, lang, v]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <PageShell title="Everything Woriki does." kicker="Features · A to Z">
       <div className="grid gap-10">

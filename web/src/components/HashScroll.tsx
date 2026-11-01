@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useLocation, useNavigationType } from 'react-router-dom';
 
 // Links to a section (/app/grow#invite, /terms#woriki-affiliate, /s/shop/#about) land
@@ -10,10 +10,14 @@ const TRIES = [60, 250, 600, 1100, 1800, 2800];
 export default function HashScroll() {
   const { pathname, hash } = useLocation();
   const how = useNavigationType();
+  const lastPath = useRef<string | null>(null);
   useEffect(() => {
-    const id = decodeURIComponent(hash.slice(1));
-    // A new page starts at the top; Back and Forward keep where the visitor was.
-    if (!id) { if (how !== 'POP') window.scrollTo(0, 0); return; }
+    let id = hash.slice(1);
+    try { id = decodeURIComponent(id); } catch { /* a malformed hash: use it as it is */ }
+    const newPage = lastPath.current !== null && lastPath.current !== pathname;
+    lastPath.current = pathname;
+    // A new page starts at the top; Back and Forward keep where the visitor was; filters on the same page never jump.
+    if (!id) { if (newPage && how !== 'POP') window.scrollTo(0, 0); return; }
     let stopped = false;
     const stop = () => { stopped = true; };
     const events = ['wheel', 'touchstart', 'keydown', 'mousedown'] as const;

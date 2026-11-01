@@ -1,3 +1,4 @@
+import { siteLangReady } from './lib/siteLang';
 import HashScroll from './components/HashScroll';
 import { StrictMode, Suspense } from 'react';
 import { lazyPage } from './lib/lazy';
@@ -115,7 +116,8 @@ const storePages = (
 
 const Loading = () => <div className="min-h-screen grid place-items-center font-tech text-xs uppercase">Loading…</div>;
 
-createRoot(document.getElementById('root')!).render(
+// A visitor who chose Yoruba, Hausa or Igbo sees the page in their language from the first draw.
+siteLangReady().finally(() => createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
       <HashScroll />
@@ -215,7 +217,7 @@ createRoot(document.getElementById('root')!).render(
       <ScrollReveal enabled={ownHost} />
     </BrowserRouter>
   </StrictMode>,
-);
+));
 
 // Offline app shell for the shop phone (production builds only).
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {

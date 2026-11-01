@@ -334,8 +334,9 @@ test('shop-floor changes: staff only, and an offline change replayed twice appli
   await assert.rejects(
     user(staff.id, (c) => c.query('update product_variants set stock_on_hand = 999 where id = $1', [v.id])),
     /permission denied/);
-  // But they can change the price.
-  await user(staff.id, (c) => c.query('update product_variants set retail_price_kobo = 600000 where id = $1', [v.id]));
+  // They can change the price, with the authenticator code (never with an email code alone).
+  await assert.rejects(user(staff.id, (c) => c.query('update product_variants set retail_price_kobo = 1 where id = $1', [v.id])), /needs_authenticator/);
+  await strong(staff.id, (c) => c.query('update product_variants set retail_price_kobo = 600000 where id = $1', [v.id]));
   assert.equal(Number((await variant(v.id)).retail_price_kobo), 600000);
 });
 
@@ -3068,7 +3069,7 @@ test('invoices: numbered per store, totals with discount, VAT and delivery, sent
   assert.deepEqual([pub.state, pub.lines.length, pub.woriki_line, Number(pub.due_kobo)], ['overdue', 2, true, 3371250]);   // due date has passed
   assert.ok(await admin.query('select seen_at from invoices where id = $1', [a.id]).then((r) => r.rows[0].seen_at));
   // Payments: part, then the rest. Not more than is due; not by another store.
-  const pay = (who, amt) => user(who, (c) => q1(c, `select * from public.record_invoice_payment($1, $2, 'transfer', null, null)`, [a.id, amt]));
+  const pay = (who, amt) => strong(who, (c) => q1(c, `select * from public.record_invoice_payment($1, $2, 'transfer', null, null)`, [a.id, amt]));
   await assert.rejects(pay(other.owner, 1000), /not_found/);
   await assert.rejects(pay(s.owner, 99999999), /bad_amount/);
   await pay(s.owner, 1000000);
@@ -3203,7 +3204,8 @@ test('staff permissions: Pro has 2 staff, each does only what the owner ticked, 
 
   // The owner ticks products: now the price change goes through.
   await owner((c) => c.query(`select public.set_staff_permissions($1, $2, null, array['stock', 'products'])`, [s.m.id, stall]));
-  await user(stall, (c) => c.query('update product_variants set retail_price_kobo = 450000 where id = $1', [v.id]));
+  await assert.rejects(user(stall, (c) => c.query('update product_variants set retail_price_kobo = 1 where id = $1', [v.id])), /needs_authenticator/); // staff change prices only with the authenticator
+  await strong(stall, (c) => c.query('update product_variants set retail_price_kobo = 450000 where id = $1', [v.id]));
   assert.equal(Number((await variant(v.id)).retail_price_kobo), 450000);
   await assert.rejects(strong(stall, (c) => c.query(`select public.set_staff_permissions($1, $2, null, array['orders'])`, [s.m.id, stall])), /owner_only/);
 
@@ -3437,7 +3439,7 @@ test('authenticator required: Payment received needs it; a new one is alerted; 7
   // An older account that sets one up now (or someone who took the email over) waits 72 hours.
   await admin.query(`update auth.users set created_at = now() - interval '60 days' where id = $1`, [s.owner]);
   await assert.rejects(strong(s.owner, (c) => c.query(`update merchants set pay_note = 'Opay 9999999999' where id = $1`, [s.m.id])), /authenticator_cooling/);
-  await admin.query(`update auth.mfa_factors set updated_at = now() - interval '73 hours' where id = $1`, [f.id]);
+  await admin.query(`update auth.mfa_factors set created_at = now() - interval '73 hours' where id = $1`, [f.id]);
   await strong(s.owner, (c) => c.query(`update merchants set pay_note = 'GTBank 0123456789, Ada Ltd' where id = $1`, [s.m.id]));
 
   // Added and removed authenticators are alerted once each, by Woriki's own job.
@@ -3449,4 +3451,34 @@ test('authenticator required: Payment received needs it; a new one is alerted; 7
   await admin.query('select public.queue_authenticator_alerts()');
   assert.deepEqual(await kinds(), ['authenticator_added', 'authenticator_removed']);
   await assert.rejects(user(s.owner, (c) => c.query('select public.queue_authenticator_alerts()')), /permission denied/);
+});
+
+test('strong sessions: an owner needs the authenticator code after their first day; staff without one keep their limited access; sign-ins via the API are alerted', async () => {
+  const s = await ownedStore('strong-shop');
+  const { variants: [v] } = await makeProduct(s.m.id, { variants: [{ sku: 'SS-1', stock: 5 }] });
+  await fillStore(s.m.id);
+  // First day: setting up with the email code works.
+  await user(s.owner, (c) => c.query('update product_variants set retail_price_kobo = 480000 where id = $1', [v.id]));
+  // After the first day, an email code alone sees and changes nothing.
+  await admin.query(`update auth.users set created_at = now() - interval '3 days' where id = $1`, [s.owner]);
+  await user(s.owner, (c) => c.query('update product_variants set retail_price_kobo = 1 where id = $1', [v.id]));
+  assert.equal(Number((await variant(v.id)).retail_price_kobo), 480000, 'price unchanged at aal1');
+  assert.equal(await user(s.owner, (c) => q1(c, 'select count(*)::int n from merchants where id = $1', [s.m.id])).then((r) => r.n), 0);
+  assert.equal(await user(s.owner, (c) => q1(c, 'select public.owns_a_store() ok')).then((r) => r.ok), true, 'the dashboard can still ask for the authenticator');
+  // With the code, everything works again.
+  await strong(s.owner, (c) => c.query('update product_variants set retail_price_kobo = 470000 where id = $1', [v.id]));
+  assert.equal(Number((await variant(v.id)).retail_price_kobo), 470000);
+
+  // A sign-in made straight through the API is found by Woriki's job and alerted (never twice).
+  const { rows: [sess] } = await admin.query(`insert into auth.sessions (user_id, user_agent, ip) values ($1, 'curl/8.0', '102.89.1.2') returning id`, [s.owner]);
+  await admin.query('select public.queue_sign_in_alerts()');
+  await admin.query('select public.queue_sign_in_alerts()');
+  const alerts = await admin.query(`select data from notifications where kind = 'new_sign_in' and dedupe_key = $1`, ['signin:' + sess.id]).then((r) => r.rows);
+  assert.equal(alerts.length, 1);
+  assert.equal(alerts[0].data.device, 'curl/8.0');
+
+  // Phone alerts only go to the browsers' push services.
+  await assert.rejects(anon((c) => c.query('select public.push_subscribe_order($1, $2, $3, $4)', ['tok', 'https://evil.example.com/x', 'B'.repeat(86), 'A'.repeat(21)])), /order|not available|push_endpoint_known/);
+  assert.equal(await admin.query(`select public.push_endpoint_ok('https://evil.example.com/x') ok`).then((r) => r.rows[0].ok), false);
+  assert.equal(await admin.query(`select public.push_endpoint_ok('https://fcm.googleapis.com/fcm/send/abc') ok`).then((r) => r.rows[0].ok), true);
 });
