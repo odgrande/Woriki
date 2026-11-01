@@ -1,3 +1,4 @@
+import { useExitIntent } from '../lib/exitIntent';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Check, ChevronDown, MessageCircle, X } from 'lucide-react';
@@ -54,7 +55,6 @@ const questions = [
   { q: 'Is a card needed?', a: 'No card to start, ever. If you choose Pro, you pay on the payment provider’s secure page by card or transfer, and it never renews by itself.' },
 ];
 
-const SEEN = 'woriki-start-popup';
 
 export default function StartStore() {
   const offer = useOffer();
@@ -66,23 +66,8 @@ export default function StartStore() {
   const [faq, setFaq] = useState<number | null>(0);
   useEffect(() => { document.title = 'Stock, orders and delivery for wholesalers · Woriki'; }, []);
 
-  // "Before you go": once per visitor, when the mouse leaves for the tabs (computers),
-  // or after a good look at the page (phones). Never on a first glance.
-  useEffect(() => {
-    let shown = false;
-    try { shown = localStorage.getItem(SEEN) === '1'; } catch { /* show at most once this visit */ }
-    if (shown) return;
-    const start = Date.now();
-    const show = () => {
-      if (shown || Date.now() - start < 12_000) return;
-      shown = true; setAsk(true);
-      try { localStorage.setItem(SEEN, '1'); } catch { /* fine */ }
-    };
-    const leave = (e: MouseEvent) => { if (e.clientY <= 0 && !e.relatedTarget) show(); };
-    const timer = window.setTimeout(() => { if (window.matchMedia('(pointer: coarse)').matches && window.scrollY > 900) show(); }, 45_000);
-    document.addEventListener('mouseout', leave);
-    return () => { document.removeEventListener('mouseout', leave); window.clearTimeout(timer); };
-  }, []);
+  // "Before you go": when the visitor is about to leave (lib/exitIntent, once per visit, shared with the rest of the site).
+  useExitIntent(() => setAsk(true));
   useEffect(() => {
     if (!ask) return;
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setAsk(false); };

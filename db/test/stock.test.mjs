@@ -1626,8 +1626,9 @@ test('team invites: clear refusals, a real resend, and joining on any sign-in', 
   await assert.rejects(asOwner((c) => c.query(`select public.invite_staff($1, 'team-helper@example.com')`, [m.id])), /invite_just_sent/);
   // Ten minutes later a resend goes out.
   await admin.query(`update merchant_invites set created_at = now() - interval '11 minutes' where email = 'team-helper@example.com'`);
+  const beforeResend = await emails();
   await asOwner((c) => c.query(`select public.invite_staff($1, 'team-helper@example.com')`, [m.id]));
-  assert.equal(await emails(), 2);
+  assert.equal(await emails(), beforeResend + 1, 'the resend is emailed');
   const team = await asOwner((c) => c.query('select * from public.store_team($1)', [m.id])).then((r) => r.rows);
   assert.ok(team.find((t) => t.email === 'team-helper@example.com').pending && team.find((t) => t.email === 'team-helper@example.com').invited_at);
   // Staff cannot invite.

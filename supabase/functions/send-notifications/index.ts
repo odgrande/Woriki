@@ -79,12 +79,15 @@ async function couriersDue() {
 }
 
 Deno.serve(async () => {
+  // Anyone with the public key can call this; runs are spaced 10 seconds apart (it only ever sends what is queued).
+  const { data: may, error: mayError } = await admin.rpc('job_may_run', { p_job: 'send-notifications', p_seconds: 10 });
+  if (!mayError && may === false) return Response.json({ ok: true, skipped: 'ran moments ago' });
   const photos = await purgePhotos().catch((e) => { console.error('photo purge failed', e); return 0; });
   await couriersDue().catch((e) => console.error('courier booking failed', e));
   if (!KEY) return Response.json({ ok: true, photos, skipped: 'RESEND_API_KEY not set; queue kept' });
 
   const { data, error } = await admin.rpc('claim_notifications', { p_limit: 20 });
-  if (error) return Response.json({ ok: false, error: error.message }, { status: 500 });
+  if (error) { console.error('claim_notifications failed', error.message); return Response.json({ ok: false }, { status: 500 }); }
 
   let sent = 0, skipped = 0, failed = 0, alerts = 0;
   for (const n of (data ?? []) as Claimed[]) {

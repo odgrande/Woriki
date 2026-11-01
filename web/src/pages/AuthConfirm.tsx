@@ -60,7 +60,7 @@ export default function AuthConfirm() {
         <div className="p-6 grid gap-5">
           {state === 'used' || !tokenHash ? (
             <>
-              <h1 className="text-3xl font-extrabold uppercase tracking-tightest leading-[0.9]">This link has been used</h1>
+              <h1 className="text-3xl font-extrabold uppercase tracking-tightest leading-[0.9]">{tokenHash ? 'This link has been used' : 'This link is not complete'}</h1>
               <p className="opacity-80">Sign-in links work once and expire after an hour. Ask for a new one and tap it straight away.</p>
               <Link to={/^\/(s\/|me(\/|$))/.test(next) ? next.replace(/\?.*$/, '') : `/login?next=${encodeURIComponent(next)}`} className="bg-black text-white h-12 grid place-items-center font-bold uppercase hover:bg-signal">Send a new code</Link>
             </>

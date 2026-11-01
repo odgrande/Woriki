@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigationType } from 'react-router-dom';
 
 // Links to a section (/app/grow#invite, /terms#woriki-affiliate, /s/shop/#about) land
 // on that section on every page. Pages load their content a moment later and push the
@@ -9,9 +9,11 @@ const TRIES = [60, 250, 600, 1100, 1800, 2800];
 
 export default function HashScroll() {
   const { pathname, hash } = useLocation();
+  const how = useNavigationType();
   useEffect(() => {
     const id = decodeURIComponent(hash.slice(1));
-    if (!id) return;
+    // A new page starts at the top; Back and Forward keep where the visitor was.
+    if (!id) { if (how !== 'POP') window.scrollTo(0, 0); return; }
     let stopped = false;
     const stop = () => { stopped = true; };
     const events = ['wheel', 'touchstart', 'keydown', 'mousedown'] as const;
@@ -21,6 +23,6 @@ export default function HashScroll() {
       document.getElementById(id)?.scrollIntoView({ block: 'start' });
     }, ms));
     return () => { timers.forEach((t) => window.clearTimeout(t)); events.forEach((e) => window.removeEventListener(e, stop)); };
-  }, [pathname, hash]);
+  }, [pathname, hash]); // eslint-disable-line react-hooks/exhaustive-deps
   return null;
 }

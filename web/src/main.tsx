@@ -108,6 +108,7 @@ const storePages = (
     <Route path="track" element={<TrackLookup />} />
     <Route path="policies" element={<StorePolicies />} />
     <Route path="checkout" element={<Checkout />} />
+    <Route path="cart" element={<Navigate to="../checkout" replace />} />
     <Route path="*" element={<StoreNotFound />} />
   </>
 );

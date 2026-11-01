@@ -789,6 +789,8 @@ const ROWS: [string, string, string, string][] = [
 
   // What's new page
   ['Follow by RSS', 'Tẹ̀lé pẹ̀lú RSS', 'Bi ta RSS', 'Soro site na RSS'],
+  ['Your store, open today. Free.', 'Ṣọ́ọ̀bù rẹ, ṣíṣí lónìí. Lọ́fẹ̀ẹ́.', 'Shagonka, a buɗe yau. Kyauta.', 'Ụlọ ahịa gị, mepere taa. N’efu.'],
+  ['Rather we set it up with you?', 'Ṣé o fẹ́ ká jọ ṣètò rẹ̀?', 'Kana so mu saita shi tare da kai?', 'Ị chọrọ ka anyị hazie ya gị na anyị?'],
   ['My account', 'Àkáǹtì mi', 'Asusuna', 'Akaụntụ m'],
   ['Woriki never holds your money. Buyers pay you directly.', 'Woriki kì í di owó rẹ mú. Àwọn olùrajà ń sanwó fún ọ tààrà.', 'Woriki ba ya riƙe kuɗinka. Masu saye suna biyan ka kai tsaye.', 'Woriki anaghị ejide ego gị. Ndị na-azụ na-akwụ gị ozugbo.'],
   ['Woriki never asks for your codes, or for payment into any account.', 'Woriki kì í béèrè kóòdù rẹ, tàbí ìsanwó sínú àkáǹtì kankan.', 'Woriki ba ta tambayar lambobinka, ko biya a wani asusu.', 'Woriki anaghị ajụ koodu gị, ma ọ bụ ịkwụ ụgwọ n’akaụntụ ọ bụla.'],
