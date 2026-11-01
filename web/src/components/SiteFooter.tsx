@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, Rss, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { ArrowUpRight, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { Wordmark } from './Logo';
 import { COMPANY } from '../lib/company';
 import SocialLinks from './SocialLinks';
@@ -95,10 +95,12 @@ export default function SiteFooter({ children }: { children?: ReactNode }) {
       </div>
       <div className="px-4 sm:px-6 lg:px-10 pt-10 pb-6">
         <Wordmark className="w-full h-auto text-concrete" title="Woriki" />
-        <div className="mt-6 flex flex-col sm:flex-row justify-between gap-2 font-tech text-[10px] uppercase opacity-40">
-          <span>{t('© {year} Woriki · Merchant Operating System', { year: new Date().getFullYear() })} · {t('Built in Lagos, Nigeria')}</span>
-          <a href="/rss.xml" className="inline-flex items-center gap-1.5 hover:text-signal hover:opacity-100"><Rss className="w-3 h-3" /> {t('RSS feed')}</a>
-        </div>
+        {/* One line on wider screens; two on phones. (RSS lives on the What's new page.) */}
+        <p className="mt-6 font-tech text-[10px] uppercase opacity-40 grid gap-1 sm:block">
+          <span>{t('© {year} Woriki · Merchant Operating System', { year: new Date().getFullYear() })}</span>
+          <span className="hidden sm:inline"> · </span>
+          <span>{t('Built in Lagos, Nigeria')}</span>
+        </p>
       </div>
     </footer>
   );
