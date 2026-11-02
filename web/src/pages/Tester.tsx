@@ -4,7 +4,7 @@ import { ArrowRight, Eye, MessageSquareText, ShoppingBag, Store } from 'lucide-r
 import { LogoA } from '../components/Logo';
 import { START_URL } from '../components/SiteHeader';
 import { supabase } from '../lib/supabase';
-import { forgetTester, isCode, normCode, readTester, saveTester, showCode } from '../lib/tester';
+import { forgetTester, greetName, isCode, normCode, readTester, saveTester, showCode } from '../lib/tester';
 import { isTestMode, usePublicSettings } from '../lib/settings';
 
 type Info = { ok: boolean; name?: string; focus?: string | null; joined?: boolean };
@@ -83,7 +83,7 @@ export default function Tester() {
             <section className="grid gap-5">
               <p className="label text-signal">You are invited · code {showCode(code)}</p>
               <h1 className="text-[11vw] sm:text-6xl lg:text-7xl font-extrabold uppercase tracking-tightest leading-[0.88] [text-wrap:balance]">
-                {mine ? <>You’re in, {info.name}.</> : <>Hi {info.name}. Help us test Woriki.</>}
+                {mine ? <>You’re in, {greetName(info.name)}.</> : <>Hi {greetName(info.name)}. Help us test Woriki.</>}
               </h1>
               <p className="text-lg opacity-80 max-w-2xl">
                 {mine ? `Use Woriki the way you normally would. Whenever something is easy, confusing or broken, tap Feedback at the bottom right of the page.${testing ? ' Payments use practice money and no real courier comes, so try everything.' : ''}`

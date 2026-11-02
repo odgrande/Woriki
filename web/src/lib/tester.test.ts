@@ -1,12 +1,23 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { inviteMessage, isCode, normCode, showCode, whatsappTo } from './tester.ts';
+import { greetName, inviteMessage, isCode, normCode, showCode, whatsappTo } from './tester.ts';
 
 test('tester codes: typed any way, shown in two halves', () => {
   assert.equal(normCode(' abcde-2345k '), 'ABCDE2345K');
   assert.equal(showCode('ABCDE2345K'), 'ABCDE-2345K');
   assert.ok(isCode('ABCDE2345K'));
   assert.ok(!isCode('ABCDE'));
+});
+
+test('greeting: first name, or a title with the name after it', () => {
+  assert.equal(greetName('Ada Obi'), 'Ada');
+  assert.equal(greetName('MR Adedeji'), 'Mr Adedeji');
+  assert.equal(greetName('mrs. Bisi Ade'), 'Mrs. Bisi');
+  assert.equal(greetName('Chief Okafor'), 'Chief Okafor');
+  assert.equal(greetName('Dr'), 'Dr', 'a title alone stays as typed');
+  assert.equal(greetName('  '), 'there');
+  assert.equal(greetName(null), 'there');
+  assert.match(inviteMessage('MR Adedeji', 'ABCDE2345K'), /^Hi Mr Adedeji, /);
 });
 
 test('invite: first name, the link, and WhatsApp only for a real phone number', () => {

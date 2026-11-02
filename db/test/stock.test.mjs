@@ -2770,6 +2770,11 @@ test('testers: own link, join, pages counted, feedback, switch off', async () =>
   assert.deepEqual(open, { ok: true, name: 'Ada', focus: 'Open a store and add 3 products', joined: false }, 'code typed in lower case with a dash still works; only the first name shows');
   assert.equal(JSON.stringify(open).includes('0803'), false, 'how we reach them is never shown');
   assert.deepEqual(await anon((c) => q1(c, 'select public.tester_open($1) r', ['ZZZZZZZZZZ'])).then((x) => x.r), { ok: false });
+  // A title stays with the name after it ("Hi Mr Adedeji", never "Hi MR"); still not the full name.
+  const mr = await asAdmin(founder, (c) => q1(c, `select public.admin_add_tester('MR Adedeji Bello', null, null) r`)).then((x) => x.r);
+  assert.equal(await anon((c) => q1(c, 'select public.tester_open($1) r', [mr.code])).then((x) => x.r.name), 'Mr Adedeji');
+  assert.deepEqual(await admin.query(`select public.tester_greeting('Dr') a, public.tester_greeting('mrs. Bisi Ade') b, public.tester_greeting('Chief') c`).then((r) => r.rows[0]),
+    { a: 'Dr', b: 'Mrs. Bisi', c: 'Chief' });
 
   // Nothing is counted before they join.
   assert.equal(await anon((c) => q1(c, 'select public.tester_seen($1, $2) r', [code, '/market'])).then((x) => x.r.ok), false);

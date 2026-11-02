@@ -29,9 +29,20 @@ export const FELT = [
 ] as const;
 export type Felt = (typeof FELT)[number][0];
 
+// Titles people are often written with: "Mr Adedeji" is greeted as Mr Adedeji, never just "Mr".
+const TITLE = /^(mr|mrs|ms|miss|mx|dr|prof|engr|eng|chief|alhaji|alhaja|alh|pastor|pst|rev|madam|mama|baba|sir|hon|barr|arc|aunty|auntie|uncle|bro|sis|sister|brother|prince|princess|evang|deacon|deaconess|elder|otunba|capt|lady)\.?$/i;
+
+/** How to greet someone from the name typed for them: the first name, or the title with the next word. */
+export function greetName(name: string | null | undefined): string {
+  const w = (name ?? '').trim().split(/\s+/).filter(Boolean);
+  if (!w.length) return 'there';
+  if (w.length > 1 && TITLE.test(w[0])) return `${w[0][0].toUpperCase()}${w[0].slice(1).toLowerCase()} ${w[1]}`;
+  return w[0];
+}
+
 /** The invite message a founder sends, with a wa.me link when "how to reach" is a Nigerian phone. */
 export function inviteMessage(name: string, code: string) {
-  const first = name.trim().split(/\s+/)[0] || 'there';
+  const first = greetName(name);
   return `Hi ${first}, here is your private link to test Woriki before everyone else: ${testerLink(code)}\nOpen it, tap Join, then use Woriki as you normally would. Tap Feedback on any page to tell us how it went.`;
 }
 export function whatsappTo(reach: string | null | undefined): string | null {
