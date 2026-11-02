@@ -14,6 +14,7 @@ import { findOrders, ORDER_LIMIT, useCustomers, useOrders, type OrderRowDb } fro
 import { filterCustomers, filterOrders, type OrderFilters } from '../../lib/listFilter';
 import { FilterBar, Menu, NoMatch, Pick, useFilters, usePage } from './Filters';
 import { orderUpdate, saveWaLang, savedWaLang, waLink, WA_LANGS, type WaLang } from '../../lib/whatsapp';
+import { TestChip } from '../../components/TestMode';
 
 const steps = [
   { key: 'paid', label: 'Paid' },
@@ -327,6 +328,7 @@ function OrderRow({ o, onChange, picked, onPick, shipping, flag, check, onFlagge
         <button type="button" onClick={() => setOpen(!open)} className="text-left min-w-0" aria-expanded={open}>
           <span className="flex items-center gap-2 min-w-0">
             <span className="font-semibold truncate">{o.customers?.name ?? 'Buyer'}</span>
+            {o.test && <TestChip className="shrink-0" />}
             {wholesale && <span className="font-tech text-[9px] uppercase border-2 border-signal text-signal px-1.5 shrink-0">Wholesale</span>}
             {flag && <span className="font-tech text-[9px] uppercase bg-signal text-white px-1.5 shrink-0" title="You flagged this buyer to Woriki">{flag === 'open' || flag === 'reviewing' ? 'Flagged' : flag === 'actioned' ? 'Flagged · acted on' : 'Flagged · reviewed'}</span>}
             <ChevronDown className={`w-3.5 h-3.5 opacity-40 shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />

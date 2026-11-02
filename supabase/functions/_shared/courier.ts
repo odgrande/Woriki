@@ -10,6 +10,7 @@
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { lagosDate, packageItems, parcelFor, SHIPBUBBLE_API, totalWeight, updateFromShipbubble } from './shipbubble.ts';
 import { fullAddress, pickAfterPayment, shipbubbleEmail } from './delivery.ts';
+import { courierKeyProblem, testModeOn } from './testmode.ts';
 
 export type Ship = { api_key: string; sender_address_code: number; category_id: number | null; auto_book?: boolean };
 export type Order = Record<string, unknown>;
@@ -36,6 +37,9 @@ export async function shipFor(admin: SupabaseClient, merchantId: string): Promis
 }
 
 export async function sb(key: string, path: string, body?: unknown) {
+  // Test mode: only Shipbubble test keys book, so no real rider is sent; afterwards only live keys.
+  const problem = courierKeyProblem(key, await testModeOn());
+  if (problem) return { ok: false, status: 409, data: { status: 'error', message: problem } as Record<string, unknown> };
   const res = await fetch(`${SHIPBUBBLE_API}${path}`, {
     method: body === undefined ? 'GET' : 'POST',
     headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },

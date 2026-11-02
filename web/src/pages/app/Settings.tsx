@@ -15,6 +15,7 @@ import { NeedsAuthenticator, SignInSecurity } from '../../components/Authenticat
 import { useStrength } from '../../lib/security';
 import BirthdayPicker from '../../components/BirthdayPicker';
 import { ALL_PERMS, has, PRO_LIMITS, STAFF_PERMS, type StaffPerm } from '../../lib/plan';
+import { isTestMode, usePublicSettings } from '../../lib/settings';
 
 export default function Settings() {
   const { current, reload } = useMerchant();
@@ -453,6 +454,7 @@ function Delivery({ merchantId, owner, name, whatsapp }: { merchantId: string; o
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [woriki, setWoriki] = useState(false);
+  const testing = isTestMode(usePublicSettings());
   const load = useCallback(async () => {
     const { data } = await supabase!.rpc('shipping_status', { p_merchant: merchantId });
     const row = (data as ShipStatus[] | null)?.[0];
@@ -501,12 +503,13 @@ function Delivery({ merchantId, owner, name, whatsapp }: { merchantId: string; o
         </div>
       ) : owner ? (
         <form onSubmit={connect} className="grid gap-3">
+          {testing && <p role="note" className="border-2 border-black bg-amber-300 text-black p-3 text-sm"><b>Test mode:</b> use your Shipbubble <b>test</b> key (it starts with sb_sandbox_). Bookings are practice runs: no rider comes and your wallet is not charged.</p>}
           <ol className="text-sm grid gap-1 list-decimal pl-5 opacity-80">
-            <li>Create a free account at shipbubble.com and fund the wallet you pay couriers from.</li>
-            <li>In Shipbubble: Settings, API keys. Copy the key (it starts with sb_).</li>
+            <li>{testing ? 'Create a free account at shipbubble.com.' : 'Create a free account at shipbubble.com and fund the wallet you pay couriers from.'}</li>
+            <li>{testing ? 'In Shipbubble: Settings, API keys. Copy the test key (it starts with sb_sandbox_).' : 'In Shipbubble: Settings, API keys. Copy the key (it starts with sb_).'}</li>
             <li>Paste it here with the address couriers pick up from.</li>
           </ol>
-          <input name="key" required autoComplete="off" spellCheck={false} placeholder="sb_prod_… or sb_sandbox_…" aria-label="Shipbubble API key" className={`${field} font-tech`} />
+          <input name="key" required autoComplete="off" spellCheck={false} placeholder={testing ? 'sb_sandbox_…' : 'sb_prod_…'} aria-label="Shipbubble API key" className={`${field} font-tech`} />
           <div className="grid sm:grid-cols-2 gap-3">
             <input name="name" required defaultValue={name} placeholder="Sender name" aria-label="Sender name" className={field} />
             <input name="phone" required defaultValue={whatsapp ?? ''} inputMode="tel" placeholder="Sender phone" aria-label="Sender phone" className={field} />

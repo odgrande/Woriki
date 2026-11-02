@@ -12,6 +12,7 @@ import { rememberHeld } from './Held';
 import { useT } from '../../lib/i18n';
 import Couriers, { quoteFresh, type Quote } from './Couriers';
 import { useHumanCheck, WAIT_FOR_CHECK } from '../../lib/humanCheck';
+import { isTestMode, usePublicSettings } from '../../lib/settings';
 
 type Details = { name: string; phone: string; email: string; address: string; city: string; state: string };
 const SAVED = 'woriki-buyer-details';
@@ -29,6 +30,7 @@ export default function Checkout() {
   const { slug, base, head, lines, total, count, short, bundleLines, orderItems, pieces, noOnlinePay, clearCart } = useStore();
   // No active Bachs account for this store: the order goes to the store on WhatsApp and the buyer pays the store directly.
   const direct = head?.pays_online === false;
+  const testing = isTestMode(usePublicSettings());
   // A WhatsApp order Woriki saved: its number, tracking link and the message for the store.
   const [placed, setPlaced] = useState<{ ref: string; track: string; until: string; wa: string } | null>(null);
   const session = useBuyerSession();
@@ -290,6 +292,7 @@ export default function Checkout() {
               <p role="alert" className="border-2 border-[var(--accent)] p-3 text-sm">{t('This store sells wholesale only: reach the minimum for each product to check out.')} {short.map((x) => `${x.product.name}: ${x.have} of ${x.need}`).join(' · ')}. <Link to={`${base}/`} className="underline">{t('Keep shopping')}</Link></p>
             )}
             {human.node}
+            {!direct && testing && <p role="note" className="border-2 border-black bg-amber-300 text-black p-3 text-sm font-bold">{t('Test mode: no real money is taken. On the payment page, use the Test cards panel.')}</p>}
             {direct ? (
               <button disabled={busy || short.length > 0} className="bg-[#25D366] text-black border-2 border-black h-14 font-bold uppercase text-base flex items-center justify-center gap-3 hover:bg-black hover:text-white disabled:opacity-60">
                 <MessageCircle className="w-5 h-5" /> {busy ? t('Holding your items…') : t('Hold my order and send it on WhatsApp')}

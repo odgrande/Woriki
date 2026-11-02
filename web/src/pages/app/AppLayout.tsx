@@ -17,6 +17,7 @@ import Announcements from '../../components/Announcements';
 import { GoingLiveStrip } from './GoingLive';
 import { ClosingBanner } from './DeleteStore';
 import SiteBanner from '../../components/SiteBanner';
+import { TestModeBanner } from '../../components/TestMode';
 import { EmailLink } from '../../components/SiteFooter';
 import { AuthenticatorGate, AuthenticatorRequired } from '../../components/Authenticator';
 import { recordSignIn, useStrength } from '../../lib/security';
@@ -213,6 +214,7 @@ function Shell() {
           </div>
         )}
         <SiteBanner />
+        <TestModeBanner />
         {(() => {
           const h = held?.stores.find((x) => x.id === current?.id && x.status === 'suspended');
           return h ? (

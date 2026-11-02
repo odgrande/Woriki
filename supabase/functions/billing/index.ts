@@ -12,6 +12,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { BACHS_LIVE_API, BACHS_SANDBOX_API, koboToDecimal } from '../_shared/bachs.ts';
 import { corsHeaders, json, SITE_URL } from '../_shared/http.ts';
+import { paymentsLive, testModeOn } from '../_shared/testmode.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const admin = createClient(SUPABASE_URL, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
@@ -29,6 +30,8 @@ Deno.serve(async (req) => {
 
   // The checkout page itself, the same for Pro and the Throne.
   const open = async (p: { reference: string; amount_kobo: number }, merchantId: string, metadata: Record<string, unknown>, success: string, cancel: string) => {
+    // Practice money (the sandbox key) only in test mode.
+    if (!paymentsLive() && !(await testModeOn())) return json(req, 503, { error: 'Online payment is not available right now. Try again later.' });
     const { data: m } = await admin.from('merchants').select('name').eq('id', merchantId).single();
     const base = KEY.startsWith('sk_live_') ? BACHS_LIVE_API : BACHS_SANDBOX_API;
     const res = await fetch(`${base}/v1/checkout-sessions`, {

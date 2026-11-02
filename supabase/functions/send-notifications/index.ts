@@ -95,6 +95,9 @@ Deno.serve(async (req) => {
     if (!may) { await new Promise((r) => setTimeout(r, GAP_SECONDS * 1000)); may = await mayRun(); }
     if (!may) return Response.json({ ok: true, skipped: 'ran moments ago' });
   }
+  // Tell the database which payment key the servers hold: the live key ends test mode.
+  const bachsKey = Deno.env.get('BACHS_API_KEY') ?? '';
+  if (bachsKey) await admin.rpc('sync_payments_mode', { p_live: bachsKey.startsWith('sk_live_') }).then(({ error }) => { if (error) console.error('sync_payments_mode', error.message); });
   const photos = await purgePhotos().catch((e) => { console.error('photo purge failed', e); return 0; });
   await couriersDue().catch((e) => console.error('courier booking failed', e));
   if (!KEY) return Response.json({ ok: true, photos, skipped: 'RESEND_API_KEY not set; queue kept' });

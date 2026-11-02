@@ -63,6 +63,9 @@ function TrackView({ t, updated }: { t: Tracking; updated: Date | null }) {
   const { design, base } = useStore();
   const { t: tr } = useT();
   const [printing, setPrinting] = useState(false);
+  // Placed while Woriki was in test mode: practice money, no real courier.
+  const [isTest, setIsTest] = useState(false);
+  useEffect(() => { supabase?.rpc('order_is_test', { p_tracking_token: t.tracking_token }).then(({ data }) => setIsTest(data === true)); }, [t.tracking_token]);
   useEffect(() => { document.title = `${HEADLINE[t.status] ?? 'Your order'} · ${t.reference}`; }, [t.status, t.reference]);
   useEffect(() => {
     if (!printing) return;
@@ -99,6 +102,7 @@ function TrackView({ t, updated }: { t: Tracking; updated: Date | null }) {
   return (
     <div className="max-w-2xl mx-auto px-4 py-10">
       <div className="no-print">
+        {isTest && <p role="note" className="mb-4 border-2 border-black bg-amber-300 text-black px-3 py-2 text-sm font-bold">{tr('Test order: no real money was paid and no real courier is sent.')}</p>}
         <p className="label text-[var(--accent)] mb-2">{t.merchant} · {t.reference}</p>
         <h1 className="text-4xl sm:text-5xl font-extrabold uppercase tracking-tightest leading-[0.9] mb-6">
           {t.customer_first_name ? `${t.customer_first_name}, ` : ''}{tr(t.direct && t.status === 'pending_payment' ? 'Your order is with the store' : HEADLINE[t.status] ?? t.status).toLowerCase()}

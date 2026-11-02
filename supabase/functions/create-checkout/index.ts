@@ -17,6 +17,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { BACHS_LIVE_API, BACHS_SANDBOX_API, checkoutSessionBody, koboToDecimal, platformFeeKobo } from '../_shared/bachs.ts';
 import { corsHeaders, foreignOrigin, json, SITE_URL, trustOrigin } from '../_shared/http.ts';
 import { isHuman } from '../_shared/turnstile.ts';
+import { paymentsLive, testModeOn } from '../_shared/testmode.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY')!;
@@ -94,7 +95,8 @@ Deno.serve(async (req) => {
       : { error: 'This store takes orders on WhatsApp for now. Send your order there and pay the store directly.', code: 'pay_on_whatsapp' });
   }
   // A store without its own active Bachs account: the order is saved and held, and the buyer pays the store directly.
-  const direct = gate === 'direct';
+  // Practice money (the sandbox key) only in test mode: otherwise the buyer pays the store directly.
+  const direct = gate === 'direct' || (gate === 'ok' && !paymentsLive() && !(await testModeOn()));
   if (gate === 'too_many_checkouts') return json(req, 429, { error: 'Too many orders started from this connection. Wait a few minutes, or pay the ones you started.' });
 
   // Who is buying: a signed-in account (verified by Supabase) or a guest.

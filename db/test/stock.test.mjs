@@ -3482,3 +3482,52 @@ test('strong sessions: an owner needs the authenticator code after their first d
   assert.equal(await admin.query(`select public.push_endpoint_ok('https://evil.example.com/x') ok`).then((r) => r.rows[0].ok), false);
   assert.equal(await admin.query(`select public.push_endpoint_ok('https://fcm.googleapis.com/fcm/send/abc') ok`).then((r) => r.rows[0].ok), true);
 });
+
+test('test mode: new orders are marked, practice payments only while testing, and the live payment key ends it', async () => {
+  const boss = await makeAdmin('boss-test-mode@example.com');
+  const s = await ownedStore('test-mode-shop');
+  const { variants: [v] } = await makeProduct(s.m.id, { variants: [{ sku: 'TM-1', stock: 50 }] });
+  await fillStore(s.m.id);
+  await readyBachs(s.m.id);
+  const on = () => anon((c) => q1(c, 'select public.test_mode_on() as is_on')).then((r) => r.is_on);
+  const online = () => anon((c) => q1(c, `select public.store_pays_online('test-mode-shop') o`)).then((r) => r.o);
+  const isTest = (ref) => admin.query('select test, tracking_token from orders where reference = $1', [ref]).then((r) => r.rows[0]);
+
+  // On from the start: new orders are test orders, the tracking page knows, and nobody can unmark one.
+  assert.equal(await on(), true);
+  assert.equal(await online(), true);
+  const o1 = await anon((c) => checkout(c, 'test-mode-shop', 'Ada', nextPhone(), [{ variant_id: v.id, quantity: 1 }]));
+  const r1 = await isTest(o1.order_reference);
+  assert.equal(r1.test, true);
+  assert.equal(await anon((c) => q1(c, 'select public.order_is_test($1) t', [r1.tracking_token])).then((r) => r.t), true);
+  assert.equal(await anon((c) => q1(c, 'select public.order_is_test($1) t', ['no-such-token'])).then((r) => r.t), false);
+  await admin.query('update orders set test = false where reference = $1', [o1.order_reference]);
+  assert.equal((await isTest(o1.order_reference)).test, true, 'a test order stays a test order');
+
+  // Test mode off with the practice key: online checkout closes, the buyer pays the store directly.
+  const off = await asAdmin(boss, (c) => q1(c, `select public.admin_set_setting('test_mode', 'false') id`)).then((r) => r.id);
+  assert.equal(await on(), false);
+  assert.equal(await online(), false);
+  assert.equal(await service((c) => q1(c, `select public.allow_checkout('test-mode-shop', null, 'web') g`)).then((r) => r.g), 'direct');
+  const o2 = await anon((c) => checkout(c, 'test-mode-shop', 'Bola', nextPhone(), [{ variant_id: v.id, quantity: 1 }]));
+  assert.equal((await isTest(o2.order_reference)).test, false);
+  await asAdmin(boss, (c) => c.query('select public.admin_undo($1)', [off]));
+  assert.equal(await on(), true);
+
+  // Only Woriki's servers say the payment key is live; then test mode ends and cannot come back.
+  await assert.rejects(asAdmin(boss, (c) => c.query(`select public.admin_set_setting('payments_live', 'true')`)), /set_by_server/);
+  await assert.rejects(user(s.owner, (c) => c.query('select public.sync_payments_mode(true)')), /forbidden|permission denied/);
+  await service((c) => c.query('select public.sync_payments_mode(true)'));
+  assert.equal(await on(), false);
+  assert.equal(await online(), true, 'real payments with the live key');
+  const ps = await anon((c) => q1(c, 'select public.public_settings() s')).then((r) => r.s);
+  assert.deepEqual([ps.test_mode, ps.payments_live], [false, true]);
+  await assert.rejects(asAdmin(boss, (c) => c.query(`select public.admin_set_setting('test_mode', 'true')`)), /payments_live/);
+  const o3 = await anon((c) => checkout(c, 'test-mode-shop', 'Chidi', nextPhone(), [{ variant_id: v.id, quantity: 1 }]));
+  assert.equal((await isTest(o3.order_reference)).test, false);
+
+  // Back to the practice key (for the tests after this one).
+  await service((c) => c.query('select public.sync_payments_mode(false)'));
+  await admin.query(`update platform_settings set value = 'true' where key = 'test_mode'`);
+  assert.equal(await on(), true);
+});

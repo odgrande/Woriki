@@ -5,6 +5,7 @@ import { LogoA } from '../components/Logo';
 import { START_URL } from '../components/SiteHeader';
 import { supabase } from '../lib/supabase';
 import { forgetTester, isCode, normCode, readTester, saveTester, showCode } from '../lib/tester';
+import { isTestMode, usePublicSettings } from '../lib/settings';
 
 type Info = { ok: boolean; name?: string; focus?: string | null; joined?: boolean };
 
@@ -21,6 +22,7 @@ export default function Tester() {
   const [mine, setMine] = useState(readTester() === code && isCode(code));
   const [busy, setBusy] = useState(false);
   const [typed, setTyped] = useState('');
+  const testing = isTestMode(usePublicSettings());
 
   useEffect(() => { document.title = 'Test Woriki · invite only'; }, []);
   useEffect(() => {
@@ -84,7 +86,7 @@ export default function Tester() {
                 {mine ? <>You’re in, {info.name}.</> : <>Hi {info.name}. Help us test Woriki.</>}
               </h1>
               <p className="text-lg opacity-80 max-w-2xl">
-                {mine ? 'Use Woriki the way you normally would. Whenever something is easy, confusing or broken, tap Feedback at the bottom right of the page.'
+                {mine ? `Use Woriki the way you normally would. Whenever something is easy, confusing or broken, tap Feedback at the bottom right of the page.${testing ? ' Payments use practice money and no real courier comes, so try everything.' : ''}`
                   : 'You are one of a few people trying Woriki before everyone else. Use it like you normally would and tell us how it went. Every word is read by the founders.'}
               </p>
               {info.focus && (
@@ -115,7 +117,9 @@ export default function Tester() {
                 <ol className="grid gap-0.5 bg-black border-2 border-black">
                   {[
                     ['Join below', 'This device remembers you are testing.'],
-                    ['Use the real Woriki', 'Open a store or shop as a buyer. Orders and payments are real, so only pay for what you really want.'],
+                    testing
+                      ? ['Use Woriki, with practice money', 'Open a store or shop as a buyer. Payments use practice money (on the payment page, use the Test cards panel) and courier bookings are practice runs. No real money moves and no rider comes.']
+                      : ['Use the real Woriki', 'Open a store or shop as a buyer. Orders and payments are real, so only pay for what you really want.'],
                     ['Tap Feedback', 'At the bottom right of every page. Say what you were doing and how it felt; add a screenshot if it helps.'],
                   ].map(([h, b], i) => (
                     <li key={h} className="bg-concrete p-4 grid grid-cols-[auto_1fr] gap-4 items-start">

@@ -7,6 +7,8 @@ export type PublicSettings = {
   signups_open?: boolean; checkout_open?: boolean; market_open?: boolean; woriki_delivery?: boolean;
   site_banner?: { text: string; level: 'info' | 'warning' } | null;
   featured_week_kobo?: number; featured_max?: number; throne_open?: boolean; throne_min_bid_kobo?: number;
+  /** Test mode: practice payments and Shipbubble test keys only. Never on once payments are live. */
+  test_mode?: boolean; payments_live?: boolean;
 };
 
 let cache: Promise<PublicSettings> | null = null;
@@ -20,6 +22,9 @@ export function loadSettings(): Promise<PublicSettings> {
   }
   return cache;
 }
+
+/** Is Woriki in test mode (practice money, no real couriers)? */
+export const isTestMode = (s: PublicSettings) => s.test_mode === true && s.payments_live !== true;
 
 export function usePublicSettings(): PublicSettings {
   const [s, setS] = useState<PublicSettings>({});

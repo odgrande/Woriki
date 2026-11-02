@@ -150,6 +150,8 @@ const yo: Dict = {
   'Order {ref} was cancelled, and its pieces went back on sale.': 'A fagilé àṣẹ {ref}, àwọn ọjà rẹ̀ sì padà sí títà.',
   'See why': 'Wo ìdí',
   'The store confirmed your payment for order {ref}. Thank you!': 'Ṣọ́ọ̀bù ti fìdí ìsanwó rẹ fún àṣẹ {ref} múlẹ̀. A dúpẹ́!',
+  "Test mode: no real money is taken. On the payment page, use the Test cards panel.": "Ìdánwò ni èyí: a kò ní gba owó gidi. Ní ojú-ìwé ìsanwó, lo apá “Test cards”.",
+  "Test order: no real money was paid and no real courier is sent.": "Ọjà ìdánwò ni èyí: kò sí owó gidi tí a san, a kò sì rán ẹni ìfijíṣẹ́ gidi.",
 };
 
 const ha: Dict = {
@@ -295,6 +297,8 @@ const ha: Dict = {
   'Order {ref} was cancelled, and its pieces went back on sale.': 'An soke oda {ref}, kuma kayanta sun koma kasuwa.',
   'See why': 'Duba dalili',
   'The store confirmed your payment for order {ref}. Thank you!': 'Shagon ya tabbatar da biyanka na oda {ref}. Na gode!',
+  "Test mode: no real money is taken. On the payment page, use the Test cards panel.": "Gwaji ne: ba za a karɓi kuɗi na gaske ba. A shafin biya, yi amfani da sashen “Test cards”.",
+  "Test order: no real money was paid and no real courier is sent.": "Odar gwaji ce: ba a biya kuɗi na gaske ba, kuma ba a aika mai kai kaya na gaske ba.",
 };
 
 const ig: Dict = {
@@ -440,6 +444,8 @@ const ig: Dict = {
   'Order {ref} was cancelled, and its pieces went back on sale.': 'Akagbuola ọda {ref}, iberibe ya alaghachikwa n’ire ere.',
   'See why': 'Hụ ihe kpatara ya',
   'The store confirmed your payment for order {ref}. Thank you!': 'Ụlọ ahịa ekwadola ịkwụ ụgwọ gị maka ọda {ref}. Daalụ!',
+  "Test mode: no real money is taken. On the payment page, use the Test cards panel.": "Nke a bụ ule: a gaghị ewe ezigbo ego. Na peeji ịkwụ ụgwọ, jiri akụkụ “Test cards”.",
+  "Test order: no real money was paid and no real courier is sent.": "Ọda ule: a kwụghị ezigbo ego, a zighịkwa ezigbo onye na-ebuga ngwa.",
 };
 
 export const DICTS: Record<Lang, Dict> = { en: {}, yo, ha, ig };

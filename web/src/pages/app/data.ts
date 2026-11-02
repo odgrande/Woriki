@@ -19,6 +19,7 @@ export type OrderRowDb = {
   customers: { name: string; phone: string; wholesale_status: string } | null;
   /** The name typed for this order; the phone's saved name can differ. */ buyer_name?: string | null;
   /** 'direct': a WhatsApp order the buyer pays to the store, never through Woriki. */ pay_route?: string;
+  /** Placed while Woriki was in test mode: practice money, never send goods. */ test?: boolean;
   /** A WhatsApp payment's courier is booked at this time (15-minute safety window to undo). */ auto_book_at?: string | null;
   order_items: { quantity: number; unit_price_kobo: number; price_tier: string; bundle_id?: string | null; product_variants: { label: string; sku: string; products: { name: string } | null } | null }[];
   /** Bundles as sold; their pieces carry the bundle_id. */
@@ -62,7 +63,7 @@ export function ownName<T extends { buyer_name?: string | null; customers: { nam
   return o.buyer_name && o.customers ? { ...o, customers: { ...o.customers, name: o.buyer_name } } : o;
 }
 
-const ORDER_COLUMNS = 'id, reference, tracking_token, channel, status, subtotal_kobo, created_at, hold_expires_at, payment_url, buyer_email, delivery, delivery_by, courier_order_id, tracking_url, buyer_name, pay_route, auto_book_at, customers(name, phone, wholesale_status), order_items(quantity, unit_price_kobo, price_tier, bundle_id, product_variants(label, sku, products(name))), order_bundles(bundle_id, name, price_kobo, quantity), order_events(status, courier, waybill_number, created_at)';
+const ORDER_COLUMNS = 'id, reference, tracking_token, channel, test, status, subtotal_kobo, created_at, hold_expires_at, payment_url, buyer_email, delivery, delivery_by, courier_order_id, tracking_url, buyer_name, pay_route, auto_book_at, customers(name, phone, wholesale_status), order_items(quantity, unit_price_kobo, price_tier, bundle_id, product_variants(label, sku, products(name))), order_bundles(bundle_id, name, price_kobo, quantity), order_events(status, courier, waybill_number, created_at)';
 /**
  * Busy stores have thousands of orders. The dashboard loads every order that
  * still needs something done (up to 3,000) and the latest finished ones;
