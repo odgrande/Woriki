@@ -82,8 +82,10 @@ export default function Tester() {
           <>
             <section className="grid gap-5">
               <p className="label text-signal">You are invited · code {showCode(code)}</p>
-              <h1 className="text-[11vw] sm:text-6xl lg:text-7xl font-extrabold uppercase tracking-tightest leading-[0.88] [text-wrap:balance]">
-                {mine ? <>You’re in, {greetName(info.name)}.</> : <>Hi {greetName(info.name)}. Help us test Woriki.</>}
+              {/* The greeting and name on the first line, the rest under it. */}
+              <h1 className="grid gap-[0.18em] text-[9vw] sm:text-6xl lg:text-7xl font-extrabold uppercase tracking-tightest leading-[0.9] break-words">
+                <span className="block">Hi&nbsp;{greetName(info.name)}.</span>
+                <span className="block [text-wrap:balance]">{mine ? 'You’re in.' : 'Help us test Woriki.'}</span>
               </h1>
               <p className="text-lg opacity-80 max-w-2xl">
                 {mine ? `Use Woriki the way you normally would. Whenever something is easy, confusing or broken, tap Feedback at the bottom right of the page.${testing ? ' Payments use practice money and no real courier comes, so try everything.' : ''}`
