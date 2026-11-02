@@ -32,6 +32,9 @@ class SetContent {
   constructor(private value: string) {}
   element(el: { setAttribute(n: string, v: string): void }) { el.setAttribute('content', this.value); }
 }
+class Remove {
+  element(el: { remove(): void }) { el.remove(); }
+}
 class SetTitle {
   constructor(private value: string) {}
   element(el: { setInnerContent(v: string): void }) { el.setInnerContent(this.value); }
@@ -66,6 +69,12 @@ export const onRequest = async ({ request, params, next }: Ctx): Promise<Respons
       .on('meta[property="og:title"]', new SetContent(title))
       .on('meta[property="og:description"]', new SetContent(description))
       .on('meta[property="og:image"]', new SetContent(image))
+      .on('meta[name="twitter:image"]', new SetContent(image))
+      .on('meta[property="og:image:alt"]', new SetContent(title))
+      // The store's own photo: its type and size are not those of Woriki's card.
+      .on('meta[property="og:image:type"]', new Remove())
+      .on('meta[property="og:image:width"]', new Remove())
+      .on('meta[property="og:image:height"]', new Remove())
       .on('meta[name="twitter:card"]', new SetContent('summary_large_image'));
     return rewriter.transform(page);
   } catch {
