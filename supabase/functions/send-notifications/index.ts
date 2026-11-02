@@ -78,10 +78,23 @@ async function couriersDue() {
   return out.booked ?? 0;
 }
 
-Deno.serve(async () => {
-  // Anyone with the public key can call this; runs are spaced 10 seconds apart (it only ever sends what is queued).
-  const { data: may, error: mayError } = await admin.rpc('job_may_run', { p_job: 'send-notifications', p_seconds: 10 });
-  if (!mayError && may === false) return Response.json({ ok: true, skipped: 'ran moments ago' });
+const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
+const GAP_SECONDS = 5;
+const mayRun = async () => {
+  const { data, error } = await admin.rpc('job_may_run', { p_job: 'send-notifications', p_seconds: GAP_SECONDS });
+  return !!error || data !== false;
+};
+
+Deno.serve(async (req) => {
+  // Woriki's own servers (payout and bank codes) send at once. Anyone else with the public key
+  // gets one run every few seconds (it only ever sends what is queued). A call that lands just
+  // after a run waits out the gap and tries once more, so a code queued a moment ago is sent now,
+  // not at the next minute. Sending twice is harmless: emails carry a one-time key, alerts are marked once.
+  if (!SERVICE_KEY || req.headers.get('Authorization') !== `Bearer ${SERVICE_KEY}`) {
+    let may = await mayRun();
+    if (!may) { await new Promise((r) => setTimeout(r, GAP_SECONDS * 1000)); may = await mayRun(); }
+    if (!may) return Response.json({ ok: true, skipped: 'ran moments ago' });
+  }
   const photos = await purgePhotos().catch((e) => { console.error('photo purge failed', e); return 0; });
   await couriersDue().catch((e) => console.error('courier booking failed', e));
   if (!KEY) return Response.json({ ok: true, photos, skipped: 'RESEND_API_KEY not set; queue kept' });

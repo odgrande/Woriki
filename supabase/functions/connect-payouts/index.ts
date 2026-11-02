@@ -19,7 +19,8 @@ import { decimalKobo, destinationOf, koboDecimal, payoutState, verificationOf, v
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY')!;
-const admin = createClient(SUPABASE_URL, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
+const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+const admin = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
 const KEY = Deno.env.get('BACHS_API_KEY') ?? '';
 const BASE = KEY.startsWith('sk_live_') ? BACHS_LIVE_API : BACHS_SANDBOX_API;
 
@@ -120,7 +121,7 @@ async function readVerification(account: string, merchantId: string) {
   return v;
 }
 
-const sendNow = () => fetch(`${SUPABASE_URL}/functions/v1/send-notifications`, { method: 'POST', headers: { Authorization: `Bearer ${ANON_KEY}`, 'Content-Type': 'application/json' }, body: '{}' })
+const sendNow = () => fetch(`${SUPABASE_URL}/functions/v1/send-notifications`, { method: 'POST', headers: { Authorization: `Bearer ${SERVICE_KEY}`, 'Content-Type': 'application/json' }, body: '{}' })
   .catch((e) => console.error('send-notifications kick failed', e));
 
 const WHY: Record<string, string> = {

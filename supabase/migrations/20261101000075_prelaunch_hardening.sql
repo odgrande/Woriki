@@ -2,7 +2,7 @@
 -- 1. Product photos: anyone could list every file in the bucket (and so find unlisted
 --    products). Photos stay public by their links; only a store's own team can list its folder.
 -- 2. The email and alert job: anyone with the public key could start a run. It only ever
---    sends what is queued, but runs are now spaced at least 20 seconds apart.
+--    sends what is queued, but runs are now spaced a few seconds apart (set in send-notifications).
 -- 3. Staff invite emails were keyed to the second, so a resend in the same second as the
 --    invite (only possible in tests) was taken for a duplicate. Keyed to the millisecond now.
 

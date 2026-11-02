@@ -16,7 +16,8 @@ import { bankList, resolvedName, type Bank } from '../_shared/payout.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY')!;
-const admin = createClient(SUPABASE_URL, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
+const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+const admin = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
 const KEY = Deno.env.get('BACHS_API_KEY') ?? '';
 const BASE = KEY.startsWith('sk_live_') ? BACHS_LIVE_API : BACHS_SANDBOX_API;
 
@@ -106,7 +107,7 @@ Deno.serve(async (req) => {
     });
     if (error) return json(req, 409, { error: error.message === 'authenticator_cooling' ? COOLING : error.message, code: error.message });
     // Send the code now rather than at the next minute.
-    fetch(`${SUPABASE_URL}/functions/v1/send-notifications`, { method: 'POST', headers: { Authorization: `Bearer ${ANON_KEY}`, 'Content-Type': 'application/json' }, body: '{}' })
+    fetch(`${SUPABASE_URL}/functions/v1/send-notifications`, { method: 'POST', headers: { Authorization: `Bearer ${SERVICE_KEY}`, 'Content-Type': 'application/json' }, body: '{}' })
       .catch((e) => console.error('send-notifications kick failed', e));
     return json(req, 200, { ...data, account_name: found.name });
   }
