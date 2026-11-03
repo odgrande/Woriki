@@ -58,8 +58,6 @@ export async function turnOnOrderAlerts(client: SupabaseClient, trackingToken: s
 
 /** Remembered on the phone: this person turned on their seller alerts here (per person: two sellers can share a phone). */
 export const sellerAlertsKey = (userId: string) => `woriki-alerts-seller-${userId}`;
-export function sellerAlertsMarked(userId: string) { try { return localStorage.getItem(sellerAlertsKey(userId)) === '1'; } catch { return false; } }
-export function forgetSellerAlertsMark(userId: string) { try { localStorage.removeItem(sellerAlertsKey(userId)); } catch { /* storage blocked */ } }
 
 /** "Sign out everywhere else": every other phone stops getting this person's alerts too. This phone keeps its own. */
 export async function turnOffAlertsElsewhere(client: SupabaseClient) {

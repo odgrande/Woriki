@@ -4,7 +4,7 @@ import { LogOut, ShieldCheck } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useStrength, verifyCode, type Strength } from '../lib/security';
 import { turnOffAlertsElsewhere } from '../lib/push';
-import SignOutButton from './SignOutButton';
+import { signOut } from '../lib/auth';
 
 // The authenticator app (Google Authenticator, Microsoft Authenticator, 1Password…):
 // a 6-digit code that changes every 30 seconds, on the seller's own phone. Someone
@@ -36,7 +36,7 @@ export function AuthenticatorGate({ factorId, onDone }: { factorId: string; onDo
         <button disabled={busy || code.length !== 6} className="btn btn-accent justify-center">{busy ? 'Checking…' : 'Open my dashboard'}</button>
         <p className="text-xs opacity-70">Lost the phone with your authenticator? Email support@woriki.app from this address. After we check it is really you, we switch it off so you can set it up again.</p>
         <FraudWarning compact />
-        <SignOutButton className="label text-[10px] opacity-60 hover:opacity-100 justify-self-center">Sign out</SignOutButton>
+        <button type="button" onClick={() => signOut()} className="label text-[10px] opacity-60 hover:opacity-100 justify-self-center">Sign out</button>
       </form>
     </div>
   );
@@ -98,7 +98,7 @@ export function AuthenticatorRequired({ onDone }: { onDone: () => void }) {
         <AuthenticatorSetup onDone={onDone} label="Set it up now" />
         <p className="text-xs opacity-70">No smartphone you can install an app on? Email support@woriki.app from your account’s email and we will help.</p>
         <FraudWarning compact />
-        <SignOutButton className="label text-[10px] opacity-60 hover:opacity-100 justify-self-center">Sign out</SignOutButton>
+        <button type="button" onClick={() => signOut()} className="label text-[10px] opacity-60 hover:opacity-100 justify-self-center">Sign out</button>
       </div>
     </div>
   );

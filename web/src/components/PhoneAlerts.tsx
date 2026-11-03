@@ -21,6 +21,8 @@ export function SellerPhoneAlerts({ client, pro, userId }: { client: SupabaseCli
   const KEY = sellerAlertsKey(userId);
   const { state, on, setOn, setState } = useAlerts(KEY);
   const [busy, setBusy] = useState(false);
+  // Asked once, when turning alerts on: buyers' names and amounts show on this phone's lock screen.
+  const [own, setOwn] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const flip = async () => {
     setBusy(true); setMsg(null);
@@ -47,8 +49,14 @@ export function SellerPhoneAlerts({ client, pro, userId }: { client: SupabaseCli
       {state === 'ios-home-screen' && <p className="text-sm border-2 border-ink p-3">On iPhone, Apple allows alerts only from the home screen: tap <b>Share</b>, then <b>Add to Home Screen</b>, open Woriki from that icon and turn alerts on there.</p>}
       {state === 'unsupported' && <p className="text-sm opacity-75">This browser cannot show alerts. Open Woriki in Chrome on Android, or from the home screen on iPhone.</p>}
       {state === 'blocked' && <p className="text-sm border-2 border-ink p-3">Alerts are blocked for Woriki on this phone. Allow notifications for woriki.app in your browser settings, then come back and tap the button.</p>}
+      {!on && (state === 'off' || state === 'on') && (
+        <label className="flex items-start gap-3 border-2 border-ink p-3 cursor-pointer max-w-xl">
+          <input type="checkbox" checked={own} onChange={(e) => setOwn(e.target.checked)} className="mt-0.5 w-5 h-5 shrink-0 accent-[#FF3300]" />
+          <span className="text-sm"><b>This is my own phone.</b> Buyers’ names and order amounts will show on its lock screen. Never use alerts on a borrowed or shared phone.</span>
+        </label>
+      )}
       {(state === 'on' || state === 'off' || state === 'blocked') && (
-        <button type="button" onClick={flip} disabled={busy || state === 'blocked'}
+        <button type="button" onClick={flip} disabled={busy || state === 'blocked' || (!on && !own)}
           className={`justify-self-start px-6 py-3 font-bold uppercase border-2 border-ink disabled:opacity-50 ${on ? 'bg-paper hover:bg-ink hover:text-concrete' : 'bg-signal text-white hover:bg-ink'}`}>
           {busy ? 'One moment…' : on ? 'Turn off on this phone' : 'Turn on alerts on this phone'}
         </button>

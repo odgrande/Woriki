@@ -3,7 +3,7 @@ import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { Check, Copy, MessageCircle, PartyPopper } from 'lucide-react';
 import { LogoC } from '../../components/Logo';
 import { supabase } from '../../lib/supabase';
-import { friendlyError } from '../../lib/auth';
+import { friendlyError, signOut } from '../../lib/auth';
 import { useMerchant, type Merchant } from '../../lib/merchant';
 import { CATEGORIES, type Kind } from '../../lib/directory';
 import { Photos, PriceList } from './Switch';
@@ -11,7 +11,6 @@ import ProductForm, { blankVariant } from './ProductForm';
 import { clearInvite, readInvite } from '../../lib/invite';
 import { NewsTick, saveNews } from '../../components/NewsConsent';
 import BirthdayPicker from '../../components/BirthdayPicker';
-import SignOutButton from '../../components/SignOutButton';
 import { clearAffiliate, readAffiliate } from '../../lib/affiliate';
 
 // Opening a store, as easy as ABC: A, tell us about the store; B, bring in
@@ -31,7 +30,7 @@ export default function Start() {
     <div className="min-h-screen flex flex-col">
       <header className="border-beam-b flex items-center justify-between gap-4 px-4 lg:px-8 py-3">
         <LogoC merchant={current?.name ?? 'New store'} />
-        <SignOutButton className="label text-[10px] underline">Sign out</SignOutButton>
+        <button onClick={() => signOut()} className="label text-[10px] underline">Sign out</button>
       </header>
       <ol className="grid grid-cols-3 border-beam-b" aria-label="Setup steps">
         {STEPS.map(([letter, s], i) => (
