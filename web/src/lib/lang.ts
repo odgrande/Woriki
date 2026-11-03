@@ -165,6 +165,19 @@ const yo: Dict = {
   "{n} in your cart": "{n} nínú àpò rẹ",
   "This phone number already has an order waiting for payment at this store. Check your WhatsApp or email for its link, or place this order too.": "Nọ́ńbà fóònù yìí ti ní ọjà kan tí ó ń dúró de ìsanwó ní ṣọ́ọ̀bù yìí. Wo WhatsApp tàbí ímeèlì rẹ fún ìjápọ̀ rẹ̀, tàbí ṣe ọjà yìí náà.",
   "Place this order too": "Ṣe ọjà yìí náà",
+  "Open now": "Ó ṣí sílẹ̀ báyìí",
+  "Closed": "Ó ti tì",
+  "until {time}": "títí di {time}",
+  "opens {time}": "yóò ṣí ní {time}",
+  "opens tomorrow {time}": "yóò ṣí lọ́la ní {time}",
+  "opens {day} {time}": "yóò ṣí ní {day} ní {time}",
+  "Sunday": "Ọjọ́ Àìkú",
+  "Monday": "Ọjọ́ Ajé",
+  "Tuesday": "Ọjọ́ Ìṣẹ́gun",
+  "Wednesday": "Ọjọ́rú",
+  "Thursday": "Ọjọ́bọ̀",
+  "Friday": "Ọjọ́ Ẹtì",
+  "Saturday": "Ọjọ́ Àbámẹ́ta",
 };
 
 const ha: Dict = {
@@ -325,6 +338,19 @@ const ha: Dict = {
   "{n} in your cart": "{n} a kwandonka",
   "This phone number already has an order waiting for payment at this store. Check your WhatsApp or email for its link, or place this order too.": "Wannan lambar waya tuni tana da odar da ke jiran biya a wannan shagon. Duba WhatsApp ko imel ɗinka don hanyarta, ko ka yi wannan odar ma.",
   "Place this order too": "Yi wannan odar ma",
+  "Open now": "A buɗe yanzu",
+  "Closed": "A rufe",
+  "until {time}": "har zuwa {time}",
+  "opens {time}": "za a buɗe da {time}",
+  "opens tomorrow {time}": "za a buɗe gobe da {time}",
+  "opens {day} {time}": "za a buɗe ranar {day} da {time}",
+  "Sunday": "Lahadi",
+  "Monday": "Litinin",
+  "Tuesday": "Talata",
+  "Wednesday": "Laraba",
+  "Thursday": "Alhamis",
+  "Friday": "Jummaʼa",
+  "Saturday": "Asabar",
 };
 
 const ig: Dict = {
@@ -485,6 +511,19 @@ const ig: Dict = {
   "{n} in your cart": "{n} n’ụgbọ ahịa gị",
   "This phone number already has an order waiting for payment at this store. Check your WhatsApp or email for its link, or place this order too.": "Nọmba ekwentị a enweelarị ọda na-eche ịkwụ ụgwọ n’ụlọ ahịa a. Lelee WhatsApp ma ọ bụ email gị maka njikọ ya, ma ọ bụ mee ọda a kwa.",
   "Place this order too": "Mee ọda a kwa",
+  "Open now": "Emeghere ugbu a",
+  "Closed": "Emechiri",
+  "until {time}": "ruo {time}",
+  "opens {time}": "ga-emeghe n’elekere {time}",
+  "opens tomorrow {time}": "ga-emeghe echi n’elekere {time}",
+  "opens {day} {time}": "ga-emeghe na {day} n’elekere {time}",
+  "Sunday": "Ụbọchị Ụka",
+  "Monday": "Mọnde",
+  "Tuesday": "Tiuzdee",
+  "Wednesday": "Wenezdee",
+  "Thursday": "Tọọzdee",
+  "Friday": "Fraịdee",
+  "Saturday": "Satọdee",
 };
 
 export const DICTS: Record<Lang, Dict> = { en: {}, yo, ha, ig };

@@ -11,6 +11,8 @@ import { BundleTile } from './Bundles';
 import { useT } from '../../lib/i18n';
 import { buyer } from '../../lib/supabase';
 import { StoreReviewsSection } from '../../components/BuyerReviews';
+import { OpenBadge } from '../../components/MarketLight';
+import type { OpenHours } from '../../lib/marketHours';
 
 export default function StoreHome() {
   const { head, base, design, products, cart, setQty, productQty, wholesaler, bundles } = useStore();
@@ -145,6 +147,12 @@ function Filters({ f, sort, colours, set, total }: { f: ShopFilters; sort: SortO
 function About() {
   const { head, design, base, wholesaler } = useStore();
   const { t } = useT();
+  // The store's own opening hours: Open now, or when it opens (Lagos time).
+  const [hours, setHours] = useState<OpenHours | null>(null);
+  useEffect(() => {
+    if (!buyer || !head?.slug) return;
+    buyer.rpc('store_hours', { p_slugs: [head.slug] }).then(({ data }) => setHours(((data ?? []) as { open_hours: OpenHours }[])[0]?.open_hours ?? null));
+  }, [head?.slug]);
   if (!head) return null;
   const place = [head.market, head.city].filter(Boolean).join(', ');
   const kind = t(head.kind === 'wholesale' ? 'Wholesale' : head.kind === 'retail' ? 'Retail' : 'Wholesale & retail');
@@ -156,6 +164,7 @@ function About() {
       <div className={`p-6 lg:p-12 grid gap-4 content-start md:border-r-2 border-black border-b-2 md:border-b-0 ${SPAN_BUT_LAST[design.colsDesktop]}`}>
         <p className="label text-[11px] text-[var(--accent)]">{t('About')}</p>
         <h2 className="text-3xl lg:text-5xl font-extrabold uppercase tracking-tightest leading-[0.92] [overflow-wrap:anywhere]">{head.name}</h2>
+        <OpenBadge hours={hours} t={t} className="text-[11px]" />
         <p className="text-lg leading-relaxed max-w-[56ch] whitespace-pre-line opacity-90">
           {about || `${kind}${place ? ` from ${place}` : ''}. Order online, pay securely by card or bank transfer, and follow your delivery from shop to door.`}
         </p>

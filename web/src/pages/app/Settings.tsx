@@ -16,6 +16,7 @@ import { useStrength } from '../../lib/security';
 import BirthdayPicker from '../../components/BirthdayPicker';
 import { ALL_PERMS, has, PRO_LIMITS, STAFF_PERMS, type StaffPerm } from '../../lib/plan';
 import { isTestMode, usePublicSettings } from '../../lib/settings';
+import OpeningHours from './OpeningHours';
 
 export default function Settings() {
   const { current, reload } = useMerchant();
@@ -163,6 +164,7 @@ export default function Settings() {
         {msg && <p role="status" className="font-tech text-xs">{msg}</p>}
         {owner && <button disabled={!!busy} className="justify-self-start bg-signal text-white px-8 py-3.5 font-bold uppercase hover:bg-ink hover:text-concrete disabled:opacity-60">{busy ?? 'Save settings'}</button>}
       </form>
+      <OpeningHours merchantId={current.id} owner={owner} />
       <Delivery merchantId={current.id} owner={owner} name={current.name} whatsapp={current.whatsapp_phone} />
       <Locations merchantId={current.id} owner={owner} pro={current.plan === 'pro'} />
       <Team merchantId={current.id} owner={owner} store={current.name} pro={has(current.plan, 'custom_domain') || current.enterprise} enterprise={current.enterprise} />

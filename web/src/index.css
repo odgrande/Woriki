@@ -190,3 +190,10 @@ body:has(.storefront) .noise { display: none; }
   .map-pin { animation: none; }
   .map-pin-dot.is-top { animation: none; }
 }
+
+/* Market lights: open = a pulsing green light; closed = a red light that dims to ash, like a stall lamp going out. */
+@keyframes light-pulse { 0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, .6); } 100% { box-shadow: 0 0 0 10px rgba(34, 197, 94, 0); } }
+@keyframes light-dim { 0% { background-color: #FF3300; box-shadow: 0 0 0 5px rgba(255, 51, 0, .35); } 100% { background-color: #9CA3AF; box-shadow: 0 0 0 0 rgba(156, 163, 175, 0); } }
+.light-open { background-color: #22C55E; animation: light-pulse 2s ease-out infinite; }
+.light-closed { background-color: #9CA3AF; animation: light-dim 2.4s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .light-open, .light-closed { animation: none; } }

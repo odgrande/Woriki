@@ -3709,3 +3709,16 @@ test('automation pack: unpaid follow-up, reviews from real buyers, two-orders ch
   assert.ok(rows.some((x) => x.reference === o.order_reference || x.kind === 'Website order'), 'this month has the delivered orders');
   await assert.rejects(user(s.owner, (c) => c.query('select * from public.monthly_records_rows($1, $2)', [s.m.id, month])), /permission denied/);
 });
+
+test('opening hours: owners set them (checked), the Market reads them, nobody else changes them', async () => {
+  const s = await ownedStore('hours-shop');
+  const other = await ownedStore('hours-other');
+  const h = { days: [1, 2, 3, 4, 5, 6], from: '08:00', to: '18:00' };
+  await user(s.owner, (c) => c.query('update merchants set open_hours = $1 where id = $2', [JSON.stringify(h), s.m.id]));
+  for (const bad of [{ days: [], from: '08:00', to: '18:00' }, { days: [7], from: '08:00', to: '18:00' }, { days: [1], from: '18:00', to: '08:00' }, { days: [1], from: '8am', to: '6pm' }]) {
+    await assert.rejects(user(s.owner, (c) => c.query('update merchants set open_hours = $1 where id = $2', [JSON.stringify(bad), s.m.id])), /check|violat/);
+  }
+  await user(other.owner, (c) => c.query('update merchants set open_hours = $1 where id = $2', [JSON.stringify({ days: [0], from: '01:00', to: '02:00' }), s.m.id]));
+  const rows = await anon((c) => c.query('select * from public.store_hours($1)', [['hours-shop', 'hours-other']])).then((r) => r.rows);
+  assert.deepEqual(rows.map((x) => [x.slug, x.open_hours]), [['hours-shop', h]], 'another store cannot change them; stores without hours are left out');
+});

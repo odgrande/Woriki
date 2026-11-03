@@ -2,6 +2,10 @@ import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowRight, Crown, MapPin, Search, Sparkles, Star, Store, Trophy, ShieldCheck } from 'lucide-react';
 import PageShell from '../components/PageShell';
+import SiteHeader from '../components/SiteHeader';
+import SiteFooter from '../components/SiteFooter';
+import { MarketClosed, MarketLight, OpenBadge } from '../components/MarketLight';
+import type { OpenHours } from '../lib/marketHours';
 import { usePublicSettings } from '../lib/settings';
 import { supabase } from '../lib/supabase';
 import {
@@ -24,6 +28,7 @@ export default function Market() {
   const [crowns, setCrowns] = useState<Promoted[]>([]);
   const [spot, setSpot] = useState<Promoted | null>(null);
   const [ratings, setRatings] = useState<Ratings>({});
+  const [hours, setHours] = useState<Record<string, OpenHours>>({});
 
   useEffect(() => {
     if (!supabase) { setStores([]); return; }
@@ -33,6 +38,9 @@ export default function Market() {
         const list = (data ?? []) as DirectoryStore[];
         setStores(list);
         // Stars from real buyers' reviews, for every card at once.
+        if (list.length) supabase!.rpc('store_hours', { p_slugs: list.slice(0, 200).map((x) => x.slug) }).then(({ data: h }) => {
+          setHours(Object.fromEntries(((h ?? []) as { slug: string; open_hours: OpenHours }[]).map((x) => [x.slug, x.open_hours])));
+        });
         if (list.length) supabase!.rpc('store_ratings', { p_slugs: list.slice(0, 200).map((x) => x.slug) }).then(({ data: r }) => {
           setRatings(Object.fromEntries(((r ?? []) as { slug: string; average: number; reviews: number }[]).map((x) => [x.slug, { average: Number(x.average), reviews: x.reviews }])));
         });
@@ -68,16 +76,20 @@ export default function Market() {
   const select = 'border-beam bg-paper px-3 py-3 font-tech text-xs uppercase w-full';
   if (settings.market_open === false) {
     return (
-      <PageShell title="Find stores you can trust" kicker="Woriki Market">
-        <p className="text-lg leading-relaxed max-w-[62ch] opacity-90">{t('The Market directory is paused for a short while. Stores are still open: use the link a seller sent you, or check back soon.')}</p>
-      </PageShell>
+      <div className="min-h-screen flex flex-col">
+        <SiteHeader />
+        <main className="flex-1"><MarketClosed t={t} /></main>
+        <SiteFooter />
+      </div>
     );
   }
   return (
     <RatingsContext.Provider value={ratings}>
+    <HoursContext.Provider value={hours}>
     <PageShell title="Find stores you can trust" kicker="Woriki Market">
       {/* min-w-0: a long dropdown option never pushes the page wider than a small phone. */}
       <div className="grid gap-10 [&>*]:min-w-0">
+        <MarketLight t={t} />
         <div className="group border-beam overflow-hidden aspect-[21/9] max-h-[360px] w-full bg-rebar">
           <img src="/img/market-header.webp" alt={t('A busy open-air market from above: umbrellas, stalls and shoppers')} className="mono-img w-full h-full object-cover" fetchPriority="high" />
         </div>
@@ -190,12 +202,14 @@ export default function Market() {
         </section>
       </div>
     </PageShell>
+    </HoursContext.Provider>
     </RatingsContext.Provider>
   );
 }
 
 type Ratings = Record<string, { average: number; reviews: number }>;
 const RatingsContext = createContext<Ratings>({});
+const HoursContext = createContext<Record<string, OpenHours>>({});
 
 function Cards({ stores }: { stores: DirectoryStore[] }) {
   return (
@@ -210,6 +224,7 @@ function Card({ s }: { s: DirectoryStore }) {
   const logo = logoUrl(s.logo_path);
   const place = [s.market, s.city].filter(Boolean).join(', ');
   const rating = useContext(RatingsContext)[s.slug];
+  const open = useContext(HoursContext)[s.slug];
   return (
     <Link to={`/s/${s.slug}`} className="group grid gap-4 p-5 h-full content-start hover:bg-paper">
       <div className="flex items-start gap-4">
@@ -224,6 +239,7 @@ function Card({ s }: { s: DirectoryStore }) {
           </div>
           <h3 className="font-extrabold uppercase tracking-tight text-lg leading-tight [overflow-wrap:anywhere]">{s.name}</h3>
           {place && <p className="font-tech text-[10px] uppercase opacity-70 flex items-center gap-1"><MapPin className="w-3 h-3" /> {place}{s.locations > 1 ? ` · ${t('{n} branches', { n: s.locations })}` : ''}</p>}
+          <OpenBadge hours={open} t={t} />
         </div>
       </div>
       {s.tagline && <p className="text-sm">{s.tagline}</p>}
