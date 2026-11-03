@@ -1,4 +1,5 @@
 import { siteLangReady } from './lib/siteLang';
+import { protectImages } from './lib/protectImages';
 import HashScroll from './components/HashScroll';
 import { StrictMode, Suspense } from 'react';
 import { lazyPage } from './lib/lazy';
@@ -118,6 +119,7 @@ const storePages = (
 const Loading = () => <div className="min-h-screen grid place-items-center font-tech text-xs uppercase">Loading…</div>;
 
 // A visitor who chose Yoruba, Hausa or Igbo sees the page in their language from the first draw.
+protectImages();
 siteLangReady().finally(() => createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>

@@ -1,9 +1,10 @@
-// Market hours, like a real market, in Lagos time (WAT). Woriki Market is open 8am–7pm every
-// day; after that it is the night market: buyers still order, sellers pack from 8am. A store's
-// own hours give its "Open now" or "Closed · opens 8:00am". No dependencies, for the tests.
+// Market hours, like a real market, in Lagos time (WAT): the same hours as the Lagos markets in
+// the footer clock (lib/market), Monday to Saturday 8am–6pm. Outside them buyers still order;
+// sellers pack from 8am. A store's own hours give its "Open now" or "Closed · opens 8:00am".
+// No dependencies, for the tests.
 
 export type OpenHours = { days: number[]; from: string; to: string };   // days: 0 Sunday … 6 Saturday
-export const MARKET = { from: '08:00', to: '19:00' } as const;
+export const MARKET = { from: '08:00', to: '18:00', days: [1, 2, 3, 4, 5, 6] } as const;
 export const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const;
 
 /** The day (0–6) and minutes since midnight in Lagos. */
@@ -22,7 +23,9 @@ export function clock(hhmm: string): string {
   return `${h % 12 === 0 ? 12 : h % 12}:${mm}${h < 12 ? 'am' : 'pm'}`;
 }
 
-export const marketOpen = (now = new Date()) => { const { minutes } = lagosNow(now); return minutes >= mins(MARKET.from) && minutes < mins(MARKET.to); };
+export const marketOpen = (now = new Date()) => { const { day, minutes } = lagosNow(now); return (MARKET.days as readonly number[]).includes(day) && minutes >= mins(MARKET.from) && minutes < mins(MARKET.to); };
+/** Closed because it is night (or early morning), or because it is Sunday daytime. */
+export const closedFor = (now = new Date()): 'night' | 'sunday' => { const { day, minutes } = lagosNow(now); return day === 0 && minutes >= mins(MARKET.from) && minutes < mins(MARKET.to) ? 'sunday' : 'night'; };
 
 export type StoreState = { open: true; until: string } | { open: false; opens: string; when: 'today' | 'tomorrow' | number };
 

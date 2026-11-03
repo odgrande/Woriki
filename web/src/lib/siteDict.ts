@@ -789,6 +789,9 @@ const ROWS: [string, string, string, string][] = [
 
   // What's new page
   ['Follow by RSS', 'Tẹ̀lé pẹ̀lú RSS', 'Bi ta RSS', 'Soro site na RSS'],
+  ["Sunday market","Ọjà Ọjọ́ Àìkú","Kasuwar Lahadi","Ahịa Ụbọchị Ụka"],
+  ["Monday to Saturday","Ọjọ́ Ajé sí Ọjọ́ Àbámẹ́ta","Litinin zuwa Asabar","Mọnde ruo Satọdee"],
+  ["Version {v}","Ẹ̀yà {v}","Siga {v}","Ụdị {v}"],
   ["Open now", "Ó ṣí sílẹ̀ báyìí", "A buɗe yanzu", "Emeghere ugbu a"],
   ["Closed", "Ó ti tì", "A rufe", "Emechiri"],
   ["until {time}", "títí di {time}", "har zuwa {time}", "ruo {time}"],

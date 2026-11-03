@@ -3751,3 +3751,17 @@ test('review requests: one email per buyer per store, about their latest order; 
   await assert.rejects(user(s.owner, (c) => c.query('select public.push_test($1)', [ep])), /too_many_tests/);
   await assert.rejects(anon((c) => c.query('select public.push_test($1)', [ep])), /permission denied/);
 });
+
+test('own web address: founders switch it live from Control (logged, the store is told); the store then opens at its address', async () => {
+  const boss = await makeAdmin('domain-boss@example.com');
+  const s = await ownedStore('domain-shop');
+  await admin.query(`update merchants set plan = 'pro', pro_until = now() + interval '30 days' where id = $1`, [s.m.id]);
+  await user(s.owner, (c) => c.query(`update merchants set custom_domain = 'Shop.AdaBeads.com' where id = $1`, [s.m.id]));
+  assert.equal(await anon((c) => q1(c, 'select public.store_for_domain($1) s', ['shop.adabeads.com'])).then((r) => r.s), null, 'waiting until founders connect it');
+  await assert.rejects(user(s.owner, (c) => c.query('select public.admin_set_domain($1, true)', [s.m.id])), /admin|forbidden|permission/);
+  await asAdmin(boss, (c) => c.query('select public.admin_set_domain($1, true)', [s.m.id]));
+  assert.equal(await anon((c) => q1(c, 'select public.store_for_domain($1) s', ['www.shop.adabeads.com'])).then((r) => r.s), 'domain-shop');
+  assert.equal(await admin.query(`select count(*)::int n from admin_audit where action = 'store.domain' and target_id = $1`, [s.m.id]).then((r) => r.rows[0].n), 1);
+  await asAdmin(boss, (c) => c.query('select public.admin_set_domain($1, false)', [s.m.id]));
+  assert.equal(await anon((c) => q1(c, 'select public.store_for_domain($1) s', ['shop.adabeads.com'])).then((r) => r.s), null);
+});

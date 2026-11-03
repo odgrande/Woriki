@@ -83,7 +83,7 @@ export function StoreDetail({ id, onClose }: { id: string; onClose: () => void }
   const [proUntil, setProUntil] = useState('');
   const [featured, setFeatured] = useState('');
   const [msg, setMsg] = useState({ title: '', body: '', level: 'info', ack: false });
-  const s = d.data?.store as (StoreRow & { delivery_mode: string; whatsapp_phone: string | null; tagline: string | null; status_changed_at: string | null; verified_at: string | null; payments: Record<string, string> | null; delete_after: string | null; deleted_at: string | null; delete_reason: string | null; delete_note: string | null }) | undefined;
+  const s = d.data?.store as (StoreRow & { delivery_mode: string; whatsapp_phone: string | null; tagline: string | null; status_changed_at: string | null; verified_at: string | null; payments: Record<string, string> | null; delete_after: string | null; deleted_at: string | null; delete_reason: string | null; delete_note: string | null; custom_domain?: string | null; domain_status?: string }) | undefined;
   const counts = (d.data?.counts ?? {}) as Record<string, number>;
   const members = (d.data?.members ?? []) as { user_id: string; email: string; role: string; blocked: boolean }[];
   const orders = (d.data?.orders ?? []) as { id: string; reference: string; status: string; subtotal_kobo: number; created_at: string; customer: string }[];
@@ -235,6 +235,7 @@ export function StoreDetail({ id, onClose }: { id: string; onClose: () => void }
         onDelete={async (typed, reason, now) => { await api.deleteStore(id, typed, reason, now); d.reload(); }}
         onCancel={async () => { await api.cancelStoreDeletion(id); d.reload(); }} />
 
+      {s.custom_domain && <OwnAddress merchantId={id} domain={s.custom_domain} status={s.domain_status ?? "pending"} onChanged={() => d.reload()} say={say} />}
       <StoreReviews merchantId={id} say={say} />
 
       <section className="grid gap-2">
@@ -246,6 +247,33 @@ export function StoreDetail({ id, onClose }: { id: string; onClose: () => void }
       {ask && <Confirm {...ask} onCancel={() => setAsk(null)} onConfirm={async (r) => { await ask.run(r); setAsk(null); }} />}
       {flash}
     </Drawer>
+  );
+}
+
+/** A Pro store's own web address: the founders' checklist, then one switch. */
+function OwnAddress({ merchantId, domain, status, onChanged, say }: { merchantId: string; domain: string; status: string; onChanged: () => void; say: (m: string) => void }) {
+  const [busy, setBusy] = useState(false);
+  const live = status === 'active';
+  async function flip() {
+    setBusy(true);
+    const { error } = await supabase!.rpc('admin_set_domain', { p_merchant: merchantId, p_live: !live });
+    setBusy(false);
+    if (error) say(error.message); else { say(live ? 'Back to waiting.' : 'Live. The store has been told.'); onChanged(); }
+  }
+  return (
+    <section className="grid gap-2">
+      <h3 className="label text-[11px]">Own web address · {live ? 'live' : 'waiting for you'}</h3>
+      <p className="font-tech text-sm break-all"><a href={`https://${domain}`} target="_blank" rel="noreferrer" className="underline">{domain}</a></p>
+      {!live && (
+        <ol className="text-sm grid gap-1 list-decimal pl-5">
+          <li>Cloudflare → Workers &amp; Pages → woriki → Custom domains → Set up a domain: <b className="font-tech">{domain}</b>. Wait until it says Active (the seller’s CNAME points to woriki.pages.dev).</li>
+          <li>Cloudflare → Turnstile → the woriki.app widget → Hostnames: add <b className="font-tech">{domain}</b>. Without it, buyers cannot pass the “I am human” check at checkout there.</li>
+          <li>Supabase → Authentication → URL Configuration → Redirect URLs: add <b className="font-tech">https://{domain}/**</b>.</li>
+          <li>Open the address: the store should show. Then switch it live below.</li>
+        </ol>
+      )}
+      <button type="button" disabled={busy} onClick={flip} className={`btn justify-self-start ${live ? '' : 'btn-accent'}`}>{busy ? 'One moment…' : live ? 'Back to waiting' : 'Switch it live'}</button>
+    </section>
   );
 }
 

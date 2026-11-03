@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { LogoA } from './Logo';
-import { clock, DAYS, MARKET, marketOpen, storeState, type OpenHours } from '../lib/marketHours';
+import { clock, closedFor, DAYS, MARKET, marketOpen, storeState, type OpenHours } from '../lib/marketHours';
 
 type Tr = (s: string, v?: Record<string, string | number>) => string;
 
@@ -15,14 +15,14 @@ export function useMinute() {
 const Dot = ({ open, size = 'w-3 h-3' }: { open: boolean; size?: string }) =>
   <span className={`inline-block shrink-0 rounded-full ${size} ${open ? 'light-open' : 'light-closed'}`} aria-hidden />;
 
-/** The Market's own light: open 8am–7pm (Lagos), then the night market (still taking orders). */
+/** The Market's own light: open Monday to Saturday 8am–6pm (Lagos), like the markets; buyers still order outside those hours. */
 export function MarketLight({ t }: { t: Tr }) {
   const now = useMinute();
   const open = marketOpen(now);
   return (
     <div role="status" className="inline-flex flex-wrap items-center gap-x-3 gap-y-1 border-2 border-ink bg-paper px-4 py-3 max-w-full">
       <Dot open={open} size="w-3.5 h-3.5" />
-      <b className="uppercase tracking-tight">{open ? t('Market is open') : t('Night market')}</b>
+      <b className="uppercase tracking-tight">{open ? t('Market is open') : closedFor(now) === 'sunday' ? t('Sunday market') : t('Night market')}</b>
       <span className="font-tech text-[11px] uppercase opacity-70">
         {open ? t('until {time} WAT', { time: clock(MARKET.to) }) : t('Stores still take orders. Sellers pack from 8:00am WAT.')}
       </span>
@@ -60,7 +60,7 @@ export function MarketClosed({ t }: { t: Tr }) {
           <h1 id="market-closed" className="text-3xl sm:text-4xl font-extrabold uppercase tracking-tightest leading-[0.95]">{t('Woriki Market is closed')}</h1>
           <p className="opacity-80">{t('We are tidying the stalls for a short while. Every store is still open: use the link a seller sent you, or track your order.')}</p>
           <dl className="grid grid-cols-2 gap-0.5 bg-ink border-2 border-ink text-left">
-            <div className="bg-concrete p-3"><dt className="label text-[10px]">{t('Market hours')}</dt><dd className="font-bold">{clock(MARKET.from)} – {clock(MARKET.to)} WAT</dd></div>
+            <div className="bg-concrete p-3"><dt className="label text-[10px]">{t('Market hours')}</dt><dd className="font-bold">{clock(MARKET.from)} – {clock(MARKET.to)} WAT<span className="block font-tech text-[10px] uppercase font-normal opacity-70">{t('Monday to Saturday')}</span></dd></div>
             <div className="bg-concrete p-3"><dt className="label text-[10px]">{t('Back')}</dt><dd className="font-bold">{t('Check back soon')}</dd></div>
           </dl>
           <Link to="/track" className="justify-self-center label text-[11px] underline hover:text-signal">{t('Track an order')}</Link>

@@ -197,3 +197,6 @@ body:has(.storefront) .noise { display: none; }
 .light-open { background-color: #22C55E; animation: light-pulse 2s ease-out infinite; }
 .light-closed { background-color: #9CA3AF; animation: light-dim 2.4s ease-out both; }
 @media (prefers-reduced-motion: reduce) { .light-open, .light-closed { animation: none; } }
+
+/* Pictures cannot be saved by long-press (iPhone) or dragged out; see lib/protectImages. Text stays selectable. */
+img, canvas { -webkit-touch-callout: none; -webkit-user-drag: none; user-select: none; }

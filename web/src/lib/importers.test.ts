@@ -67,3 +67,15 @@ test('a Facebook / Instagram catalogue file: colour and size join, NGN prices re
   assert.deepEqual(products[0].variants.map((v) => [v.label, v.stock, v.image, v.sku]), [['Red / M', '7', 'https://img/1.jpg', 'FB-1'], ['Red / L', '3', 'https://img/2.jpg', 'FB-2']]);
   assert.equal(products[0].description, 'Cotton');
 });
+
+test('cost prices: exported last, found again on import (also as "Cost per item" from Shopify)', () => {
+  assert.equal(EXPORT_HEADER.at(-1), 'cost_price');
+  const csv = toCsv([EXPORT_HEADER, ['Gold hoops', 'Gold', '#D4AF37', 4500, 3000, 12, 40, 'GH-1', '', '', 2000]]);
+  const back = parseCsv(csv.replace(/^﻿/, ''));
+  const { products } = buildProducts(back, guessMapping(back[0]));
+  assert.equal(products[0].variants[0].cost, '2000');
+  assert.equal(guessMapping(['Title', 'Variant Price', 'Cost per item']).cost_price, 2);
+  // Older Woriki files, without the column, import the same as before.
+  const old = parseCsv(toCsv([EXPORT_HEADER.slice(0, -1), ['Gold hoops', 'Gold', '#D4AF37', 4500, 3000, 12, 40, 'GH-1', '', '']]).replace(/^﻿/, ''));
+  assert.equal(buildProducts(old, guessMapping(old[0])).products[0].variants[0].cost, '');
+});

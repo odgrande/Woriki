@@ -94,3 +94,25 @@ begin
              or (public.is_pro(n.merchant_id) and mm.role = 'staff'
                  and (case n.kind when 'new_order' then 'orders' when 'low_stock' then 'stock' else 'buyers' end) = any(mm.permissions)))));
 end $$;
+
+-- 3. Own web address: founders switch a store's address live (or back) from Woriki Control,
+--    after adding it in Cloudflare Pages and to the "I am human" check; the store is told.
+create function public.admin_set_domain(p_merchant uuid, p_live boolean) returns bigint
+language plpgsql security definer set search_path = '' as $$
+declare m public.merchants; v_before text;
+begin
+  perform public.admin_guard();
+  select * into m from public.merchants where id = p_merchant for update;
+  if not found or m.custom_domain is null then raise exception 'no_domain' using errcode = 'P0002'; end if;
+  v_before := m.domain_status;
+  update public.merchants set domain_status = case when p_live then 'active' else 'pending' end where id = p_merchant;
+  if p_live then
+    perform public.notify_store(p_merchant, 'Your own web address is live',
+      'Buyers can now open your store at https://' || m.custom_domain || '. Same stock, same checkout, same tracking.', 'success', 'https://' || m.custom_domain, 'Open it');
+  end if;
+  return public.admin_log('store.domain', 'store', p_merchant::text,
+    m.custom_domain || ': ' || v_before || ' → ' || case when p_live then 'active' else 'pending' end,
+    jsonb_build_object('domain_status', v_before), jsonb_build_object('domain_status', case when p_live then 'active' else 'pending' end), null, false);
+end $$;
+revoke all on function public.admin_set_domain(uuid, boolean) from public, anon;
+grant execute on function public.admin_set_domain(uuid, boolean) to authenticated;

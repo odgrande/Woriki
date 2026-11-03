@@ -5,12 +5,15 @@ const SITE = (process.env.SITE_URL ?? 'https://woriki.app').replace(/\/+$/, '');
 const updates = JSON.parse(readFileSync(new URL('../src/content/updates.json', import.meta.url), 'utf8'))
   .sort((a, b) => b.date.localeCompare(a.date));
 
+// Each release day is one version, counted from the first (as on /updates).
+const VERSION = Object.fromEntries([...new Set(updates.map((u) => u.date))].sort().map((d, i) => [d, `1.${i}`]));
+
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 // Updates on the same day keep their list order: newest first, an hour apart.
 const pubDate = (u, i) => new Date(new Date(`${u.date}T12:00:00Z`).getTime() - i * 3600_000).toUTCString();
 
 const items = updates.map((u, i) => `    <item>
-      <title>${esc(u.title)}</title>
+      <title>${esc(`${u.title} (version ${VERSION[u.date]})`)}</title>
       <link>${SITE}/updates#${u.id}</link>
       <guid isPermaLink="false">woriki-${u.id}</guid>
       <pubDate>${pubDate(u, i)}</pubDate>
