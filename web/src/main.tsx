@@ -28,6 +28,7 @@ const Stock = lazyPage(() => import('./pages/app/Stock').then((m) => ({ default:
 const Today = lazyPage(() => import('./pages/app/Today'));
 const Orders = lazyPage(() => import('./pages/app/Orders'));
 const Invoices = lazyPage(() => import('./pages/app/Invoices'));
+const PriceList = lazyPage(() => import('./pages/app/PriceList'));
 const InvoiceEdit = lazyPage(() => import('./pages/app/Invoices').then((m) => ({ default: m.InvoiceEdit })));
 const InvoiceView = lazyPage(() => import('./pages/app/Invoices').then((m) => ({ default: m.InvoiceView })));
 const InvoicePage = lazyPage(() => import('./pages/InvoicePage'));
@@ -138,6 +139,7 @@ siteLangReady().finally(() => createRoot(document.getElementById('root')!).rende
           <Route path="stock" element={<Stock />} />
           <Route path="orders" element={<Orders />} />
           <Route path="invoices" element={<Invoices />} />
+          <Route path="price-list" element={<PriceList />} />
           <Route path="invoices/new" element={<InvoiceEdit />} />
           <Route path="invoices/:id" element={<InvoiceView />} />
           <Route path="invoices/:id/edit" element={<InvoiceEdit />} />

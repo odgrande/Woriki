@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowRight, Crown, MapPin, Search, Sparkles, Star, Store, Trophy, ShieldCheck } from 'lucide-react';
 import PageShell from '../components/PageShell';
@@ -23,12 +23,20 @@ export default function Market() {
   const settings = usePublicSettings();
   const [crowns, setCrowns] = useState<Promoted[]>([]);
   const [spot, setSpot] = useState<Promoted | null>(null);
+  const [ratings, setRatings] = useState<Ratings>({});
 
   useEffect(() => {
     if (!supabase) { setStores([]); return; }
     supabase.rpc('market_directory').then(({ data, error }) => {
       if (error) setFailed(true);
-      else setStores((data ?? []) as DirectoryStore[]);
+      else {
+        const list = (data ?? []) as DirectoryStore[];
+        setStores(list);
+        // Stars from real buyers' reviews, for every card at once.
+        if (list.length) supabase!.rpc('store_ratings', { p_slugs: list.slice(0, 200).map((x) => x.slug) }).then(({ data: r }) => {
+          setRatings(Object.fromEntries(((r ?? []) as { slug: string; average: number; reviews: number }[]).map((x) => [x.slug, { average: Number(x.average), reviews: x.reviews }])));
+        });
+      }
     });
     supabase.rpc('throne_current').then(({ data }) => setCrowns((data ?? []) as Promoted[]));
     supabase.rpc('spotlight_current').then(({ data }) => setSpot(((data ?? []) as Promoted[])[0] ?? null));
@@ -66,6 +74,7 @@ export default function Market() {
     );
   }
   return (
+    <RatingsContext.Provider value={ratings}>
     <PageShell title="Find stores you can trust" kicker="Woriki Market">
       {/* min-w-0: a long dropdown option never pushes the page wider than a small phone. */}
       <div className="grid gap-10 [&>*]:min-w-0">
@@ -181,8 +190,12 @@ export default function Market() {
         </section>
       </div>
     </PageShell>
+    </RatingsContext.Provider>
   );
 }
+
+type Ratings = Record<string, { average: number; reviews: number }>;
+const RatingsContext = createContext<Ratings>({});
 
 function Cards({ stores }: { stores: DirectoryStore[] }) {
   return (
@@ -196,6 +209,7 @@ function Card({ s }: { s: DirectoryStore }) {
   const { t } = useSiteLang();
   const logo = logoUrl(s.logo_path);
   const place = [s.market, s.city].filter(Boolean).join(', ');
+  const rating = useContext(RatingsContext)[s.slug];
   return (
     <Link to={`/s/${s.slug}`} className="group grid gap-4 p-5 h-full content-start hover:bg-paper">
       <div className="flex items-start gap-4">
@@ -213,6 +227,12 @@ function Card({ s }: { s: DirectoryStore }) {
         </div>
       </div>
       {s.tagline && <p className="text-sm">{s.tagline}</p>}
+      {rating && (
+        <p className="flex items-center gap-1.5 font-tech text-[11px] uppercase" aria-label={`${rating.average.toFixed(1)} / 5`}>
+          <span className="inline-flex text-signal" aria-hidden>{[1, 2, 3, 4, 5].map((n) => <Star key={n} className="w-3.5 h-3.5" fill={n <= Math.round(rating.average) ? 'currentColor' : 'none'} />)}</span>
+          <b className="tabular-nums">{rating.average.toFixed(1)}</b> <span className="opacity-70">({rating.reviews})</span>
+        </p>
+      )}
       <div className="flex flex-wrap justify-between items-end gap-2 mt-auto font-tech text-[10px] uppercase">
         <span className="opacity-70">{t(s.category ?? 'General goods')} · {t(s.products === 1 ? '{n} product' : '{n} products', { n: s.products })}</span>
         <span className={s.paid_orders_90d > 0 ? 'text-signal font-bold' : 'opacity-60'}>

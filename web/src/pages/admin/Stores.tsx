@@ -5,6 +5,7 @@ import { naira } from '../../lib/money';
 import { actAsStore, api, when, type StoreRow } from '../../lib/admin';
 import { Chips, Confirm, Drawer, Empty, Err, Head, Pager, Pill, Scroll, useDebounced, useFlash, useLoad } from './ui';
 import DeletePanel from './DeletePanel';
+import { supabase } from '../../lib/supabase';
 
 type Ask = { title: string; body?: string; danger?: boolean; reason?: boolean; confirm: string; run: (reason: string) => Promise<unknown>; extra?: React.ReactNode };
 
@@ -234,6 +235,8 @@ export function StoreDetail({ id, onClose }: { id: string; onClose: () => void }
         onDelete={async (typed, reason, now) => { await api.deleteStore(id, typed, reason, now); d.reload(); }}
         onCancel={async () => { await api.cancelStoreDeletion(id); d.reload(); }} />
 
+      <StoreReviews merchantId={id} say={say} />
+
       <section className="grid gap-2">
         <h3 className="label text-[11px]">Admin history for this store</h3>
         <RecentAudit rows={audit} target={id} type="store" name={s.name} onChanged={() => d.reload()} say={say} />
@@ -243,6 +246,38 @@ export function StoreDetail({ id, onClose }: { id: string; onClose: () => void }
       {ask && <Confirm {...ask} onCancel={() => setAsk(null)} onConfirm={async (r) => { await ask.run(r); setAsk(null); }} />}
       {flash}
     </Drawer>
+  );
+}
+
+type Review = { id: string; rating: number; comment: string | null; buyer: string; hidden: boolean; hidden_reason: string | null; created_at: string };
+
+/** Reviews from this store's buyers. Founders hide one that breaks the rules (insults, phone numbers, not about the order); logged. */
+function StoreReviews({ merchantId, say }: { merchantId: string; say: (m: string) => void }) {
+  const [rows, setRows] = useState<Review[] | null>(null);
+  const [hiding, setHiding] = useState<Review | null>(null);
+  const load = () => supabase?.from('reviews').select('id, rating, comment, buyer, hidden, hidden_reason, created_at').eq('merchant_id', merchantId)
+    .order('created_at', { ascending: false }).limit(20).then(({ data }) => setRows((data ?? []) as Review[]));
+  useEffect(() => { load(); }, [merchantId]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!rows || rows.length === 0) return null;
+  async function flip(r: Review, reason: string | null) {
+    const { error } = await supabase!.rpc('admin_hide_review', { p_id: r.id, p_hidden: !r.hidden, p_reason: reason });
+    if (error) say(error.message); else { say(r.hidden ? 'Review shown again.' : 'Review hidden.'); load(); }
+  }
+  return (
+    <section className="grid gap-2">
+      <h3 className="label text-[11px]">Reviews from buyers · latest 20</h3>
+      <ul className="grid">
+        {rows.map((r) => (
+          <li key={r.id} className={`grid grid-cols-[1fr_auto] gap-3 py-2.5 border-b border-ink/15 text-sm ${r.hidden ? 'opacity-50' : ''}`}>
+            <span className="min-w-0"><b>{'★'.repeat(r.rating)}{'☆'.repeat(5 - r.rating)}</b> {r.comment ? `“${r.comment}”` : <span className="muted">no words</span>}
+              <span className="muted block">{r.buyer} · {when(r.created_at)}{r.hidden ? ` · hidden: ${r.hidden_reason ?? ''}` : ''}</span></span>
+            <button className="btn py-1 self-start" onClick={() => (r.hidden ? flip(r, null) : setHiding(r))}>{r.hidden ? 'Show' : 'Hide'}</button>
+          </li>
+        ))}
+      </ul>
+      {hiding && <Confirm title="Hide this review" body="Buyers stop seeing it on the store and Market. Say why: it goes in the audit log." confirm="Hide"
+        onCancel={() => setHiding(null)} onConfirm={async (reason) => { await flip(hiding, reason ?? null); setHiding(null); }} />}
+    </section>
   );
 }
 

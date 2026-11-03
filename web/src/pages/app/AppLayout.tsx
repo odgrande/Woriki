@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { ArrowRightLeft, Compass,
   ArrowLeft, Banknote, Boxes, Layers, ShieldAlert, ClipboardList, ExternalLink, LayoutGrid, LogOut, Menu as MenuIcon, MessageCircle, Moon, Package, Palette,
-  Rocket, Settings, Sun, Users, X, MessagesSquare, FileText } from 'lucide-react';
+  Rocket, Settings, Sun, Users, X, MessagesSquare, FileText, Image as ImageIcon } from 'lucide-react';
 import { LogoC } from '../../components/Logo';
 import { signOut, useSession } from '../../lib/auth';
 import { can, MerchantProvider, useMerchant } from '../../lib/merchant';
@@ -36,6 +36,7 @@ const daily: Item[] = [
   { to: '/app/wholesalers', label: 'Wholesalers', icon: Users, perm: 'buyers' },
   { to: '/app/whatsapp', label: 'WhatsApp order', icon: MessageCircle, perm: 'orders' },
   { to: '/app/invoices', label: 'Invoices', icon: FileText, perm: 'invoices' },
+  { to: '/app/price-list', label: 'Price list', icon: ImageIcon, perm: 'products' },
 ];
 const setup: Item[] = [
   { to: '/app/switch', label: 'Switch & import', icon: ArrowRightLeft, perm: 'products' },

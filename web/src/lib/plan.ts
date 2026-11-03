@@ -23,7 +23,8 @@ export const ALL_PERMS: StaffPerm[] = STAFF_PERMS.map(([k]) => k);
 
 export type Feature =
   | 'custom_domain' | 'instagram_feed' | 'alerts' | 'branches' | 'bulk_orders'
-  | 'ad_images' | 'no_badge' | 'featured_spot' | 'priority_help' | 'invoice_reminders' | 'voice_stock' | 'phone_alerts_plus';
+  | 'ad_images' | 'no_badge' | 'featured_spot' | 'priority_help' | 'invoice_reminders' | 'voice_stock' | 'phone_alerts_plus'
+  | 'reorder_nudges' | 'price_list' | 'monthly_records';
 
 /** Pro features. Enforced: custom_domain, branches (database), instagram_feed (server), alerts (sender). Courier booking is free for every store. */
 export const PRO_FEATURES: Record<Feature, string> = {
@@ -40,6 +41,9 @@ export const PRO_FEATURES: Record<Feature, string> = {
   featured_spot: 'Every store you own on Woriki Market, plus featured spots when you want them',
   priority_help: 'Priority help',
   invoice_reminders: 'Unlimited invoices, with late payers reminded by email by themselves',
+  reorder_nudges: 'Reorder nudges: regular buyers who are later than usual, and “Want the usual?” on WhatsApp in one tap',
+  price_list: 'A fresh price list every morning, as a picture for WhatsApp Status and a PDF',
+  monthly_records: 'Your records by email on the 1st: every sale of the month in one spreadsheet',
 };
 
 export const has = (plan: string | null | undefined, f: Feature) => plan === 'pro' || plan === 'enterprise' || !(f in PRO_FEATURES);
@@ -56,6 +60,12 @@ export const FREE_FEATURES = [
   'QR codes: buyers scan a product and pay on their phone',
   'Receipts and packing slips: A4, PDF or POS thermal printer',
   'Invoices: 10 a month, sent as a link and PDF on WhatsApp or email; paid invoices take stock off and become orders',
+  'Who owes me: credit sales, what each buyer owes, and reminders that go out by themselves',
+  'Profit: add a cost price and see what you really made, every day',
+  'Running out: how many days your stock will last, and a reorder list for your supplier',
+  'Unpaid orders followed up by email, and one-tap WhatsApp reminders',
+  'Reviews from real buyers only, with stars on your store and on Woriki Market',
+  'A cart bar that walks buyers to checkout, and one email to signed-in buyers who leave items in their cart',
   'Buyer accounts inside your store, and order tracking by number',
   'Email for every order, wholesaler request and delivery step, and a 7pm daily sales email',
   'Phone alerts for every new order, even with Woriki closed',
