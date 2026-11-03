@@ -82,7 +82,7 @@ export default function Today() {
           <p className="muted">Stall sales you record in Stock (with the money received) count here and come off the same stock count.</p>
         </Card>
       </div>
-      <div className="border-beam-b"><BuyerMap orders={orders.data ?? []} /></div>
+      <div className="border-beam-b"><BuyerMap orders={orders.data ?? []} home={[current?.market, current?.city]} /></div>
       {current?.plan !== 'pro' && (
         <div className="border-beam-b">
           <Card title="Free plan" action={{ to: '/pricing', label: 'See plans', external: true }}>
