@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, ChevronDown, CreditCard, Lock, MessageCircle, ShieldCheck, Store as StoreIcon, Truck, UserRound } from 'lucide-react';
 import { waLink } from '../../lib/whatsapp';
@@ -43,6 +43,9 @@ export default function Checkout() {
   const [pickup, setPickup] = useState('');
   const [note, setNote] = useState('');
   const [state, setState] = useState<{ kind: 'idle' | 'sending' } | { kind: 'error'; message: string }>({ kind: 'idle' });
+  // This phone already has an unpaid order here (say, one the store sent on WhatsApp): asked before a second one.
+  const [askSecond, setAskSecond] = useState(false);
+  const second = useRef(false);
   const human = useHumanCheck();
   const [showSummary, setShowSummary] = useState(false);
   // Guest checkout or sign in. Either way the order is on the buyer's email, so it is on their account.
@@ -131,6 +134,7 @@ export default function Checkout() {
         items: orderItems, delivery,
         courier: wd && quote && courier ? { quote_id: quote.id, courier_id: courier.courier_id } : undefined,
         human: humanToken || undefined,
+        ...(second.current ? { second: true } : {}),
       },
     });
     human.reset();   // a check works once; a retry gets a fresh one
@@ -164,6 +168,7 @@ export default function Checkout() {
       try { const body = await (error as { context?: Response })?.context?.json(); if (body?.error) message = body.error; code = body?.code ?? ''; } catch { /* keep default */ }
       if (code === 'quote_expired') setQuote(null);
       if (code === 'pay_on_whatsapp') { noOnlinePay(); setState({ kind: 'idle' }); return; }
+      if (code === 'open_order') { setAskSecond(true); setState({ kind: 'idle' }); return; }
       setState({ kind: 'error', message });
       return;
     }
@@ -292,6 +297,12 @@ export default function Checkout() {
               <p role="alert" className="border-2 border-[var(--accent)] p-3 text-sm">{t('This store sells wholesale only: reach the minimum for each product to check out.')} {short.map((x) => `${x.product.name}: ${x.have} of ${x.need}`).join(' · ')}. <Link to={`${base}/`} className="underline">{t('Keep shopping')}</Link></p>
             )}
             {human.node}
+            {askSecond && (
+              <div role="alert" className="border-2 border-black p-3 grid gap-2 text-sm">
+                <p>{t('This phone number already has an order waiting for payment at this store. Check your WhatsApp or email for its link, or place this order too.')}</p>
+                <button type="submit" onClick={() => { second.current = true; }} className="justify-self-start border-2 border-black px-4 py-2 font-bold uppercase text-xs hover:bg-black hover:text-white">{t('Place this order too')}</button>
+              </div>
+            )}
             {!direct && testing && <p role="note" className="keep-light bg-black text-white p-3 text-sm font-bold">{t('Test mode: no real money is taken. On the payment page, use the Test cards panel.')}</p>}
             {direct ? (
               <button disabled={busy || short.length > 0} className="bg-[#25D366] text-black border-2 border-black h-14 font-bold uppercase text-base flex items-center justify-center gap-3 hover:bg-black hover:text-white disabled:opacity-60">

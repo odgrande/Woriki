@@ -11,6 +11,8 @@ import { colourLabel, dominant, fromFileName, nearestName, toHex } from '../../l
 export type VariantRow = {
   id?: string; label: string; swatch: string; sku: string;
   retail: string; wholesale: string; stock: string; image_path: string | null; preview?: string;
+  /** What the store paid per piece, for profit (optional; only the team sees it). */
+  cost?: string;
   /** A saved row the merchant removed: made inactive on save, kept for order history. */
   removed?: boolean;
 };
@@ -18,7 +20,7 @@ export type ProductDraft = { id?: string; name: string; description: string; moq
 /** Digital products have no real shelf: a large count stands for "as many as are bought". */
 export const DIGITAL_STOCK = 100000;
 
-export const blankVariant = (label = ''): VariantRow => ({ label, swatch: '#D4AF37', sku: '', retail: '', wholesale: '', stock: '0', image_path: null });
+export const blankVariant = (label = ''): VariantRow => ({ label, swatch: '#D4AF37', sku: '', retail: '', wholesale: '', stock: '0', image_path: null, cost: '' });
 
 const code = (s: string, n: number) => s.toUpperCase().replace(/[^A-Z0-9]+/g, '').slice(0, n) || 'ITEM';
 export const makeSku = (product: string, label: string) =>
@@ -64,6 +66,7 @@ export function validate(d: ProductDraft): Problem[] {
     if (w === null || w <= 0) p.push({ row: i, message: `Row ${i + 1}: enter the wholesale price.` });
     if (r !== null && w !== null && w > r) p.push({ row: i, message: `Row ${i + 1}: wholesale price cannot be higher than the normal price.` });
     if (!v.id && (!Number.isInteger(s) || s < 0)) p.push({ row: i, message: `Row ${i + 1}: stock must be a whole number.` });
+    if (v.cost?.trim() && (parseNaira(v.cost) === null || parseNaira(v.cost)! < 0)) p.push({ row: i, message: `Row ${i + 1}: the cost price is what you paid per piece, like 2500. Or leave it empty.` });
   });
   return p;
 }
@@ -95,6 +98,7 @@ export async function saveProduct(merchant: Merchant, d: ProductDraft): Promise<
       // No name typed: save the swatch's colour name, so orders and receipts say which colour.
       label: colourLabel(v.label, v.swatch), swatch_hex: /^#[0-9a-f]{6}$/i.test(v.swatch) ? v.swatch : null, image_path: v.image_path,
       retail_price_kobo: parseNaira(v.retail)!, wholesale_price_kobo: parseNaira(v.wholesale)!,
+      cost_price_kobo: v.cost?.trim() ? parseNaira(v.cost) : null,
     };
     if (v.id) {
       const { error } = await supabase.from('product_variants').update(row).eq('id', v.id);
@@ -225,11 +229,12 @@ export default function ProductForm({ merchant, initial, onSaved, submitLabel = 
                   <span className="sr-only">Photo for {v.label || `option ${i + 1}`}</span>
                   <input type="file" accept="image/*" className="sr-only" onChange={(e) => pickPhoto(i, e.target.files?.[0])} />
                 </label>
-                <div className="grid grid-cols-2 sm:grid-cols-[1.5fr_48px_1fr_1fr_0.8fr_auto] gap-2 items-end min-w-0">
+                <div className="grid grid-cols-2 sm:grid-cols-[1.5fr_48px_1fr_1fr_1fr_0.8fr_auto] gap-2 items-end min-w-0">
                   <div className="col-span-2 sm:col-span-1"><Field label="Colour / size" small><input value={v.label} onChange={(e) => setVariant(i, { label: e.target.value })} placeholder="Gold" className={input} /></Field></div>
                   <Field label="Swatch" small><input type="color" value={v.swatch} onChange={(e) => setVariant(i, { swatch: e.target.value })} className="h-[42px] w-full border-2 border-ink bg-paper p-1" /></Field>
                   <Field label="Price ₦" small><input inputMode="decimal" value={v.retail} onChange={(e) => setVariant(i, { retail: e.target.value })} placeholder="4500" className={input} /></Field>
                   <Field label="Wholesale ₦" small><input inputMode="decimal" value={v.wholesale} onChange={(e) => setVariant(i, { wholesale: e.target.value })} placeholder="3000" className={input} /></Field>
+                  <Field label="Cost ₦" small><input inputMode="decimal" value={v.cost ?? ''} onChange={(e) => setVariant(i, { cost: e.target.value })} placeholder="2000" title="What you paid per piece. For your profit; buyers never see it." className={input} /></Field>
                   <Field label={d.digital ? 'Copies' : v.id ? 'In stock' : 'Stock'} small>
                     <input inputMode="numeric" disabled={!!v.id || !!d.digital} value={d.digital ? 'Unlimited' : v.stock} onChange={(e) => setVariant(i, { stock: e.target.value.replace(/\D/g, '') })} className={`${input} disabled:opacity-50`} title={v.id ? 'Change stock on the Stock page' : undefined} />
                   </Field>
@@ -320,13 +325,13 @@ function LivePreview({ d }: { d: ProductDraft }) {
 
 export const draftFromProduct = (p: {
   id: string; name: string; description: string | null; wholesale_moq: number; is_digital?: boolean; digital_url?: string | null; weight_kg?: number | string | null;
-  product_variants: { id: string; label: string; swatch_hex: string | null; sku: string; retail_price_kobo: number; wholesale_price_kobo: number; stock_on_hand: number; image_path: string | null }[];
+  product_variants: { id: string; label: string; swatch_hex: string | null; sku: string; retail_price_kobo: number; wholesale_price_kobo: number; cost_price_kobo?: number | null; stock_on_hand: number; image_path: string | null }[];
 }): ProductDraft => ({
   id: p.id, name: p.name, description: p.description ?? '', moq: String(p.wholesale_moq), digital: !!p.is_digital, digitalUrl: p.digital_url ?? '', weight: p.weight_kg == null ? '' : String(Number(p.weight_kg)),
   variants: p.product_variants.map((v) => ({
     id: v.id, label: v.label, swatch: v.swatch_hex ?? '#D4AF37', sku: v.sku,
     retail: koboToInput(v.retail_price_kobo), wholesale: koboToInput(v.wholesale_price_kobo),
-    stock: String(v.stock_on_hand), image_path: v.image_path,
+    stock: String(v.stock_on_hand), image_path: v.image_path, cost: v.cost_price_kobo == null ? '' : koboToInput(v.cost_price_kobo),
   })),
 });
 

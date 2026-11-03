@@ -6,6 +6,7 @@ import { naira } from '../../lib/money';
 import { FREE_LIMITS } from '../../lib/plan';
 import { channelSplit, dailySales, PAID, tierSplit, topProducts, weekOnWeek } from '../../lib/insights';
 import BuyerMap from './BuyerMap';
+import MoneyAndStock from './MoneyAndStock';
 import { stockState } from '../../lib/listFilter';
 import { DayBars, Donut, RankBars } from '../../components/Charts';
 import { PageHead } from './AppLayout';
@@ -60,6 +61,7 @@ export default function Today() {
         <Stat label="Wholesaler requests" value={requests} to="/app/wholesalers" hot={requests > 0} />
         <Stat label="Low or sold out" value={low} to="/app/stock?stock=low" />
       </div>
+      {current && <MoneyAndStock merchant={current} />}
       <div className="grid xl:grid-cols-[1.6fr_1fr] gap-0.5 bg-ink border-beam-b">
         <Card title="Sales · last 14 days" note={change === null ? undefined : `${change >= 0 ? '+' : ''}${change}% on last week`}>
           <DayBars days={days} />

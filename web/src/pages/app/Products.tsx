@@ -59,7 +59,7 @@ export default function Products() {
     const rows: (string | number)[][] = [EXPORT_HEADER];
     for (const p of list) for (const v of p.product_variants) {
       rows.push([p.name, v.label, v.swatch_hex ?? '', koboToInput(v.retail_price_kobo), koboToInput(v.wholesale_price_kobo), p.wholesale_moq,
-        v.stock_on_hand, v.sku, p.description ?? '', v.image_path ? photoUrl(v.image_path) ?? '' : '']);
+        v.stock_on_hand, v.sku, p.description ?? '', v.image_path ? photoUrl(v.image_path) ?? '' : '', v.cost_price_kobo == null ? '' : koboToInput(v.cost_price_kobo)]);
     }
     const blob = new Blob([toCsv(rows)], { type: 'text/csv;charset=utf-8' });
     const a = document.createElement('a');
@@ -262,9 +262,9 @@ export function ProductEdit() {
 // ---------------------------------------------------------------------------
 const TEMPLATE = [
   EXPORT_HEADER.join(','),
-  'Twisted earrings,Gold,#D4AF37,4500,3000,12,240,,Medium 30mm,',
-  'Twisted earrings,Silver,#C9CCD1,4200,2800,12,96,,Medium 30mm,',
-  'Layered bead necklace,Turquoise,#30B5A8,12500,8500,6,60,,3 rows,',
+  'Twisted earrings,Gold,#D4AF37,4500,3000,12,240,,Medium 30mm,,2000',
+  'Twisted earrings,Silver,#C9CCD1,4200,2800,12,96,,Medium 30mm,,1900',
+  'Layered bead necklace,Turquoise,#30B5A8,12500,8500,6,60,,3 rows,,6000',
 ].join('\n');
 
 const PLATFORM_NAME = { shopify: 'Shopify', woocommerce: 'WooCommerce', meta: 'Facebook / Instagram shop', woriki: 'Woriki', other: 'your spreadsheet' } as const;
@@ -280,7 +280,7 @@ export function ImportPanel({ merchant, onDone }: { merchant: Merchant; onDone: 
   const built = useMemo(() => (rows ? buildProducts(rows, mapping) : null), [rows, mapping]);
   const drafts: ProductDraft[] = useMemo(() => (built?.products ?? []).map((p) => ({
     name: p.name, description: p.description, moq: p.moq,
-    variants: p.variants.map((v) => ({ ...blankVariant(v.label), swatch: v.swatch, sku: v.sku, retail: v.retail, wholesale: v.wholesale, stock: v.stock, image_path: v.image })),
+    variants: p.variants.map((v) => ({ ...blankVariant(v.label), swatch: v.swatch, sku: v.sku, retail: v.retail, wholesale: v.wholesale, stock: v.stock, image_path: v.image, cost: v.cost ?? '' })),
   })), [built]);
   const problems = drafts.flatMap((d) => validate(d).map((p) => `${d.name}: ${p.message}`));
   const missing = FIELDS.filter((f) => f.required && mapping[f.key] === undefined);

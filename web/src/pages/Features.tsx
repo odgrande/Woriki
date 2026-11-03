@@ -41,7 +41,7 @@ const F: [string, string, Plan, Record<string, number>?][] = [
   ['Sign-in alerts', 'An email for every new sign-in, your recent sign-ins in Settings, and sign out everywhere else in one tap.', 'free'],
   ['Undo a fake payment', 'Confirm a WhatsApp payment only after checking your bank app; tricked anyway? Undo it, the stock comes back, and the courier waits 15 minutes before booking.', 'free'],
   ['Pieces held while buyers pay', 'Nobody can buy what another buyer is paying for; unpaid holds go back on sale by themselves.', 'free'],
-  ['Pro trial', 'Try every Pro feature free for 3 days.', 'free'],
+  ['Pro trial', 'Try every Pro feature free for 30 days.', 'free'],
   ['Products', 'Up to {free} on sale on Free; no limit on Pro.', 'both', { free: FREE_LIMITS.products }],
   ['QR codes', 'Buyers scan a product and order on their phone; printable QR cards on Pro.', 'both'],
   ['Receipts and packing slips', 'A4, PDF or a POS thermal printer, in one tap.', 'free'],

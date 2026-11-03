@@ -254,7 +254,7 @@ const INVITE_ERRORS: Record<string, string> = {
   already_member: 'That person is already on your team.',
   invite_just_sent: 'An invite went to that email a few minutes ago. Wait 10 minutes before sending another, or send it on WhatsApp.',
   owner_only: 'Only the store owner can invite people.',
-  pro_only_staff: 'Staff accounts come with Pro: you plus 2 staff. Try Pro free for 3 days in Market & Pro.',
+  pro_only_staff: 'Staff accounts come with Pro: you plus 2 staff. Try Pro free for 30 days in Market & Pro.',
   staff_limit: 'Pro has you plus 2 staff. Remove one first, or talk to us about Enterprise for more.',
   bad_permissions: 'Tick at least one thing this person may do.',
 };

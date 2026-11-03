@@ -271,7 +271,7 @@ function Upgrade({ owner }: { owner: boolean }) {
   const offFor = (p: 'month' | 'year') => (monthlyOnly && p === 'year' ? 0 : off);
   const price = (p: 'month' | 'year') => (PRICE[p] * (100 - offFor(p))) / 100;
   // A trial: Pro that started from "Try Pro free" and has not been paid for since.
-  const trial = pro && !!current.pro_trial_used_at && !!until && until.getTime() - Date.parse(current.pro_trial_used_at) <= 3 * 864e5 + 60_000;
+  const trial = pro && !!current.pro_trial_used_at && !!until && until.getTime() - Date.parse(current.pro_trial_used_at) <= 30 * 864e5 + 60_000;
   const canTrial = owner && !pro && !current.enterprise && !current.pro_trial_used_at;
 
   async function startTrial() {
@@ -304,8 +304,8 @@ function Upgrade({ owner }: { owner: boolean }) {
       {trial && until && <p className="border-2 border-signal px-4 py-3 font-tech text-[11px] uppercase">Pro trial · ends {until.toLocaleString('en-NG', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} · then back to Free by itself, unless you pay below</p>}
       {canTrial && (
         <div className="grid gap-2 border-2 border-signal p-4">
-          <p className="font-extrabold uppercase tracking-tight">Try Pro free for 3 days</p>
-          <p className="text-sm opacity-80">Every Pro feature, no card needed. After 3 days your store goes back to Free by itself; nothing is lost.</p>
+          <p className="font-extrabold uppercase tracking-tight">Try Pro free for 30 days</p>
+          <p className="text-sm opacity-80">Every Pro feature, no card needed. After 30 days your store goes back to Free by itself; nothing is lost.</p>
           <button disabled={!!busy} onClick={startTrial} className="justify-self-start bg-signal text-white px-5 py-3 label font-bold hover:bg-concrete hover:text-ink disabled:opacity-60">{busy === 'trial' ? 'Starting…' : 'Start my free trial'}</button>
         </div>
       )}

@@ -9,6 +9,8 @@ import { imageUrl, useStore } from './context';
 import ProductTile from './ProductTile';
 import { BundleTile } from './Bundles';
 import { useT } from '../../lib/i18n';
+import { buyer } from '../../lib/supabase';
+import { StoreReviewsSection } from '../../components/BuyerReviews';
 
 export default function StoreHome() {
   const { head, base, design, products, cart, setQty, productQty, wholesaler, bundles } = useStore();
@@ -94,6 +96,7 @@ export default function StoreHome() {
         )}
       </section>
 
+      {buyer && <div className="px-4 sm:px-8 py-10 border-beam-b"><StoreReviewsSection client={buyer} slug={head.slug} tr={t} /></div>}
       <About />
       {head.locations && head.locations.length > 0 && <Visit />}
     </>

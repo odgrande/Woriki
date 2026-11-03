@@ -7,6 +7,7 @@ import CartDrawer from './Cart';
 import { SECTION_COLS } from '../../lib/design';
 import { SOCIALS } from '../../components/Socials';
 import HeldBar from './Held';
+import CartBar from './CartBar';
 import { LANGS, LangProvider, useT, type Lang } from '../../lib/i18n';
 
 /**
@@ -125,6 +126,7 @@ function Frame({ children, allowClosed }: { children: React.ReactNode; allowClos
         </div>
       </footer>
 
+      <CartBar />
       {cartOpen && <CartDrawer />}
       <StoreCookieNotice storeName={name} base={base} />
     </div>

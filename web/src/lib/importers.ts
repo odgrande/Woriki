@@ -3,7 +3,7 @@
 // template are recognised by name), and turns rows into products with
 // variants. The merchant can correct the guesses before importing.
 
-export type Field = 'product' | 'colour' | 'size' | 'price' | 'wholesale_price' | 'wholesale_from' | 'stock' | 'sku' | 'description' | 'image' | 'colour_hex';
+export type Field = 'product' | 'colour' | 'size' | 'price' | 'wholesale_price' | 'wholesale_from' | 'stock' | 'sku' | 'description' | 'image' | 'colour_hex' | 'cost_price';
 
 export const FIELDS: { key: Field; label: string; required: boolean; hint: string }[] = [
   { key: 'product', label: 'Product name', required: true, hint: 'Same name on several rows = one product with several colours' },
@@ -17,6 +17,7 @@ export const FIELDS: { key: Field; label: string; required: boolean; hint: strin
   { key: 'description', label: 'Description', required: false, hint: 'HTML tags are removed' },
   { key: 'image', label: 'Image link', required: false, hint: 'A web address of the photo' },
   { key: 'colour_hex', label: 'Swatch colour (#hex)', required: false, hint: 'Guessed from the colour name if missing' },
+  { key: 'cost_price', label: 'Cost price (₦)', required: false, hint: 'What you paid per piece, for your profit. Buyers never see it' },
 ];
 
 // Header names other platforms use, lower-cased.
@@ -32,6 +33,7 @@ const ALIASES: Record<Field, string[]> = {
   description: ['description', 'body (html)', 'short description', 'details'],
   image: ['image src', 'image', 'images', 'image url', 'image_link', 'image link', 'variant image', 'photo'],
   colour_hex: ['colour_hex', 'color_hex', 'hex', 'swatch'],
+  cost_price: ['cost_price', 'cost price', 'cost', 'cost per item', 'unit cost', 'buying price', 'cost_per_item'],
 };
 
 export type Mapping = Partial<Record<Field, number>>;
@@ -77,7 +79,7 @@ export function guessHex(colour: string): string {
 
 const stripHtml = (s: string) => s.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 
-export type ImportedVariant = { label: string; swatch: string; sku: string; retail: string; wholesale: string; stock: string; image: string | null };
+export type ImportedVariant = { label: string; swatch: string; sku: string; retail: string; wholesale: string; stock: string; image: string | null; cost?: string };
 export type ImportedProduct = { name: string; description: string; moq: string; variants: ImportedVariant[] };
 
 /** Rows (header first) + mapping -> products, plus notes the merchant should read. */
@@ -122,7 +124,7 @@ export function buildProducts(rows: string[][], mapping: Mapping): { products: I
     const image = at(r, 'image').split(/[,\s]+/).find((u) => /^https?:\/\//.test(u)) ?? null;
     p.variants.push({
       label: colour, swatch: at(r, 'colour_hex') || guessHex(tone || colour), sku: at(r, 'sku'),
-      retail: price, wholesale, stock: String(Math.max(0, Math.floor(Number(at(r, 'stock')) || 0))), image,
+      retail: price, wholesale, stock: String(Math.max(0, Math.floor(Number(at(r, 'stock')) || 0))), image, cost: at(r, 'cost_price'),
     });
     byName.set(name.toLowerCase(), p);
   }
@@ -141,4 +143,5 @@ export function toCsv(rows: (string | number)[][]): string {
   return '﻿' + rows.map((r) => r.map(cell).join(',')).join('\r\n') + '\r\n';
 }
 
-export const EXPORT_HEADER = ['product', 'colour', 'colour_hex', 'price', 'wholesale_price', 'wholesale_from', 'stock', 'sku', 'description', 'image'];
+// cost_price last: older Woriki spreadsheets (without it) still import the same.
+export const EXPORT_HEADER = ['product', 'colour', 'colour_hex', 'price', 'wholesale_price', 'wholesale_from', 'stock', 'sku', 'description', 'image', 'cost_price'];

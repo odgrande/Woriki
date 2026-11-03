@@ -10,6 +10,7 @@ import { useProducts } from './data';
 import { has } from '../../lib/plan';
 import { VoiceStock } from './VoiceStock';
 import { Mic } from 'lucide-react';
+import RunningOut from './RunningOut';
 
 type Move = 'sale' | 'restock' | 'count';
 const MOVES: [Move, string][] = [['sale', 'Sold'], ['restock', 'Arrived'], ['count', 'Counted']];
@@ -52,6 +53,7 @@ export function Stock() {
       </PageHead>
       {voice && current && rows.length > 0 && (has(current.plan, 'voice_stock') || current.enterprise) && <VoiceStock storeId={current.id} rows={rows} onSave={(v, k, n, amount) => record(v, k, n, amount)} onClose={() => setVoice(false)} />}
       {error && <p className="px-5 lg:px-8 text-signal text-sm">{error}</p>}
+      {current && rows.length > 0 && <RunningOut merchantId={current.id} store={current.name} refreshKey={data} />}
       {data && rows.length === 0 && (
         <p className="px-5 lg:px-8">No products yet. <Link to={'/app/products/new'} className="underline font-semibold">Add your first product</Link>.</p>
       )}

@@ -223,7 +223,7 @@ export default function StartStore() {
           <div className="bg-black text-white p-6 sm:p-10 grid gap-3 content-start">
             <p className="label text-signal">{t('Pro · when you grow')}</p>
             <p className="text-5xl font-extrabold tracking-tightest">₦25,000<span className="text-base opacity-70">{t(' / month')}</span></p>
-            <p className="opacity-80">{t('For bigger catalogues and a team: no product limit, staff accounts, your own web address, an Instagram and Facebook shop, bulk tools. Try it free for 3 days.')}</p>
+            <p className="opacity-80">{t('For bigger catalogues and a team: no product limit, staff accounts, your own web address, an Instagram and Facebook shop, bulk tools. Try it free for 30 days.')}</p>
           </div>
         </section>
 

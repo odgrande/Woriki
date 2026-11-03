@@ -44,7 +44,7 @@ const terms: Section[] = [
   { h: 'Plans: Free and Pro', p: [
     'Free is free: a store with limits shown on the Pricing page (for example 15 products on sale and 20 new conversations with buyers a month). Orders are never limited.',
     'Pro costs the price on the Pricing page, paid for a month or a year at a time through our payment provider. It does not renew by itself: we email before it ends, and paying early adds to the end date. Pro payments are not refunded once the period has started, except where the law requires.',
-    'Try Pro free for 3 days: no card is needed and the store goes back to Free by itself. Each store can try it once.',
+    'Try Pro free for 30 days: no card is needed and the store goes back to Free by itself. Each store can try it once.',
     'When Pro ends, nothing is deleted: anything Free does not include (products over the limit, extra bundles, featured spots, staff) is switched off and stays saved, ready if the store goes Pro again.',
     'Invites and coupons: a business that opens its store from another store’s invite link gets 20% off its first Pro payment, and the store that invited it gets a free month of Pro once that payment is made. Rewards come only from real payments. Coupons a store creates are discounts that store gives its own buyers.',
   ] },

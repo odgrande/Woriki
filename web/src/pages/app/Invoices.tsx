@@ -9,6 +9,7 @@ import { waLink } from '../../lib/whatsapp';
 import { has } from '../../lib/plan';
 import { PageHead } from './AppLayout';
 import { useProducts } from './data';
+import { owedMessage, type Owed } from './MoneyAndStock';
 
 // Invoices: made here, sent as a link (and PDF) on WhatsApp or email, paid to
 // the store directly. Paid in full, the product lines come off stock and the
@@ -21,6 +22,7 @@ export type Invoice = {
   issue_date: string; due_date: string | null; discount_kobo: number; delivery_kobo: number; vat_percent: number;
   subtotal_kobo: number; vat_kobo: number; total_kobo: number; paid_kobo: number; notes: string | null; pay_note: string | null;
   take_stock: boolean; order_id: string | null; sent_at: string | null; seen_at: string | null; paid_at: string | null; created_at: string;
+  /** Goods given now, paid later (Who owes me): stock came off when it was sent. */ credit?: boolean; stock_taken_at?: string | null;
   invoice_lines?: { id: string; variant_id: string | null; description: string; quantity: number; unit_price_kobo: number; position: number }[];
   invoice_payments?: { id: string; amount_kobo: number; method: string; note: string | null; received_on: string; created_at: string }[];
 };
@@ -44,7 +46,8 @@ function errorText(m: string) {
   const map: Record<string, string> = {
     invoice_limit: 'Free stores make 10 invoices a month. Pro has no limit, and reminds late payers by itself.',
     lines_required: 'Add at least one line.', buyer_required: 'Type who the invoice is for.', bad_phone: 'Check the phone number.',
-    bad_email: 'Check the email address.', discount_too_big: 'The discount is more than the items.', invoice_locked: 'Money is recorded on this invoice, so it cannot be changed.',
+    bad_email: 'Check the email address.', discount_too_big: 'The discount is more than the items.', invoice_locked: 'Money is recorded on this invoice, or the goods were given on credit, so it cannot be changed.',
+    phone_required: 'A credit sale needs the buyer’s WhatsApp number: reminders and their buyer record go by it.',
     nothing_to_pay: 'The invoice total is ₦0.', bad_amount: 'That is more than is still due.', line_description_required: 'Every line needs a description.',
   };
   const k = Object.keys(map).find((x) => m.includes(x));
@@ -69,7 +72,7 @@ export default function Invoices() {
   const owed = (rows ?? []).filter((i) => i.status === 'sent').reduce((t, i) => t + i.total_kobo - i.paid_kobo, 0);
   const late = (rows ?? []).filter((i) => stateOf(i) === 'overdue').reduce((t, i) => t + i.total_kobo - i.paid_kobo, 0);
   const pro = has(current.plan, 'invoice_reminders') || current.enterprise;
-  const monthCount = (rows ?? []).filter((i) => i.created_at.slice(0, 7) === today().slice(0, 7)).length;
+  const monthCount = (rows ?? []).filter((i) => !i.credit && i.created_at.slice(0, 7) === today().slice(0, 7)).length;
   return (
     <>
       <PageHead title="Invoices" sub="Make an invoice, send it on WhatsApp or by email, and record the money when it comes. Buyers pay you directly; paid invoices take stock off and become orders.">
@@ -81,6 +84,7 @@ export default function Invoices() {
         <div className="bg-concrete p-5"><p className="label text-[10px]">This month</p><p className="text-2xl font-extrabold tabular-nums">{monthCount}{pro ? '' : <span className="text-base opacity-60"> of 10 on Free</span>}</p>
           {!pro && <Link to="/app/grow#upgrade" className="font-tech text-[10px] uppercase underline">Pro: unlimited, with automatic reminders</Link>}</div>
       </div>
+      <WhoOwes merchantId={current.id} store={current.name} />
       <div className="px-5 lg:px-8 py-3 border-beam-b flex flex-wrap gap-1.5">
         {[['open', 'Waiting for money'], ['overdue', 'Overdue'], ['draft', 'Drafts'], ['paid', 'Paid'], ['all', 'All']].map(([k, l]) => (
           <button key={k} onClick={() => setTab(k)} className={`px-3 py-1.5 border-2 border-ink label text-[10px] ${tab === k ? 'bg-ink text-concrete' : ''}`}>{l}</button>
@@ -96,7 +100,7 @@ export default function Invoices() {
           {list.map((i) => (
             <li key={i.id}>
               <Link to={`/app/invoices/${i.id}`} className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 px-5 lg:px-8 py-4 hover:bg-paper">
-                <span className="min-w-0"><span className="font-semibold truncate block">{i.buyer_business || i.buyer_name}</span>
+                <span className="min-w-0"><span className="font-semibold truncate block">{i.buyer_business || i.buyer_name}{i.credit && <span className="ml-2 align-middle font-tech text-[9px] uppercase bg-ink text-concrete px-1.5">Credit</span>}</span>
                   <span className="font-tech text-[10px] uppercase opacity-60">{i.number} · {day(i.issue_date)}{i.due_date ? ` · due ${day(i.due_date)}` : ''}</span></span>
                 <span className="text-right"><span className="block font-extrabold tabular-nums">{nairaExact(i.total_kobo)}</span><Status s={stateOf(i)} /></span>
               </Link>
@@ -105,6 +109,30 @@ export default function Invoices() {
         </ul>
       )}
     </>
+  );
+}
+
+/** Who owes you, by buyer: the most overdue first, with a one-tap WhatsApp reminder. */
+function WhoOwes({ merchantId, store }: { merchantId: string; store: string }) {
+  const [owed, setOwed] = useState<Owed[] | null>(null);
+  useEffect(() => {
+    supabase?.rpc('who_owes_me', { p_merchant: merchantId }).then(({ data }) => setOwed((data ?? []) as Owed[]));
+  }, [merchantId]);
+  if (!owed || owed.length === 0) return <div id="owed" className="scroll-mt-24" />;
+  return (
+    <section id="owed" className="p-5 lg:px-8 border-beam-b grid gap-3 scroll-mt-24">
+      <h2 className="label text-[11px]">Who owes you · {owed.length} buyer{owed.length === 1 ? '' : 's'}</h2>
+      <ul className="grid sm:grid-cols-2 xl:grid-cols-3 gap-2">
+        {owed.map((o) => (
+          <li key={o.token} className="border-2 border-ink bg-paper p-3 grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 items-center">
+            <span className="font-bold truncate">{o.buyer}</span>
+            <span className="font-extrabold tabular-nums">{nairaExact(Number(o.owed_kobo))}</span>
+            <span className={`font-tech text-[10px] uppercase ${o.days_overdue > 0 ? 'text-signal' : 'opacity-60'}`}>{o.days_overdue > 0 ? `${o.days_overdue} day${o.days_overdue === 1 ? '' : 's'} late` : o.oldest_due ? `Due ${day(o.oldest_due)}` : 'No due date'}{o.credit_invoices ? ' · credit' : ''}</span>
+            {o.phone ? <a href={waLink(o.phone, owedMessage(o, store, window.location.origin))} target="_blank" rel="noreferrer" className="justify-self-end label text-[10px] flex items-center gap-1 hover:text-signal"><MessageCircle className="w-3.5 h-3.5" aria-hidden /> Remind</a> : <span />}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -118,7 +146,7 @@ export function InvoiceEdit() {
   const { current } = useMerchant();
   const { data: products } = useProducts(current?.id);
   const variants = useMemo(() => (products ?? []).filter((p) => p.is_active).flatMap((p) => p.product_variants.map((v) => ({ ...v, product: p.name }))), [products]);
-  const [f, setF] = useState({ buyer_name: '', buyer_business: '', buyer_phone: '', buyer_email: '', buyer_address: '', issue_date: today(), due_date: '', discount: '', delivery: '', vat: false, vatRate: '7.5', notes: '', pay_note: '', take_stock: true });
+  const [f, setF] = useState({ buyer_name: '', buyer_business: '', buyer_phone: '', buyer_email: '', buyer_address: '', issue_date: today(), due_date: '', discount: '', delivery: '', vat: false, vatRate: '7.5', notes: '', pay_note: '', take_stock: true, credit: false });
   const [lines, setLines] = useState<Line[]>([{ ...blankLine }]);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -132,7 +160,7 @@ export function InvoiceEdit() {
       if (!i) return;
       setF({ buyer_name: i.buyer_name, buyer_business: i.buyer_business ?? '', buyer_phone: i.buyer_phone ?? '', buyer_email: i.buyer_email ?? '', buyer_address: i.buyer_address ?? '',
         issue_date: i.issue_date, due_date: i.due_date ?? '', discount: i.discount_kobo ? koboToInput(i.discount_kobo) : '', delivery: i.delivery_kobo ? koboToInput(i.delivery_kobo) : '',
-        vat: Number(i.vat_percent) > 0, vatRate: Number(i.vat_percent) > 0 ? String(Number(i.vat_percent)) : '7.5', notes: i.notes ?? '', pay_note: i.pay_note ?? '', take_stock: i.take_stock });
+        vat: Number(i.vat_percent) > 0, vatRate: Number(i.vat_percent) > 0 ? String(Number(i.vat_percent)) : '7.5', notes: i.notes ?? '', pay_note: i.pay_note ?? '', take_stock: i.take_stock, credit: !!i.credit });
       setLines([...(i.invoice_lines ?? [])].sort((a, b) => a.position - b.position).map((l) => ({ variant_id: l.variant_id ?? '', description: l.description, quantity: String(l.quantity), price: koboToInput(l.unit_price_kobo) })));
       setLoaded(true);
     });
@@ -155,7 +183,7 @@ export function InvoiceEdit() {
     const { data, error } = await supabase.rpc('save_invoice', { p_merchant: current.id, p_id: id ?? null, p: {
       buyer_name: f.buyer_name, buyer_business: f.buyer_business, buyer_phone: f.buyer_phone, buyer_email: f.buyer_email, buyer_address: f.buyer_address,
       issue_date: f.issue_date, due_date: f.due_date, discount_kobo: disc, delivery_kobo: k(f.delivery) || 0, vat_percent: vatPct,
-      notes: f.notes, pay_note: f.pay_note, take_stock: f.take_stock,
+      notes: f.notes, pay_note: f.pay_note, take_stock: f.credit || f.take_stock, credit: f.credit,
       lines: lines.map((l) => ({ variant_id: l.variant_id || null, description: l.description, quantity: Number(l.quantity), unit_price_kobo: k(l.price) })),
     } });
     setBusy(false);
@@ -218,8 +246,10 @@ export function InvoiceEdit() {
             <label className="grid gap-1"><span className="label text-[10px]">Delivery, ₦</span><input value={f.delivery} onChange={set('delivery')} inputMode="decimal" placeholder="0" className={input} /></label>
             <label className="flex items-center gap-3"><input type="checkbox" checked={f.vat} onChange={(e) => setF({ ...f, vat: e.target.checked })} className="w-5 h-5 accent-[#FF3300]" />
               <span>Charge VAT at <input value={f.vatRate} onChange={set('vatRate')} inputMode="decimal" aria-label="VAT rate" className="border-b-2 border-ink bg-transparent w-12 text-center font-tech" />% <span className="opacity-60 text-sm">(only if you are VAT-registered)</span></span></label>
-            <label className="flex items-start gap-3"><input type="checkbox" checked={f.take_stock} onChange={(e) => setF({ ...f, take_stock: e.target.checked })} className="mt-1 w-5 h-5 accent-[#FF3300]" />
-              <span><b>When it is paid in full, take the products off stock</b><span className="block text-sm opacity-70">and turn it into a paid order you can pack, send and track.</span></span></label>
+            <label className="flex items-start gap-3 border-2 border-ink p-3"><input type="checkbox" checked={f.credit} onChange={(e) => setF({ ...f, credit: e.target.checked })} className="mt-1 w-5 h-5 accent-[#FF3300]" />
+              <span><b>Goods given now, the buyer pays later (credit)</b><span className="block text-sm opacity-70">The products come off stock when you send it, and the buyer shows in Who owes you until they pay. Needs their WhatsApp number. Late payers with an email are reminded by themselves. Free, and not counted in your invoices a month.</span></span></label>
+            {!f.credit && <label className="flex items-start gap-3"><input type="checkbox" checked={f.take_stock} onChange={(e) => setF({ ...f, take_stock: e.target.checked })} className="mt-1 w-5 h-5 accent-[#FF3300]" />
+              <span><b>When it is paid in full, take the products off stock</b><span className="block text-sm opacity-70">and turn it into a paid order you can pack, send and track.</span></span></label>}
           </div>
           <dl className="border-beam bg-paper p-4 grid gap-1.5 font-tech text-sm content-start">
             <div className="flex justify-between"><dt>Items</dt><dd className="tabular-nums">{nairaExact(sub)}</dd></div>

@@ -44,7 +44,7 @@ const faq = [
   ['How long does it take?', 'Most sellers are done in an afternoon. A shop with 100 items from Shopify takes a few minutes to import and a little longer to check.'],
   ['Do I lose my old orders?', 'No. Your past orders stay where they are. New orders come to Woriki, with tracking from the first one.'],
   ['Do my buyers need an app or an account?', 'No. They open your link, pay you by card or transfer (or send the order to your WhatsApp), and get a tracking link. Resellers sign in once to get wholesale prices. Your money goes straight to you, never through Woriki.'],
-  ['What does it cost to switch?', 'Nothing. Woriki Free has everything to run a store. Pro is ₦25,000 a month, or ₦20,000 a month paid yearly, when you want your own web address, an Instagram shop and more. Try it free for 3 days.'],
+  ['What does it cost to switch?', 'Nothing. Woriki Free has everything to run a store. Pro is ₦25,000 a month, or ₦20,000 a month paid yearly, when you want your own web address, an Instagram shop and more. Try it free for 30 days.'],
 ];
 
 export default function SwitchPage() {

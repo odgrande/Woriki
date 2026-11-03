@@ -48,6 +48,12 @@ export default function Orders() {
   const [bulk, setBulk] = useState<string | null>(null);
   const [shipping, setShipping] = useState(false);
   const pro = has(current?.plan, 'bulk_orders');
+  // Unpaid orders per buyer phone: a second one may be a mistake (a WhatsApp order and a store order).
+  const unpaidByPhone = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const o of data ?? []) if (o.status === 'pending_payment' && o.customers?.phone) m.set(o.customers.phone, (m.get(o.customers.phone) ?? 0) + 1);
+    return m;
+  }, [data]);
   const [flags, setFlags] = useState<Record<string, string>>({});
   const [checks, setChecks] = useState<Record<string, CourierCheckRow>>({});
   const loadFlags = useCallback(() => {
@@ -177,7 +183,8 @@ export default function Orders() {
       {data && list.length === 0 && (filtered ? <NoMatch onClear={clearF} /> : <p className="px-5 lg:px-8 py-6 muted">Nothing here.</p>)}
       {page.length > 0 && (
         <ul className="divide-y-2 divide-ink border-b-2 border-ink">
-          {page.map((o) => <OrderRow key={o.id} o={o} onChange={reload} picked={picked.has(o.id)} onPick={() => toggle(o.id)} shipping={shipping} flag={flags[o.id]} check={checks[o.id]} onFlagged={loadFlags} />)}
+          {page.map((o) => <OrderRow key={o.id} o={o} onChange={reload} picked={picked.has(o.id)} onPick={() => toggle(o.id)} shipping={shipping} flag={flags[o.id]} check={checks[o.id]} onFlagged={loadFlags}
+            twins={o.status === 'pending_payment' && o.customers?.phone ? (unpaidByPhone.get(o.customers.phone) ?? 1) - 1 : 0} />)}
         </ul>
       )}
       {more}
@@ -192,7 +199,7 @@ type CourierCheckRow = { status: string; admin_note: string | null };
 /** No courier news for this long after packing: offer to have Woriki check. */
 const QUIET_MS = 48 * 3600_000;
 
-function OrderRow({ o, onChange, picked, onPick, shipping, flag, check, onFlagged }: { o: OrderRowDb; onChange: () => void; picked: boolean; onPick: () => void; shipping: boolean; flag?: string; check?: CourierCheckRow; onFlagged: () => void }) {
+function OrderRow({ o, onChange, picked, onPick, shipping, flag, check, onFlagged, twins = 0 }: { twins?: number; o: OrderRowDb; onChange: () => void; picked: boolean; onPick: () => void; shipping: boolean; flag?: string; check?: CourierCheckRow; onFlagged: () => void }) {
   const [flagging, setFlagging] = useState(false);
   const [checking, setChecking] = useState(false);
   // After a step: the one-tap WhatsApp message for the buyer, until sent or closed.
@@ -329,6 +336,7 @@ function OrderRow({ o, onChange, picked, onPick, shipping, flag, check, onFlagge
           <span className="flex items-center gap-2 min-w-0">
             <span className="font-semibold truncate">{o.customers?.name ?? 'Buyer'}</span>
             {o.test && <TestChip className="shrink-0" />}
+            {twins > 0 && <span className="font-tech text-[9px] uppercase border-2 border-ink px-1.5 shrink-0" title="The same phone has another unpaid order: maybe the buyer ordered twice by mistake">+{twins} unpaid from this buyer</span>}
             {wholesale && <span className="font-tech text-[9px] uppercase border-2 border-signal text-signal px-1.5 shrink-0">Wholesale</span>}
             {flag && <span className="font-tech text-[9px] uppercase bg-signal text-white px-1.5 shrink-0" title="You flagged this buyer to Woriki">{flag === 'open' || flag === 'reviewing' ? 'Flagged' : flag === 'actioned' ? 'Flagged · acted on' : 'Flagged · reviewed'}</span>}
             <ChevronDown className={`w-3.5 h-3.5 opacity-40 shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
@@ -347,6 +355,10 @@ function OrderRow({ o, onChange, picked, onPick, shipping, flag, check, onFlagge
             </span>
           ) : direct ? <span className="text-xs mr-auto lg:mr-0 text-signal font-semibold">Waiting for you · held until {o.hold_expires_at ? when(o.hold_expires_at) : ''}</span>
             : <span className={`text-xs mr-auto lg:mr-0 ${o.status === 'pending_payment' ? 'opacity-60' : 'text-signal font-semibold'}`}>{OTHER[o.status] ?? o.status}</span>}
+          {o.status === 'pending_payment' && !direct && o.customers?.phone && (
+            <a href={waLink(o.customers.phone, `Hello ${(o.buyer_name || o.customers.name || '').split(/\s+/)[0]}, this is ${current?.name ?? 'the store'}. Your order ${o.reference} is still waiting for payment${o.hold_expires_at ? `, and we keep the items for you until ${when(o.hold_expires_at)}` : ''}. Pay or see how here: ${window.location.origin}/t/${o.tracking_token}`)}
+              target="_blank" rel="noreferrer" className="btn py-1.5 px-3 whitespace-nowrap"><MessageCircle className="w-3.5 h-3.5" /> Remind</a>
+          )}
           {direct && <button disabled={busy} onClick={() => { setErr(null); setConfirming(true); }} className="btn btn-accent py-1.5 px-3 whitespace-nowrap"><Check className="w-3.5 h-3.5" /> {busy ? 'Saving…' : 'Payment received'}</button>}
           {paidDirect && bookingAt && <button disabled={busy} onClick={() => { setErr(null); setUndoing(true); }} className="btn py-1.5 px-3 whitespace-nowrap border-signal text-signal" title="The courier is booked at this time">Courier at {new Date(bookingAt).toLocaleTimeString('en-NG', { hour: '2-digit', minute: '2-digit' })} · Undo</button>}
           {canBook && <button disabled={busy} onClick={getRates} className="btn btn-accent py-1.5 px-3 whitespace-nowrap"><Truck className="w-3.5 h-3.5" /> Book courier</button>}

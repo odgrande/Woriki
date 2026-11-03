@@ -15,6 +15,7 @@ import { useT } from '../../lib/i18n';
 import { waLink } from '../../lib/whatsapp';
 import { mmss, useSecondsLeft } from '../../components/Countdown';
 import { OrderPhoneAlerts } from '../../components/PhoneAlerts';
+import { ReviewBox } from '../../components/BuyerReviews';
 
 const TrackMap = lazyPage(() => import('../../components/TrackMap'));
 
@@ -131,6 +132,8 @@ function TrackView({ t, updated }: { t: Tracking; updated: Date | null }) {
         </p>
 
         {supabase && t.tracking_token && !['delivered', 'cancelled', 'refunded', 'expired'].includes(t.status) && <OrderPhoneAlerts client={supabase} token={t.tracking_token} tr={tr} />}
+
+        {supabase && t.tracking_token && t.status === 'delivered' && <ReviewBox client={supabase} token={t.tracking_token} tr={tr} />}
 
         {/* Digital items: the links, once paid. */}
         {t.items.some((i) => i.download_url) && (

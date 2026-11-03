@@ -4,6 +4,7 @@ import { supabase } from '../../lib/supabase';
 export type VariantRowDb = {
   id: string; sku: string; label: string; swatch_hex: string | null; image_path: string | null;
   retail_price_kobo: number; wholesale_price_kobo: number; stock_on_hand: number; stock_reserved: number; is_active: boolean;
+  /** What the store paid per piece (for profit). Only the team sees it. */ cost_price_kobo?: number | null;
 };
 export type ProductRowDb = {
   id: string; name: string; description: string | null; wholesale_moq: number; is_active: boolean; created_at: string;
@@ -53,7 +54,7 @@ const must = <T,>(r: { data: T | null; error: unknown }) => { if (r.error) throw
 
 export const useProducts = (merchantId?: string) => useLoad(merchantId, async (id) =>
   (must(await supabase!.from('products')
-    .select('id, name, description, wholesale_moq, is_active, created_at, featured, sort_order, is_digital, digital_url, weight_kg, product_variants(id, sku, label, swatch_hex, image_path, retail_price_kobo, wholesale_price_kobo, stock_on_hand, stock_reserved, is_active)')
+    .select('id, name, description, wholesale_moq, is_active, created_at, featured, sort_order, is_digital, digital_url, weight_kg, product_variants(id, sku, label, swatch_hex, image_path, retail_price_kobo, wholesale_price_kobo, cost_price_kobo, stock_on_hand, stock_reserved, is_active)')
     .eq('merchant_id', id).is('archived_at', null).order('featured', { ascending: false }).order('sort_order').order('created_at', { ascending: false })) as unknown as ProductRowDb[])
     // A removed colour or size is inactive: kept for order history, gone from the dashboard.
     .map((p) => ({ ...p, product_variants: p.product_variants.filter((v) => v.is_active) })), 20_000);

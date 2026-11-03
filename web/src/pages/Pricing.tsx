@@ -74,8 +74,8 @@ export default function Pricing() {
               {li(t('Up to {f} featured products, and you plus {s} staff with the permissions you choose', { f: PRO_LIMITS.featured, s: PRO_LIMITS.staff }))}
               {Object.entries(PRO_FEATURES).map(([k, t]) => li(t, k))}
             </ul>
-            <Link to={`/login?next=${encodeURIComponent('/app/grow#upgrade')}`} className="justify-self-start bg-signal text-white px-6 py-3.5 font-bold uppercase hover:bg-concrete hover:text-ink">{t('Try Pro free for 3 days')}</Link>
-            <p className="font-tech text-[10px] uppercase opacity-70 -mt-2">{t('No card needed. It goes back to Free by itself after 3 days.')}</p>
+            <Link to={`/login?next=${encodeURIComponent('/app/grow#upgrade')}`} className="justify-self-start bg-signal text-white px-6 py-3.5 font-bold uppercase hover:bg-concrete hover:text-ink">{t('Try Pro free for 30 days')}</Link>
+            <p className="font-tech text-[10px] uppercase opacity-70 -mt-2">{t('No card needed. It goes back to Free by itself after 30 days.')}</p>
             <p className="text-xs opacity-70">{t('Pay by card or bank transfer. Pro switches on as soon as the payment lands and never renews by itself.')}</p>
           </section>
 

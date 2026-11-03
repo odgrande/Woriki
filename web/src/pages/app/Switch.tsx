@@ -76,7 +76,7 @@ export default function Switch() {
 
 const toDrafts = (products: ImportedProduct[]): ProductDraft[] => products.map((p) => ({
   name: p.name, description: p.description, moq: p.moq,
-  variants: p.variants.map((v) => ({ ...blankVariant(v.label), swatch: v.swatch, sku: v.sku, retail: v.retail, wholesale: v.wholesale, stock: v.stock, image_path: v.image })),
+  variants: p.variants.map((v) => ({ ...blankVariant(v.label), swatch: v.swatch, sku: v.sku, retail: v.retail, wholesale: v.wholesale, stock: v.stock, image_path: v.image, cost: v.cost ?? '' })),
 }));
 
 /** The check-then-save step every tool ends with. */
