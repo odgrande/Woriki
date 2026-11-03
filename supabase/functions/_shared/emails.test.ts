@@ -211,4 +211,10 @@ test('new sign-in: device, Lagos time, what to do, and the device name is escape
   assert.match(e.html, /10:42/);
   assert.match(e.html, /Sign out everywhere else/);
   assert.match(e.html, /app\/settings#security/);
+  // Found by Woriki's own job: a raw browser string becomes a plain name.
+  const raw = render('new_sign_in', { device: 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrom' }, 'https://woriki.app')!;
+  assert.match(raw.subject, /: Chrome on Android$/);
+  assert.doesNotMatch(raw.html, /Mozilla/);
+  const iphone = render('new_sign_in', { device: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gec' }, 'https://woriki.app')!;
+  assert.match(iphone.subject, /: a browser on iPhone$/);
 });

@@ -87,12 +87,13 @@ export function pushMessage(kind: string, d: EmailData, site: string): PushMessa
       return { title: `Running low: ${d.product ?? 'a product'}`, body: `${d.label ? `${d.label}: ` : ''}${d.left ?? 0} left across your website, WhatsApp and stall.`, url: `${site}/app/stock`, tag: `stock-${d.sku ?? d.product ?? ''}` };
     case 'wholesale_request':
       return { title: 'New wholesaler request', body: `${d.customer?.business || d.customer?.name || 'A buyer'} asked for wholesale prices.`, url: `${site}/app/wholesalers`, tag: 'wholesale' };
+    // Sign-in and authenticator alerts go by email only. Chrome on Android marks account-security
+    // style notifications ("New sign-in… Not you? Tap…") as possible spam, and the phone that just
+    // signed in was alerted about itself. Phone alerts are for business news.
     case 'new_sign_in':
-      return { title: 'New sign-in to your Woriki account', body: `${d.device ?? 'A browser'}. Not you? Tap to sign out everywhere else.`, url: `${site}/app/settings#security`, tag: 'sign-in' };
     case 'authenticator_added':
-      return { title: 'Authenticator added to your Woriki account', body: 'Not you? Change your email password and contact Woriki now.', url: `${site}/app/settings#security`, tag: 'authenticator' };
     case 'authenticator_removed':
-      return { title: 'Authenticator removed from your Woriki account', body: 'Not you? Change your email password and contact Woriki now.', url: `${site}/app/settings#security`, tag: 'authenticator' };
+      return null;
     case 'store_message':
       return { title: `${d.buyer_name ?? 'A buyer'} replied`, body: (d.preview ?? '').slice(0, 140), url: `${site}/app/messages`, tag: 'messages' };
     default:

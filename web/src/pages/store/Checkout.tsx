@@ -292,7 +292,7 @@ export default function Checkout() {
               <p role="alert" className="border-2 border-[var(--accent)] p-3 text-sm">{t('This store sells wholesale only: reach the minimum for each product to check out.')} {short.map((x) => `${x.product.name}: ${x.have} of ${x.need}`).join(' · ')}. <Link to={`${base}/`} className="underline">{t('Keep shopping')}</Link></p>
             )}
             {human.node}
-            {!direct && testing && <p role="note" className="border-2 border-black bg-amber-300 text-black p-3 text-sm font-bold">{t('Test mode: no real money is taken. On the payment page, use the Test cards panel.')}</p>}
+            {!direct && testing && <p role="note" className="keep-light bg-black text-white p-3 text-sm font-bold">{t('Test mode: no real money is taken. On the payment page, use the Test cards panel.')}</p>}
             {direct ? (
               <button disabled={busy || short.length > 0} className="bg-[#25D366] text-black border-2 border-black h-14 font-bold uppercase text-base flex items-center justify-center gap-3 hover:bg-black hover:text-white disabled:opacity-60">
                 <MessageCircle className="w-5 h-5" /> {busy ? t('Holding your items…') : t('Hold my order and send it on WhatsApp')}

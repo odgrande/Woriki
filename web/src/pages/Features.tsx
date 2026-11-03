@@ -38,7 +38,7 @@ const F: [string, string, Plan, Record<string, number>?][] = [
   ['Own web address', 'shop.yourname.com, with your store on it.', 'pro'],
   ['Phone alerts', 'A pop-up on your phone the moment an order comes in, even with Woriki closed. Pro adds low stock, wholesaler requests, buyer replies, staff phones, and alerts for your buyers on their orders.', 'both'],
   ['Two-step sign-in', 'Every store owner uses an authenticator app on their phone, set up with the store: signing in, confirming payments, withdrawals and bank changes need its code.', 'free'],
-  ['Sign-in alerts', 'An email and a phone alert for every new sign-in, your recent sign-ins in Settings, and sign out everywhere else in one tap.', 'free'],
+  ['Sign-in alerts', 'An email for every new sign-in, your recent sign-ins in Settings, and sign out everywhere else in one tap.', 'free'],
   ['Undo a fake payment', 'Confirm a WhatsApp payment only after checking your bank app; tricked anyway? Undo it, the stock comes back, and the courier waits 15 minutes before booking.', 'free'],
   ['Pieces held while buyers pay', 'Nobody can buy what another buyer is paying for; unpaid holds go back on sale by themselves.', 'free'],
   ['Pro trial', 'Try every Pro feature free for 3 days.', 'free'],

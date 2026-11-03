@@ -119,6 +119,19 @@ const REPORT_REASONS: Record<string, string> = {
   no_pickup: 'Courier has not picked up', no_news: 'No courier news', delivered_not_shown: 'Delivered, not showing',
 };
 
+/** "Chrome on Android" instead of a raw browser string ("Mozilla/5.0 (Linux; Android 10; K)…"), which looks like a scam. */
+export function friendlyDevice(device?: string | null): string {
+  const ua = (device ?? '').trim();
+  if (!ua) return 'a browser';
+  if (!/Mozilla\/|AppleWebKit|Gecko\/|\(/.test(ua)) return ua;   // already a name, e.g. from the website
+  // Woriki keeps only the first 80 characters, so names may be cut short ("Chrom").
+  const browser = /Edg\//.test(ua) ? 'Edge' : /OPR\/|Opera/.test(ua) ? 'Opera' : /SamsungBrowser/.test(ua) ? 'Samsung Internet'
+    : /Firefox\/|FxiOS/.test(ua) ? 'Firefox' : /Chrom|CriOS/.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'a browser';
+  const os = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android' : /Windows/.test(ua) ? 'Windows'
+    : /Mac OS X|Macintosh/.test(ua) ? 'Mac' : /Linux/.test(ua) ? 'Linux' : '';
+  return os ? `${browser} on ${os}` : browser;
+}
+
 export function render(kind: string, d: EmailData, site: string, demoFor?: string[]): Email | null {
   const store = d.store?.name ?? 'your store';
   const track = d.order ? `${site}/t/${d.order.tracking_token}` : site;
@@ -407,9 +420,10 @@ export function render(kind: string, d: EmailData, site: string, demoFor?: strin
     }
     case 'new_sign_in': {
       const at = d.signed_in_at ? new Date(d.signed_in_at).toLocaleString('en-NG', { timeZone: 'Africa/Lagos', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'just now';
-      subject = `New sign-in to your Woriki account: ${d.device ?? 'a browser'}`;
+      const device = friendlyDevice(d.device);
+      subject = `New sign-in to your Woriki account: ${device}`;
       html = layout({ kicker: 'Woriki · your account', title: 'Was this you?', demoFor, lines: [
-        `Someone signed in to your Woriki account on <b>${esc(d.device ?? 'a browser')}</b>, ${esc(at)} (Lagos time)${d.ip ? `, from ${esc(d.ip)}` : ''}.`,
+        `Someone signed in to your Woriki account on <b>${esc(device)}</b>, ${esc(at)} (Lagos time)${d.ip ? `, from ${esc(d.ip)}` : ''}.`,
         '<b>It was you?</b> Nothing to do.',
         '<b>It was not you?</b> Open Woriki, go to Settings → Sign-in security and tap <b>Sign out everywhere else</b>. Then set up your authenticator app there: after that, nobody can sign in with your email alone. Change your email password too.',
         'Withdrawals and bank changes always need your authenticator code, so your money cannot be moved with a code from your email.',

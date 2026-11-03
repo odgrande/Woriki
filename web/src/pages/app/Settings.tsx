@@ -503,7 +503,7 @@ function Delivery({ merchantId, owner, name, whatsapp }: { merchantId: string; o
         </div>
       ) : owner ? (
         <form onSubmit={connect} className="grid gap-3">
-          {testing && <p role="note" className="border-2 border-black bg-amber-300 text-black p-3 text-sm"><b>Test mode:</b> use your Shipbubble <b>test</b> key (it starts with sb_sandbox_). Bookings are practice runs: no rider comes and your wallet is not charged.</p>}
+          {testing && <p role="note" className="border-2 border-signal bg-paper p-3 text-sm"><b className="text-signal">Test mode:</b> use your Shipbubble <b>test</b> key (it starts with sb_sandbox_). Bookings are practice runs: no rider comes and your wallet is not charged.</p>}
           <ol className="text-sm grid gap-1 list-decimal pl-5 opacity-80">
             <li>{testing ? 'Create a free account at shipbubble.com.' : 'Create a free account at shipbubble.com and fund the wallet you pay couriers from.'}</li>
             <li>{testing ? 'In Shipbubble: Settings, API keys. Copy the test key (it starts with sb_sandbox_).' : 'In Shipbubble: Settings, API keys. Copy the key (it starts with sb_).'}</li>

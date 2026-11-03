@@ -135,7 +135,9 @@ export function NeedsAuthenticator({ s, refresh, what }: { s: Strength | null; r
   );
 }
 
-type SignIn = { device: string; ip: string | null; created_at: string; this_device: boolean };
+/** One row per device: its last sign-in and how many in the last 30 days. */
+type SignIn = { device: string; ip: string | null; created_at: string; this_device: boolean; times?: number };
+const FEW = 5;
 
 /** Settings: set up or remove the authenticator, recent sign-ins, sign out everywhere else. */
 export function SignInSecurity() {
@@ -143,6 +145,7 @@ export function SignInSecurity() {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [list, setList] = useState<SignIn[] | null>(null);
+  const [all, setAll] = useState(false);
   const loadList = () => supabase?.rpc('my_sign_ins').then(({ data }) => setList((data ?? []) as SignIn[]));
   useEffect(() => { loadList(); }, []);
 
@@ -186,18 +189,30 @@ export function SignInSecurity() {
       </div>
 
       <div className="grid gap-3">
-        <p className="label text-[10px]">Recent sign-ins</p>
+        <p className="label text-[10px]">Recent sign-ins · by device</p>
         {list && list.length > 0 ? (
-          <ul className="border-2 border-ink divide-y-2 divide-ink/15 text-sm">
-            {list.map((x, i) => (
-              <li key={i} className="px-3 py-2 flex flex-wrap justify-between gap-x-4">
-                <span className="font-bold">{x.device}{x.this_device && <span className="ml-2 font-tech text-[10px] uppercase text-signal">this device</span>}</span>
-                <span className="font-tech text-xs opacity-70">{new Date(x.created_at).toLocaleString('en-NG', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}{x.ip ? ` · ${x.ip}` : ''}</span>
-              </li>
-            ))}
-          </ul>
+          <>
+            <ul className="border-2 border-ink divide-y-2 divide-ink/15 text-sm">
+              {(all ? list : list.slice(0, FEW)).map((x, i) => (
+                <li key={i} className="px-3 py-2 grid gap-0.5 sm:flex sm:flex-wrap sm:items-baseline sm:justify-between sm:gap-x-4">
+                  <span className="font-bold min-w-0 break-words">{x.device}{x.this_device && <span className="ml-2 font-tech text-[10px] uppercase text-signal whitespace-nowrap">this device</span>}</span>
+                  <span className="font-tech text-xs opacity-70">
+                    {/* Each piece stays whole on a phone ("96 sign-ins in 30 days" never splits at the hyphen). */}
+                    {[`Last ${new Date(x.created_at).toLocaleString('en-NG', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`,
+                      x.ip, (x.times ?? 0) > 1 ? `${x.times} sign-ins in 30 days` : null]
+                      .filter(Boolean).map((p, j) => <span key={j}>{j > 0 && ' · '}<span className="whitespace-nowrap">{p}</span></span>)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            {list.length > FEW && (
+              <button type="button" onClick={() => setAll((v) => !v)} aria-expanded={all} className="justify-self-start label text-[10px] underline">
+                {all ? 'Show fewer' : `Show ${list.length - FEW} more device${list.length - FEW === 1 ? '' : 's'}`}
+              </button>
+            )}
+          </>
         ) : <p className="text-sm opacity-70">{list ? 'Nothing yet.' : 'Loading…'}</p>}
-        <p className="text-xs opacity-70">You get an email and a phone alert each time someone opens your dashboard on a new device or browser. One you do not recognise? Sign out everywhere else, then set up your authenticator so it cannot happen again.</p>
+        <p className="text-xs opacity-70">You get an email each time someone opens your dashboard on a new device or browser. One you do not recognise? Sign out everywhere else, then set up your authenticator so it cannot happen again.</p>
         <button type="button" onClick={signOutOthers} disabled={busy} className="justify-self-start btn flex items-center gap-2"><LogOut className="w-4 h-4" /> Sign out everywhere else</button>
       </div>
       {msg && <p role="status" className="font-tech text-xs">{msg}</p>}

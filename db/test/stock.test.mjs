@@ -3296,6 +3296,11 @@ test('sign-in security: money and team actions need the authenticator; new sign-
   assert.equal(a[0].data.device, 'Safari on iPhone');
   const mine = await as('authenticated', { sub: s.owner, session_id: second }, (c) => c.query('select * from public.my_sign_ins()')).then((r) => r.rows);
   assert.deepEqual(mine.map((r) => [r.device, r.this_device]), [['Safari on iPhone', true], ['Chrome on Android', false]]);
+  // Many sign-ins on one phone are one row with a count; a raw browser string reads as a name.
+  for (let i = 0; i < 6; i++) await session(randomUUID(), 'Safari on iPhone');
+  await admin.query(`insert into sign_ins (user_id, session_id, device) values ($1, $2, 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrom')`, [s.owner, randomUUID()]);
+  const grouped = await as('authenticated', { sub: s.owner, session_id: second }, (c) => c.query('select * from public.my_sign_ins()')).then((r) => r.rows);
+  assert.deepEqual(grouped.map((r) => [r.device, r.times, r.this_device]), [['Chrome on Android', 2, false], ['Safari on iPhone', 7, true]]);
   // Someone else sees none of it, and anonymous visitors cannot call it.
   const other = await newUser('safe-stranger@example.com');
   assert.equal(await user(other, (c) => c.query('select * from public.my_sign_ins()')).then((r) => r.rowCount), 0);
