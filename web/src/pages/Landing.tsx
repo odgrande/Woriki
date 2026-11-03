@@ -15,6 +15,7 @@ import People from '../components/People';
 import { useSiteLang } from '../lib/siteLang';
 import { SiteLangNote } from '../components/SiteLang';
 import AlertsSection from '../components/AlertsSection';
+import AutomationSection from '../components/AutomationSection';
 
 // Woriki's major features, a line each. Pro ones are marked.
 const boxes: [string, string, boolean?][] = [
@@ -71,6 +72,7 @@ export default function Landing() {
         <MoneyStrip />
         <HowItWorks />
         <AlertsSection />
+        <AutomationSection />
         <People />
         <Colours />
         <Boxes />

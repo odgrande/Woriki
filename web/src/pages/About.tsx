@@ -18,6 +18,8 @@ const fixes: [string, string, string][] = [
   ['WhatsApp orders the stock never heard about', 'One count for every channel', 'Website, WhatsApp and stall sales all come off the same number, the moment they happen.'],
   ['Colour choices nobody could see', 'Big swatches that change the photo', 'Buyers tap a colour and see that colour, so 50 pieces arrive in the right one.'],
   ['Fifty calls asking “has it left?”', 'A tracking link for every order', 'Paid, packed, waybill sent, at the park, delivered. Buyers check the link instead of calling.'],
+  ['Credit sales kept in a notebook', 'Who owes you, counted for you', 'Every credit sale comes off stock and stays on your list until it is paid, with reminders that go out by themselves.'],
+  ['Guessing what you really made', 'Profit, every day', 'Add what you paid once and Today shows your real profit, with a warning before anything runs out.'],
 ];
 
 const facts: [string, string][] = [

@@ -1,5 +1,35 @@
 [
   {
+    "id": "who-owes-you",
+    "date": "2026-11-03",
+    "title": "Who owes you: sell on credit, get paid back",
+    "summary": "Tick “Goods given now” on an invoice and Woriki keeps count for you: the goods come off your stock, the buyer shows in Who owes you on your dashboard and in your 7pm email, and late payers with an email are reminded by themselves. One tap sends a polite WhatsApp reminder. Free on every plan."
+  },
+  {
+    "id": "profit-running-out",
+    "date": "2026-11-03",
+    "title": "Your real profit, and what runs out next",
+    "summary": "Add what you paid per piece and Today shows your real profit, every day. Stock now tells you how many days each item will last at your sales speed, with a reorder list to send your supplier. Free."
+  },
+  {
+    "id": "real-reviews",
+    "date": "2026-11-03",
+    "title": "Reviews from real buyers",
+    "summary": "A day after delivery, buyers are asked how it went. Only a buyer with a delivered order can review, once, so every star is from a real purchase. Reviews show on your store and stars on Woriki Market."
+  },
+  {
+    "id": "nobody-forgets",
+    "date": "2026-11-03",
+    "title": "Buyers who forget, reminded",
+    "summary": "Unpaid orders get one reminder email while the items are still kept, and you get a Remind button for WhatsApp. A big Checkout bar now follows buyers on every page after they add to cart, and buyers who order twice by mistake are asked first."
+  },
+  {
+    "id": "morning-price-list",
+    "date": "2026-11-03",
+    "title": "Pro: your price list every morning",
+    "summary": "At 7:30 every morning, today’s stock and prices are ready as a picture for WhatsApp Status and a PDF. Pro also sends your month’s records as a spreadsheet on the 1st, and shows which regular buyers are due to reorder. Try Pro free for 30 days."
+  },
+  {
     "id": "undo-fake-payment",
     "date": "2026-10-31",
     "title": "Tricked by a fake payment? Undo it",

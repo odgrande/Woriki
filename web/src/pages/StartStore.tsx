@@ -21,6 +21,7 @@ import type { ShapeName } from '../lib/shapes';
 import { useSiteLang } from '../lib/siteLang';
 import { SiteLangNote, SiteLangPicker } from '../components/SiteLang';
 import AlertsSection from '../components/AlertsSection';
+import AutomationSection from '../components/AutomationSection';
 
 // woriki.app/start: the page ads, flyers and WhatsApp messages point to.
 // A sales page: the promise, the problems sellers told us about, what runs by
@@ -165,6 +166,7 @@ export default function StartStore() {
         </section>
 
         <AlertsSection compact />
+        <AutomationSection compact />
 
         {/* What runs by itself */}
         <section className="grid lg:grid-cols-2 border-b-2 border-black" aria-labelledby="start-auto">

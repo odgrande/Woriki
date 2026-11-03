@@ -10,6 +10,16 @@ import { useSiteLang } from '../lib/siteLang';
 // Free with a limit, and Pro lifts the limit.
 type Plan = 'free' | 'pro' | 'both';
 const F: [string, string, Plan, Record<string, number>?][] = [
+  ['Who owes me', 'Sell on credit: the goods come off stock, the buyer shows in Who owes you, and late payers are reminded by themselves.', 'free'],
+  ['Profit every day', 'Add what you paid per piece once; Today and the 7pm email show what you really made.', 'free'],
+  ['Running out', 'Days left for every item at your sales speed, and a reorder list to send your supplier.', 'free'],
+  ['Reorder nudges', 'Regular buyers who are later than usual, and “Want the usual?” on WhatsApp in one tap.', 'pro'],
+  ['Unpaid orders followed up', 'A buyer who held items and has not paid gets one reminder email; you get a one-tap WhatsApp reminder.', 'free'],
+  ['Reviews from real buyers', 'Only a buyer with a delivered order can review, once: stars on your store and on Woriki Market.', 'free'],
+  ['Morning price list', 'At 7:30 every morning, today’s stock and prices as a picture for WhatsApp Status, and a PDF.', 'pro'],
+  ['Monthly records', 'On the 1st, every sale of the month in one spreadsheet by email, for your books and tax.', 'pro'],
+  ['Checkout bar', 'After Add to cart, a big Checkout bar on every page, so any buyer finds the way; signed-in buyers who leave items get one reminder.', 'free'],
+  ['Two orders by mistake', 'A buyer whose phone already has an unpaid order with you is asked before a second one is made.', 'free'],
   ['Ad posts and Stories', 'Ready-made images of your products for Instagram, Facebook and WhatsApp Status.', 'pro'],
   ['Automatic courier booking', 'The cheapest courier booked the moment an order is paid, with your own courier account or Woriki Delivery.', 'free'],
   ['Bank withdrawals', 'Withdraw to an account in your store’s name, your CAC business name, or your own name as verified with your ID, with emailed codes.', 'free'],

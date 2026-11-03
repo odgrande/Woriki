@@ -607,11 +607,11 @@ export function render(kind: string, d: EmailData, site: string, demoFor?: strin
       ], cta: { label: 'Renew Pro', url: `${site}/app/grow#upgrade` } });
       break;
     case 'trial_started':
-      subject = 'Your 3-day Woriki Pro trial is on';
+      subject = 'Your 30-day Woriki Pro trial is on';
       html = layout({ kicker: store, title: 'Pro is on: try it all', demoFor, lines: [
         `Until <b>${esc(when(d.until))}</b>, <b>${esc(store)}</b> has every Pro feature. Try these:`,
         PRO_LIST,
-        'Nothing to set up and no card needed. When the 3 days end, your store goes back to Free by itself.',
+        'Nothing to set up and no card needed. When the 30 days end, your store goes back to Free by itself.',
       ], cta: { label: 'Open Pro', url: `${site}/app/grow#upgrade` } });
       break;
     case 'trial_ending':

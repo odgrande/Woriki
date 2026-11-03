@@ -152,6 +152,19 @@ const yo: Dict = {
   'The store confirmed your payment for order {ref}. Thank you!': 'Ṣọ́ọ̀bù ti fìdí ìsanwó rẹ fún àṣẹ {ref} múlẹ̀. A dúpẹ́!',
   "Test mode: no real money is taken. On the payment page, use the Test cards panel.": "Ìdánwò ni èyí: a kò ní gba owó gidi. Ní ojú-ìwé ìsanwó, lo apá “Test cards”.",
   "Test order: no real money was paid and no real courier is sent.": "Ọjà ìdánwò ni èyí: kò sí owó gidi tí a san, a kò sì rán ẹni ìfijíṣẹ́ gidi.",
+  "How was your order?": "Báwo ni ọjà rẹ ṣe rí?",
+  "Tap a star. Only buyers who really ordered can review, so other buyers can trust it.": "Tẹ ìràwọ̀ kan. Àwọn tó rà gan-an nìkan ló lè ṣe àyẹ̀wò, kí àwọn oníbàárà mìíràn lè gbẹ́kẹ̀lé e.",
+  "Add a few words (optional)": "Kọ ọ̀rọ̀ díẹ̀ (kò pọn dandan)",
+  "Send my review": "Fi àyẹ̀wò mi ránṣẹ́",
+  "Thank you! Your review is on the store.": "Ẹ ṣé! Àyẹ̀wò rẹ ti wà lórí ṣọ́ọ̀bù náà.",
+  "Could not send. Try again.": "Kò ṣeé fi ránṣẹ́. Gbìyànjú lẹ́ẹ̀kan sí i.",
+  "Reviews from real buyers": "Àyẹ̀wò láti ọ̀dọ̀ àwọn oníbàárà gidi",
+  "{n} reviews": "Àyẹ̀wò {n}",
+  "Every review comes from a delivered order.": "Gbogbo àyẹ̀wò ló wá láti inú ọjà tí wọ́n ti fi jíṣẹ́.",
+  "Added to your cart": "A ti fi sínú àpò rẹ",
+  "{n} in your cart": "{n} nínú àpò rẹ",
+  "This phone number already has an order waiting for payment at this store. Check your WhatsApp or email for its link, or place this order too.": "Nọ́ńbà fóònù yìí ti ní ọjà kan tí ó ń dúró de ìsanwó ní ṣọ́ọ̀bù yìí. Wo WhatsApp tàbí ímeèlì rẹ fún ìjápọ̀ rẹ̀, tàbí ṣe ọjà yìí náà.",
+  "Place this order too": "Ṣe ọjà yìí náà",
 };
 
 const ha: Dict = {
@@ -299,6 +312,19 @@ const ha: Dict = {
   'The store confirmed your payment for order {ref}. Thank you!': 'Shagon ya tabbatar da biyanka na oda {ref}. Na gode!',
   "Test mode: no real money is taken. On the payment page, use the Test cards panel.": "Gwaji ne: ba za a karɓi kuɗi na gaske ba. A shafin biya, yi amfani da sashen “Test cards”.",
   "Test order: no real money was paid and no real courier is sent.": "Odar gwaji ce: ba a biya kuɗi na gaske ba, kuma ba a aika mai kai kaya na gaske ba.",
+  "How was your order?": "Yaya odarka ta kasance?",
+  "Tap a star. Only buyers who really ordered can review, so other buyers can trust it.": "Taɓa tauraro. Masu saye da suka yi oda da gaske ne kaɗai za su iya yin sharhi, don sauran masu saye su amince da shi.",
+  "Add a few words (optional)": "Ƙara wasu kalmomi (ba dole ba)",
+  "Send my review": "Aika sharhina",
+  "Thank you! Your review is on the store.": "Na gode! Sharhinka yana kan shagon.",
+  "Could not send. Try again.": "Ba a iya aikawa ba. Sake gwadawa.",
+  "Reviews from real buyers": "Sharhi daga ainihin masu saye",
+  "{n} reviews": "Sharhi {n}",
+  "Every review comes from a delivered order.": "Kowane sharhi daga odar da aka kai ne.",
+  "Added to your cart": "An saka a kwandonka",
+  "{n} in your cart": "{n} a kwandonka",
+  "This phone number already has an order waiting for payment at this store. Check your WhatsApp or email for its link, or place this order too.": "Wannan lambar waya tuni tana da odar da ke jiran biya a wannan shagon. Duba WhatsApp ko imel ɗinka don hanyarta, ko ka yi wannan odar ma.",
+  "Place this order too": "Yi wannan odar ma",
 };
 
 const ig: Dict = {
@@ -446,6 +472,19 @@ const ig: Dict = {
   'The store confirmed your payment for order {ref}. Thank you!': 'Ụlọ ahịa ekwadola ịkwụ ụgwọ gị maka ọda {ref}. Daalụ!',
   "Test mode: no real money is taken. On the payment page, use the Test cards panel.": "Nke a bụ ule: a gaghị ewe ezigbo ego. Na peeji ịkwụ ụgwọ, jiri akụkụ “Test cards”.",
   "Test order: no real money was paid and no real courier is sent.": "Ọda ule: a kwụghị ezigbo ego, a zighịkwa ezigbo onye na-ebuga ngwa.",
+  "How was your order?": "Kedu ka ọda gị si dị?",
+  "Tap a star. Only buyers who really ordered can review, so other buyers can trust it.": "Pịa kpakpando. Naanị ndị zụrụ n’ezie nwere ike ide nyocha, ka ndị ọzọ na-azụ ahịa tụkwasị ya obi.",
+  "Add a few words (optional)": "Tinye okwu ole na ole (ọ bụghị iwu)",
+  "Send my review": "Ziga nyocha m",
+  "Thank you! Your review is on the store.": "Daalụ! Nyocha gị dị na ụlọ ahịa ahụ.",
+  "Could not send. Try again.": "Enweghị ike iziga. Nwaa ọzọ.",
+  "Reviews from real buyers": "Nyocha sitere n’aka ezigbo ndị zụrụ ahịa",
+  "{n} reviews": "Nyocha {n}",
+  "Every review comes from a delivered order.": "Nyocha ọ bụla sitere n’ọda e bugara.",
+  "Added to your cart": "Etinyere ya n’ụgbọ ahịa gị",
+  "{n} in your cart": "{n} n’ụgbọ ahịa gị",
+  "This phone number already has an order waiting for payment at this store. Check your WhatsApp or email for its link, or place this order too.": "Nọmba ekwentị a enweelarị ọda na-eche ịkwụ ụgwọ n’ụlọ ahịa a. Lelee WhatsApp ma ọ bụ email gị maka njikọ ya, ma ọ bụ mee ọda a kwa.",
+  "Place this order too": "Mee ọda a kwa",
 };
 
 export const DICTS: Record<Lang, Dict> = { en: {}, yo, ha, ig };

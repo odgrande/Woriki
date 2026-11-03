@@ -113,7 +113,7 @@ function Cell({ label, value, note, to, hot = false }: { label: string; value: s
   const body = (
     <>
       <span className="label text-[10px]">{label}</span>
-      <span className={`text-3xl xl:text-4xl font-extrabold tracking-tightest tabular-nums break-words ${hot ? 'text-signal group-hover:text-white' : ''}`}>{value}</span>
+      <span className={`text-2xl sm:text-3xl xl:text-4xl font-extrabold tracking-tightest tabular-nums break-words ${hot ? 'text-signal group-hover:text-white' : ''}`}>{value}</span>
       <span className="font-tech text-[10px] uppercase opacity-60 min-h-[1.2em] break-words">{note}</span>
     </>
   );
