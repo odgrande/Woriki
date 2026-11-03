@@ -94,6 +94,8 @@ export function pushMessage(kind: string, d: EmailData, site: string): PushMessa
     case 'authenticator_added':
     case 'authenticator_removed':
       return null;
+    case 'push_test':
+      return { title: 'Woriki alerts are on', body: 'This phone will pop up like this the moment an order comes in.', url: `${site}/app/settings`, tag: 'push-test' };
     case 'store_message':
       return { title: `${d.buyer_name ?? 'A buyer'} replied`, body: (d.preview ?? '').slice(0, 140), url: `${site}/app/messages`, tag: 'messages' };
     default:

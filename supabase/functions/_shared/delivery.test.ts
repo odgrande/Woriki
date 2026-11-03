@@ -43,11 +43,10 @@ test('addresses are written the way Shipbubble can find them', async () => {
   assert.equal(fullAddress('9 Allen Avenue, Ikeja, Lagos, Nigeria'), '9 Allen Avenue, Ikeja, Lagos, Nigeria');
 });
 
-test('Shipbubble never gets a seller or buyer email on Woriki Delivery; a store’s own account keeps the buyer’s', async () => {
+test('Shipbubble never gets a buyer’s email: couriers’ emails go to Woriki, buyers hear only from Woriki', async () => {
   const { shipbubbleEmail, WORIKI_SHIPPING_EMAIL } = await import('./delivery.ts');
   assert.equal(WORIKI_SHIPPING_EMAIL, 'shipping@woriki.app');
   assert.equal(shipbubbleEmail(true, 'ada@example.com'), 'shipping@woriki.app');
-  assert.equal(shipbubbleEmail(true, null), 'shipping@woriki.app');
-  assert.equal(shipbubbleEmail(false, ' ada@example.com '), 'ada@example.com');
+  assert.equal(shipbubbleEmail(false, ' ada@example.com '), 'shipping@woriki.app', 'a store’s own Shipbubble account too');
   assert.equal(shipbubbleEmail(false, ''), 'shipping@woriki.app');
 });

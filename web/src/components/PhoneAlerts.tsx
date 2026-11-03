@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { BellRing } from 'lucide-react';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { pushState, sellerAlertsKey, turnOffAlerts, turnOnOrderAlerts, turnOnSellerAlerts, type PushState } from '../lib/push';
+import { pushState, sellerAlertsKey, sendTestAlert, turnOffAlerts, turnOnOrderAlerts, turnOnSellerAlerts, type PushState } from '../lib/push';
 
 // Phone alerts. Which kind this phone said yes to is remembered on the phone:
 // one browser has one push address for its seller alerts and any orders it follows.
@@ -62,6 +62,18 @@ export function SellerPhoneAlerts({ client, pro, userId }: { client: SupabaseCli
         </button>
       )}
       {on && <p className="font-tech text-xs uppercase">● On for this phone. Turn it on on each phone you use.</p>}
+      {on && (
+        <button type="button" disabled={busy} className="justify-self-start label text-[10px] underline" onClick={async () => {
+          setBusy(true); setMsg(null);
+          try { await sendTestAlert(client); setMsg('Sent. It pops up in a few seconds. Nothing? Allow notifications for woriki.app in Chrome’s site settings, and check the phone is not on Do not disturb.'); }
+          catch (e) {
+            const m = (e as Error).message;
+            if (m.includes('not_on_here')) { setOn(false); setMsg('Alerts were off for this phone. Turn them on again above.'); }
+            else setMsg(m.includes('too_many_tests') ? 'That is enough tests for now. Try again in 10 minutes.' : 'Could not send a test. Check your connection and try again.');
+          }
+          setBusy(false);
+        }}>Send a test alert</button>
+      )}
       {msg && <p role="status" className="font-tech text-xs">{msg}</p>}
     </section>
   );

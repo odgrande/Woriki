@@ -59,13 +59,13 @@ export function fullAddress(street: string, city?: string, state?: string): stri
 }
 
 /**
- * The email Shipbubble gets for a shipment's seller and buyer. On Woriki
- * Delivery (Woriki's own account) it is always Woriki's shipping inbox, so
- * sellers and buyers hear only from Woriki (Woriki emails them every step)
- * and their emails never leave Woriki. Phone numbers still go: couriers call.
- * A store's own Shipbubble account keeps the buyer's email, as that store chose.
+ * The email Shipbubble gets for a shipment's buyer: always Woriki's shipping
+ * inbox, on Woriki Delivery and on a store's own Shipbubble account alike.
+ * So buyers hear only from Woriki (Woriki emails them every step, with the
+ * store's name and tracking link), and their emails never leave Woriki.
+ * Phone numbers still go: couriers call the buyer.
  */
 export const WORIKI_SHIPPING_EMAIL = 'shipping@woriki.app';
-export function shipbubbleEmail(viaWoriki: boolean, buyerEmail?: string | null): string {
-  return viaWoriki ? WORIKI_SHIPPING_EMAIL : (buyerEmail?.trim() || WORIKI_SHIPPING_EMAIL);
+export function shipbubbleEmail(_viaWoriki?: boolean, _buyerEmail?: string | null): string {
+  return WORIKI_SHIPPING_EMAIL;
 }

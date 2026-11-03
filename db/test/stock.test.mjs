@@ -3722,3 +3722,32 @@ test('opening hours: owners set them (checked), the Market reads them, nobody el
   const rows = await anon((c) => c.query('select * from public.store_hours($1)', [['hours-shop', 'hours-other']])).then((r) => r.rows);
   assert.deepEqual(rows.map((x) => [x.slug, x.open_hours]), [['hours-shop', h]], 'another store cannot change them; stores without hours are left out');
 });
+
+test('review requests: one email per buyer per store, about their latest order; test alerts reach only that phone', async () => {
+  const s = await ownedStore('rev-twice');
+  const { variants: [v] } = await makeProduct(s.m.id, { variants: [{ sku: 'RT-1', stock: 50 }] });
+  await fillStore(s.m.id);
+  const phone = nextPhone();
+  const a = await anon((c) => checkout(c, 'rev-twice', 'Ada Obi', phone, [{ variant_id: v.id, quantity: 1 }]));
+  const b = await anon((c) => checkout(c, 'rev-twice', 'Ada Obi', phone, [{ variant_id: v.id, quantity: 1 }]));
+  await admin.query('alter table orders disable trigger orders_touch');
+  await admin.query(`update orders set status = 'delivered', buyer_email = 'ada.twice@example.com', paid_at = now(), updated_at = now() - interval '3 days' where reference = $1`, [a.order_reference]);
+  await admin.query(`update orders set status = 'delivered', buyer_email = 'ada.twice@example.com', paid_at = now(), updated_at = now() - interval '2 days' where reference = $1`, [b.order_reference]);
+  await admin.query('alter table orders enable trigger orders_touch');
+  await service((c) => c.query('select public.request_reviews()'));
+  await service((c) => c.query('select public.request_reviews()'));
+  const sent = await admin.query(`select order_id from notifications where kind = 'review_request' and merchant_id = $1`, [s.m.id]).then((r) => r.rows);
+  assert.deepEqual(sent.map((x) => x.order_id), [(await order(b.order_reference)).id], 'one email, about the latest order');
+
+  // A test alert goes only to a phone this person turned on, at most 5 in 10 minutes.
+  const ep = 'https://fcm.googleapis.com/fcm/send/test-phone-83';
+  await assert.rejects(user(s.owner, (c) => c.query('select public.push_test($1)', [ep])), /not_on_here/);
+  await user(s.owner, (c) => c.query('select public.push_subscribe($1, $2, $3)', [ep, 'B'.repeat(86), 'A'.repeat(21)]));
+  await user(s.owner, (c) => c.query('select public.push_subscribe($1, $2, $3)', [ep + '-other', 'C'.repeat(86), 'D'.repeat(21)]));
+  await user(s.owner, (c) => c.query('select public.push_test($1)', [ep]));
+  const id = await admin.query(`select id from notifications where kind = 'push_test' and data ->> 'endpoint' = $1`, [ep]).then((r) => r.rows[0].id);
+  assert.deepEqual(await service((c) => c.query('select endpoint from public.push_targets($1)', [id])).then((r) => r.rows.map((x) => x.endpoint)), [ep]);
+  for (let i = 0; i < 4; i++) await user(s.owner, (c) => c.query('select public.push_test($1)', [ep]));
+  await assert.rejects(user(s.owner, (c) => c.query('select public.push_test($1)', [ep])), /too_many_tests/);
+  await assert.rejects(anon((c) => c.query('select public.push_test($1)', [ep])), /permission denied/);
+});

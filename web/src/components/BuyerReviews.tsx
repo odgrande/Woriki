@@ -84,9 +84,9 @@ export function StoreReviewsSection({ client, slug, tr }: { client: SupabaseClie
         <span className="flex items-center gap-2"><Stars value={Number(r.average)} /> <b className="tabular-nums">{Number(r.average).toFixed(1)}</b>
           <span className="font-tech text-[11px] uppercase opacity-70">{tr('{n} reviews', { n: r.count })}</span></span>
       </div>
-      <ul className="grid sm:grid-cols-2 lg:grid-cols-3 gap-0.5 bg-black border-2 border-black">
+      <ul className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
         {r.latest.map((x, i) => (
-          <li key={i} className="bg-white p-4 grid gap-2 content-start">
+          <li key={i} className="border-2 border-black bg-white p-4 grid gap-2 content-start">
             <Stars value={x.rating} />
             {x.comment && <p className="text-sm break-words">“{x.comment}”</p>}
             <p className="font-tech text-[10px] uppercase opacity-60">{x.buyer} · {new Date(x.created_at).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' })}</p>

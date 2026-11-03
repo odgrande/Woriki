@@ -67,6 +67,27 @@ export async function turnOffAlertsElsewhere(client: SupabaseClient) {
   if (error) throw error;
 }
 
+/**
+ * Every dashboard visit: a phone whose seller alerts are on registers itself again. So a sign-out
+ * elsewhere, or the browser changing its push address, never leaves alerts silently off.
+ */
+export async function resyncSellerAlerts(client: SupabaseClient, userId: string) {
+  if (typeof window === 'undefined' || !('serviceWorker' in navigator) || !('Notification' in window) || Notification.permission !== 'granted' || !sellerAlertsMarked(userId)) return;
+  const sub = await (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription();
+  if (!sub) return;
+  await client.rpc('push_subscribe', { p_endpoint: sub.endpoint, p_p256dh: b64u(sub.getKey('p256dh')), p_auth: b64u(sub.getKey('auth')) });
+}
+export function sellerAlertsMarked(userId: string) { try { return localStorage.getItem(sellerAlertsKey(userId)) === '1'; } catch { return false; } }
+
+/** A test alert to this phone only, sent at once. */
+export async function sendTestAlert(client: SupabaseClient) {
+  const sub = await (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription();
+  if (!sub) throw new Error('not_on_here');
+  const { error } = await client.rpc('push_test', { p_endpoint: sub.endpoint });
+  if (error) throw new Error(error.message);
+  await client.functions.invoke('send-notifications', { body: {} }).catch(() => undefined);
+}
+
 /** Turns this phone's alerts off: the seller's own (no token) or one order's. The browser keeps its address for the other kind. */
 export async function turnOffAlerts(client: SupabaseClient, trackingToken?: string) {
   const sub = await (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription();

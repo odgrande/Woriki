@@ -130,3 +130,16 @@ Everything works together: a paid invoice becomes an order, so sales, profit, th
 - ⏳ L14 Later, once Woriki earns: automatic WhatsApp messages through Meta's WhatsApp Business API (paid per conversation, needs approval). Until then WhatsApp stays one tap with the message written.
 - ✅ (L11 detail) saved_carts + save_cart + remind_saved_carts (hourly) in migration 81.
 - ✅ L15 Market like a real market (asked 3 Nov, built 3 Nov; migration 82): never closed to buyers (night shoppers keep ordering). A live light: green "Market is open" 8am–7pm Lagos time, dimmed grey "Night market: stores still take orders, sellers pack from 8am" after hours; "Open now" on each store card from the seller's own hours; a designed closed screen (logo, message, "back at 8:00am WAT") only when Woriki pauses the Market in Control.
+
+## M. Founder's test round (asked 3 Nov)
+- 🔨 M1 Review request email came twice at once (two orders, same buyer) and for old test orders: one email per buyer per store at a time, timed from the real delivery moment (a day after), never for orders delivered before the feature.
+- 🔨 M2 Phone alerts not arriving on a configured phone (email fine): the phone re-registers itself on every dashboard visit (a sign-out elsewhere or a changed browser address never leaves it silently off), and a "Send a test alert" button proves it works.
+- 🔨 M3 Store reviews with only one or two: no black empty box on the right (desktop).
+- 🔨 M4 /contact "What to include": woriki.app/report as a real link.
+- 🔨 M5 Switch to Woriki: every claim on /switch checked against what the import tools really do, and each import path tested (Shopify, WooCommerce, spreadsheet, WhatsApp price list, phone photos, Instagram/Facebook catalogue).
+- 🔨 M6 Couriers never email buyers: Shipbubble gets Woriki's shipping address, so buyers only receive Woriki's emails.
+- 🔨 M7 /updates with version numbers (each release day is a version), also in the RSS feed.
+- 🔨 M8 Images cannot be saved from Woriki (right-click, long-press, drag) on every page, product photos included; text stays copiable. (Screenshots cannot be stopped by any website.)
+- 🔨 M9 Own web address (shop.yourname.com): the whole path checked end to end (request, founders' steps, store at the root, checkout, sign-in, tracking), with a test plan using a real domain.
+- 🔨 M10 Answer: how shipping works from Lagos to Ekiti (and anywhere), and make sure out-of-Lagos orders work.
+- 🔨 M11 /market: "Enter a market" leaves a black box on the right; the page repeats one store in every section. Each store shows once in the most important place, sections hide when they would only repeat, and the page is cleaner.

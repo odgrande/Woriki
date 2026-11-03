@@ -21,6 +21,7 @@ import { TestModeBanner } from '../../components/TestMode';
 import { EmailLink } from '../../components/SiteFooter';
 import { AuthenticatorGate, AuthenticatorRequired } from '../../components/Authenticator';
 import { recordSignIn, useStrength } from '../../lib/security';
+import { resyncSellerAlerts } from '../../lib/push';
 
 type Restrictions = { user: { status: string; reason: string | null; until: string | null } | null; stores: { id: string; name: string; status: string; reason: string | null }[] };
 
@@ -66,6 +67,8 @@ function Strong({ sessionKey: key, userId }: { sessionKey: string; userId: strin
   const { s, refresh } = useStrength();
   const { pathname } = useLocation();
   useEffect(() => { recordSignIn(key); }, [key]);
+  // This phone's order alerts, if turned on here: registered again on every visit (never silently off).
+  useEffect(() => { if (supabase) resyncSellerAlerts(supabase, userId).catch(() => undefined); }, [userId]);
   // A store owner without an authenticator: the database shows them nothing until they set one up
   // (after their first day), so ask here rather than offering to create a store.
   const [ownsStore, setOwnsStore] = useState<boolean | null>(null);

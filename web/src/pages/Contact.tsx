@@ -21,6 +21,10 @@ const reasons = [
   ['A store you think is a scam', 'Use the Report page (woriki.app/report): it goes straight to the Woriki team.'],
 ];
 
+/** "woriki.app/report" inside a sentence (any language) becomes a link to the Report page. */
+const withReportLink = (text: string) => text.split('woriki.app/report').flatMap((part, i) =>
+  i === 0 ? [part] : [<Link key={i} to="/report" className="underline font-semibold hover:text-signal">woriki.app/report</Link>, part]);
+
 export default function Contact() {
   const { t } = useSiteLang();
   const [copied, setCopied] = useState<string | null>(null);
@@ -93,7 +97,7 @@ export default function Contact() {
           {reasons.map(([title, body]) => (
             <div key={title} className="grid md:grid-cols-[1fr_2fr] gap-2 py-4 border-b-2 border-black px-2">
               <p className="font-bold uppercase">{t(title)}</p>
-              <p className="opacity-80">{t(body)}</p>
+              <p className="opacity-80">{withReportLink(t(body))}</p>
             </div>
           ))}
         </div>

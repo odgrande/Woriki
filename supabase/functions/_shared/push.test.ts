@@ -66,6 +66,7 @@ test('alerts say the same as the emails, and only for order events', () => {
   for (const kind of ['new_sign_in', 'authenticator_added', 'authenticator_removed']) {
     assert.equal(pushMessage(kind, { device: 'Safari on iPhone' }, site), null, `${kind} is email only`);
   }
+  assert.equal(pushMessage('push_test', {}, site)!.title, 'Woriki alerts are on');
   assert.equal(pushMessage('seller_birthday', {}, site), null);
   assert.equal(pushMessage('payout_code', { code: '123456' }, site), null, 'codes never go to a lock screen');
 });

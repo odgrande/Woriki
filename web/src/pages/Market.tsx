@@ -63,8 +63,6 @@ export default function Market() {
     return { place, n: here.length, wholesale: here.filter((s) => s.kind !== 'retail').length };
   }).filter((m) => m.n > 0).sort((a, b) => b.n - a.n).slice(0, 8), [places, all]);
   const shown = useMemo(() => filterStores(all, f), [all, f.loc, f.type, f.cat, f.q]); // eslint-disable-line react-hooks/exhaustive-deps
-  const featured = shown.filter((s) => s.featured);
-  const rest = shown.filter((s) => !s.featured);
   // "Featured" or "Featured in Balogun": the place goes inside the sentence, so each language can put it where it belongs.
   const at = (plain: string, withPlace: string) => (f.loc ? t(withPlace, { place: f.loc }) : t(plain));
   const topW = topStores(filterStores(all, { ...f, type: '' }), 'wholesale');
@@ -72,6 +70,14 @@ export default function Market() {
 
   // In a market: its crown only. Everywhere: every market's crown.
   const shownCrowns = f.loc ? crowns.filter((c) => c.market.toLowerCase() === f.loc.trim().toLowerCase()) : crowns;
+  // Each store shows once, in its most important place: Throne, then Spotlight, then Featured, then the rest.
+  // Spotlight and the Top lists need enough stores to mean something; with a few, they would only repeat them.
+  const crowned = new Set(shownCrowns.map((c) => c.slug));
+  const spotShown = spot && !f.q && all.length >= 4 && !crowned.has(spot.slug) ? spot : null;
+  const above = new Set([...crowned, ...(spotShown ? [spotShown.slug] : [])]);
+  const featured = shown.filter((s) => s.featured && !above.has(s.slug));
+  const rest = shown.filter((s) => !s.featured && !above.has(s.slug));
+  const ranked = topW.length + topR.length >= 4;
 
   const select = 'border-beam bg-paper px-3 py-3 font-tech text-xs uppercase w-full';
   if (settings.market_open === false) {
@@ -90,7 +96,7 @@ export default function Market() {
       {/* min-w-0: a long dropdown option never pushes the page wider than a small phone. */}
       <div className="grid gap-10 [&>*]:min-w-0">
         <MarketLight t={t} />
-        <div className="group border-beam overflow-hidden aspect-[21/9] max-h-[360px] w-full bg-rebar">
+        <div className="group border-beam overflow-hidden aspect-[21/9] sm:aspect-[21/5] max-h-[220px] w-full bg-rebar">
           <img src="/img/market-header.webp" alt={t('A busy open-air market from above: umbrellas, stalls and shoppers')} className="mono-img w-full h-full object-cover" fetchPriority="high" />
         </div>
         <p className="text-lg leading-relaxed max-w-[62ch] opacity-90">
@@ -123,9 +129,9 @@ export default function Market() {
         {!f.loc && markets.length > 1 && (
           <section aria-labelledby="markets" className="grid gap-3">
             <h2 id="markets" className="label text-[11px]">{t('Enter a market')}</h2>
-            <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-0.5 bg-ink border-beam">
+            <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 pl-0.5 pt-0.5">
               {markets.map((m) => (
-                <li key={m.place}><button type="button" onClick={() => set({ loc: m.place })} className="w-full h-full text-left bg-concrete hover:bg-ink hover:text-concrete p-4 grid gap-1">
+                <li key={m.place} className="border-2 border-ink -ml-0.5 -mt-0.5"><button type="button" onClick={() => set({ loc: m.place })} className="w-full h-full text-left bg-concrete hover:bg-ink hover:text-concrete p-4 grid gap-1">
                   <span className="font-extrabold uppercase tracking-tight text-lg leading-tight">{m.place}</span>
                   <span className="font-tech text-[10px] uppercase opacity-70">{t(m.n === 1 ? '{n} store' : '{n} stores', { n: m.n })}{m.wholesale ? ` · ${t('{n} wholesale', { n: m.wholesale })}` : ''}</span>
                 </button></li>
@@ -146,10 +152,10 @@ export default function Market() {
             </ul>
           </section>
         )}
-        {spot && !f.q && (
+        {spotShown && (
           <section aria-labelledby="spotlight" className="grid gap-3">
             <h2 id="spotlight" className="label text-[11px] flex items-center gap-2"><Sparkles className="w-4 h-4 text-signal" /> {t('Woriki Spotlight')} <span className="opacity-60">· {t('Free, earned by growth')}</span></h2>
-            <div className="border-beam"><Promo p={spot} kind="spotlight" /></div>
+            <div className="border-beam"><Promo p={spotShown} kind="spotlight" /></div>
           </section>
         )}
 
@@ -160,14 +166,7 @@ export default function Market() {
           </section>
         )}
 
-        {(topW.length > 0 || topR.length > 0) && (
-          <section className="grid grid-cols-1 md:grid-cols-2 gap-0.5 bg-ink border-beam" aria-label={t('Top stores')}>
-            <TopList title={at('Top wholesalers', 'Top wholesalers in {place}')} stores={topW} />
-            <TopList title={at('Top retailers', 'Top retailers in {place}')} stores={topR} />
-          </section>
-        )}
-
-        {stores && (
+        {stores && (rest.length > 0 || shown.length === 0) && (
           <section className="grid gap-4" aria-labelledby="all-stores">
             <h2 id="all-stores" className="text-2xl font-extrabold uppercase tracking-tight">
               {f.type === 'wholesale' ? at('Wholesalers', 'Wholesalers in {place}') : f.type === 'retail' ? at('Retailers', 'Retailers in {place}') : at('All stores', 'All stores in {place}')}
@@ -178,6 +177,13 @@ export default function Market() {
                   ? t('No stores are listed yet. Open yours and be the first buyers find here.')
                   : t('No store matches that yet. Try another place or clear the search.')}</p>
               : rest.length > 0 && <Cards stores={rest} />}
+          </section>
+        )}
+
+        {ranked && (
+          <section className="grid grid-cols-1 md:grid-cols-2 gap-0.5 bg-ink border-beam" aria-label={t('Top stores')}>
+            <TopList title={at('Top wholesalers', 'Top wholesalers in {place}')} stores={topW} />
+            <TopList title={at('Top retailers', 'Top retailers in {place}')} stores={topR} />
           </section>
         )}
 
