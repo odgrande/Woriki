@@ -218,3 +218,29 @@ test('new sign-in: device, Lagos time, what to do, and the device name is escape
   const iphone = render('new_sign_in', { device: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gec' }, 'https://woriki.app')!;
   assert.match(iphone.subject, /: a browser on iPhone$/);
 });
+
+test('automation emails: unpaid reminder, review request, cart reminder, price list, monthly records, and the 7pm email with profit and money owed', () => {
+  const site = 'https://woriki.app';
+  const unpaid = render('unpaid_reminder', { reference: 'WRK-1A2B', tracking_token: 'tok', store_name: 'Mama Bisi Beads', total_kobo: 900000, buyer: 'Ada Obi', hold_expires_at: '2026-11-03T17:00:00Z' }, site)!;
+  assert.match(unpaid.subject, /waiting for you/);
+  assert.match(unpaid.html, /Hi Ada/);
+  assert.match(unpaid.html, /https:\/\/woriki\.app\/t\/tok/);
+  assert.match(unpaid.html, /never asks you to pay into any other account/);
+  assert.equal(render('unpaid_reminder', { store_name: 'X' }, site), null, 'no order, no email');
+  const review = render('review_request', { reference: 'WRK-1A2B', tracking_token: 'tok', store_name: 'Mama Bisi Beads', buyer: 'Ada' }, site)!;
+  assert.match(review.html, /\/t\/tok#review/);
+  const cart = render('cart_reminder', { slug: 'mama-bisi', store_name: 'Mama Bisi Beads', pieces: 2, total_kobo: 900000 }, site)!;
+  assert.equal(cart.subject, 'You left 2 items at Mama Bisi Beads');
+  assert.match(cart.html, /\/s\/mama-bisi\/checkout/);
+  assert.match(render('price_list_ready', { store_name: 'Mama Bisi Beads', day: '2026-11-03' }, site)!.html, /\/app\/price-list/);
+  assert.match(render('monthly_records', { store_name: 'Mama Bisi Beads', month: '2026-10' }, site)!.subject, /October 2026/);
+  const daily = render('daily_summary', { day: '2026-11-03', orders: 3, sales_kobo: 2000000, profit_kobo: 600000, covered_kobo: 1500000, owed_kobo: 1800000, overdue: 1, running_out: 2, to_send: 1, low: 0, waiting: 0 }, site)!;
+  assert.match(daily.html, /Profit today: <b>₦6,000<\/b>/);
+  assert.match(daily.html, /on ₦15,000 of sales with a cost price/);
+  assert.match(daily.html, /Buyers owe you: <b>₦18,000<\/b>/);
+  assert.match(daily.html, /Running out within a week: <b>2<\/b> items/);
+  // A day with only money owed still sends; profit stays out when nothing has a cost price.
+  const quiet = render('daily_summary', { orders: 0, sales_kobo: 0, overdue: 1, owed_kobo: 500000 }, site)!;
+  assert.doesNotMatch(quiet.html, /Profit today/);
+  assert.match(render('invoice_sent', { number: 'INV-0007', link: 'https://woriki.app/i/abc', store_name: 'Mama Bisi Beads', total_kobo: 1800000, credit: true }, site)!.subject, /Goods on credit from Mama Bisi Beads/);
+});

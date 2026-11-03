@@ -67,7 +67,7 @@ Deno.serve(async (req) => {
   if (req.method !== 'POST') return json(req, 405, { error: 'Use POST.' });
   if (!BACHS_API_KEY) return json(req, 503, { error: 'Payments are not set up yet.' });
 
-  let input: { merchant?: unknown; name?: unknown; phone?: unknown; items?: unknown; channel?: unknown; delivery?: unknown; email?: unknown; courier?: unknown; human?: unknown };
+  let input: { merchant?: unknown; name?: unknown; phone?: unknown; items?: unknown; channel?: unknown; delivery?: unknown; email?: unknown; courier?: unknown; human?: unknown; second?: unknown };
   try { input = await req.json(); } catch { return json(req, 400, { error: 'Send JSON.' }); }
 
   const merchant = typeof input.merchant === 'string' ? input.merchant : '';
@@ -85,6 +85,14 @@ Deno.serve(async (req) => {
   // Buyers on the store page pass the human check; staff orders (WhatsApp, shop) are signed in and checked as team members.
   if (channel === 'web' && !(await isHuman(input.human, ip, TURNSTILE_SECRET))) {
     return json(req, 403, { error: 'Tick the “I am human” check, then tap Pay again.', code: 'human_check' });
+  }
+  // The same phone already has an order waiting for payment here (say, one the store sent on WhatsApp):
+  // ask before making a second. Nothing about that order is shown, only that it exists.
+  if (channel === 'web' && input.second !== true) {
+    const { data: open } = await admin.rpc('open_orders_for_phone', { p_merchant_slug: merchant, p_phone: phone });
+    if (typeof open === 'number' && open > 0) {
+      return json(req, 409, { error: 'This phone number already has an order waiting for payment at this store. Check your WhatsApp or email for its link, or place this order too.', code: 'open_order' });
+    }
   }
   const { data: gate } = await admin.rpc('allow_checkout', { p_merchant_slug: merchant, p_ip_hash: ipHash, p_channel: channel });
   if (gate === 'store_not_open') return json(req, 403, { error: 'This store is not open for orders yet.' });

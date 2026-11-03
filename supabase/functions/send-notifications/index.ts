@@ -15,6 +15,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { render, undeliverable, type EmailData } from '../_shared/emails.ts';
 import { pushMessage, sendPush, type Vapid } from '../_shared/push.ts';
+import { recordsCsv, toBase64, type RecordRow } from '../_shared/records.ts';
 
 const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
 const KEY = Deno.env.get('RESEND_API_KEY') ?? '';
@@ -85,6 +86,17 @@ const mayRun = async () => {
   return !!error || data !== false;
 };
 
+/** Monthly records (Pro): last month's sales as a spreadsheet attached to the email. */
+async function attachmentsFor(n: Claimed): Promise<{ attachments?: { filename: string; content: string }[] }> {
+  if (n.kind !== 'monthly_records') return {};
+  const d = n.data as { merchant_id?: string; month?: string; store_name?: string };
+  if (!d.merchant_id || !d.month) return {};
+  const { data, error } = await admin.rpc('monthly_records_rows', { p_merchant: d.merchant_id, p_month: d.month });
+  if (error) throw new Error(`monthly records: ${error.message}`);   // the email is retried, never sent without its file
+  const slug = (d.store_name ?? 'store').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'store';
+  return { attachments: [{ filename: `woriki-${slug}-${d.month}.csv`, content: toBase64(recordsCsv((data ?? []) as RecordRow[])) }] };
+}
+
 Deno.serve(async (req) => {
   // Woriki's own servers (payout and bank codes) send at once. Anyone else with the public key
   // gets one run every few seconds (it only ever sends what is queued). A call that lands just
@@ -119,7 +131,7 @@ Deno.serve(async (req) => {
       const res = await fetch('https://api.resend.com/emails', {
         method: 'POST',
         headers: { Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json', 'Idempotency-Key': `woriki-notification-${n.id}` },
-        body: JSON.stringify({ from: FROM, reply_to: REPLY_TO, to: DEMO_TO ? [DEMO_TO] : real, subject: email.subject, html: email.html, text: email.text }),
+        body: JSON.stringify({ from: FROM, reply_to: REPLY_TO, to: DEMO_TO ? [DEMO_TO] : real, subject: email.subject, html: email.html, text: email.text, ...(await attachmentsFor(n)) }),
         signal: AbortSignal.timeout(15_000),
       });
       if (!res.ok) throw new Error(`${res.status} ${(await res.text()).slice(0, 300)}`);

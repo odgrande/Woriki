@@ -24,6 +24,9 @@ export type EmailData = {
   code?: string; purpose?: string; minutes?: number; approved?: boolean; match?: string; business_name?: string | null; business_number?: string | null;
   report?: { kind: string; reason: string; details: string; store: string | null; buyer: string | null; order: string | null };
   tester?: string; felt?: string; page?: string; doing?: string | null; message?: string | null;
+  /** The automation pack: profit, money owed, stock running out, reminders and records. */
+  profit_kobo?: number; covered_kobo?: number; owed_kobo?: number; overdue?: number; running_out?: number;
+  tracking_token?: string; hold_expires_at?: string; slug?: string; pieces?: number; month?: string; merchant_id?: string; credit?: boolean;
 };
 export type Email = { subject: string; html: string; text: string };
 
@@ -216,7 +219,8 @@ export function render(kind: string, d: EmailData, site: string, demoFor?: strin
       const due = d.due_date ? new Date(d.due_date + 'T12:00:00Z').toLocaleDateString('en-NG', { day: 'numeric', month: 'long', year: 'numeric' }) : null;
       const from = d.store_name ?? 'your supplier';
       const late = kind === 'invoice_reminder';
-      subject = late ? `Reminder: invoice ${d.number} from ${from} is due` : `Invoice ${d.number} from ${from} · ${nairaExact(d.total_kobo ?? 0)}`;
+      subject = late ? `Reminder: invoice ${d.number} from ${from} is due`
+        : d.credit ? `Goods on credit from ${from} · ${nairaExact(d.total_kobo ?? 0)} to pay` : `Invoice ${d.number} from ${from} · ${nairaExact(d.total_kobo ?? 0)}`;
       html = layout({ kicker: `${from} · invoice`, title: late ? `${nairaExact(d.total_kobo ?? 0)} still due` : `${nairaExact(d.total_kobo ?? 0)} to pay`, demoFor, lines: [
         `Hi ${esc(first(d.buyer))}, ${late ? `this is a reminder that invoice <b>${esc(d.number)}</b> from ${esc(from)}${due ? ` was due on ${esc(due)}` : ' is due'}.` : `${esc(from)} sent you invoice <b>${esc(d.number)}</b>${due ? `, due on ${esc(due)}` : ''}.`}`,
         'Open it to see the items and how to pay. You pay the store directly; Woriki does not take or hold this payment.',
@@ -512,13 +516,69 @@ export function render(kind: string, d: EmailData, site: string, demoFor?: strin
         `You asked to hear when anything reaches ${esc(d.at)} or fewer. Restock it before it shows as sold out.`,
       ], cta: { label: 'Open stock', url: `${site}/app/stock` } });
       break;
+    case 'unpaid_reminder': {
+      // A buyer held items and has not paid: one reminder while the hold lasts.
+      if (!d.reference || !d.tracking_token) return null;
+      const from = d.store_name ?? 'the store';
+      const until = d.hold_expires_at ? new Date(d.hold_expires_at).toLocaleString('en-NG', { timeZone: 'Africa/Lagos', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : null;
+      subject = `Your order from ${from} is waiting for you`;
+      html = layout({ kicker: `${from} · order ${d.reference}`, title: 'Your items are still kept for you', demoFor, lines: [
+        `Hi ${esc(first(d.buyer))}, your order <b>${esc(d.reference)}</b> (${naira(d.total_kobo ?? 0)}) at ${esc(from)} is not paid yet.`,
+        until ? `The store keeps the items for you until <b>${esc(until)}</b> (Lagos time). After that they go back on sale.` : 'The store keeps the items for you for a little longer. After that they go back on sale.',
+        'Open your order to pay, or to see how to pay the store. Only pay the store\'s own account shown there: Woriki never asks you to pay into any other account.',
+      ], cta: { label: 'Open my order', url: `${site}/t/${d.tracking_token}` } });
+      break;
+    }
+    case 'review_request': {
+      if (!d.reference || !d.tracking_token) return null;
+      const from = d.store_name ?? 'the store';
+      subject = `How was your order from ${from}?`;
+      html = layout({ kicker: `${from} · order ${d.reference}`, title: 'Tap a star', demoFor, lines: [
+        `Hi ${esc(first(d.buyer))}, your order <b>${esc(d.reference)}</b> was delivered. How did it go?`,
+        'Tap a star and add a few words if you like. It takes ten seconds and helps other buyers choose stores they can trust.',
+        'Only buyers who really ordered can review, so every review on Woriki is from a real purchase.',
+      ], cta: { label: 'Rate my order', url: `${site}/t/${d.tracking_token}#review` } });
+      break;
+    }
+    case 'cart_reminder': {
+      if (!d.slug) return null;
+      const from = d.store_name ?? 'the store';
+      const n = d.pieces ?? 0;
+      subject = `You left ${n} item${n === 1 ? '' : 's'} at ${from}`;
+      html = layout({ kicker: `${from} · your cart`, title: 'Your cart is saved', demoFor, lines: [
+        `Your cart at <b>${esc(from)}</b> still has <b>${esc(n)} item${n === 1 ? '' : 's'}</b>, about ${naira(d.total_kobo ?? 0)}.`,
+        'Stock moves fast, so finish your order before someone else buys them.',
+        'This is the only reminder for this cart.',
+      ], cta: { label: 'Back to my cart', url: `${site}/s/${encodeURIComponent(d.slug)}/checkout` } });
+      break;
+    }
+    case 'price_list_ready':
+      subject = `Today's price list for ${d.store_name ?? 'your store'} is ready`;
+      html = layout({ kicker: `${d.store_name ?? 'Your store'} · ${d.day ?? 'today'}`, title: 'Your price list is ready', demoFor, lines: [
+        'Everything in stock with your retail and wholesale prices, as a picture for WhatsApp Status and as a PDF.',
+        'Open it, tap Share, and post it to your Status or groups. It always shows today\'s stock and prices.',
+      ], cta: { label: 'Open my price list', url: `${site}/app/price-list` } });
+      break;
+    case 'monthly_records': {
+      const label = d.month ? new Date(d.month + '-15T12:00:00Z').toLocaleDateString('en-NG', { month: 'long', year: 'numeric' }) : 'last month';
+      subject = `${d.store_name ?? 'Your store'}: your records for ${label}`;
+      html = layout({ kicker: `${d.store_name ?? 'Your store'} · records`, title: `${label} in one file`, demoFor, lines: [
+        `Attached: every paid order, stall sale and invoice payment from ${esc(label)}, with cost and profit where you set a cost price.`,
+        'Open it in Excel or Google Sheets. Keep it for your books and for tax.',
+      ], cta: { label: 'Open my dashboard', url: `${site}/app` } });
+      break;
+    }
     case 'daily_summary':
       // A quiet day with nothing waiting: no email (every plan gets this one, so it must earn its place).
-      if (!d.orders && !d.to_send && !d.waiting && !d.low) return null;
+      if (!d.orders && !d.to_send && !d.waiting && !d.low && !d.overdue && !d.running_out) return null;
       subject = `Today at ${store}: ${d.orders ?? 0} paid order${d.orders === 1 ? '' : 's'} · ${naira(d.sales_kobo ?? 0)}`;
       html = layout({ kicker: `${store} · ${d.day ?? 'today'}`, title: `${naira(d.sales_kobo ?? 0)} today`, demoFor, lines: [
         `Paid orders today: <b>${esc(d.orders ?? 0)}</b>`,
+        // Profit only counts what has a cost price; say so when part of the sales has none.
+        ...((d.covered_kobo ?? 0) > 0 ? [`Profit today: <b>${naira(d.profit_kobo ?? 0)}</b>${(d.covered_kobo ?? 0) < (d.sales_kobo ?? 0) ? ` <span style="color:#5C5C5C">(on ${naira(d.covered_kobo ?? 0)} of sales with a cost price)</span>` : ''}`] : []),
         `Waiting to be packed or sent: <b>${esc(d.to_send ?? 0)}</b>`,
+        ...((d.owed_kobo ?? 0) > 0 ? [`Buyers owe you: <b>${naira(d.owed_kobo ?? 0)}</b>${d.overdue ? ` · <b style="color:#FF3300">${esc(d.overdue)} late</b>` : ''} (<a href="${site}/app/invoices#owed" style="color:#1A1A1A">see who</a>)`] : []),
+        ...((d.running_out ?? 0) > 0 ? [`Running out within a week: <b>${esc(d.running_out)}</b> item${d.running_out === 1 ? '' : 's'} (<a href="${site}/app/stock#running-out" style="color:#1A1A1A">reorder list</a>)`] : []),
         `Running low: <b>${esc(d.low ?? 0)}</b> item${d.low === 1 ? '' : 's'}`,
         `Wholesalers waiting for approval: <b>${esc(d.waiting ?? 0)}</b>`,
       ], cta: { label: 'Open my dashboard', url: `${site}/app` } });
