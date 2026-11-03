@@ -111,3 +111,21 @@ Done in order, top to bottom. ✅ built and live · 🔨 in progress · ⏳ wait
 - ✅ K3 (migration 60) Invite a seller (asked 29 Oct): in Woriki Control, type a seller’s business name, market, city, WhatsApp number and email; Woriki emails them a personal link (also copyable for WhatsApp). Opening it, they confirm their email with a code and their store is already set up with those details; they are the real owner (offer place, own data), the store is approved because Woriki invited it, and Control shows each invite as waiting, joined or expired (30 days), with resend and cancel. Both ways work: invite from Control, or send them /start.
 - ✅ A9 Store page: no separate Featured and Bundles sections. Bundles sit in the shop grid like products with a BUNDLE sticker before the name; featured products get a FEATURED sticker before the name (and come first).
 - ✅ A10 Live switch that works at a glance: one real on/off switch that saves the moment you tap it and shows the result on the switch itself; turning it off asks which mode (maintenance, coming soon, restocking) right there.
+
+## L. Automation pack (asked 3 Nov, before the 15 Nov freeze; migration 81)
+Everything works together: a paid invoice becomes an order, so sales, profit, the buyers map, reorder nudges and monthly records all count it.
+- 🔨 L1 Who owes me (free): credit sales as invoices marked "goods given now" (buyer's phone needed). Stock comes off when sent; the buyer joins the store's buyers; what is owed shows on Today and in the 7pm email; one-tap WhatsApp reminder; overdue email reminders by themselves (free for credit); paid in full = a delivered paid order. Credit sales do not count toward Free's 10 invoices a month.
+- 🔨 L2 Running out (free): sales speed over 28 days per product option, days left, reorder list for the next 30 days (copy, WhatsApp to a supplier, print); count in the 7pm email.
+- 🔨 L3 Profit (free): cost price per product option (form, import, export); kept with each sale; profit on Today and in the 7pm email ("on items with a cost price").
+- 🔨 L4 Reorder nudges (Pro): buyers with 3+ orders who are later than usual; one-tap WhatsApp "want the usual?"; Free sees how many are due.
+- 🔨 L5 Unpaid follow-up (free): one email to a buyer who held items an hour ago and has not paid (before the hold ends); one-tap WhatsApp nudge in Orders.
+- 🔨 L6 Reviews from real buyers only (free): only a delivered order's own link can review, once; stars and latest reviews on the store, stars on Market cards; email asking a day after delivery; founders can hide a review in Control.
+- 🔨 L7 Morning price list (Pro): 7:30am email; dashboard page makes a Status-size image (download / share to WhatsApp) and a printable PDF of what is in stock with retail and wholesale prices.
+- 🔨 L8 Monthly records (Pro): on the 1st, last month's sales, stall sales and invoice payments as a spreadsheet attached to an email.
+- 🔨 L9 Two orders by mistake: a buyer whose phone already has an unpaid order at the store is asked before a second one is made (no order details shown); the seller sees "same buyer, another unpaid order" in Orders.
+- 🔨 L10 Cart for everyone: after Add to cart, a big bottom bar "✓ Added · 2 items · ₦9,000 · Checkout" on every store page while the cart has items.
+- 🔨 L11 Cart recovery: the cart stays on the phone and the bar greets returning buyers; signed-in buyers who leave items get one email a few hours later.
+- 🔨 L12 Pro trial 30 days (was 3), everywhere it is mentioned; automatic courier booking on by default for newly connected courier accounts.
+- 🔨 L13 Every new feature on /features (A to Z) and /updates, and wherever it belongs: How Woriki works, FAQ answers, About, Pricing (Free vs Pro), /start, and the home page for the strongest ones (who owes me, profit, running out, reviews, everything automatic). All four languages; no layout or phone regressions.
+- ⏳ L14 Later, once Woriki earns: automatic WhatsApp messages through Meta's WhatsApp Business API (paid per conversation, needs approval). Until then WhatsApp stays one tap with the message written.
+- 🔨 (L11 detail) saved_carts + save_cart + remind_saved_carts (hourly) in migration 81.

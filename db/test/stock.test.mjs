@@ -1680,14 +1680,14 @@ test('deleting orders: owners delete unpaid ones (hold released); admins delete 
   await assertLedgerBalanced();
 });
 
-test('Pro trial: 3 days, once per store and per owner, never after paying, and it ends by itself', async () => {
+test('Pro trial: 30 days, once per store and per owner, never after paying, and it ends by itself', async () => {
   const { owner, m } = await ownedStore('trial-shop');
   const staff = await newUser('trial-staff@example.com');
   await admin.query(`insert into merchant_members (merchant_id, user_id, role) values ($1, $2, 'staff')`, [m.id, staff]);
   await assert.rejects(user(staff, (c) => c.query('select public.start_pro_trial($1)', [m.id])), /owner_only/);
   const until = await user(owner, (c) => q1(c, 'select public.start_pro_trial($1) as u', [m.id])).then((r) => new Date(r.u));
   const hours = (until.getTime() - Date.now()) / 36e5;
-  assert.ok(hours > 71.9 && hours <= 72, `ends in 3 days, got ${hours}`);
+  assert.ok(hours > 719.9 && hours <= 720, `ends in 30 days, got ${hours}`);
   const row = await admin.query('select plan, pro_until, pro_trial_used_at from merchants where id = $1', [m.id]).then((r) => r.rows[0]);
   assert.equal(row.plan, 'pro');
   // Pro gates follow the trial: the owner can add a second location now.
@@ -1716,7 +1716,7 @@ test('Pro trial reminders: started, ends tomorrow (once), ended; extra Market li
   const notices = (id) => admin.query(`select title from announcements where merchant_id = $1 order by created_at`, [id]).then((r) => r.rows.map((x) => x.title));
   await user(owner, (c) => c.query('select public.start_pro_trial($1)', [m.id]));
   assert.deepEqual(await kinds(m.id), ['trial_started']);
-  assert.deepEqual(await notices(m.id), ['Your 3-day Pro trial is on']);
+  assert.deepEqual(await notices(m.id), ['Your 30-day Pro trial is on']);
   // During the trial the owner lists both stores on Market.
   await user(owner, (c) => c.query('update public.merchants set listed = true where id = $1', [m.id]));
   await user(owner, (c) => c.query('update public.merchants set listed = true where id = $1', [second.id]));
@@ -1745,7 +1745,7 @@ test('Pro trial reminders: started, ends tomorrow (once), ended; extra Market li
   await admin.query('update merchants set verified_at = now() where id = any($1)', [[p2.id]]); // Market lists verified stores
   await user(o2, (c) => c.query('select public.start_pro_trial($1)', [p1.id]));
   await user(o2, (c) => c.query('update public.merchants set listed = true where id = any($1)', [[p1.id, p2.id]]));
-  await admin.query(`update merchants set pro_until = now() + interval '30 days' where id = $1`, [p1.id]); // a month paid on top
+  await admin.query(`update merchants set pro_until = now() + interval '60 days' where id = $1`, [p1.id]); // a month paid on top of the 30-day trial
   await service((c) => c.query('select public.sweep_pro_plans()'));
   const kept = await admin.query('select plan, listed from merchants where id = any($1)', [[p1.id, p2.id]]).then((r) => r.rows);
   assert.ok(kept.every((x) => x.listed), 'paying keeps everything listed');
@@ -3556,4 +3556,156 @@ test('test mode: new orders are marked, practice payments only while testing, an
   await service((c) => c.query('select public.sync_payments_mode(false)'));
   await admin.query(`update platform_settings set value = 'true' where key = 'test_mode'`);
   assert.equal(await on(), true);
+});
+
+test('automation pack: credit sales (who owes me), profit, running out, reorder nudges', async () => {
+  const s = await ownedStore('auto-shop');
+  const { variants: [v, w] } = await makeProduct(s.m.id, { variants: [{ sku: 'AUTO-1', stock: 40, retail: 500000, wholesale: 300000 }, { sku: 'AUTO-2', stock: 5, retail: 200000, wholesale: 150000 }] });
+  await fillStore(s.m.id);
+  await admin.query('update product_variants set cost_price_kobo = 200000 where id = $1', [v.id]);
+  const save = (p, id = null) => user(s.owner, (c) => q1(c, 'select * from public.save_invoice($1, $2, $3::jsonb)', [s.m.id, id, JSON.stringify(p)]));
+  const credit = { credit: true, buyer_name: 'Mama Bisi', buyer_phone: '0803 444 5555', buyer_email: 'bisi@example.com', due_date: '2026-01-10',
+    lines: [{ variant_id: v.id, description: 'Gold earrings', quantity: 6, unit_price_kobo: 300000 }] };
+  await assert.rejects(save({ ...credit, buyer_phone: null }), /phone_required/);
+  // Free: 10 invoices a month, but credit sales are not counted.
+  await admin.query(`insert into invoices (merchant_id, seq, number, buyer_name) select $1, g, 'INV-' || g, 'Old' from generate_series(1001, 1010) g`, [s.m.id]);
+  await assert.rejects(save({ ...credit, credit: false }), /invoice_limit/);
+  const inv = await save(credit);
+  assert.equal(inv.credit, true);
+
+  // Sent = goods given: stock comes off now (once), the buyer joins the store's buyers, editing is locked.
+  await user(s.owner, (c) => c.query('select public.send_invoice($1)', [inv.id]));
+  await user(s.owner, (c) => c.query('select public.send_invoice($1)', [inv.id]));
+  assert.equal((await variant(v.id)).stock_on_hand, 34);
+  assert.equal(await admin.query(`select count(*)::int n from customers where merchant_id = $1 and name = 'Mama Bisi'`, [s.m.id]).then((r) => r.rows[0].n), 1);
+  await assert.rejects(save(credit, inv.id), /invoice_locked/);
+
+  // Who owes me, and the overdue reminder (free for credit sales).
+  const owes = await user(s.owner, (c) => c.query('select * from public.who_owes_me($1)', [s.m.id])).then((r) => r.rows);
+  assert.deepEqual(owes.map((x) => [x.buyer, Number(x.owed_kobo), x.credit_invoices]), [['Mama Bisi', 1800000, 1]]);
+  assert.ok(owes[0].days_overdue > 0);
+  await service((c) => c.query('select public.send_invoice_reminders()'));
+  assert.equal(await admin.query(`select count(*)::int n from notifications where kind = 'invoice_reminder' and to_email = 'bisi@example.com'`).then((r) => r.rows[0].n), 1);
+
+  // Part payment, then the rest: a delivered paid order, stock not taken twice, the cost kept, profit counted.
+  await strong(s.owner, (c) => c.query(`select public.record_invoice_payment($1, 800000, 'cash')`, [inv.id]));
+  assert.equal(await user(s.owner, (c) => q1(c, 'select owed_kobo from public.who_owes_me($1)', [s.m.id])).then((r) => Number(r.owed_kobo)), 1000000);
+  await strong(s.owner, (c) => c.query(`select public.record_invoice_payment($1, 1000000, 'transfer')`, [inv.id]));
+  const paid = await admin.query('select * from invoices where id = $1', [inv.id]).then((r) => r.rows[0]);
+  const ord = await admin.query('select * from orders where id = $1', [paid.order_id]).then((r) => r.rows[0]);
+  assert.deepEqual([paid.status, ord.status], ['paid', 'delivered']);
+  assert.equal((await variant(v.id)).stock_on_hand, 34);
+  assert.equal(await user(s.owner, (c) => c.query('select * from public.who_owes_me($1)', [s.m.id])).then((r) => r.rowCount), 0);
+  assert.equal(Number(await admin.query('select cost_kobo from order_items where order_id = $1', [ord.id]).then((r) => r.rows[0].cost_kobo)), 200000);
+  const pr = await user(s.owner, (c) => q1(c, `select * from public.profit_between($1, now() - interval '1 hour', now() + interval '1 minute')`, [s.m.id]));
+  // 6 × (₦3,000 − ₦2,000) = ₦6,000 profit on ₦18,000 of sales, all of it with a cost price.
+  assert.deepEqual([Number(pr.sales_kobo), Number(pr.profit_kobo), Number(pr.covered_kobo)], [1800000, 600000, 1800000]);
+  // A stall sale keeps its cost too.
+  await admin.query(`insert into stock_movements (merchant_id, variant_id, delta, reason, channel, amount_kobo) values ($1, $2, -1, 'sale', 'shop', 450000)`, [s.m.id, v.id]);
+  const pr2 = await user(s.owner, (c) => q1(c, `select * from public.profit_between($1, now() - interval '1 hour', now() + interval '1 minute')`, [s.m.id]));
+  assert.deepEqual([Number(pr2.sales_kobo), Number(pr2.profit_kobo)], [2250000, 850000]);
+
+  // A credit sale cancelled before any payment: the goods come back.
+  const inv2 = await save({ ...credit, lines: [{ variant_id: w.id, description: 'Silver', quantity: 2, unit_price_kobo: 150000 }] });
+  await user(s.owner, (c) => c.query('select public.send_invoice($1)', [inv2.id]));
+  assert.equal((await variant(w.id)).stock_on_hand, 3);
+  await user(s.owner, (c) => c.query('select public.cancel_invoice($1)', [inv2.id]));
+  assert.equal((await variant(w.id)).stock_on_hand, 5);
+
+  // Running out: 28 sold in 28 days with 5 left = 5 days; 25 more cover the next 30 days. Soonest first; other stores see nothing.
+  await admin.query(`insert into stock_movements (merchant_id, variant_id, delta, reason, channel) values ($1, $2, -28, 'sale', 'shop')`, [s.m.id, w.id]);
+  const fc = await user(s.owner, (c) => c.query('select * from public.stock_forecast($1)', [s.m.id])).then((r) => r.rows);
+  const fw = fc.find((x) => x.variant_id === w.id);
+  assert.deepEqual([fw.sold_28d, fw.days_left, fw.reorder], [28, 5, 25]);
+  assert.equal(fc[0].variant_id, w.id);
+  const nosy = await ownedStore('auto-nosy');
+  assert.equal(await user(nosy.owner, (c) => c.query('select * from public.stock_forecast($1)', [s.m.id])).then((r) => r.rowCount), 0);
+
+  // Reorder nudges: three orders ten days apart, the last fifteen days ago, is due; one order is not.
+  const reg = await admin.query(`insert into customers (merchant_id, name, phone) values ($1, 'Iya Femi', '+2348035556666') returning id`, [s.m.id]).then((r) => r.rows[0].id);
+  for (const d of [35, 25, 15]) {
+    await admin.query(`insert into orders (merchant_id, customer_id, channel, status, subtotal_kobo, paid_at) values ($1, $2, 'whatsapp', 'delivered', 100000, now() - make_interval(days => $3))`, [s.m.id, reg, d]);
+  }
+  const due = await user(s.owner, (c) => c.query('select * from public.reorder_due($1)', [s.m.id])).then((r) => r.rows);
+  assert.deepEqual(due.map((x) => [x.name, x.every_days, x.days_since]), [['Iya Femi', 10, 15]]);
+
+  // The 7pm email carries profit, money owed and what is running out.
+  await service((c) => c.query('select public.enqueue_daily_summaries()'));
+  const daily = await admin.query(`select data from notifications where kind = 'daily_summary' and merchant_id = $1`, [s.m.id]).then((r) => r.rows[0].data);
+  assert.equal(daily.profit_kobo, 850000);
+  assert.ok(daily.running_out >= 1);
+  assert.equal(daily.owed_kobo, 0);
+});
+
+test('automation pack: unpaid follow-up, reviews from real buyers, two-orders check, cart recovery, price list and monthly records', async () => {
+  const s = await ownedStore('auto-buyers');
+  const { variants: [v] } = await makeProduct(s.m.id, { variants: [{ sku: 'AB-1', stock: 50 }] });
+  await fillStore(s.m.id);
+  const phone = nextPhone();
+  const o = await anon((c) => checkout(c, 'auto-buyers', 'Ada Obi', phone, [{ variant_id: v.id, quantity: 1 }]));
+
+  // Unpaid follow-up: one email an hour after, while the hold lasts; never twice.
+  await admin.query(`update orders set buyer_email = 'ada@example.com', created_at = now() - interval '2 hours', hold_expires_at = now() + interval '5 hours' where reference = $1`, [o.order_reference]);
+  await service((c) => c.query('select public.remind_unpaid_orders()'));
+  await service((c) => c.query('select public.remind_unpaid_orders()'));
+  const ord = await order(o.order_reference);
+  assert.deepEqual(await admin.query(`select to_email from notifications where kind = 'unpaid_reminder' and order_id = $1`, [ord.id]).then((r) => r.rows.map((x) => x.to_email)), ['ada@example.com']);
+
+  // Two orders by mistake: only the checkout server can ask, by phone.
+  assert.equal(await service((c) => q1(c, 'select public.open_orders_for_phone($1, $2) n', ['auto-buyers', phone])).then((r) => r.n), 1);
+  await assert.rejects(anon((c) => c.query('select public.open_orders_for_phone($1, $2)', ['auto-buyers', phone])), /permission denied/);
+
+  // Reviews: only a delivered order's own link, once; hidden ones never show; founders hide.
+  await assert.rejects(anon((c) => c.query('select public.leave_review($1, 5, $2)', [ord.tracking_token, 'Lovely'])), /not_delivered/);
+  await admin.query(`update orders set status = 'delivered', paid_at = now() where id = $1`, [ord.id]);
+  assert.equal(await anon((c) => q1(c, 'select public.order_review($1) r', [ord.tracking_token])).then((r) => r.r.can), true);
+  await anon((c) => c.query('select public.leave_review($1, 5, $2)', [ord.tracking_token, 'Lovely beads, fast delivery']));
+  await assert.rejects(anon((c) => c.query('select public.leave_review($1, 1, null)', [ord.tracking_token])), /already_reviewed/);
+  await assert.rejects(anon((c) => c.query('select public.leave_review($1, 5, null)', ['not-a-real-token'])), /order_not_found/);
+  const shown = await anon((c) => q1(c, 'select public.store_reviews($1) r', ['auto-buyers'])).then((r) => r.r);
+  assert.deepEqual([shown.count, Number(shown.average), shown.latest[0].buyer, shown.latest[0].comment], [1, 5, 'Ada', 'Lovely beads, fast delivery']);
+  assert.deepEqual(await anon((c) => c.query('select * from public.store_ratings($1)', [['auto-buyers', 'nowhere']])).then((r) => r.rows.map((x) => [x.slug, Number(x.average), x.reviews])), [['auto-buyers', 5, 1]]);
+  await assert.rejects(anon((c) => c.query('select * from reviews')), /permission denied/);
+  const boss = await makeAdmin('review-boss@example.com');
+  const rid = await admin.query('select id from reviews where order_id = $1', [ord.id]).then((r) => r.rows[0].id);
+  await assert.rejects(user(s.owner, (c) => c.query('select public.admin_hide_review($1, true, $2)', [rid, 'mine'])), /admin|forbidden|permission/);
+  await asAdmin(boss, (c) => c.query('select public.admin_hide_review($1, true, $2)', [rid, 'Phone number in the comment']));
+  assert.equal(await anon((c) => q1(c, 'select public.store_reviews($1) r', ['auto-buyers'])).then((r) => r.r.count), 0);
+
+  // A day after delivery the buyer is asked once (the reviewed order is not asked again).
+  const o2 = await anon((c) => checkout(c, 'auto-buyers', 'Bola Ade', nextPhone(), [{ variant_id: v.id, quantity: 1 }]));
+  await admin.query(`update orders set status = 'delivered', buyer_email = 'bola@example.com' where reference = $1`, [o2.order_reference]);
+  await admin.query(`alter table orders disable trigger orders_touch`);
+  await admin.query(`update orders set updated_at = now() - interval '2 days' where reference = $1 or id = $2`, [o2.order_reference, ord.id]);
+  await admin.query(`alter table orders enable trigger orders_touch`);
+  await service((c) => c.query('select public.request_reviews()'));
+  await service((c) => c.query('select public.request_reviews()'));
+  assert.deepEqual(await admin.query(`select to_email from notifications where kind = 'review_request' and merchant_id = $1`, [s.m.id]).then((r) => r.rows.map((x) => x.to_email)), ['bola@example.com']);
+
+  // Cart recovery: a signed-in buyer's cart is kept at today's prices; one email three hours later; an empty cart is removed.
+  const shopper = await newUser('cart-shopper@example.com');
+  await user(shopper, (c) => c.query('select public.save_cart($1, $2::jsonb)', ['auto-buyers', JSON.stringify([{ variant_id: v.id, quantity: 2 }])]));
+  assert.equal(await admin.query('select pieces from saved_carts where user_id = $1', [shopper]).then((r) => r.rows[0].pieces), 2);
+  await assert.rejects(anon((c) => c.query('select public.save_cart($1, $2::jsonb)', ['auto-buyers', '[]'])), /permission denied/);
+  await admin.query(`update saved_carts set updated_at = now() - interval '4 hours' where user_id = $1`, [shopper]);
+  await service((c) => c.query('select public.remind_saved_carts()'));
+  await service((c) => c.query('select public.remind_saved_carts()'));
+  assert.deepEqual(await admin.query(`select to_email, data ->> 'pieces' p from notifications where kind = 'cart_reminder'`).then((r) => r.rows.map((x) => [x.to_email, x.p])), [['cart-shopper@example.com', '2']]);
+  await user(shopper, (c) => c.query('select public.save_cart($1, $2::jsonb)', ['auto-buyers', '[]']));
+  assert.equal(await admin.query('select count(*)::int n from saved_carts where user_id = $1', [shopper]).then((r) => r.rows[0].n), 0);
+
+  // Morning price list and monthly records: Pro only, to the owners, once a day / once a month.
+  await service((c) => c.query('select public.enqueue_price_lists()'));
+  assert.equal(await admin.query(`select count(*)::int n from notifications where kind = 'price_list_ready' and merchant_id = $1`, [s.m.id]).then((r) => r.rows[0].n), 0, 'Free: no price list email');
+  await admin.query(`update merchants set plan = 'pro', pro_until = now() + interval '30 days' where id = $1`, [s.m.id]);
+  await service((c) => c.query('select public.enqueue_price_lists()'));
+  await service((c) => c.query('select public.enqueue_price_lists()'));
+  assert.deepEqual(await admin.query(`select to_email from notifications where kind = 'price_list_ready' and merchant_id = $1`, [s.m.id]).then((r) => r.rows.map((x) => x.to_email)), ['auto-buyers-owner@example.com']);
+  await service((c) => c.query('select public.enqueue_monthly_records()'));
+  await service((c) => c.query('select public.enqueue_monthly_records()'));
+  assert.equal(await admin.query(`select count(*)::int n from notifications where kind = 'monthly_records' and merchant_id = $1`, [s.m.id]).then((r) => r.rows[0].n), 1);
+  const month = await admin.query(`select to_char(now() at time zone 'Africa/Lagos', 'YYYY-MM') m`).then((r) => r.rows[0].m);
+  const rows = await service((c) => c.query('select * from public.monthly_records_rows($1, $2)', [s.m.id, month])).then((r) => r.rows);
+  assert.ok(rows.some((x) => x.reference === o.order_reference || x.kind === 'Website order'), 'this month has the delivered orders');
+  await assert.rejects(user(s.owner, (c) => c.query('select * from public.monthly_records_rows($1, $2)', [s.m.id, month])), /permission denied/);
 });
