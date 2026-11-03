@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ExternalLink, LayoutDashboard, Search } from 'lucide-react';
 import { naira } from '../../lib/money';
 import { actAsStore, api, when, type StoreRow } from '../../lib/admin';
@@ -236,13 +236,30 @@ export function StoreDetail({ id, onClose }: { id: string; onClose: () => void }
 
       <section className="grid gap-2">
         <h3 className="label text-[11px]">Admin history for this store</h3>
-        <AuditList rows={audit} onChanged={() => d.reload()} say={say} />
+        <RecentAudit rows={audit} target={id} type="store" name={s.name} onChanged={() => d.reload()} say={say} />
       </section>
 
       <p className="muted">Joined {new Date(s.created_at).toLocaleString('en-NG')} · WhatsApp {s.whatsapp_phone ?? '—'}</p>
       {ask && <Confirm {...ask} onCancel={() => setAsk(null)} onConfirm={async (r) => { await ask.run(r); setAsk(null); }} />}
       {flash}
     </Drawer>
+  );
+}
+
+type AuditRows = Parameters<typeof AuditList>[0]['rows'];
+
+/** A store's or account's latest admin changes: five, the rest of the latest 20 on demand, then the full history (Audit log, downloadable). */
+export function RecentAudit({ rows, target, type, name, onChanged, say }: { rows: AuditRows; target: string; type: 'store' | 'user'; name: string; onChanged: () => void; say: (m: string) => void }) {
+  const [all, setAll] = useState(false);
+  const FEW = 5;
+  return (
+    <div className="grid gap-2">
+      <AuditList rows={all ? rows : rows.slice(0, FEW)} onChanged={onChanged} say={say} />
+      <div className="flex flex-wrap gap-x-5 gap-y-2 items-center">
+        {rows.length > FEW && <button type="button" className="label text-[10px] underline" onClick={() => setAll((v) => !v)} aria-expanded={all}>{all ? 'Show fewer' : `Show ${rows.length - FEW} more`}</button>}
+        {rows.length > 0 && <Link className="label text-[10px] underline" to={`/admin/audit?target=${encodeURIComponent(target)}&kind=${type}&name=${encodeURIComponent(name)}`}>Full history and download →</Link>}
+      </div>
+    </div>
   );
 }
 

@@ -1309,6 +1309,11 @@ test('admin: suspend closes a store to buyers but not its team; ban locks the te
   await asAdmin(boss, (c) => c.query('select public.admin_enter_store($1)', [m.id]));
   const log = await asAdmin(boss, (c) => c.query('select * from public.admin_audit_log(50, 0)')).then((r) => r.rows.map((x) => x.action));
   assert.ok(log.includes('store.open_dashboard') && log.includes('undo'));
+  // One store's full history only (Control → store → Full history); nobody else can read it.
+  const mine = await asAdmin(boss, (c) => c.query('select * from public.admin_audit_log(200, 0, null, null, null, $1)', [m.id])).then((r) => r.rows);
+  assert.ok(mine.length > 0 && mine.every((x) => x.target_id === m.id));
+  assert.equal(await asAdmin(boss, (c) => c.query('select * from public.admin_audit_log(50, 0, null, null, null, $1)', ['no-such-store'])).then((r) => r.rowCount), 0);
+  await assert.rejects(anon((c) => c.query('select * from public.admin_audit_log(50, 0, null, null, null, $1)', [m.id])), /permission denied/);
   // Other fields are refused.
   await assert.rejects(asAdmin(boss, (c) => c.query(`select public.admin_set_store($1, '{"slug":"stolen"}')`, [m.id])), /bad_change/);
 });
@@ -3266,6 +3271,17 @@ test('phone alerts: Free owners get new orders; Pro adds stock, staff and buyers
   await service((c) => c.query('select public.push_gone($1)', [ep(3)]));
   assert.equal(await admin.query('select count(*)::int n from push_subscriptions where endpoint = $1', [ep(3)]).then((r) => r.rows[0].n), 0);
   assert.equal(await admin.query('select count(*)::int n from push_subscriptions where endpoint = $1', [ep(1)]).then((r) => r.rows[0].n), 1);
+
+  // "Sign out everywhere else": the owner's other phones stop getting alerts; this phone, other
+  // people's phones and buyers' order alerts are untouched. Anonymous visitors cannot call it.
+  await owner((c) => c.query('select public.push_subscribe($1, $2, $3)', [ep(4), ...key(4)]));
+  await owner((c) => c.query('select public.push_subscribe($1, $2, $3)', [ep(5), ...key(5)]));
+  await user(stall, (c) => c.query('select public.push_subscribe($1, $2, $3)', [ep(6), ...key(6)]));
+  await anon((c) => c.query('select public.push_subscribe_order($1, $2, $3, $4)', [row.tracking_token, ep(5), ...key(5)]));
+  await assert.rejects(anon((c) => c.query('select public.push_forget_others($1)', [ep(1)])), /permission denied/);
+  assert.equal(await owner((c) => q1(c, 'select public.push_forget_others($1) n', [ep(1)])).then((r) => r.n), 2);
+  const left = await admin.query(`select endpoint, user_id is not null as seller from push_subscriptions order by endpoint, seller`).then((r) => r.rows.map((x) => `${x.endpoint.slice(-7)}:${x.seller ? 'seller' : 'order'}`));
+  assert.deepEqual(left, ['phone-1:seller', 'phone-5:order', 'phone-6:seller']);
 });
 
 test('sign-in security: money and team actions need the authenticator; new sign-ins are recorded and alerted', async () => {

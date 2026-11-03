@@ -2,8 +2,9 @@ import FraudWarning from './FraudWarning';
 import { useEffect, useState, type FormEvent } from 'react';
 import { LogOut, ShieldCheck } from 'lucide-react';
 import { supabase } from '../lib/supabase';
-import { signOut } from '../lib/auth';
 import { useStrength, verifyCode, type Strength } from '../lib/security';
+import { turnOffAlertsElsewhere } from '../lib/push';
+import SignOutButton from './SignOutButton';
 
 // The authenticator app (Google Authenticator, Microsoft Authenticator, 1Password…):
 // a 6-digit code that changes every 30 seconds, on the seller's own phone. Someone
@@ -35,7 +36,7 @@ export function AuthenticatorGate({ factorId, onDone }: { factorId: string; onDo
         <button disabled={busy || code.length !== 6} className="btn btn-accent justify-center">{busy ? 'Checking…' : 'Open my dashboard'}</button>
         <p className="text-xs opacity-70">Lost the phone with your authenticator? Email support@woriki.app from this address. After we check it is really you, we switch it off so you can set it up again.</p>
         <FraudWarning compact />
-        <button type="button" onClick={() => signOut()} className="label text-[10px] opacity-60 hover:opacity-100 justify-self-center">Sign out</button>
+        <SignOutButton className="label text-[10px] opacity-60 hover:opacity-100 justify-self-center">Sign out</SignOutButton>
       </form>
     </div>
   );
@@ -97,7 +98,7 @@ export function AuthenticatorRequired({ onDone }: { onDone: () => void }) {
         <AuthenticatorSetup onDone={onDone} label="Set it up now" />
         <p className="text-xs opacity-70">No smartphone you can install an app on? Email support@woriki.app from your account’s email and we will help.</p>
         <FraudWarning compact />
-        <button type="button" onClick={() => signOut()} className="label text-[10px] opacity-60 hover:opacity-100 justify-self-center">Sign out</button>
+        <SignOutButton className="label text-[10px] opacity-60 hover:opacity-100 justify-self-center">Sign out</SignOutButton>
       </div>
     </div>
   );
@@ -162,8 +163,12 @@ export function SignInSecurity() {
     if (!supabase) return;
     setBusy(true);
     const { error } = await supabase.auth.signOut({ scope: 'others' });
+    // Their order alerts stop too: a phone that is signed out should not keep showing your orders.
+    const alerts = error ? null : await turnOffAlertsElsewhere(supabase).then(() => true, () => false);
     setBusy(false);
-    setMsg(error ? 'Could not sign out the other devices. Try again.' : 'Every other phone and computer is signed out. Only this one stays in.');
+    setMsg(error ? 'Could not sign out the other devices. Try again.'
+      : alerts ? 'Every other phone and computer is signed out, and their order alerts are off. Only this one stays in.'
+      : 'Every other phone and computer is signed out. Their order alerts could not be switched off: tap again to retry.');
   }
 
   return (

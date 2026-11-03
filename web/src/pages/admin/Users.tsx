@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Search } from 'lucide-react';
 import { naira } from '../../lib/money';
 import { api, when } from '../../lib/admin';
-import { AuditList } from './Stores';
+import { RecentAudit } from './Stores';
 import { Chips, Confirm, Drawer, Empty, Err, Head, Pager, Pill, Scroll, useDebounced, useFlash, useLoad } from './ui';
 import DeletePanel from './DeletePanel';
 
@@ -176,7 +176,7 @@ function UserDetail({ id, onClose }: { id: string; onClose: () => void }) {
 
       <section className="grid gap-2">
         <h3 className="label text-[11px]">Admin history for this account</h3>
-        <AuditList rows={audit} onChanged={() => d.reload()} say={say} />
+        <RecentAudit rows={audit} target={id} type="user" name="this account" onChanged={() => d.reload()} say={say} />
       </section>
       {ask && <Confirm {...ask} onCancel={() => setAsk(null)} onConfirm={async (r) => { await ask.run(r); setAsk(null); }} />}
       {flash}

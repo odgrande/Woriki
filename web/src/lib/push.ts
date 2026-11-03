@@ -56,6 +56,19 @@ export async function turnOnOrderAlerts(client: SupabaseClient, trackingToken: s
   if (error) throw error;
 }
 
+/** Remembered on the phone: this person turned on their seller alerts here (per person: two sellers can share a phone). */
+export const sellerAlertsKey = (userId: string) => `woriki-alerts-seller-${userId}`;
+export function sellerAlertsMarked(userId: string) { try { return localStorage.getItem(sellerAlertsKey(userId)) === '1'; } catch { return false; } }
+export function forgetSellerAlertsMark(userId: string) { try { localStorage.removeItem(sellerAlertsKey(userId)); } catch { /* storage blocked */ } }
+
+/** "Sign out everywhere else": every other phone stops getting this person's alerts too. This phone keeps its own. */
+export async function turnOffAlertsElsewhere(client: SupabaseClient) {
+  let keep: string | null = null;
+  try { keep = (await (await navigator.serviceWorker?.getRegistration())?.pushManager.getSubscription())?.endpoint ?? null; } catch { /* no alerts here */ }
+  const { error } = await client.rpc('push_forget_others', { p_keep_endpoint: keep });
+  if (error) throw error;
+}
+
 /** Turns this phone's alerts off: the seller's own (no token) or one order's. The browser keeps its address for the other kind. */
 export async function turnOffAlerts(client: SupabaseClient, trackingToken?: string) {
   const sub = await (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription();

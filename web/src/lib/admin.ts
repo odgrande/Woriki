@@ -157,8 +157,8 @@ export const api = {
   orders: (q: string, status: string | null, offset = 0, size = 50, from: string | null = null, sort = 'new') =>
     rpc<OrderRow[]>('admin_orders', { p_search: q || null, p_status: status, p_limit: size, p_offset: offset, p_from: from, p_sort: sort }),
   order: (id: string) => rpc<Record<string, unknown>>('admin_order', { p_id: id }),
-  audit: (offset = 0, size = 50, search = '', type: string | null = null, from: string | null = null) =>
-    rpc<AuditRow[]>('admin_audit_log', { p_limit: size, p_offset: offset, p_search: search || null, p_type: type, p_from: from }),
+  audit: (offset = 0, size = 50, search = '', type: string | null = null, from: string | null = null, target: string | null = null) =>
+    rpc<AuditRow[]>('admin_audit_log', { p_limit: size, p_offset: offset, p_search: search || null, p_type: type, p_from: from, ...(target ? { p_target_id: target } : {}) }),
   settings: () => rpc<Record<string, { value: unknown; updated_at: string; by: string | null }>>('admin_settings'),
 
   approvals: (state: string, finished: boolean | null, q: string, size = 50, offset = 0) =>

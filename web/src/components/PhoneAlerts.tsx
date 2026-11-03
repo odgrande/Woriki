@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { BellRing } from 'lucide-react';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { pushState, turnOffAlerts, turnOnOrderAlerts, turnOnSellerAlerts, type PushState } from '../lib/push';
+import { pushState, sellerAlertsKey, turnOffAlerts, turnOnOrderAlerts, turnOnSellerAlerts, type PushState } from '../lib/push';
 
 // Phone alerts. Which kind this phone said yes to is remembered on the phone:
 // one browser has one push address for its seller alerts and any orders it follows.
@@ -18,7 +18,7 @@ function useAlerts(key: string) {
 /** Settings: this seller's phone. Free gets new orders; Pro adds the rest. */
 export function SellerPhoneAlerts({ client, pro, userId }: { client: SupabaseClient; pro: boolean; userId: string }) {
   // Per person: two sellers sharing a phone each turn their own alerts on.
-  const KEY = `woriki-alerts-seller-${userId}`;
+  const KEY = sellerAlertsKey(userId);
   const { state, on, setOn, setState } = useAlerts(KEY);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);

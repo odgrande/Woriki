@@ -1,11 +1,12 @@
 import IdleSignOut from '../../components/IdleSignOut';
+import SignOutButton from '../../components/SignOutButton';
 import { useEffect, useState } from 'react';
 import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { ArrowRightLeft, Compass,
   ArrowLeft, Banknote, Boxes, Layers, ShieldAlert, ClipboardList, ExternalLink, LayoutGrid, LogOut, Menu as MenuIcon, MessageCircle, Moon, Package, Palette,
   Rocket, Settings, Sun, Users, X, MessagesSquare, FileText } from 'lucide-react';
 import { LogoC } from '../../components/Logo';
-import { signOut, useSession } from '../../lib/auth';
+import { useSession } from '../../lib/auth';
 import { can, MerchantProvider, useMerchant } from '../../lib/merchant';
 import type { StaffPerm } from '../../lib/plan';
 import { flush, readQueue } from '../../lib/offline';
@@ -177,7 +178,7 @@ function Shell() {
         <button onClick={toggleTheme} className="w-full flex items-center gap-3 px-5 py-3.5 border-b-2 border-ink hover:bg-paper text-left">
           {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />} {theme === 'dark' ? 'Light mode' : 'Dark mode'}
         </button>
-        <button onClick={() => signOut()} className="w-full flex items-center gap-3 px-5 py-3.5 hover:bg-paper text-left"><LogOut className="w-4 h-4" /> Sign out</button>
+        <SignOutButton className="w-full flex items-center gap-3 px-5 py-3.5 hover:bg-paper text-left"><LogOut className="w-4 h-4" /> Sign out</SignOutButton>
       </div>
     </div>
   );
@@ -362,7 +363,7 @@ function OnHold({ theme, title, reason, until }: { theme: string; title: string;
           <p className="opacity-80">If you think this is a mistake, write to us and we will look at it.</p>
           <div className="flex flex-wrap gap-2">
             <EmailLink className="btn btn-accent">Email Woriki</EmailLink>
-            <button onClick={() => signOut()} className="btn">Sign out</button>
+            <SignOutButton className="btn">Sign out</SignOutButton>
           </div>
         </div>
       </div>
