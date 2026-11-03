@@ -31,7 +31,6 @@ const groups: { title: string; links: { label: string; to: string }[] }[] = [
       { label: 'Track an order', to: '/track' },
       { label: 'My orders', to: '/me' },
       { label: 'About Woriki', to: '/about' },
-      { label: 'The founders', to: '/founders' },
       { label: 'Contact', to: '/contact' },
       { label: 'Report a problem', to: '/report' },
       { label: 'Updates', to: '/updates' },

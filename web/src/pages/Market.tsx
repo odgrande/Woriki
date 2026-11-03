@@ -67,7 +67,8 @@ export default function Market() {
   }
   return (
     <PageShell title="Find stores you can trust" kicker="Woriki Market">
-      <div className="grid gap-10">
+      {/* min-w-0: a long dropdown option never pushes the page wider than a small phone. */}
+      <div className="grid gap-10 [&>*]:min-w-0">
         <div className="group border-beam overflow-hidden aspect-[21/9] max-h-[360px] w-full bg-rebar">
           <img src="/img/market-header.webp" alt={t('A busy open-air market from above: umbrellas, stalls and shoppers')} className="mono-img w-full h-full object-cover" fetchPriority="high" />
         </div>
@@ -75,7 +76,7 @@ export default function Market() {
           {t('Wholesalers and retailers that sell on Woriki, by market and by what they sell. Every store here shows its real stock and lets you track your order. Resellers can ask any wholesaler for wholesale prices.')}
         </p>
 
-        <form role="search" onSubmit={(e) => e.preventDefault()} className="grid grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr] gap-0.5 bg-ink border-beam">
+        <form role="search" onSubmit={(e) => e.preventDefault()} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)] gap-0.5 bg-ink border-beam">
           <label className="col-span-2 lg:col-span-1 flex items-center bg-paper">
             <Search className="w-4 h-4 mx-3 shrink-0 opacity-60" aria-hidden />
             <input value={f.q} onChange={(e) => set({ q: e.target.value })} placeholder={t('Search beads, fabric, phones…')} aria-label={t('Search stores')}
@@ -139,7 +140,7 @@ export default function Market() {
         )}
 
         {(topW.length > 0 || topR.length > 0) && (
-          <section className="grid md:grid-cols-2 gap-0.5 bg-ink border-beam" aria-label={t('Top stores')}>
+          <section className="grid grid-cols-1 md:grid-cols-2 gap-0.5 bg-ink border-beam" aria-label={t('Top stores')}>
             <TopList title={at('Top wholesalers', 'Top wholesalers in {place}')} stores={topW} />
             <TopList title={at('Top retailers', 'Top retailers in {place}')} stores={topR} />
           </section>
@@ -229,16 +230,16 @@ const Tag = ({ className, children }: { className: string; children: React.React
 function TopList({ title, stores }: { title: string; stores: DirectoryStore[] }) {
   const { t } = useSiteLang();
   return (
-    <div className="bg-concrete p-5 lg:p-6 grid gap-3 content-start">
-      <h2 className="flex items-center gap-2 font-extrabold uppercase tracking-tight text-lg"><Trophy className="w-4 h-4 text-signal" /> {title}</h2>
+    <div className="bg-concrete p-5 lg:p-6 grid grid-cols-1 gap-3 content-start min-w-0">
+      <h2 className="flex items-center gap-2 font-extrabold uppercase tracking-tight text-lg min-w-0 break-words"><Trophy className="w-4 h-4 text-signal" /> {title}</h2>
       {stores.length === 0
         ? <p className="text-sm opacity-70">{t('No sales here yet. The first stores to sell will show here.')}</p>
-        : <ol className="grid gap-2">
+        : <ol className="grid grid-cols-1 gap-2">
             {stores.map((s, i) => (
               <li key={s.slug}>
                 <Link to={`/s/${s.slug}`} className="flex items-center gap-3 border-2 border-ink bg-paper px-3 py-2.5 hover:bg-ink hover:text-concrete">
                   <span className="font-tech text-lg font-bold w-6">{i + 1}</span>
-                  <span className="font-bold uppercase truncate flex-1">{s.name}</span>
+                  <span className="font-bold uppercase truncate flex-1 min-w-0">{s.name}</span>
                   <span className="font-tech text-[10px] uppercase shrink-0">{t('{n} orders', { n: s.paid_orders_90d })}</span>
                 </Link>
               </li>
