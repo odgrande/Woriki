@@ -1,8 +1,10 @@
 // POST /functions/v1/create-checkout
 // Body: { merchant, name, phone, items: [{ variant_id, quantity }], channel?: 'web' | 'whatsapp',
 //         delivery?, email?, courier?: { quote_id, courier_id } }
-// courier is required for a delivery when Woriki Delivery is on for the store:
-// the fee comes from the quote saved by woriki-delivery, never from the browser.
+// courier is required for a delivery when Woriki Delivery is on for the store, and
+// optional with the store's own courier account (prices shown at checkout): either
+// way the fee comes from the quote saved by woriki-delivery, never from the browser.
+// delivery.method 'park' (send to a bus park) takes the store's own bus fee, if any.
 // channel 'whatsapp' is for store staff logging an order from a chat; the
 // database refuses it for anyone who is not a member of the store.
 //
@@ -11,7 +13,7 @@
 //    wholesaler gets wholesale prices and nobody else. Only this server can
 //    place orders: the database refuses the public key.
 // 2. Opens a Bachs hosted checkout for exactly that subtotal (plus the
-//    Woriki Delivery fee, when the buyer chose a Woriki courier).
+//    delivery fee, when the buyer chose a courier or a bus park with a fee).
 // 3. Returns the Bachs checkout URL. If Bachs fails, the hold is released.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { BACHS_LIVE_API, BACHS_SANDBOX_API, checkoutSessionBody, koboToDecimal, platformFeeKobo } from '../_shared/bachs.ts';
@@ -124,37 +126,31 @@ Deno.serve(async (req) => {
 
   // Delivery choice and receipt email, kept with the order (validated in the database).
   if (input.delivery && typeof input.delivery === 'object') {
-    await admin.rpc('set_order_delivery', { p_order_reference: order.order_reference, p_delivery: input.delivery });
+    const { error: dError } = await admin.rpc('set_order_delivery', { p_order_reference: order.order_reference, p_delivery: input.delivery });
+    if (dError?.message === 'park_not_offered' || dError?.message === 'park_missing') {
+      await admin.rpc('cancel_pending_order', { p_order_reference: order.order_reference, p_note: 'Bus park details missing; stock released' });
+      return json(req, dError.message === 'park_missing' ? 400 : 409, { error: dError.message === 'park_missing'
+        ? 'Enter the bus park and the town you collect from.'
+        : 'This store does not send to bus parks. Choose delivery or pickup.' });
+    }
   }
   if (typeof input.email === 'string' && input.email.length <= 120) {
     await admin.rpc('set_buyer_email', { p_order_reference: order.order_reference, p_email: input.email.trim() });
   }
 
-  if (direct) {
-    const { data: d, error: dError } = await admin.rpc('make_direct_order', { p_order_reference: order.order_reference });
-    if (dError) {
-      console.error('make_direct_order failed', dError);
-      await admin.rpc('cancel_pending_order', { p_order_reference: order.order_reference, p_note: 'Could not save the WhatsApp order; stock released' });
-      return json(req, 500, { error: 'Could not save the order. Try again.' });
-    }
-    const info = d as { hold_expires_at: string; whatsapp_phone: string | null; store: string };
-    return json(req, 200, {
-      direct: true, order_reference: order.order_reference, subtotal_kobo: Number(order.subtotal_kobo),
-      tracking_url: `${SITE_URL}/t/${order.tracking_token}`, hold_expires_at: info.hold_expires_at,
-      whatsapp_phone: info.whatsapp_phone, store: info.store,
-    });
-  }
-
-  // Woriki Delivery: the buyer's courier and its fee go on the order now.
-  let deliveryFee = 0n;
+  // A courier chosen at checkout: its fee goes on the order now. Woriki Delivery needs one for
+  // every delivery it takes (paid online); the store's own courier account only when the buyer
+  // saw prices and picked one (if prices were not available, the store confirms delivery).
   const method = (input.delivery as { method?: unknown } | undefined)?.method;
-  if (channel === 'web' && method !== 'pickup' && input.delivery) {
+  if (channel === 'web' && input.delivery && method !== 'pickup' && method !== 'park') {
     const { data: m } = await admin.from('merchants').select('id').eq('slug', merchant).single();
     const { data: on } = await admin.rpc('woriki_delivery_on', { p_merchant: m?.id });
-    if (on === true) {
-      const c = (input.courier ?? {}) as { quote_id?: unknown; courier_id?: unknown };
-      const quoteId = typeof c.quote_id === 'string' && /^[0-9a-f-]{36}$/.test(c.quote_id) ? c.quote_id : null;
-      const courierId = typeof c.courier_id === 'string' ? c.courier_id.slice(0, 80) : '';
+    const wdOn = on === true && !direct;
+    const c = (input.courier ?? {}) as { quote_id?: unknown; courier_id?: unknown };
+    const quoteId = typeof c.quote_id === 'string' && /^[0-9a-f-]{36}$/.test(c.quote_id) ? c.quote_id : null;
+    const courierId = typeof c.courier_id === 'string' ? c.courier_id.slice(0, 80) : '';
+    // Woriki Delivery only for online payments; the store's own courier also for WhatsApp orders.
+    if (wdOn || (quoteId && courierId && on !== true)) {
       const { data: fee, error: feeError } = quoteId && courierId
         ? await admin.rpc('set_order_courier', { p_order_reference: order.order_reference, p_quote_id: quoteId, p_courier_id: courierId })
         : { data: null, error: { message: 'courier_required' } };
@@ -165,9 +161,29 @@ Deno.serve(async (req) => {
           : 'Choose a courier for your delivery.';
         return json(req, 409, { error: msg, code: feeError?.message ?? 'courier_required' });
       }
-      deliveryFee = BigInt(fee);
     }
   }
+  // The delivery fee on the order (a courier, or a bus fee). The store's own fee is the store's
+  // money; only a Woriki Delivery fee goes to Woriki, which pays that courier.
+  const { data: charged } = await admin.from('orders').select('delivery_fee_kobo, delivery_by').eq('reference', order.order_reference).single();
+  const deliveryFee = BigInt(charged?.delivery_fee_kobo ?? 0);
+  const worikiFee = charged?.delivery_by === 'woriki' ? deliveryFee : 0n;
+
+  if (direct) {
+    const { data: d, error: dError } = await admin.rpc('make_direct_order', { p_order_reference: order.order_reference });
+    if (dError) {
+      console.error('make_direct_order failed', dError);
+      await admin.rpc('cancel_pending_order', { p_order_reference: order.order_reference, p_note: 'Could not save the WhatsApp order; stock released' });
+      return json(req, 500, { error: 'Could not save the order. Try again.' });
+    }
+    const info = d as { hold_expires_at: string; whatsapp_phone: string | null; store: string };
+    return json(req, 200, {
+      direct: true, order_reference: order.order_reference, subtotal_kobo: Number(order.subtotal_kobo), delivery_fee_kobo: Number(deliveryFee),
+      tracking_url: `${SITE_URL}/t/${order.tracking_token}`, hold_expires_at: info.hold_expires_at,
+      whatsapp_phone: info.whatsapp_phone, store: info.store,
+    });
+  }
+
   const totalKobo = BigInt(order.subtotal_kobo) + deliveryFee;
 
   const { data: minutes } = await admin.rpc('order_hold_minutes', { p_order_reference: order.order_reference });
@@ -187,7 +203,7 @@ Deno.serve(async (req) => {
   // When the store is paid directly, Woriki's share (its fee plus any
   // Woriki Delivery fee, which pays the courier) is taken at payment.
   const storeFee = platformFeeKobo(BigInt(order.subtotal_kobo), PLATFORM_FEE_BPS);
-  const fee = storeFee + deliveryFee;
+  const fee = storeFee + worikiFee;
   const payload = typeof account === 'string' && fee > 0n ? { ...body, platform_fee: koboToDecimal(fee) } : body;
 
   const base = BACHS_API_KEY.startsWith('sk_live_') ? BACHS_LIVE_API : BACHS_SANDBOX_API;

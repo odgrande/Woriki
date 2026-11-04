@@ -1,5 +1,17 @@
 [
   {
+    "id": "delivery-other-states",
+    "date": "2026-11-04",
+    "title": "Buyers in other states: courier prices and bus parks",
+    "summary": "Buyers who type their address see live courier prices and pay the courier with the goods, straight to you, so a Lagos to Ekiti delivery never comes out of your profit. Or they choose \"Send to a bus park\": the park they collect from and the bus they like, and you add the waybill. Woriki books a courier by itself only up to the amount you set. Free."
+  },
+  {
+    "id": "photos-stay",
+    "date": "2026-11-04",
+    "title": "Your photos stay when you move",
+    "summary": "Products brought in from Shopify, WooCommerce or a spreadsheet keep their photos: Woriki copies them into your store, so they stay after the old store closes. Free."
+  },
+  {
     "id": "who-owes-you",
     "date": "2026-11-03",
     "title": "Who owes you: sell on credit, get paid back",

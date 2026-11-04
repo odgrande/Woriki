@@ -14,7 +14,8 @@ export type ProductRowDb = {
 export type OrderRowDb = {
   id: string; reference: string; tracking_token: string; channel: string; status: string; subtotal_kobo: number;
   created_at: string; hold_expires_at: string | null; payment_url?: string | null; buyer_email?: string | null;
-  delivery: { method?: string; address?: string; city?: string; state?: string; note?: string; pickup?: string; courier?: string } | null;
+  /** method 'park': sent by bus to a motor park (park, and the bus company the buyer likes). */
+  delivery: { method?: string; address?: string; city?: string; state?: string; note?: string; pickup?: string; courier?: string; park?: string; company?: string } | null;
   courier_order_id: string | null; tracking_url: string | null;
   /** 'woriki': the buyer paid Woriki Delivery and Woriki books the courier. */ delivery_by?: string;
   customers: { name: string; phone: string; wholesale_status: string } | null;

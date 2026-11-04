@@ -29,3 +29,6 @@ verify_jwt = true
 
 [functions.woriki-delivery]
 verify_jwt = true  # buyers call it with the public key at checkout
+
+[functions.copy-photos]
+verify_jwt = true  # Woriki's every-two-minutes job calls it with the public key; it only works through the queue

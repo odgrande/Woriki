@@ -57,6 +57,7 @@ export const FREE_FEATURES = [
   'WhatsApp orders paid to you directly, still recorded, held and tracked',
   'Delivery or pickup at checkout, and a tracking page with a map',
   'Couriers booked by themselves when an order is paid, with live tracking from GIG, Kwik, DHL and more',
+  "Courier prices at checkout, and bus park delivery for buyers in other states",
   'QR codes: buyers scan a product and pay on their phone',
   'Receipts and packing slips: A4, PDF or POS thermal printer',
   'Invoices: 10 a month, sent as a link and PDF on WhatsApp or email; paid invoices take stock off and become orders',

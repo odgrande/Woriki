@@ -11,8 +11,10 @@ import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { lagosDate, packageItems, parcelFor, SHIPBUBBLE_API, totalWeight, updateFromShipbubble } from './shipbubble.ts';
 import { fullAddress, pickAfterPayment, shipbubbleEmail } from './delivery.ts';
 import { courierKeyProblem, testModeOn } from './testmode.ts';
+import { naira } from './emails.ts';
 
-export type Ship = { api_key: string; sender_address_code: number; category_id: number | null; auto_book?: boolean };
+// charge_buyer: buyers pay this courier at checkout. ask_above_kobo: the most Woriki books alone (null: no limit).
+export type Ship = { api_key: string; sender_address_code: number; category_id: number | null; auto_book?: boolean; charge_buyer?: boolean; ask_above_kobo?: number | null };
 export type Order = Record<string, unknown>;
 export const ORDER_FIELDS = 'id, merchant_id, reference, status, delivery, courier_order_id, subtotal_kobo, delivery_by, delivery_fee_kobo, courier_choice, buyer_name, customers(name, phone, email), order_items(quantity, unit_price_kobo, product_variants(label, products(name, weight_kg)))';
 
@@ -57,6 +59,7 @@ export function notBookable(order: Order): string | null {
   if (order.courier_order_id) return 'A courier is already booked for this order.';
   if (!['paid', 'packaged'].includes(order.status as string)) return 'Only paid orders can be sent.';
   const d = (order.delivery ?? {}) as Record<string, string>;
+  if (d.method === 'park') return 'This order goes by bus park: take it to the park, then type the waybill on the order.';
   if (d.method !== 'delivery' || !d.address) return 'This order has no delivery address (pickup or older order).';
   return null;
 }
@@ -145,22 +148,37 @@ export function cheapestOf(q: Extract<Quote, { ok: true }>): Courier | null {
   return q.couriers.find((c) => c.courier_id === q.cheapest) ?? [...q.couriers].sort((a, b) => a.fee_kobo - b.fee_kobo)[0] ?? null;
 }
 
-/** Price the order and book the cheapest courier, all in one go. */
-export async function autoBook(admin: SupabaseClient, ship: Ship, order: Order): Promise<Booked & { fee_kobo?: number }> {
+/** Over the store's limit for booking alone? (No limit: never.) */
+export const overLimit = (feeKobo: number, limitKobo: number | null | undefined) =>
+  limitKobo !== null && limitKobo !== undefined && Number.isFinite(Number(limitKobo)) && feeKobo > Number(limitKobo);
+
+/** Did the buyer choose and pay for a courier at checkout? */
+export const buyerPaidCourier = (order: Order) =>
+  Number(order.delivery_fee_kobo ?? 0) > 0 && Boolean((order.courier_choice as { courier_id?: string } | null)?.courier_id);
+
+/**
+ * Price the order and book the cheapest courier, all in one go. With a limit (booking by
+ * itself, nobody watching), a courier dearer than the limit is left for the seller.
+ */
+export async function autoBook(admin: SupabaseClient, ship: Ship, order: Order, limitKobo?: number | null): Promise<Booked & { fee_kobo?: number }> {
   const why = notBookable(order);
   if (why) return { ok: false, error: why };
   const q = await quote(ship, order);
   if (!q.ok) return q;
   const c = cheapestOf(q);
   if (!c) return { ok: false, error: 'No courier offered to take this delivery.' };
+  if (overLimit(c.fee_kobo, limitKobo)) {
+    return { ok: false, error: `The cheapest courier (${c.name}) costs ${naira(c.fee_kobo)}, more than the ${naira(Number(limitKobo))} Woriki books by itself. Agree the delivery fee with the buyer if you need to.` };
+  }
   const b = await book(admin, ship, order, q.request_token, c.courier_id, c.service_code);
   return b.ok ? { ...b, fee_kobo: c.fee_kobo } : b;
 }
 
 /**
- * Woriki Delivery, after payment: book the courier the buyer chose and paid
- * for. If that quote has expired, price again and take the chosen courier,
- * or the cheapest one still covered by the fee the buyer paid.
+ * After payment, when the buyer chose a courier at checkout and paid for it (Woriki
+ * Delivery, or the store's own courier account): book that one. If that quote has
+ * expired, price again and take the chosen courier, or the cheapest one still
+ * covered by the fee the buyer paid.
  */
 export async function bookPaid(admin: SupabaseClient, ship: Ship, order: Order): Promise<Booked & { fee_kobo?: number }> {
   const why = notBookable(order);
@@ -177,4 +195,12 @@ export async function bookPaid(admin: SupabaseClient, ship: Ship, order: Order):
   if (!pick) return { ok: false, error: 'Every courier now costs more than the delivery fee the buyer paid.' };
   const b = await book(admin, ship, order, q.request_token, pick.courier_id, pick.service_code);
   return b.ok ? { ...b, fee_kobo: pick.cost_kobo } : b;
+}
+
+/**
+ * After payment, on the store's own courier account: the courier the buyer chose and paid
+ * for at checkout; otherwise the cheapest, within the store's limit for booking alone.
+ */
+export function bookAfterPayment(admin: SupabaseClient, ship: Ship, order: Order): Promise<Booked & { fee_kobo?: number }> {
+  return buyerPaidCourier(order) ? bookPaid(admin, ship, order) : autoBook(admin, ship, order, ship.ask_above_kobo ?? null);
 }

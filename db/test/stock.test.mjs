@@ -2423,7 +2423,7 @@ test('payouts: Woriki holds the money, less Bachs’s fee; owners withdraw to an
 
   // Bachs's real fee, sent with the payment, replaces the 2% estimate; the store pays only its share of it.
   const est = await order('delivered', 1000000, { deliveredAgo: 72 });
-  await admin.query(`update orders set processing_fee_kobo = null, delivery_fee_kobo = 250000 where id = $1`, [est.id]);
+  await admin.query(`update orders set processing_fee_kobo = null, delivery_fee_kobo = 250000, delivery_by = 'woriki' where id = $1`, [est.id]);
   assert.equal((await view(s.owner)).available_kobo, 1425000 + 980000, '2% until Bachs says');
   await assert.rejects(user(s.owner, (c) => c.query('select public.set_order_processing_fee($1, 1)', [est.reference])), /permission denied/);
   await service((c) => c.query('select public.set_order_processing_fee($1, $2)', [est.reference, 18750]));  // fee on ₦12,500 incl. delivery
@@ -3764,4 +3764,143 @@ test('own web address: founders switch it live from Control (logged, the store i
   assert.equal(await admin.query(`select count(*)::int n from admin_audit where action = 'store.domain' and target_id = $1`, [s.m.id]).then((r) => r.rows[0].n), 1);
   await asAdmin(boss, (c) => c.query('select public.admin_set_domain($1, false)', [s.m.id]));
   assert.equal(await anon((c) => q1(c, 'select public.store_for_domain($1) s', ['shop.adabeads.com'])).then((r) => r.s), null);
+});
+
+// ---------------------------------------------------------------------------
+// M12: wholesale delivery (the store's own courier prices at checkout, bus parks, the booking limit)
+// ---------------------------------------------------------------------------
+test('store courier at checkout: the buyer pays exactly the courier price, to the store; the owner sets the rules', async () => {
+  const s = await ownedStore('own-courier-shop');
+  const { variants: [v] } = await makeProduct(s.m.id, { variants: [{ sku: 'OC-1', stock: 10, retail: 500000 }] });
+  await fillStore(s.m.id);
+  // No courier account: no prices at checkout.
+  await assert.rejects(service((c) => c.query(`select public.allow_delivery_quote('own-courier-shop', 'ip9')`)), /delivery_not_available/);
+  await admin.query(`insert into merchant_shipping (merchant_id, api_key, sender_address_code, sender) values ($1, 'sb_sandbox_x', 7, '{"address":"Balogun"}')`, [s.m.id]);
+  assert.equal(await service((c) => q1(c, `select public.allow_delivery_quote('own-courier-shop', 'ip9') as id`)).then((r) => r.id), s.m.id);
+  const opts = await anon((c) => q1(c, `select public.store_delivery_options('own-courier-shop') as o`)).then((r) => r.o);
+  assert.deepEqual(opts, { courier_prices: true, park: true, park_fee_kobo: 0 });
+
+  // The owner's rules: buyers pay at checkout, and the most Woriki books alone (₦10,000 to start).
+  const st = await user(s.owner, (c) => q1(c, 'select * from public.shipping_status($1)', [s.m.id]));
+  assert.deepEqual([st.charge_buyer, Number(st.ask_above_kobo)], [true, 1000000]);
+  const stranger = await newUser('courier-stranger@example.com');
+  await assert.rejects(user(stranger, (c) => c.query('select public.set_courier_rules($1, false, 500000)', [s.m.id])), /forbidden/);
+  await assert.rejects(user(s.owner, (c) => c.query('select public.set_courier_rules($1, true, -100)', [s.m.id])), /bad_amount/);
+  await user(s.owner, (c) => c.query('select public.set_courier_rules($1, false, 1500000)', [s.m.id]));
+  await assert.rejects(service((c) => c.query(`select public.allow_delivery_quote('own-courier-shop', 'ip9')`)), /delivery_not_available/);
+  await user(s.owner, (c) => c.query('select public.set_courier_rules($1, true, null)', [s.m.id]));
+  assert.equal(await user(s.owner, (c) => q1(c, 'select * from public.shipping_status($1)', [s.m.id])).then((r) => r.ask_above_kobo), null);
+
+  // The quote from the store's account: fee = the courier's price. It goes on the order as the store's.
+  const quote = await admin.query(`insert into delivery_quotes (merchant_id, ip_hash, request_token, couriers, address, account)
+    values ($1, 'ip9', 'tok-s', $2, '{}', 'store') returning id`, [s.m.id, JSON.stringify([
+      { courier_id: 'gig', service_code: 'std', name: 'GIG', cost_kobo: 450000, fee_kobo: 450000 }])]).then((r) => r.rows[0].id);
+  const o = await anon((c) => checkout(c, 'own-courier-shop', 'Tunde', nextPhone(), [{ variant_id: v.id, quantity: 4 }]));
+  await service((c) => c.query(`select public.set_order_delivery($1, '{"method":"delivery","address":"7 Ajilosun Rd","city":"Ado-Ekiti","state":"Ekiti"}')`, [o.order_reference]));
+  assert.equal(await service((c) => q1(c, `select public.set_order_courier($1, $2, 'gig') as f`, [o.order_reference, quote])).then((r) => Number(r.f)), 450000);
+  const row = await order(o.order_reference);
+  assert.deepEqual([row.delivery_by, Number(row.delivery_fee_kobo), row.delivery.courier], ['store', 450000, 'GIG']);
+  await service((c) => c.query('select * from public.confirm_payment($1, $2, $3)', [o.order_reference, 'p-oc', 4 * 500000 + 450000]));
+  assert.equal((await order(o.order_reference)).status, 'paid');
+  // Collected by Woriki (an older store without its own payment account): the delivery fee is the store's too.
+  const bal = await admin.query('select public.store_balance($1) b', [s.m.id]).then((r) => r.rows[0].b);
+  const gross = 4 * 500000 + 450000;
+  assert.equal(Number(bal.on_the_way_kobo), gross - Math.floor((gross * 200 + 9999) / 10000));
+  assert.deepEqual([(await variant(v.id)).stock_on_hand, (await variant(v.id)).stock_reserved], [6, 0]);
+});
+
+test('bus parks: on by default; the park, town and bus company go on the order; the store can charge a bus fee', async () => {
+  const s = await ownedStore('park-shop');
+  const { variants: [v] } = await makeProduct(s.m.id, { variants: [{ sku: 'PK-1', stock: 60, retail: 200000, wholesale: 150000 }] });
+  await fillStore(s.m.id);
+  const park = { method: 'park', park: 'Ajilosun Motor Park', city: 'Ado-Ekiti', state: 'Ekiti', company: 'Ekiti Line', note: 'Call on arrival' };
+  const place = async (delivery) => {
+    const o = await anon((c) => checkout(c, 'park-shop', 'Bisi', nextPhone(), [{ variant_id: v.id, quantity: 12 }]));
+    await service((c) => c.query('select public.set_order_delivery($1, $2::jsonb)', [o.order_reference, JSON.stringify(delivery)]));
+    return { o, row: await order(o.order_reference) };
+  };
+  const a = await place(park);
+  assert.deepEqual(a.row.delivery, { method: 'park', park: 'Ajilosun Motor Park', city: 'Ado-Ekiti', state: 'Ekiti', company: 'Ekiti Line', note: 'Call on arrival', courier: 'Bus park' });
+  assert.deepEqual([a.row.delivery_by, Number(a.row.delivery_fee_kobo)], ['store', 0]);
+  // The buyer's tracking page shows the park and the bus company.
+  const t = await anon((c) => q1(c, 'select public.order_tracking($1) as t', [a.o.tracking_token])).then((r) => r.t);
+  assert.deepEqual([t.delivery.method, t.delivery.park, t.delivery.company], ['park', 'Ajilosun Motor Park', 'Ekiti Line']);
+  // The owner sets a ₦3,000 bus fee: charged with the order. Strangers cannot change it.
+  await user(s.owner, (c) => c.query('update merchants set park_fee_kobo = 300000 where id = $1', [s.m.id]));
+  const b = await place(park);
+  assert.deepEqual([Number(b.row.delivery_fee_kobo), Number(b.row.subtotal_kobo)], [300000, 12 * 150000], '12 pieces: wholesale price');
+  await service((c) => c.query('select * from public.confirm_payment($1, $2, $3)', [b.o.order_reference, 'p-pk', Number(b.row.subtotal_kobo) + 300000]));
+  assert.equal((await order(b.o.order_reference)).status, 'paid');
+  const stranger = await newUser('park-stranger@example.com');
+  await user(stranger, (c) => c.query('update merchants set park_fee_kobo = 0 where id = $1', [s.m.id]));
+  assert.equal(await admin.query('select park_fee_kobo from merchants where id = $1', [s.m.id]).then((r) => Number(r.rows[0].park_fee_kobo)), 300000);
+  // A park needs its name and town; a store that does not send to parks refuses.
+  await assert.rejects(place({ method: 'park', park: '', city: 'Ado-Ekiti' }), /park_missing/);
+  await user(s.owner, (c) => c.query('update merchants set park_sending = false where id = $1', [s.m.id]));
+  await assert.rejects(place(park), /park_not_offered/);
+  assert.equal(await anon((c) => q1(c, `select public.store_delivery_options('park-shop') as o`)).then((r) => r.o.park), false);
+  // A WhatsApp order paid to the store: the amount includes the bus fee the buyer saw.
+  await user(s.owner, (c) => c.query('update merchants set park_sending = true where id = $1', [s.m.id]));
+  const w = await place(park);
+  await service((c) => c.query('select public.make_direct_order($1)', [w.o.order_reference]));
+  await strong(s.owner, (c) => c.query('select public.confirm_direct_payment($1)', [w.row.id]));
+  assert.equal(await admin.query('select paid_amount_kobo from orders where id = $1', [w.row.id]).then((r) => Number(r.rows[0].paid_amount_kobo)), Number(w.row.subtotal_kobo) + 300000);
+  // Two paid (online and on WhatsApp); three still wait for payment (the first, and the two the checkout server would cancel).
+  assert.deepEqual([(await variant(v.id)).stock_on_hand, (await variant(v.id)).stock_reserved], [60 - 24, 36]);
+});
+
+// ---------------------------------------------------------------------------
+// M13: photos imported from another store are copied into Woriki
+// ---------------------------------------------------------------------------
+test('imported photos: queued once per link, copied by the job only, swapped everywhere, and re-imports use the copy', async () => {
+  const s = await ownedStore('photo-shop');
+  const other = await ownedStore('photo-other');
+  const { variants: [v1, v2, v3] } = await makeProduct(s.m.id, { variants: [{ sku: 'PH-1', stock: 1 }, { sku: 'PH-2', stock: 1 }, { sku: 'PH-3', stock: 1 }] });
+  const link = 'https://cdn.shopify.com/s/files/1/gold-earrings.jpg?v=17';
+  await admin.query('update product_variants set image_path = $1 where id = any($2)', [link, [v1.id, v2.id]]);
+  // Woriki's own photos and storage paths are left alone.
+  await admin.query('update product_variants set image_path = $1 where id = $2', [`${s.m.id}/abc.webp`, v3.id]);
+  await admin.query('update product_variants set image_path = $1 where id = $2', ['https://woriki.app/img/hero.webp', v3.id]);
+  await admin.query('update product_variants set image_path = $1 where id = $2', ['https://otftabzkboedhzxusxtv.supabase.co/storage/v1/object/public/products/x.webp', v3.id]);
+  const queued = () => admin.query('select * from photo_copies where merchant_id = $1 order by id', [s.m.id]).then((r) => r.rows);
+  assert.deepEqual((await queued()).map((q) => q.src), [link]);
+
+  // Only Woriki's job claims and finishes copies.
+  await assert.rejects(anon((c) => c.query('select * from public.claim_photo_copies(5)')), /permission denied/);
+  await assert.rejects(user(s.owner, (c) => c.query('select * from public.claim_photo_copies(5)')), /permission denied/);
+  const jobs = await service((c) => c.query('select * from public.claim_photo_copies(20)').then((r) => r.rows.filter((j) => j.merchant_id === s.m.id)));
+  assert.deepEqual(jobs.map((j) => j.src), [link]);
+  assert.equal((await service((c) => c.query('select * from public.claim_photo_copies(20)').then((r) => r.rows.filter((j) => j.merchant_id === s.m.id)))).length, 0, 'waits before trying again');
+  await assert.rejects(service((c) => c.query('select public.photo_copied($1, $2)', [jobs[0].id, `${other.m.id}/imported-0123456789abcdef.jpg`])), /bad_path/);
+  const path = `${s.m.id}/imported-0123456789abcdef.jpg`;
+  assert.equal(await service((c) => q1(c, 'select public.photo_copied($1, $2) as n', [jobs[0].id, path])).then((r) => r.n), 2);
+  assert.deepEqual([(await variant(v1.id)).image_path, (await variant(v2.id)).image_path], [path, path]);
+  // Imported again later: the copy is used at once.
+  await admin.query('update product_variants set image_path = $1 where id = $2', [link, v3.id]);
+  assert.equal((await variant(v3.id)).image_path, path);
+  // Another store importing the same link gets its own copy.
+  const { variants: [o1] } = await makeProduct(other.m.id, { variants: [{ sku: 'PH-O', stock: 1 }] });
+  await admin.query('update product_variants set image_path = $1 where id = $2', [link, o1.id]);
+  assert.equal((await variant(o1.id)).image_path, link);
+  assert.equal(await admin.query('select count(*)::int n from photo_copies where merchant_id = $1', [other.m.id]).then((r) => r.rows[0].n), 1);
+
+  // A photo that cannot be copied is tried 4 times, then reported; importing it again tries again.
+  const bad = 'https://old-store.example.com/gone.jpg';
+  await admin.query('update product_variants set image_path = $1 where id = $2', [bad, v3.id]);
+  for (let i = 0; i < 4; i++) {
+    await admin.query(`update photo_copies set next_try_at = now() - interval '1 second' where src = $1`, [bad]);
+    const [j] = await service((c) => c.query('select * from public.claim_photo_copies(20)').then((r) => r.rows.filter((x) => x.src === bad)));
+    await service((c) => c.query(`select public.photo_copy_failed($1, 'The website answered 404 (the photo may be gone).')`, [j.id]));
+  }
+  await admin.query(`update photo_copies set next_try_at = now() - interval '1 second' where src = $1`, [bad]);
+  assert.equal((await service((c) => c.query('select * from public.claim_photo_copies(20)').then((r) => r.rows.filter((x) => x.src === bad)))).length, 0);
+  const mine = await user(s.owner, (c) => q1(c, 'select public.my_photo_copies($1) as p', [s.m.id])).then((r) => r.p);
+  assert.deepEqual(mine, { waiting: 0, copied: 1, failed: 1 });
+  assert.equal(await user(other.owner, (c) => q1(c, 'select public.my_photo_copies($1) as p', [s.m.id])).then((r) => r.p), null);
+  await admin.query('update product_variants set image_path = null where id = $1', [v3.id]);
+  await admin.query('update product_variants set image_path = $1 where id = $2', [bad, v3.id]);
+  assert.equal(await admin.query('select tries from photo_copies where src = $1', [bad]).then((r) => r.rows[0].tries), 0);
+  // Bundles are covered too.
+  const bundle = await admin.query(`insert into bundles (merchant_id, name, price_kobo, image_path) values ($1, 'Starter pack', 900000, $2) returning image_path`, [s.m.id, link]).then((r) => r.rows[0]);
+  assert.equal(bundle.image_path, path);
 });

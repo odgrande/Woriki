@@ -12,12 +12,15 @@ type Ask = { merchant: string; name: string; phone: string; email: string; addre
 export const quoteFresh = (q: Quote | null) => !!q && Date.now() - q.at < 25 * 60_000;
 
 /**
- * Woriki Delivery at checkout: once the address is in, live courier prices
- * appear and the buyer picks one. The cheapest is chosen to start with. The
- * price shown is the price charged; the server keeps the quote.
+ * Courier prices at checkout (Woriki Delivery, or the store's own courier
+ * account): once the address is in, live prices appear and the buyer picks
+ * one. The cheapest is chosen to start with. The price shown is the price
+ * charged; the server keeps the quote. With the store's own account, a buyer
+ * whose address gets no prices can still order: the store confirms delivery.
  */
-export default function Couriers({ ask, ready, quote, setQuote, chosen, setChosen }: {
+export default function Couriers({ ask, ready, quote, setQuote, chosen, setChosen, by = 'woriki', onNoPrices }: {
   ask: Ask; ready: boolean; quote: Quote | null; setQuote: (q: Quote | null) => void; chosen: string | null; setChosen: (id: string | null) => void;
+  by?: 'woriki' | 'store'; onNoPrices?: (none: boolean) => void;
 }) {
   const { t } = useT();
   const [state, setState] = useState<{ kind: 'idle' | 'loading' } | { kind: 'error'; message: string }>({ kind: 'idle' });
@@ -37,18 +40,18 @@ export default function Couriers({ ask, ready, quote, setQuote, chosen, setChose
     if (error || !data?.quote_id) {
       let message = t('Could not get delivery prices. Check the address, or choose pickup.');
       try { const b = await (error as { context?: Response })?.context?.json(); if (b?.error) message = b.error; } catch { /* keep default */ }
-      setQuote(null); setChosen(null); setState({ kind: 'error', message });
+      setQuote(null); setChosen(null); setState({ kind: 'error', message }); onNoPrices?.(true);
       return;
     }
     const q: Quote = { id: data.quote_id, couriers: data.couriers as Courier[], at: Date.now() };
     setQuote(q);
     setChosen(q.couriers[0]?.courier_id ?? null); // cheapest first
-    setState({ kind: 'idle' });
+    setState({ kind: 'idle' }); onNoPrices?.(false);
   }
 
   // A new address or cart means new prices: ask again once typing stops.
   useEffect(() => {
-    setQuote(null); setChosen(null);
+    setQuote(null); setChosen(null); onNoPrices?.(false);
     if (!ready) { setState({ kind: 'idle' }); return; }
     const id = window.setTimeout(load, 900);
     return () => window.clearTimeout(id);
@@ -64,6 +67,7 @@ export default function Couriers({ ask, ready, quote, setQuote, chosen, setChose
       ) : state.kind === 'error' ? (
         <div className="border-2 border-[var(--accent)] p-4 grid gap-3">
           <p className="text-sm">{state.message}</p>
+          {by === 'store' && <p className="text-sm font-bold">{t('You can still order: the store confirms the delivery fee with you.')}</p>}
           <button type="button" onClick={load} className="justify-self-start border-2 border-black px-4 py-2 font-tech text-[11px] uppercase hover:bg-black hover:text-white inline-flex items-center gap-2"><RefreshCw className="w-3.5 h-3.5" /> {t('Try again')}</button>
         </div>
       ) : quote ? (
@@ -89,7 +93,9 @@ export default function Couriers({ ask, ready, quote, setQuote, chosen, setChose
               );
             })}
           </div>
-          <p className="font-tech text-[10px] uppercase opacity-60 leading-relaxed">{t('Woriki Delivery: the courier collects from the store and brings it to you, with a tracking link. The price you see is the price you pay.')}</p>
+          <p className="font-tech text-[10px] uppercase opacity-60 leading-relaxed">{by === 'store'
+            ? t('The courier collects from the store and brings it to you, with a tracking link. You pay the courier’s own price, to the store, with your order.')
+            : t('Woriki Delivery: the courier collects from the store and brings it to you, with a tracking link. The price you see is the price you pay.')}</p>
         </>
       ) : null}
     </div>

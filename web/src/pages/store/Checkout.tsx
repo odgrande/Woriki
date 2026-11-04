@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, ChevronDown, CreditCard, Lock, MessageCircle, ShieldCheck, Store as StoreIcon, Truck, UserRound } from 'lucide-react';
+import { ArrowLeft, Bus, ChevronDown, CreditCard, Lock, MessageCircle, ShieldCheck, Store as StoreIcon, Truck, UserRound } from 'lucide-react';
 import { waLink } from '../../lib/whatsapp';
 import { buyer as supabase } from '../../lib/supabase';
 import { signOut, useBuyerSession } from '../../lib/auth';
@@ -15,6 +15,8 @@ import { useHumanCheck, WAIT_FOR_CHECK } from '../../lib/humanCheck';
 import { isTestMode, usePublicSettings } from '../../lib/settings';
 
 type Details = { name: string; phone: string; email: string; address: string; city: string; state: string };
+/** What this store offers at checkout: its own courier prices, bus parks, and a bus fee (0: paid at the park). */
+type Options = { courier_prices: boolean; park: boolean; park_fee_kobo: number };
 const SAVED = 'woriki-buyer-details';
 const blank: Details = { name: '', phone: '', email: '', address: '', city: '', state: 'Lagos' };
 function loadSaved(): Details {
@@ -39,7 +41,11 @@ export default function Checkout() {
   const [d, setD] = useState<Details>(loadSaved);
   const [remember, setRemember] = useState(true);
   const [agreed, setAgreed] = useState(false);
-  const [method, setMethod] = useState<'delivery' | 'pickup'>('delivery');
+  const [method, setMethod] = useState<'delivery' | 'pickup' | 'park'>('delivery');
+  const [opts, setOpts] = useState<Options | null>(null);
+  // Bus park: the park the buyer collects from (town and state are the address fields) and the bus company they like.
+  const [park, setPark] = useState('');
+  const [company, setCompany] = useState('');
   const [pickup, setPickup] = useState('');
   const [note, setNote] = useState('');
   const [state, setState] = useState<{ kind: 'idle' | 'sending' } | { kind: 'error'; message: string }>({ kind: 'idle' });
@@ -55,15 +61,23 @@ export default function Checkout() {
   const digitalOnly = lines.length > 0 && bundleLines.length === 0 && lines.every((l) => l.product.digital);
   // Woriki Delivery: the buyer picks a courier and pays its price with the goods.
   const wd = Boolean(head?.woriki_delivery) && !direct && !digitalOnly && method === 'delivery';
+  // The store's own courier account: the same choice, at the courier's own price, paid to the store (online or on WhatsApp).
+  const sc = !wd && Boolean(opts?.courier_prices) && !digitalOnly && method === 'delivery';
   const [quote, setQuote] = useState<Quote | null>(null);
   const [courierId, setCourierId] = useState<string | null>(null);
+  // No prices for this address (the store confirms delivery instead): only with the store's own courier.
+  const [noPrices, setNoPrices] = useState(false);
   const courier = quote?.couriers.find((c) => c.courier_id === courierId) ?? null;
-  const fee = wd && courier ? courier.fee_kobo : 0;
+  const parkFee = method === 'park' && !digitalOnly ? opts?.park_fee_kobo ?? 0 : 0;
+  const fee = (wd || sc) && courier ? courier.fee_kobo : parkFee;
   const grand = total + fee;
-  const askReady = wd && d.name.trim().length >= 2 && /^\+?\d{10,14}$/.test(d.phone.replace(/[\s().-]/g, '')) && d.address.trim().length >= 5 && d.city.trim().length >= 2;
+  const askReady = (wd || sc) && d.name.trim().length >= 2 && /^\+?\d{10,14}$/.test(d.phone.replace(/[\s().-]/g, '')) && d.address.trim().length >= 5 && d.city.trim().length >= 2;
   useEffect(() => { if (head) document.title = `Checkout · ${head.name}`; window.scrollTo(0, 0); }, [head]);
   useEffect(() => { if (session?.user.email && !d.email) setD((x) => ({ ...x, email: session.user.email ?? '' })); }, [session]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (pickups[0] && !pickup) setPickup(pickups[0].name); }, [pickups, pickup]);
+  useEffect(() => {
+    supabase?.rpc('store_delivery_options', { p_slug: slug }).then(({ data }) => { if (data) setOpts(data as Options); });
+  }, [slug]);
   useEffect(() => {
     if (!session || !supabase) return;
     setAcct('guest'); setKnown(null);
@@ -119,11 +133,15 @@ export default function Checkout() {
     if (!/^\+?\d{10,14}$/.test(phone)) return setState({ kind: 'error', message: t('Enter a phone number like 0803 123 4567.') });
     if (!direct && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email.trim())) return setState({ kind: 'error', message: t('Enter your email: your receipt and your account use it.') });
     if (!digitalOnly && method === 'delivery' && (!d.address.trim() || !d.city.trim())) return setState({ kind: 'error', message: t('Add your delivery address and city or area.') });
+    if (!digitalOnly && method === 'park' && (park.trim().length < 3 || d.city.trim().length < 2)) return setState({ kind: 'error', message: t('Enter the bus park and the town you collect from.') });
     if (wd && (!quote || !courier)) return setState({ kind: 'error', message: t('Choose a courier for your delivery.') });
-    if (wd && !quoteFresh(quote)) { setQuote(null); return setState({ kind: 'error', message: t('Delivery prices have expired. Check the courier prices again.') }); }
+    if (sc && !noPrices && (!quote || !courier)) return setState({ kind: 'error', message: t(quote ? 'Choose a courier for your delivery.' : 'Wait for the courier prices, then pay.') });
+    if ((wd || (sc && quote)) && !quoteFresh(quote)) { setQuote(null); return setState({ kind: 'error', message: t('Delivery prices have expired. Check the courier prices again.') }); }
     const delivery = digitalOnly ? undefined : method === 'pickup'
       ? { method, pickup: pickup || pickups[0]?.name || '' }
-      : { method, address: d.address.trim(), city: d.city.trim(), state: d.state, note: note.trim() };
+      : method === 'park'
+        ? { method, park: park.trim(), company: company.trim(), city: d.city.trim(), state: d.state, note: note.trim() }
+        : { method, address: d.address.trim(), city: d.city.trim(), state: d.state, note: note.trim() };
     try { if (remember) localStorage.setItem(SAVED, JSON.stringify(d)); else localStorage.removeItem(SAVED); } catch { /* private mode */ }
     setState({ kind: 'sending' });
     const humanToken = await human.wait();
@@ -132,25 +150,30 @@ export default function Checkout() {
       body: {
         merchant: slug, name: d.name.trim(), phone, email: d.email.trim(),
         items: orderItems, delivery,
-        courier: wd && quote && courier ? { quote_id: quote.id, courier_id: courier.courier_id } : undefined,
+        courier: (wd || sc) && quote && courier ? { quote_id: quote.id, courier_id: courier.courier_id } : undefined,
         human: humanToken || undefined,
         ...(second.current ? { second: true } : {}),
       },
     });
     human.reset();   // a check works once; a retry gets a fresh one
     if (!error && res?.direct) {
+      const paidFee = Number(res.delivery_fee_kobo ?? 0);
       // Saved and held. The buyer sends it to the store on WhatsApp and pays the store directly.
-      const where = digitalOnly ? '' : method === 'pickup' ? `Pick up: ${pickup || pickups[0]?.name || ''}` : `Deliver to: ${[d.address.trim(), d.city.trim(), d.state].filter(Boolean).join(', ')}${note.trim() ? ` (${note.trim()})` : ''}`;
+      const where = digitalOnly ? '' : method === 'pickup' ? `Pick up: ${pickup || pickups[0]?.name || ''}`
+        : method === 'park' ? `Send to bus park: ${[park.trim(), d.city.trim(), d.state].filter(Boolean).join(', ')}${company.trim() ? ` (bus: ${company.trim()})` : ''}${note.trim() ? ` · ${note.trim()}` : ''}`
+        : `Deliver to: ${[d.address.trim(), d.city.trim(), d.state].filter(Boolean).join(', ')}${note.trim() ? ` (${note.trim()})` : ''}`;
       const until = new Date(res.hold_expires_at).toLocaleString('en-NG', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
       const text = [
         `Hello ${head?.name ?? ''}, this is my order ${res.order_reference}:`,
         ...lines.map((l) => `• ${l.q} × ${l.product.name}${l.v.label ? ` (${l.v.label})` : ''}: ${naira(l.unit * l.q)}`),
         ...bundleLines.map(({ b, q }) => `• ${q} × ${b.name} (bundle): ${naira(b.price_kobo * q)}`),
-        `Total: ${naira(Number(res.subtotal_kobo ?? total))}`,
+        ...(paidFee > 0 ? [`Delivery${courier && sc ? ` (${courier.name})` : method === 'park' ? ' (bus fee)' : ''}: ${naira(paidFee)}`] : []),
+        `Total: ${naira(Number(res.subtotal_kobo ?? total) + paidFee)}`,
         '',
         `Name: ${d.name.trim()}`, `Phone: ${phone}`, ...(where ? [where] : []),
+        ...(method === 'park' && paidFee === 0 ? ['I will pay the bus fee at the park.'] : []),
         '',
-        'Please confirm the delivery fee and how to pay you.',
+        paidFee > 0 || method === 'park' || digitalOnly ? 'Please confirm how to pay you.' : 'Please confirm the delivery fee and how to pay you.',
         `Track it: ${res.tracking_url}`,
       ].join('\n');
       noOnlinePay();
@@ -180,6 +203,14 @@ export default function Checkout() {
 
   const field = 'w-full h-12 border-2 border-black bg-concrete px-4 font-tech text-sm outline-none focus:border-[var(--accent)] placeholder:opacity-40';
   const busy = state.kind === 'sending';
+  // The summary's delivery line: what it is, and its price or words.
+  const deliveryLine: [string, string] = digitalOnly ? [t('Delivery'), t('Instant download')]
+    : method === 'pickup' ? [t('Delivery'), t('Free pickup')]
+    : method === 'park' ? [`${t('Delivery')} · ${t('Bus park')}`, parkFee > 0 ? naira(parkFee) : t('Pay at the park')]
+    : (wd || sc) && courier ? [`${t('Delivery')} · ${courier.name}`, naira(courier.fee_kobo)]
+    : wd || (sc && !noPrices) ? [t('Delivery'), t('Choose a courier')]
+    : [t('Delivery'), t('Confirmed by the store')];
+  const ways = 1 + (pickups.length > 0 ? 1 : 0) + (opts?.park ? 1 : 0);
   // Downloads only: no address, no courier.
   const stepPay = digitalOnly ? 2 : 3;
   return (
@@ -193,7 +224,7 @@ export default function Checkout() {
           <span className="label text-[11px] flex items-center gap-2">{t(showSummary ? 'Hide order' : 'Show order')} · {t('{n} pieces', { n: count })} <ChevronDown className={`w-4 h-4 transition-transform ${showSummary ? 'rotate-180' : ''}`} /></span>
           <span className="text-xl font-extrabold tabular-nums">{naira(grand)}</span>
         </button>
-        {showSummary && <div className="border-beam-t"><Summary wd={wd} fee={courier ? fee : null} courier={courier?.name ?? null} direct={direct} /></div>}
+        {showSummary && <div className="border-beam-t"><Summary fee={fee} line={deliveryLine} direct={direct} /></div>}
       </div>
 
       <div className="grid lg:grid-cols-[1.2fr_1fr] gap-8 lg:gap-12 items-start">
@@ -240,8 +271,9 @@ export default function Checkout() {
           </Step>
 
           {!digitalOnly && (<Step n={2} title={t('How you get it')}>
-            <div className={`grid gap-0.5 bg-black border-2 border-black ${pickups.length ? 'sm:grid-cols-2' : ''}`} role="radiogroup" aria-label="How you get it">
-              <Option on={method === 'delivery'} onClick={() => setMethod('delivery')} icon={<Truck className="w-5 h-5" />} title={t('Deliver to me')} body={head?.woriki_delivery ? t('Anywhere in Nigeria. Pick a courier and see the price before you pay.') : t('Anywhere in Nigeria. The store confirms the courier and fee with you.')} />
+            <div className={`grid gap-0.5 bg-black border-2 border-black ${ways === 3 ? 'sm:grid-cols-3' : ways === 2 ? 'sm:grid-cols-2' : ''}`} role="radiogroup" aria-label={t('How you get it')}>
+              <Option on={method === 'delivery'} onClick={() => setMethod('delivery')} icon={<Truck className="w-5 h-5" />} title={t('Deliver to me')} body={head?.woriki_delivery || opts?.courier_prices ? t('Anywhere in Nigeria. Pick a courier and see the price before you pay.') : t('Anywhere in Nigeria. The store confirms the courier and fee with you.')} />
+              {opts?.park && <Option on={method === 'park'} onClick={() => setMethod('park')} icon={<Bus className="w-5 h-5" />} title={t('Send to a bus park')} body={opts.park_fee_kobo > 0 ? t('For buyers in other states. Bus fee {fee}, paid with your order.', { fee: naira(opts.park_fee_kobo) }) : t('For buyers in other states. You pay the bus fee when you collect.')} />}
               {pickups.length > 0 && <Option on={method === 'pickup'} onClick={() => setMethod('pickup')} icon={<StoreIcon className="w-5 h-5" />} title={t('Pick up')} body={t('Free. Collect from {place}.', { place: pickups.length === 1 ? pickups[0].name : t('one of our shops') })} />}
             </div>
             {method === 'delivery' ? (
@@ -256,11 +288,27 @@ export default function Checkout() {
                 </div>
                 <label className="grid gap-1.5"><span className="label text-[10px]">{t('Note for the delivery')} <span className="opacity-50">{t('(optional)')}</span></span>
                   <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} placeholder="Call when you are at the gate" className={field} /></label>
-                {wd && (
-                  <Couriers ready={askReady} quote={quote} setQuote={setQuote} chosen={courierId} setChosen={setCourierId}
+                {(wd || sc) && (
+                  <Couriers by={wd ? 'woriki' : 'store'} onNoPrices={setNoPrices} ready={askReady} quote={quote} setQuote={setQuote} chosen={courierId} setChosen={setCourierId}
                     ask={{ merchant: slug, name: d.name, phone: d.phone.replace(/[\s().-]/g, ''), email: d.email, address: d.address, city: d.city, state: d.state,
                       items: pieces }} />
                 )}
+              </div>
+            ) : method === 'park' ? (
+              <div className="grid gap-3 fade-in">
+                <label className="grid gap-1.5"><span className="label text-[10px]">{t('Bus park you collect from')}</span>
+                  <input value={park} onChange={(e) => setPark(e.target.value)} required maxLength={80} placeholder="Ajilosun Motor Park" className={field} /></label>
+                <div className="grid grid-cols-2 gap-3">
+                  <label className="grid gap-1.5"><span className="label text-[10px]">{t('Town')}</span>
+                    <input value={d.city} onChange={set('city')} required autoComplete="address-level2" placeholder="Ado-Ekiti" className={field} /></label>
+                  <label className="grid gap-1.5"><span className="label text-[10px]">{t('State')}</span>
+                    <select value={d.state} onChange={set('state')} className={field}>{STATES.map((x) => <option key={x}>{x}</option>)}</select></label>
+                </div>
+                <label className="grid gap-1.5"><span className="label text-[10px]">{t('Bus company you like')} <span className="opacity-50">{t('(optional)')}</span></span>
+                  <input value={company} onChange={(e) => setCompany(e.target.value)} maxLength={60} placeholder={t('Any bus, or a company you trust')} className={field} /></label>
+                <label className="grid gap-1.5"><span className="label text-[10px]">{t('Note for the store')} <span className="opacity-50">{t('(optional)')}</span></span>
+                  <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} placeholder={t('Call me when the bus leaves')} className={field} /></label>
+                <p className="font-tech text-[10px] uppercase opacity-60 leading-relaxed">{t('The store puts your goods on a bus to that park and sends you the waybill number. Collect them at the park with the waybill and your phone.')}</p>
               </div>
             ) : (
               <label className="grid gap-1.5 fade-in"><span className="label text-[10px]">{t('Pick up from')}</span>
@@ -318,7 +366,7 @@ export default function Checkout() {
           </div>
         </form>
 
-        <aside className="hidden lg:block sticky top-24 border-beam" aria-label="Order summary"><Summary wd={wd} fee={courier ? fee : null} courier={courier?.name ?? null} direct={direct} /></aside>
+        <aside className="hidden lg:block sticky top-24 border-beam" aria-label="Order summary"><Summary fee={fee} line={deliveryLine} direct={direct} /></aside>
       </div>
     </div>
   );
@@ -346,7 +394,7 @@ function Option({ on, onClick, icon, title, body }: { on: boolean; onClick: () =
   );
 }
 
-function Summary({ wd = false, fee = null, courier = null, direct = false }: { wd?: boolean; fee?: number | null; courier?: string | null; direct?: boolean }) {
+function Summary({ fee = 0, line, direct = false }: { fee?: number; line: [string, string]; direct?: boolean }) {
   const { head, lines, total, bundleLines } = useStore();
   const { t } = useT();
   const saved = lines.reduce((s, l) => s + (l.wholesale ? (l.v.retail_price_kobo - l.unit) * l.q : 0), 0);
@@ -385,12 +433,12 @@ function Summary({ wd = false, fee = null, courier = null, direct = false }: { w
       </ul>
       <dl className="border-beam-t px-5 py-4 grid gap-2 font-tech text-xs uppercase">
         <div className="flex justify-between"><dt className="opacity-70">{t('Subtotal')}</dt><dd className="tabular-nums">{naira(total)}</dd></div>
-        <div className="flex justify-between gap-3"><dt className="opacity-70">{t('Delivery')}{wd && courier ? ` · ${courier}` : ''}</dt>
-          <dd className="tabular-nums text-right">{wd ? (fee !== null ? naira(fee) : t('Choose a courier')) : t(bundleLines.length === 0 && lines.every((l) => l.product.digital) ? 'Instant download' : 'Confirmed by the store')}</dd></div>
+        <div className="flex justify-between gap-3"><dt className="opacity-70">{line[0]}</dt>
+          <dd className="tabular-nums text-right">{line[1]}</dd></div>
       </dl>
       <div className="border-beam-t px-5 py-4 flex items-baseline justify-between">
         <span className="label">{t('Total')}</span>
-        <span className="text-3xl font-extrabold tracking-tightest tabular-nums">{naira(total + (wd && fee ? fee : 0))}</span>
+        <span className="text-3xl font-extrabold tracking-tightest tabular-nums">{naira(total + fee)}</span>
       </div>
       {saved > 0 && <p className="px-5 pb-4 -mt-2 font-tech text-[10px] uppercase text-[var(--accent)]">{t('Wholesale prices save you {price} on this order', { price: naira(saved) })}</p>}
       <div className="border-beam-t px-5 py-4 grid gap-1.5 font-tech text-[10px] uppercase">

@@ -1,7 +1,8 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Check, ClipboardPaste, Copy, FileSpreadsheet, Globe, ImagePlus, Megaphone, QrCode, Trash2 } from 'lucide-react';
 import { useMerchant, type Merchant } from '../../lib/merchant';
+import { supabase } from '../../lib/supabase';
 import { friendlyError } from '../../lib/auth';
 import { parseNaira } from '../../lib/money';
 import { fromFileName } from '../../lib/colour';
@@ -26,7 +27,7 @@ export default function Switch() {
   const finish = (n: number | null) => { setTool(null); setDone(n === null ? 'Products added. They are on your store now.' : `${n} product${n === 1 ? '' : 's'} added. They are on your store now.`); };
 
   const tools: { key: Tool; icon: ReactNode; title: string; body: string }[] = [
-    { key: 'sheet', icon: <FileSpreadsheet className="w-6 h-6" />, title: 'Shopify, WooCommerce or a spreadsheet', body: 'Export your products as CSV and drop the file in. We match the columns, colours and photos.' },
+    { key: 'sheet', icon: <FileSpreadsheet className="w-6 h-6" />, title: 'Shopify, WooCommerce or a spreadsheet', body: 'Export your products as CSV and drop the file in. We match the columns, colours and photos, and copy the photos into Woriki so they stay after your old store closes.' },
     { key: 'list', icon: <ClipboardPaste className="w-6 h-6" />, title: 'A price list from WhatsApp', body: 'Paste the list you send customers, one item per line. Prices, colours and wholesale prices are read for you.' },
     { key: 'photos', icon: <ImagePlus className="w-6 h-6" />, title: 'Photos on your phone', body: 'Pick photos from your gallery. Each becomes a product, with its colour read from the photo.' },
   ];
@@ -51,6 +52,7 @@ export default function Switch() {
         {tool === 'sheet' && <div className="border-beam"><ImportPanel merchant={current} onDone={() => finish(null)} /></div>}
         {tool === 'list' && <PriceList merchant={current} onDone={finish} />}
         {tool === 'photos' && <Photos merchant={current} onDone={finish} />}
+        <PhotoCopies merchantId={current.id} again={done} />
       </section>
 
       <TellBuyers merchant={current} />
@@ -158,6 +160,29 @@ export function PriceList({ merchant, onDone }: { merchant: Merchant; onDone: (n
 }
 
 type Shot = { id: string; file: File; url: string; name: string; colour: string; hex: string };
+
+/**
+ * Photos from an imported store still load from that store's website until
+ * Woriki has copied them (a few every two minutes). How far it has got.
+ */
+function PhotoCopies({ merchantId, again }: { merchantId: string; again: string | null }) {
+  const [n, setN] = useState<{ waiting: number; copied: number; failed: number } | null>(null);
+  useEffect(() => {
+    let live = true;
+    const read = () => supabase?.rpc('my_photo_copies', { p_merchant: merchantId }).then(({ data }) => { if (live) setN((data as typeof n) ?? null); });
+    read();
+    const id = window.setInterval(read, 60_000);
+    return () => { live = false; window.clearInterval(id); };
+  }, [merchantId, again]);
+  if (!n || n.waiting + n.copied + n.failed === 0) return null;
+  return (
+    <div role="status" className="border-beam bg-paper p-4 grid gap-1 text-sm">
+      <p className="label text-[10px]">Photos from your old store</p>
+      <p><b>{n.copied}</b> copied into Woriki{n.waiting > 0 ? <>, <b>{n.waiting}</b> waiting (a few every two minutes; they show from the old link until then)</> : null}.</p>
+      {n.failed > 0 && <p className="text-signal">{n.failed} could not be copied: the old website did not send them. Add those photos again from the product page.</p>}
+    </div>
+  );
+}
 
 export function Photos({ merchant, onDone }: { merchant: Merchant; onDone: (n: number) => void }) {
   const [shots, setShots] = useState<Shot[]>([]);

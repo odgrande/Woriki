@@ -17,7 +17,7 @@
 // { action: 'auto', order_id }
 //     Prices the order and books the cheapest courier in one go (bulk booking).
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { autoBook, book, bookPaid, notBookable, ORDER_FIELDS, quote, reason, sb, shipFor } from '../_shared/courier.ts';
+import { autoBook, book, bookAfterPayment, bookPaid, buyerPaidCourier, notBookable, ORDER_FIELDS, quote, reason, sb, shipFor } from '../_shared/courier.ts';
 import { corsHeaders, json } from '../_shared/http.ts';
 import { NEEDS_AUTHENTICATOR } from '../_shared/aal.ts';
 import { fullAddress } from '../_shared/delivery.ts';
@@ -53,7 +53,8 @@ async function bookDue() {
         await admin.rpc('add_order_note', { p_order_reference: ref, p_note: 'Automatic courier booking is off now, so no courier was booked. Book it from Orders.' });
         continue;
       }
-      const b = await autoBook(admin, via.ship, order);
+      // The courier the buyer paid for, or the cheapest within the store's limit.
+      const b = await bookAfterPayment(admin, via.ship, order);
       if (b.ok) booked++;
       else { failed++; await admin.rpc('add_order_note', { p_order_reference: ref, p_note: `Automatic courier booking did not go through: ${b.error} Book it from Orders.` }); }
     } catch (e) {
@@ -170,8 +171,8 @@ Deno.serve(async (req) => {
     return b.ok ? json(req, 200, b) : json(req, 400, { error: b.error });
   }
   if (action === 'auto') {
-    // A Woriki Delivery order keeps the courier the buyer paid for.
-    const b = order.delivery_by === 'woriki' ? await bookPaid(admin, ship, order) : await autoBook(admin, ship, order);
+    // An order whose buyer paid for a courier (Woriki Delivery, or the store's own at checkout) keeps that courier.
+    const b = order.delivery_by === 'woriki' || buyerPaidCourier(order) ? await bookPaid(admin, ship, order) : await autoBook(admin, ship, order);
     return b.ok ? json(req, 200, b) : json(req, 400, { error: b.error });
   }
   return json(req, 400, { error: 'Unknown action.' });

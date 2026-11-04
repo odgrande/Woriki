@@ -1,7 +1,7 @@
 import { Suspense, useEffect, useMemo, useState } from 'react';
 import { lazyPage } from '../../lib/lazy';
 import { Link, useParams } from 'react-router-dom';
-import { Clock, Download, ExternalLink, MapPin, Printer, RefreshCw, Truck, MessageCircle } from 'lucide-react';
+import { Bus, Clock, Download, ExternalLink, MapPin, Printer, RefreshCw, Truck, MessageCircle } from 'lucide-react';
 import { buyer as supabase } from '../../lib/supabase';
 import { naira } from '../../lib/money';
 import { along, placeOf, PROGRESS } from '../../lib/places';
@@ -24,7 +24,8 @@ export type Tracking = ReceiptData & {
   merchant_slug: string; merchant_area: string | null; status: string; customer_first_name: string;
   hold_expires_at: string | null; payment_url: string | null;
   /** Paid to the store directly (agreed on WhatsApp); merchant_whatsapp is set only then. */ direct?: boolean; merchant_whatsapp?: string | null;
-  delivery: { method: 'delivery' | 'pickup'; city?: string; state?: string; pickup?: string; courier?: string } | null;
+  /** park: sent by bus to a motor park (park, the bus company the buyer likes). */
+  delivery: { method: 'delivery' | 'pickup' | 'park'; city?: string; state?: string; pickup?: string; courier?: string; park?: string; company?: string } | null;
   /** Woriki Delivery: what the buyer paid for the courier, and goods + delivery. */
   delivery_fee_kobo?: number; total_kobo?: number;
   /** Bundles as sold; their pieces carry the bundle_id. */
@@ -77,7 +78,9 @@ function TrackView({ t, updated }: { t: Tracking; updated: Date | null }) {
   }, [printing]);
 
   // Booked through a courier (Woriki Delivery or the store's own): door-to-door words.
-  const courier = Boolean(t.tracking_url || t.delivery?.courier);
+  // A bus park order follows the park's steps (waybill, at the park); a courier's, the door's.
+  const park = t.delivery?.method === 'park';
+  const courier = !park && Boolean(t.tracking_url || t.delivery?.courier);
   const STEPS = stepsFor(courier);
   const HEADLINE = new Proxy({} as Record<string, string>, { get: (_o, k: string) => headlineFor(k, courier) });
   const at = STEPS.findIndex((s) => s.key === t.status);
@@ -94,11 +97,11 @@ function TrackView({ t, updated }: { t: Tracking; updated: Date | null }) {
     const now = t.last_location ?? (to && PROGRESS[t.status] !== undefined ? along(from, to, PROGRESS[t.status]) : null);
     return {
       from: { ...from, label: t.merchant, detail: t.merchant_area ?? undefined },
-      to: to ? { ...to, label: pickup ? 'Pickup point' : 'Your delivery', detail: where } : null,
+      to: to ? { ...to, label: pickup ? 'Pickup point' : park ? 'Bus park' : 'Your delivery', detail: park ? [t.delivery?.park, where].filter(Boolean).join(', ') : where } : null,
       now: now && t.status !== 'delivered' && t.status !== 'pending_payment' ? { ...now, label: t.last_location?.label ?? HEADLINE[t.status] ?? 'Your order', detail: t.last_location?.at ? when(t.last_location.at) : undefined } : null,
       exact,
     };
-  }, [t, pickup, where]);
+  }, [t, pickup, park, where]);
 
   return (
     <div className="max-w-2xl mx-auto px-4 py-10">
@@ -154,8 +157,10 @@ function TrackView({ t, updated }: { t: Tracking; updated: Date | null }) {
           <div className="border-beam bg-concrete mb-6 font-tech text-xs uppercase divide-y-2 divide-black">
             {t.delivery && (
               <p className="p-4 flex items-center gap-2">
-                {pickup ? <MapPin className="w-4 h-4 shrink-0" /> : <Truck className="w-4 h-4 shrink-0" />}
-                {pickup ? <>{tr('Collect from')} <b>{t.delivery.pickup ?? t.merchant}</b></> : <>{tr('Delivery to')} <b>{where || '—'}</b></>}
+                {pickup ? <MapPin className="w-4 h-4 shrink-0" /> : park ? <Bus className="w-4 h-4 shrink-0" /> : <Truck className="w-4 h-4 shrink-0" />}
+                {pickup ? <>{tr('Collect from')} <b>{t.delivery.pickup ?? t.merchant}</b></>
+                  : park ? <span>{tr('By bus to')} <b>{[t.delivery.park, where].filter(Boolean).join(', ') || '—'}</b>{t.delivery.company ? <> · {t.delivery.company}</> : null}</span>
+                  : <>{tr('Delivery to')} <b>{where || '—'}</b></>}
               </p>
             )}
             {waybill && (

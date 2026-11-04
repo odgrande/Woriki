@@ -6,208 +6,222 @@
     <atom:link href="https://woriki.app/rss.xml" rel="self" type="application/rss+xml" />
     <description>What is new on Woriki, the merchant operating system for wholesalers and retailers.</description>
     <language>en-ng</language>
-    <lastBuildDate>Tue, 03 Nov 2026 12:00:00 GMT</lastBuildDate>
+    <lastBuildDate>Wed, 04 Nov 2026 12:00:00 GMT</lastBuildDate>
+    <item>
+      <title>Buyers in other states: courier prices and bus parks (version 1.7)</title>
+      <link>https://woriki.app/updates#delivery-other-states</link>
+      <guid isPermaLink="false">woriki-delivery-other-states</guid>
+      <pubDate>Wed, 04 Nov 2026 12:00:00 GMT</pubDate>
+      <description>Buyers who type their address see live courier prices and pay the courier with the goods, straight to you, so a Lagos to Ekiti delivery never comes out of your profit. Or they choose &quot;Send to a bus park&quot;: the park they collect from and the bus they like, and you add the waybill. Woriki books a courier by itself only up to the amount you set. Free.</description>
+    </item>
+    <item>
+      <title>Your photos stay when you move (version 1.7)</title>
+      <link>https://woriki.app/updates#photos-stay</link>
+      <guid isPermaLink="false">woriki-photos-stay</guid>
+      <pubDate>Wed, 04 Nov 2026 11:00:00 GMT</pubDate>
+      <description>Products brought in from Shopify, WooCommerce or a spreadsheet keep their photos: Woriki copies them into your store, so they stay after the old store closes. Free.</description>
+    </item>
     <item>
       <title>Who owes you: sell on credit, get paid back (version 1.6)</title>
       <link>https://woriki.app/updates#who-owes-you</link>
       <guid isPermaLink="false">woriki-who-owes-you</guid>
-      <pubDate>Tue, 03 Nov 2026 12:00:00 GMT</pubDate>
+      <pubDate>Tue, 03 Nov 2026 10:00:00 GMT</pubDate>
       <description>Tick “Goods given now” on an invoice and Woriki keeps count for you: the goods come off your stock, the buyer shows in Who owes you on your dashboard and in your 7pm email, and late payers with an email are reminded by themselves. One tap sends a polite WhatsApp reminder. Free on every plan.</description>
     </item>
     <item>
       <title>Your real profit, and what runs out next (version 1.6)</title>
       <link>https://woriki.app/updates#profit-running-out</link>
       <guid isPermaLink="false">woriki-profit-running-out</guid>
-      <pubDate>Tue, 03 Nov 2026 11:00:00 GMT</pubDate>
+      <pubDate>Tue, 03 Nov 2026 09:00:00 GMT</pubDate>
       <description>Add what you paid per piece and Today shows your real profit, every day. Stock now tells you how many days each item will last at your sales speed, with a reorder list to send your supplier. Free.</description>
     </item>
     <item>
       <title>Reviews from real buyers (version 1.6)</title>
       <link>https://woriki.app/updates#real-reviews</link>
       <guid isPermaLink="false">woriki-real-reviews</guid>
-      <pubDate>Tue, 03 Nov 2026 10:00:00 GMT</pubDate>
+      <pubDate>Tue, 03 Nov 2026 08:00:00 GMT</pubDate>
       <description>A day after delivery, buyers are asked how it went. Only a buyer with a delivered order can review, once, so every star is from a real purchase. Reviews show on your store and stars on Woriki Market.</description>
     </item>
     <item>
       <title>Buyers who forget, reminded (version 1.6)</title>
       <link>https://woriki.app/updates#nobody-forgets</link>
       <guid isPermaLink="false">woriki-nobody-forgets</guid>
-      <pubDate>Tue, 03 Nov 2026 09:00:00 GMT</pubDate>
+      <pubDate>Tue, 03 Nov 2026 07:00:00 GMT</pubDate>
       <description>Unpaid orders get one reminder email while the items are still kept, and you get a Remind button for WhatsApp. A big Checkout bar now follows buyers on every page after they add to cart, and buyers who order twice by mistake are asked first.</description>
     </item>
     <item>
       <title>Pro: your price list every morning (version 1.6)</title>
       <link>https://woriki.app/updates#morning-price-list</link>
       <guid isPermaLink="false">woriki-morning-price-list</guid>
-      <pubDate>Tue, 03 Nov 2026 08:00:00 GMT</pubDate>
+      <pubDate>Tue, 03 Nov 2026 06:00:00 GMT</pubDate>
       <description>At 7:30 every morning, today’s stock and prices are ready as a picture for WhatsApp Status and a PDF. Pro also sends your month’s records as a spreadsheet on the 1st, and shows which regular buyers are due to reorder. Try Pro free for 30 days.</description>
     </item>
     <item>
       <title>Tricked by a fake payment? Undo it (version 1.5)</title>
       <link>https://woriki.app/updates#undo-fake-payment</link>
       <guid isPermaLink="false">woriki-undo-fake-payment</guid>
-      <pubDate>Sat, 31 Oct 2026 07:00:00 GMT</pubDate>
+      <pubDate>Sat, 31 Oct 2026 05:00:00 GMT</pubDate>
       <description>Before you mark a WhatsApp order as paid, Woriki now asks you to check your own bank app, because screenshots can be faked. If you were tricked anyway, Undo payment received puts the pieces back in your stock and the order back to waiting for payment. With automatic courier booking, the courier is booked 15 minutes after you confirm, so there is time to undo before anything leaves your shop.</description>
     </item>
     <item>
       <title>Your balance, better protected (version 1.5)</title>
       <link>https://woriki.app/updates#balance-protected</link>
       <guid isPermaLink="false">woriki-balance-protected</guid>
-      <pubDate>Sat, 31 Oct 2026 06:00:00 GMT</pubDate>
+      <pubDate>Sat, 31 Oct 2026 04:00:00 GMT</pubDate>
       <description>Withdrawals and bank account changes now need a second check on your own phone, not just your email. So your balance and your bank details stay yours, even if someone gets into your email. Your money still goes straight to your own account, and Woriki never holds it. Set it up in two minutes in Settings.</description>
     </item>
     <item>
       <title>Phone alerts for new orders (version 1.5)</title>
       <link>https://woriki.app/updates#phone-alerts</link>
       <guid isPermaLink="false">woriki-phone-alerts</guid>
-      <pubDate>Sat, 31 Oct 2026 05:00:00 GMT</pubDate>
+      <pubDate>Sat, 31 Oct 2026 03:00:00 GMT</pubDate>
       <description>Turn on Phone alerts in Settings and your phone pops up the moment an order comes in, like a WhatsApp message, even with Woriki closed. Free on every plan, and your emails keep coming. On Pro you also get low stock, wholesaler requests and buyer replies, your staff get the alerts their ticks allow, and your buyers can turn on alerts on their tracking page: paid, packed, on the way, delivered. On iPhone, add Woriki to the home screen first.</description>
     </item>
     <item>
       <title>Woriki in Yoruba, Hausa and Igbo (version 1.5)</title>
       <link>https://woriki.app/updates#site-languages</link>
       <guid isPermaLink="false">woriki-site-languages</guid>
-      <pubDate>Sat, 31 Oct 2026 04:00:00 GMT</pubDate>
+      <pubDate>Sat, 31 Oct 2026 02:00:00 GMT</pubDate>
       <description>Woriki’s own website now reads in Yoruba, Hausa and Igbo, checked by a native speaker. Pick your language at the top of any page: the home page, Pricing, the FAQ, the A to Z features and the rest follow it. Legal pages stay in English.</description>
     </item>
     <item>
       <title>Staff with permissions (version 1.4)</title>
       <link>https://woriki.app/updates#staff-permissions</link>
       <guid isPermaLink="false">woriki-staff-permissions</guid>
-      <pubDate>Thu, 29 Oct 2026 03:00:00 GMT</pubDate>
+      <pubDate>Thu, 29 Oct 2026 01:00:00 GMT</pubDate>
       <description>On Pro, you plus 2 staff, and you choose what each one may do: record stock, handle orders and couriers, edit products, talk to buyers and approve wholesalers, or make invoices. Change it any time in Settings, under Team. Money, payouts, your plan and store settings always stay with you. Enterprise has as many staff as you need; on Free, the store is you alone.</description>
     </item>
     <item>
       <title>Speak to record stock (version 1.4)</title>
       <link>https://woriki.app/updates#speak-to-record</link>
       <guid isPermaLink="false">woriki-speak-to-record</guid>
-      <pubDate>Thu, 29 Oct 2026 02:00:00 GMT</pubDate>
+      <pubDate>Thu, 29 Oct 2026 00:00:00 GMT</pubDate>
       <description>On Pro, tap Speak to record on the Stock page and say what happened the way you normally talk, in Nigerian English or Pidgin: “sold three gold earrings for nine thousand”, “twenty turquoise don land”, “e remain four black bags” or “the gold ones don finish”. It keeps listening until you tap, checks the phone’s guesses against your own product names, and learns the words you use for each item. You check the item, the number and the money, and nothing changes until you tap Save. It uses your phone’s own speech recognition, so it costs nothing, and you can type the same words on any phone.</description>
     </item>
     <item>
       <title>Invoices that become orders (version 1.4)</title>
       <link>https://woriki.app/updates#invoices</link>
       <guid isPermaLink="false">woriki-invoices</guid>
-      <pubDate>Thu, 29 Oct 2026 01:00:00 GMT</pubDate>
+      <pubDate>Wed, 28 Oct 2026 23:00:00 GMT</pubDate>
       <description>Make an invoice from your products or your own lines, with discount, delivery and VAT, and send it as a link and PDF on WhatsApp or email. Record part or full payments; once it is paid in full, the products come off stock and it becomes a paid order you can pack and track. 10 a month on Free; unlimited on Pro, with late payers reminded by email by themselves.</description>
     </item>
     <item>
       <title>Your money goes straight to you (version 1.4)</title>
       <link>https://woriki.app/updates#money-straight-to-you</link>
       <guid isPermaLink="false">woriki-money-straight-to-you</guid>
-      <pubDate>Thu, 29 Oct 2026 00:00:00 GMT</pubDate>
+      <pubDate>Wed, 28 Oct 2026 22:00:00 GMT</pubDate>
       <description>Woriki never holds a store’s money. Card and transfer payments go into the store’s own account at Bachs, our licensed payment provider; until that is set up, buyers send their order to the store’s WhatsApp and pay the store directly. Withdrawals can now go to the owner’s own personal account in the name on their verified ID, so no company account is needed.</description>
     </item>
     <item>
       <title>WhatsApp orders, recorded and held (version 1.4)</title>
       <link>https://woriki.app/updates#whatsapp-orders-recorded</link>
       <guid isPermaLink="false">woriki-whatsapp-orders-recorded</guid>
-      <pubDate>Wed, 28 Oct 2026 23:00:00 GMT</pubDate>
+      <pubDate>Wed, 28 Oct 2026 21:00:00 GMT</pubDate>
       <description>An order sent to a store on WhatsApp now gets a WRK- number and a tracking link, and its pieces are held while the store confirms. Tap Payment received and the stock comes off and the buyer is told; with automatic booking on, the courier is booked 15 minutes later. Not taken in time, the pieces go back on sale by themselves.</description>
     </item>
     <item>
       <title>See one order, start to finish (version 1.4)</title>
       <link>https://woriki.app/updates#how-woriki-works-film</link>
       <guid isPermaLink="false">woriki-how-woriki-works-film</guid>
-      <pubDate>Wed, 28 Oct 2026 22:00:00 GMT</pubDate>
+      <pubDate>Wed, 28 Oct 2026 20:00:00 GMT</pubDate>
       <description>A short animation shows how Woriki works: a product added, a link shared on WhatsApp, a reseller ordering at wholesale price, the money going straight to the seller, one stock count dropping everywhere, a courier booked and the buyer tracking it to delivered.</description>
     </item>
     <item>
       <title>Switching from Bumpa or Shopify, side by side (version 1.4)</title>
       <link>https://woriki.app/updates#switch-compare</link>
       <guid isPermaLink="false">woriki-switch-compare</guid>
-      <pubDate>Wed, 28 Oct 2026 21:00:00 GMT</pubDate>
+      <pubDate>Wed, 28 Oct 2026 19:00:00 GMT</pubDate>
       <description>The Switch page compares Woriki with Bumpa and Shopify, from their own pricing pages with the date we checked, and walks you through moving your shop in three steps: A, B, C.</description>
     </item>
     <item>
       <title>Stores set up with you (version 1.4)</title>
       <link>https://woriki.app/updates#invite-a-seller</link>
       <guid isPermaLink="false">woriki-invite-a-seller</guid>
-      <pubDate>Wed, 28 Oct 2026 20:00:00 GMT</pubDate>
+      <pubDate>Wed, 28 Oct 2026 18:00:00 GMT</pubDate>
       <description>The Woriki team can now set up a seller’s store details and send them a personal link. They confirm their email with a code and their store opens with everything filled in, owned by them.</description>
     </item>
     <item>
       <title>Become a partner (version 1.4)</title>
       <link>https://woriki.app/updates#partners</link>
       <guid isPermaLink="false">woriki-partners</guid>
-      <pubDate>Wed, 28 Oct 2026 19:00:00 GMT</pubDate>
+      <pubDate>Wed, 28 Oct 2026 17:00:00 GMT</pubDate>
       <description>Market associations, couriers, banks, trainers, agencies and suppliers who work with traders can apply to partner with Woriki from the new Partner page.</description>
     </item>
     <item>
       <title>Only 20 places: 50% off Pro for 3 months (version 1.4)</title>
       <link>https://woriki.app/updates#pro-offer</link>
       <guid isPermaLink="false">woriki-pro-offer</guid>
-      <pubDate>Wed, 28 Oct 2026 18:00:00 GMT</pubDate>
+      <pubDate>Wed, 28 Oct 2026 16:00:00 GMT</pubDate>
       <description>Stores that open while places last get half price on their first 3 monthly Pro payments, used automatically. Free stays free, and nobody has to go Pro.</description>
     </item>
     <item>
       <title>Courier not updating? Tell Woriki (version 1.3)</title>
       <link>https://woriki.app/updates#courier-check</link>
       <guid isPermaLink="false">woriki-courier-check</guid>
-      <pubDate>Tue, 27 Oct 2026 17:00:00 GMT</pubDate>
+      <pubDate>Tue, 27 Oct 2026 15:00:00 GMT</pubDate>
       <description>If a booked courier goes quiet, ask Woriki to check from the order. We check with the courier and move the order on, and the buyer’s tracking page and emails follow.</description>
     </item>
     <item>
       <title>Every order keeps its own name (version 1.3)</title>
       <link>https://woriki.app/updates#order-names</link>
       <guid isPermaLink="false">woriki-order-names</guid>
-      <pubDate>Tue, 27 Oct 2026 16:00:00 GMT</pubDate>
+      <pubDate>Tue, 27 Oct 2026 14:00:00 GMT</pubDate>
       <description>An order made for a buyer now shows the name it was made for everywhere: your orders, the tracking page, emails and WhatsApp updates, even when the phone number is saved under someone else.</description>
     </item>
     <item>
       <title>Quieter protection from bots (version 1.2)</title>
       <link>https://woriki.app/updates#human-check</link>
       <guid isPermaLink="false">woriki-human-check</guid>
-      <pubDate>Mon, 26 Oct 2026 15:00:00 GMT</pubDate>
+      <pubDate>Mon, 26 Oct 2026 13:00:00 GMT</pubDate>
       <description>Sign-in and checkout now check for bots in the background, and only ask a person to tick a box when something looks unusual.</description>
     </item>
     <item>
       <title>Woriki Market: find stores by place and goods (version 1.1)</title>
       <link>https://woriki.app/updates#woriki-market</link>
       <guid isPermaLink="false">woriki-woriki-market</guid>
-      <pubDate>Tue, 20 Oct 2026 14:00:00 GMT</pubDate>
+      <pubDate>Tue, 20 Oct 2026 12:00:00 GMT</pubDate>
       <description>A new page lists the stores that choose to be found, by market, city and what they sell. Top wholesalers and retailers are ranked by real paid orders and deliveries in the last 90 days. Featured spots are adverts and always labelled.</description>
     </item>
     <item>
       <title>Pro: own web address, Instagram shop, stock alerts (version 1.1)</title>
       <link>https://woriki.app/updates#pro-tools</link>
       <guid isPermaLink="false">woriki-pro-tools</guid>
-      <pubDate>Tue, 20 Oct 2026 13:00:00 GMT</pubDate>
+      <pubDate>Tue, 20 Oct 2026 11:00:00 GMT</pubDate>
       <description>Pro stores can use their own domain, tag products on Instagram and Facebook from a catalogue that follows their stock, get told when an item runs low, and list up to 5 shops and pickup points.</description>
     </item>
     <item>
       <title>Shop locations and getting paid (version 1.1)</title>
       <link>https://woriki.app/updates#branches-and-payouts</link>
       <guid isPermaLink="false">woriki-branches-and-payouts</guid>
-      <pubDate>Tue, 20 Oct 2026 12:00:00 GMT</pubDate>
+      <pubDate>Tue, 20 Oct 2026 10:00:00 GMT</pubDate>
       <description>Stores can show their shop and pickup points with opening hours and a map link. Get paid on the dashboard sets up the store's own payment account, so buyers pay the store directly.</description>
     </item>
     <item>
       <title>How Woriki works, with real examples (version 1.0)</title>
       <link>https://woriki.app/updates#faq-with-examples</link>
       <guid isPermaLink="false">woriki-faq-with-examples</guid>
-      <pubDate>Mon, 19 Oct 2026 11:00:00 GMT</pubDate>
+      <pubDate>Mon, 19 Oct 2026 09:00:00 GMT</pubDate>
       <description>The FAQ now walks through one Balogun bead seller from 200 WhatsApp chats a day to one link, one stock count and a tracking link for every buyer, with a worked example on every answer.</description>
     </item>
     <item>
       <title>Pay by card or bank transfer (version 1.0)</title>
       <link>https://woriki.app/updates#card-and-transfer</link>
       <guid isPermaLink="false">woriki-card-and-transfer</guid>
-      <pubDate>Mon, 19 Oct 2026 10:00:00 GMT</pubDate>
+      <pubDate>Mon, 19 Oct 2026 08:00:00 GMT</pubDate>
       <description>Checkout now holds your pieces for 15 minutes and opens a secure payment page for the exact total, by card or bank transfer in naira. Payment is confirmed automatically.</description>
     </item>
     <item>
       <title>A tracking link for every order (version 1.0)</title>
       <link>https://woriki.app/updates#tracking-links</link>
       <guid isPermaLink="false">woriki-tracking-links</guid>
-      <pubDate>Mon, 19 Oct 2026 09:00:00 GMT</pubDate>
+      <pubDate>Mon, 19 Oct 2026 07:00:00 GMT</pubDate>
       <description>Every order gets a reference and a private tracking page: paid, packaged, waybill sent, at the park, delivered, with the waybill number once there is one.</description>
     </item>
     <item>
       <title>Stock that cannot be sold twice (version 1.0)</title>
       <link>https://woriki.app/updates#stock-cannot-oversell</link>
       <guid isPermaLink="false">woriki-stock-cannot-oversell</guid>
-      <pubDate>Mon, 19 Oct 2026 08:00:00 GMT</pubDate>
+      <pubDate>Mon, 19 Oct 2026 06:00:00 GMT</pubDate>
       <description>Website, WhatsApp and stall sales come off one count. When two buyers go for the last pieces at the same moment, only one gets them, tested with 60 buyers racing for 10 pieces.</description>
     </item>
   </channel>

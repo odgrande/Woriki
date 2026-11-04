@@ -166,6 +166,7 @@ export default function Settings() {
       </form>
       <OpeningHours merchantId={current.id} owner={owner} />
       <Delivery merchantId={current.id} owner={owner} name={current.name} whatsapp={current.whatsapp_phone} />
+      <BusParks merchantId={current.id} owner={owner} />
       <Locations merchantId={current.id} owner={owner} pro={current.plan === 'pro'} />
       <Team merchantId={current.id} owner={owner} store={current.name} pro={has(current.plan, 'custom_domain') || current.enterprise} enterprise={current.enterprise} />
       <SignInSecurity />
@@ -374,7 +375,7 @@ function Team({ merchantId, owner, store, pro, enterprise }: { merchantId: strin
   );
 }
 
-type ShipStatus = { connected: boolean; sender: { name?: string; phone?: string; address?: string } | null; auto_book?: boolean };
+type ShipStatus = { connected: boolean; sender: { name?: string; phone?: string; address?: string } | null; auto_book?: boolean; charge_buyer?: boolean; ask_above_kobo?: number | null };
 type WorikiStatus = { live: boolean; offered: boolean; pickup: { sender: { address?: string; name?: string; phone?: string }; updated_at: string } | null };
 
 /**
@@ -456,12 +457,24 @@ function Delivery({ merchantId, owner, name, whatsapp }: { merchantId: string; o
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [woriki, setWoriki] = useState(false);
+  const [limit, setLimit] = useState('');
   const testing = isTestMode(usePublicSettings());
   const load = useCallback(async () => {
     const { data } = await supabase!.rpc('shipping_status', { p_merchant: merchantId });
     const row = (data as ShipStatus[] | null)?.[0];
     setStatus(row ?? { connected: false, sender: null });
+    setLimit(row?.ask_above_kobo == null ? '' : String(Math.round(row.ask_above_kobo / 100)));
   }, [merchantId]);
+  // Buyers pay the courier at checkout, and the most Woriki books by itself (empty: no limit).
+  async function saveRules(chargeBuyer: boolean, limitNaira: string) {
+    const n = limitNaira.trim() === '' ? null : Number(limitNaira.replace(/[^\d]/g, ''));
+    if (n !== null && (!Number.isFinite(n) || n > 1_000_000)) { setMsg('Type an amount in naira, up to ₦1,000,000, or leave it empty for no limit.'); return; }
+    setBusy(true); setMsg(null);
+    const { error } = await supabase!.rpc('set_courier_rules', { p_merchant: merchantId, p_charge_buyer: chargeBuyer, p_ask_above_kobo: n === null ? null : n * 100 });
+    setBusy(false);
+    if (error) setMsg('Could not save. Try again.');
+    else { setMsg('Saved.'); load(); }
+  }
   useEffect(() => { load(); }, [load]);
 
   async function call(body: Record<string, unknown>) {
@@ -496,9 +509,23 @@ function Delivery({ merchantId, owner, name, whatsapp }: { merchantId: string; o
           <p>Pickup: {status.sender?.address}</p>
           <label className="flex items-start gap-3 border-2 border-ink p-3 my-1">
             <input type="checkbox" disabled={!owner || busy} checked={!!status.auto_book} className="mt-0.5 w-5 h-5 accent-[#FF3300]"
-              onChange={async (e) => { const on = e.target.checked; setBusy(true); const { error } = await supabase!.rpc('set_auto_book', { p_merchant: merchantId, p_on: on }); setBusy(false); if (error) setMsg('Could not save. Try again.'); else { setMsg(on ? 'On: every paid delivery order gets the cheapest courier booked by itself.' : 'Off: book couriers from Orders.'); load(); } }} />
-            <span><b className="block">Book couriers by themselves</b><span className="opacity-70">When an order is paid, Woriki books the cheapest courier, and the waybill and tracking follow. Thousands of orders, no typing.</span></span>
+              onChange={async (e) => { const on = e.target.checked; setBusy(true); const { error } = await supabase!.rpc('set_auto_book', { p_merchant: merchantId, p_on: on }); setBusy(false); if (error) setMsg('Could not save. Try again.'); else { setMsg(on ? 'On: every paid delivery order gets its courier booked by itself.' : 'Off: book couriers from Orders.'); load(); } }} />
+            <span><b className="block">Book couriers by themselves</b><span className="opacity-70">When an order is paid, Woriki books the courier the buyer paid for (or the cheapest, within your limit below), and the waybill and tracking follow. Thousands of orders, no typing.</span></span>
           </label>
+          <label className="flex items-start gap-3 border-2 border-ink p-3 my-1">
+            <input type="checkbox" disabled={!owner || busy} checked={status.charge_buyer !== false} className="mt-0.5 w-5 h-5 accent-[#FF3300]"
+              onChange={(e) => saveRules(e.target.checked, limit)} />
+            <span><b className="block">Buyers pay the courier at checkout</b><span className="opacity-70">Buyers see live courier prices when they type their address, pick one, and pay its exact price with their order, to you. Your Shipbubble wallet pays the courier as usual, so a Lagos to Ekiti delivery never comes out of your profit.</span></span>
+          </label>
+          <form onSubmit={(e) => { e.preventDefault(); saveRules(status.charge_buyer !== false, limit); }} className="border-2 border-ink p-3 grid gap-2">
+            <b>Book by itself only up to</b>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-bold">₦</span>
+              <input disabled={!owner || busy} inputMode="numeric" value={limit} onChange={(e) => setLimit(e.target.value.replace(/[^\d]/g, ''))} placeholder="No limit" aria-label="Most Woriki books by itself, in naira" className={`${field} max-w-[10rem]`} />
+              {owner && <button disabled={busy} className="btn">Save</button>}
+            </div>
+            <span className="text-xs opacity-70">When the buyer did not pay for the courier (say, a WhatsApp order), a dearer courier waits for you, with a note on the order. A courier the buyer paid for is always booked. Leave it empty for no limit.</span>
+          </form>
           <p className="opacity-70">Set this webhook in Shipbubble (Settings, Webhooks) so updates arrive live:</p>
           <code className="font-tech text-xs break-all bg-concrete px-2 py-1">{(import.meta.env.VITE_SUPABASE_URL as string) + '/functions/v1/shipbubble-webhook'}</code>
           {owner && <button disabled={busy} onClick={async () => { if ((await call({ action: 'disconnect' }))?.ok) load(); }} className="justify-self-start label text-[10px] underline mt-1">Disconnect</button>}
@@ -525,6 +552,58 @@ function Delivery({ merchantId, owner, name, whatsapp }: { merchantId: string; o
           <p className="text-xs opacity-60">Your key is sent once and kept on the server. Nobody, including your staff, can see it again.</p>
         </form>
       ) : <p className="text-sm opacity-70">The store owner connects the courier account.</p>}
+      {msg && <p role="status" className="font-tech text-xs">{msg}</p>}
+    </section>
+  );
+}
+
+/**
+ * Bus parks: wholesale buyers in other states often collect from a motor park.
+ * The buyer names the park; the seller puts the goods on a bus and types the
+ * waybill. The bus fee is paid at the park, or charged at checkout.
+ */
+function BusParks({ merchantId, owner }: { merchantId: string; owner: boolean }) {
+  const [on, setOn] = useState(true);
+  const [fee, setFee] = useState('');
+  const [msg, setMsg] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    supabase?.from('merchants').select('park_sending, park_fee_kobo').eq('id', merchantId).maybeSingle().then(({ data }) => {
+      const row = data as { park_sending?: boolean; park_fee_kobo?: number } | null;
+      if (!row) return;
+      setOn(row.park_sending !== false);
+      setFee(row.park_fee_kobo ? String(Math.round(row.park_fee_kobo / 100)) : '');
+    });
+  }, [merchantId]);
+  async function save(nextOn: boolean, nextFee: string) {
+    const n = nextFee.trim() === '' ? 0 : Number(nextFee);
+    if (!Number.isFinite(n) || n < 0 || n > 100_000) { setMsg('Type the bus fee in naira, up to ₦100,000, or leave it empty.'); return; }
+    setBusy(true); setMsg(null);
+    const { error } = await supabase!.from('merchants').update({ park_sending: nextOn, park_fee_kobo: Math.round(n) * 100 }).eq('id', merchantId);
+    setBusy(false);
+    setMsg(error ? 'Could not save. Try again.' : nextOn ? 'Saved. Buyers can choose a bus park at checkout.' : 'Saved. Bus parks are off at checkout.');
+  }
+  return (
+    <section className="p-5 lg:p-8 max-w-2xl grid gap-4 border-beam-t">
+      <div>
+        <h2 className="text-xl font-extrabold uppercase tracking-tight">Bus parks</h2>
+        <p className="text-sm opacity-70">For buyers in other states who collect from a motor park, like a trader in Ado-Ekiti buying from your Lagos shop. They name the park and the bus company they like; you put the goods on the bus and type the waybill when you mark it sent. They get every step, up to "Ready at the park".</p>
+      </div>
+      <label className="flex items-start gap-3 border-2 border-ink p-3">
+        <input type="checkbox" disabled={!owner || busy} checked={on} className="mt-0.5 w-5 h-5 accent-[#FF3300]" onChange={(e) => { setOn(e.target.checked); save(e.target.checked, fee); }} />
+        <span><b className="block">Offer "Send to a bus park" at checkout</b><span className="opacity-70 text-sm">Next to delivery and pickup.</span></span>
+      </label>
+      {on && (
+        <form onSubmit={(e) => { e.preventDefault(); save(on, fee); }} className="border-2 border-ink p-3 grid gap-2">
+          <b>Bus fee charged at checkout</b>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-bold">₦</span>
+            <input disabled={!owner || busy} inputMode="numeric" value={fee} onChange={(e) => setFee(e.target.value.replace(/[^\d]/g, ''))} placeholder="0" aria-label="Bus fee in naira" className="field max-w-[10rem]" />
+            {owner && <button disabled={busy} className="btn">Save</button>}
+          </div>
+          <span className="text-xs opacity-70">Leave it empty and the buyer pays the bus fee when they collect at the park. Set an amount and it is added to their order, paid to you.</span>
+        </form>
+      )}
       {msg && <p role="status" className="font-tech text-xs">{msg}</p>}
     </section>
   );

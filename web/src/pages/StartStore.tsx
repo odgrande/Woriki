@@ -41,6 +41,7 @@ const automatic = [
   'Stock comes off the moment a sale is paid or confirmed, on every channel',
   'Pieces are held while a buyer pays, and go back on sale by themselves if they do not',
   'Couriers booked by themselves when an order is paid, if you switch it on',
+  "Courier prices at checkout, or a bus park for buyers in other states",
   'Your phone pops up the moment an order comes in, free; on Pro your buyers get an alert at every step',
   'The buyer’s tracking page and emails move on with every step',
   'WhatsApp messages for each step written for you, in English or Pidgin',

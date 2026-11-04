@@ -24,7 +24,7 @@ const boxes: [string, string, boolean?][] = [
   ['Runs by itself', 'Pieces held while buyers pay, couriers booked when an order is paid, your phone alerted the second an order comes in, buyers told every step.'],
   ['Upload in minutes', 'Photos and a price. Every colour and size from one grid, or import your price list.'],
   ['Paid straight to you', 'Card and transfer into your own payment account, or paid to you directly on WhatsApp. Woriki never holds your money.'],
-  ['Couriers from the order', 'Connect your courier account and book from the order. The waybill and tracking link go to your buyer.'],
+  ["Couriers and bus parks", "Buyers in other states see courier prices at checkout and pay them with the goods, or pick the bus park they collect from. The waybill and tracking link go to your buyer."],
   ['WhatsApp updates, English or Pidgin', 'One tap tells your buyer it is packed, sent or delivered.'],
   ['Messages with buyers', 'Talk to buyers inside Woriki, with scam warnings that keep them safe.'],
   ['Bundles and sets', 'Sell a starter pack or a set at one price, from the stock you already have.'],

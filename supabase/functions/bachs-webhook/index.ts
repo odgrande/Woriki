@@ -6,7 +6,8 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { capabilityFromEvent, paymentFromEvent, verifyBachsSignature } from '../_shared/bachs.ts';
 import { feeFromEvent, payoutState } from '../_shared/payout.ts';
-import { autoBook, bookPaid, ORDER_FIELDS, platformKey, type Ship } from '../_shared/courier.ts';
+import { bookAfterPayment, bookPaid, buyerPaidCourier, ORDER_FIELDS, platformKey, type Ship } from '../_shared/courier.ts';
+import { naira } from '../_shared/emails.ts';
 
 const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
   auth: { persistSession: false },
@@ -18,10 +19,11 @@ const SECRETS = [Deno.env.get('BACHS_WEBHOOK_SECRET'), Deno.env.get('BACHS_CONNE
   .filter((s): s is string => Boolean(s));
 
 /**
- * Stores on Pro that switched on automatic booking: as soon as an order is
- * paid, the cheapest courier is booked and the waybill and tracking follow
- * by themselves. A failure never blocks the payment; it is noted on the
- * order so the seller can book it from Orders.
+ * Stores that switched on automatic booking: as soon as an order is paid, the
+ * courier the buyer paid for (or the cheapest, within the store's limit) is
+ * booked, and the waybill and tracking follow by themselves. A failure never
+ * blocks the payment; it is noted on the order so the seller can book it from
+ * Orders.
  */
 async function autoBookIfOn(reference: string) {
   try {
@@ -38,8 +40,16 @@ async function autoBookIfOn(reference: string) {
       return;
     }
     const { data: ship } = await admin.from('merchant_shipping').select('*').eq('merchant_id', order.merchant_id).maybeSingle();
-    if (!ship?.auto_book) return;
-    const b = await autoBook(admin, ship as Ship, order as Record<string, unknown>);
+    if (!ship) return;
+    if (!ship.auto_book) {
+      // Booking by itself is off, but the buyer paid for a courier: remind the seller to book it.
+      if (buyerPaidCourier(order as Record<string, unknown>)) {
+        await admin.rpc('add_order_note', { p_order_reference: reference, p_note: `The buyer paid ${naira(Number(order.delivery_fee_kobo))} for delivery by ${(order.courier_choice as { name?: string } | null)?.name ?? 'a courier'}. Book it from Orders.` });
+      }
+      return;
+    }
+    // The courier the buyer paid for, or the cheapest within the store's limit.
+    const b = await bookAfterPayment(admin, ship as Ship, order as Record<string, unknown>);
     if (!b.ok) await admin.rpc('add_order_note', { p_order_reference: reference, p_note: `Automatic courier booking did not go through: ${b.error} Book it from Orders.` });
   } catch (e) {
     console.error('auto-book failed', reference, e);

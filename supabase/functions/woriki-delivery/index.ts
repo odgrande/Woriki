@@ -1,9 +1,10 @@
-// POST /functions/v1/woriki-delivery   (Woriki Delivery, plan 2)
+// POST /functions/v1/woriki-delivery   (courier prices at checkout)
 //
 // { action: 'quote', merchant, items: [{ variant_id, quantity }], name, phone, email?, address: { address, city, state } }
-//     Anyone at checkout. Live courier prices from Woriki's account, with
-//     Woriki's markup added. The quote is saved on the server; checkout takes
-//     the fee from it by id, so the browser cannot change a price.
+//     Anyone at checkout. Live courier prices from Woriki's account (Woriki Delivery,
+//     with Woriki's markup), or from the store's own courier account (exactly the
+//     courier's price, paid to the store). The quote is saved on the server; checkout
+//     takes the fee from it by id, so the browser cannot change a price.
 // { action: 'status', merchant_id }                                   store team
 //     Whether Woriki Delivery is on for this store, and its pickup address.
 // { action: 'pickup', merchant_id, name, phone, email?, address }     store owner
@@ -11,7 +12,7 @@
 //
 // Off until an admin switches on 'woriki_delivery' and the store's delivery mode.
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { platformKey, quoteTo, reason, sb, type Ship } from '../_shared/courier.ts';
+import { platformKey, quoteTo, reason, sb, shipFor, type Ship } from '../_shared/courier.ts';
 import { buyerFee, cleanAddress, fullAddress, readMarkup, WORIKI_SHIPPING_EMAIL } from '../_shared/delivery.ts';
 import { corsHeaders, foreignOrigin, json, trustOrigin } from '../_shared/http.ts';
 
@@ -20,7 +21,7 @@ const ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY')!;
 const admin = createClient(SUPABASE_URL, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
 
 const GATE_ERRORS: Record<string, [number, string]> = {
-  delivery_not_available: [409, 'Woriki Delivery is not available for this store. The store will confirm delivery with you.'],
+  delivery_not_available: [409, 'Courier prices are not available for this store. The store will confirm delivery with you.'],
   too_many_quotes: [429, 'Too many price checks from this connection. Wait a few minutes.'],
 };
 
@@ -40,7 +41,6 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders(req) });
   if (req.method !== 'POST') return json(req, 405, { error: 'Use POST.' });
   const key = platformKey();
-  if (!key) return json(req, 503, { error: 'Woriki Delivery is not set up yet.' });
 
   let input: Record<string, unknown>;
   try { input = await req.json(); } catch { return json(req, 400, { error: 'Send JSON.' }); }
@@ -73,20 +73,23 @@ Deno.serve(async (req) => {
     });
     if (items.length === 0) return json(req, 400, { error: 'These products are not on sale any more.' });
 
-    const { data: pickup } = await admin.from('woriki_pickups').select('sender_address_code, category_id').eq('merchant_id', merchantId as string).single();
-    const ship: Ship = { api_key: key, sender_address_code: Number(pickup!.sender_address_code), category_id: pickup!.category_id };
+    // Woriki Delivery when it is on for the store; otherwise the store's own courier account.
+    const via = await shipFor(admin, merchantId as string);
+    if (!via || (via.by === 'store' && via.ship.charge_buyer === false)) return json(req, 409, { error: GATE_ERRORS.delivery_not_available[1] });
+    const ship: Ship = { api_key: via.ship.api_key, sender_address_code: Number(via.ship.sender_address_code), category_id: via.ship.category_id };
     const q = await quoteTo(ship, { name, phone, email: email || null }, place, items, `Q-${crypto.randomUUID().slice(0, 8)}`);
     if (!q.ok) return json(req, 400, { error: q.error });
     if (q.couriers.length === 0) return json(req, 409, { error: 'No courier delivers to this address right now. Choose pickup, or try another address.' });
 
     const { data: setting } = await admin.from('platform_settings').select('value').eq('key', 'delivery_markup').maybeSingle();
-    const markup = readMarkup(setting?.value);
+    // The store's own courier: the buyer pays exactly what the courier charges, to the store.
+    const markup = via.by === 'woriki' ? readMarkup(setting?.value) : { flat_kobo: 0, percent: 0 };
     const couriers = q.couriers.slice(0, 12).map((c) => ({
       courier_id: c.courier_id, service_code: c.service_code, name: c.name, image: c.image ?? null, eta: c.eta ?? null,
-      cost_kobo: c.fee_kobo, fee_kobo: buyerFee(c.fee_kobo, markup),
+      cost_kobo: c.fee_kobo, fee_kobo: via.by === 'woriki' ? buyerFee(c.fee_kobo, markup) : c.fee_kobo,
     }));
     const { data: saved, error } = await admin.from('delivery_quotes').insert({
-      merchant_id: merchantId, ip_hash: await ipHash(req), request_token: q.request_token, couriers, address: place,
+      merchant_id: merchantId, ip_hash: await ipHash(req), request_token: q.request_token, couriers, address: place, account: via.by,
     }).select('id').single();
     if (error || !saved) return json(req, 500, { error: 'Could not save the delivery prices. Try again.' });
     // The buyer sees the fee only; what the courier charges Woriki stays private.
@@ -98,6 +101,7 @@ Deno.serve(async (req) => {
     });
   }
 
+  if (!key) return json(req, 503, { error: 'Woriki Delivery is not set up yet.' });
   // Store team actions: signed in, and a member of the store.
   const caller = createClient(SUPABASE_URL, ANON_KEY, { auth: { persistSession: false }, global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } } });
   const { data: { user } } = await caller.auth.getUser();

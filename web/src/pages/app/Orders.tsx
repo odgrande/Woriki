@@ -36,7 +36,9 @@ const filters = [
 const OTHER: Record<string, string> = { pending_payment: 'Waiting for payment', refund_due: 'Refund due', refunded: 'Refunded', expired: 'Expired', cancelled: 'Cancelled' };
 
 const when = (iso: string) => new Date(iso).toLocaleString('en-NG', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-const where = (o: OrderRowDb) => o.delivery?.method === 'pickup' ? `Pickup · ${o.delivery.pickup ?? ''}` : o.delivery?.city ? `${o.delivery.city}${o.delivery.state ? `, ${o.delivery.state}` : ''}` : null;
+const where = (o: OrderRowDb) => o.delivery?.method === 'pickup' ? `Pickup · ${o.delivery.pickup ?? ''}`
+  : o.delivery?.method === 'park' ? `Bus park · ${[o.delivery.park, o.delivery.city].filter(Boolean).join(', ')}`
+  : o.delivery?.city ? `${o.delivery.city}${o.delivery.state ? `, ${o.delivery.state}` : ''}` : null;
 
 export default function Orders() {
   const { current } = useMerchant();
@@ -127,7 +129,7 @@ export default function Orders() {
     for (const o of (chosen.length ? chosen : list)) {
       const wb = [...o.order_events].reverse().find((e) => e.waybill_number);
       rows.push([o.reference, o.created_at.slice(0, 16).replace('T', ' '), o.status, o.customers?.name ?? '', o.customers?.phone ?? '', o.channel,
-        o.delivery?.method ?? '', [o.delivery?.address, o.delivery?.city, o.delivery?.state].filter(Boolean).join(', ') || o.delivery?.pickup || '',
+        o.delivery?.method ?? '', [o.delivery?.park ? `${o.delivery.park}${o.delivery.company ? ` (${o.delivery.company})` : ''}` : o.delivery?.address, o.delivery?.city, o.delivery?.state].filter(Boolean).join(', ') || o.delivery?.pickup || '',
         o.order_items.map((i) => `${i.quantity} x ${i.product_variants?.products?.name} ${i.product_variants?.label}`).join('; '),
         o.order_items.reduce((s, i) => s + i.quantity, 0), (o.subtotal_kobo / 100).toFixed(2), wb?.courier ?? '', wb?.waybill_number ?? '']);
     }
@@ -497,7 +499,9 @@ function OrderRow({ o, onChange, picked, onPick, shipping, flag, check, onFlagge
                   <span className="tabular-nums shrink-0">{naira(i.unit_price_kobo * i.quantity)}</span></li>
               ))}
               {o.customers?.phone && <li className="text-xs opacity-70 pt-1">{o.customers.phone}</li>}
-              {o.delivery && <li className="text-xs opacity-70">{o.delivery.method === 'pickup' ? `Collects from ${o.delivery.pickup}` : [o.delivery.address, o.delivery.city, o.delivery.state].filter(Boolean).join(', ')}{o.delivery.note ? ` · “${o.delivery.note}”` : ''}</li>}
+              {o.delivery && <li className="text-xs opacity-70">{o.delivery.method === 'pickup' ? `Collects from ${o.delivery.pickup}`
+                : o.delivery.method === 'park' ? `Send by bus to ${[o.delivery.park, o.delivery.city, o.delivery.state].filter(Boolean).join(', ')}${o.delivery.company ? ` · bus: ${o.delivery.company}` : ''}. Type the bus waybill when you mark it sent.`
+                : [o.delivery.address, o.delivery.city, o.delivery.state].filter(Boolean).join(', ')}{o.delivery.note ? ` · “${o.delivery.note}”` : ''}</li>}
               {lastWaybill && <li className="text-xs opacity-70">Waybill {lastWaybill.waybill_number}{lastWaybill.courier ? ` · ${lastWaybill.courier}` : ''}</li>}
               {check?.admin_note && <li className="text-xs border-l-4 border-ink pl-2 mt-1"><b>Woriki checked the courier:</b> {check.admin_note}</li>}
             </ul>

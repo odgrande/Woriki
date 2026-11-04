@@ -10,6 +10,9 @@ import { useSiteLang } from '../lib/siteLang';
 // Free with a limit, and Pro lifts the limit.
 type Plan = 'free' | 'pro' | 'both';
 const F: [string, string, Plan, Record<string, number>?][] = [
+  ["Bus park delivery", "Buyers in other states pick the motor park they collect from and the bus they like; you type the waybill, they follow it to the park. Charge a bus fee at checkout, or they pay at the park.", 'free'],
+  ["Courier prices at checkout", "Buyers see live courier prices for their address and pay the courier with the goods, straight to you, so delivery never comes out of your profit.", 'free'],
+  ["Photos kept when you move", "Photos from your old Shopify or WooCommerce store are copied into Woriki, so they stay after the old store closes.", 'free'],
   ['Who owes me', 'Sell on credit: the goods come off stock, the buyer shows in Who owes you, and late payers are reminded by themselves.', 'free'],
   ['Profit every day', 'Add what you paid per piece once; Today and the 7pm email show what you really made.', 'free'],
   ['Running out', 'Days left for every item at your sales speed, and a reorder list to send your supplier.', 'free'],
@@ -21,7 +24,7 @@ const F: [string, string, Plan, Record<string, number>?][] = [
   ['Checkout bar', 'After Add to cart, a big Checkout bar on every page, so any buyer finds the way; signed-in buyers who leave items get one reminder.', 'free'],
   ['Two orders by mistake', 'A buyer whose phone already has an unpaid order with you is asked before a second one is made.', 'free'],
   ['Ad posts and Stories', 'Ready-made images of your products for Instagram, Facebook and WhatsApp Status.', 'pro'],
-  ['Automatic courier booking', 'The cheapest courier booked the moment an order is paid, with your own courier account or Woriki Delivery.', 'free'],
+  ['Automatic courier booking', 'The courier the buyer paid for, or the cheapest up to your limit, booked the moment an order is paid, with your own courier account or Woriki Delivery.', 'free'],
   ['Bank withdrawals', 'Withdraw to an account in your store’s name, your CAC business name, or your own name as verified with your ID, with emailed codes.', 'free'],
   ['Bulk order tools', 'Pack, print, book couriers and export hundreds of orders at once.', 'pro'],
   ['Bundles and sets', 'Sell a set at one price from the stock you already have. {free} on Free, unlimited on Pro.', 'both', { free: FREE_LIMITS.bundles }],

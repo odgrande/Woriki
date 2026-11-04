@@ -144,5 +144,5 @@ Everything works together: a paid invoice becomes an order, so sales, profit, th
 - ✅ M10 Answer: how shipping works from Lagos to Ekiti (and anywhere), and make sure out-of-Lagos orders work.
 - ✅ M11 /market: "Enter a market" leaves a black box on the right; the page repeats one store in every section. Each store shows once in the most important place, sections hide when they would only repeat, and the page is cleaner.
 
-- ⏳ M12 (proposed 3 Nov, waiting for the founders) Live courier prices at checkout for stores with their own courier account: the buyer sees and pays the delivery fee with the goods (into the store’s own account), so Lagos to Ekiti costs are clear before paying.
-- ⏳ M13 (proposed) Imported product photos copied into Woriki, so they stay even after the old Shopify/WooCommerce store closes.
+- ✅ M12 (built 4 Nov, migration 84) Wholesale delivery: a) the store's own courier prices at checkout, paid with the goods to the store (online or WhatsApp), the paid courier booked after payment; b) Send to a bus park (park, town, bus company; optional bus fee at checkout; park steps on tracking; on by default); c) booking by itself only up to the store's limit (₦10,000 to start) when the buyer did not pay for the courier.
+- ✅ M13 (built 4 Nov, migration 84 + copy-photos function) Imported photos copied into Woriki's photo storage every two minutes (JPEG/PNG/WebP up to 5 MB, no local addresses), swapped on every product and bundle; re-imports use the copy; Switch page shows copied/waiting/failed.
