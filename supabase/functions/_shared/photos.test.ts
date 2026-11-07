@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fetchPhoto, MAX_PHOTO_BYTES, photoPath, safePhotoUrl, sniffPhoto, type Fetcher } from './photos.ts';
+import { fetchPhoto, isPrivateIp, MAX_PHOTO_BYTES, photoPath, safePhotoUrl, sniffPhoto, type Fetcher } from './photos.ts';
 
 const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0]);
@@ -65,4 +65,21 @@ test('pages, missing photos and huge files are not copied', async () => {
   assert.equal(said.ok, false);
   const down = await fetchPhoto('https://x.com/a.jpg', async () => { throw new Error('ECONNREFUSED'); });
   assert.equal(down.ok, false);
+});
+
+test('names that lead to private addresses are refused, whatever they are called', async () => {
+  for (const ip of ['10.0.0.5', '127.0.0.1', '169.254.169.254', '172.20.1.1', '192.168.1.1', '100.64.0.1', '0.0.0.0', '::1', 'fd00::1', 'fe80::1', '::ffff:10.0.0.1']) assert.equal(isPrivateIp(ip), true, ip);
+  for (const ip of ['102.89.33.4', '151.101.1.1', '2606:4700::1111']) assert.equal(isPrivateIp(ip), false, ip);
+  let fetched = 0;
+  const f: Fetcher = async () => { fetched++; return reply(JPEG, { status: 200 }); };
+  const lookup = (map: Record<string, string[]>) => async (h: string) => map[h] ?? [];
+  // 169.254.169.254.nip.io, or a seller's own name pointing inside: refused before any request.
+  assert.equal((await fetchPhoto('http://169.254.169.254.nip.io/latest', f, 1000, lookup({ '169.254.169.254.nip.io': ['169.254.169.254'] }))).ok, false);
+  assert.equal((await fetchPhoto('https://evil.example.com/a.jpg', f, 1000, lookup({ 'evil.example.com': ['151.101.1.1', '10.0.0.5'] }))).ok, false);
+  assert.equal((await fetchPhoto('https://gone.example.com/a.jpg', f, 1000, lookup({}))).ok, false, 'a name that does not exist');
+  assert.equal(fetched, 0);
+  // A redirect to a private name is checked again.
+  const g: Fetcher = async (url) => url.includes('cdn.example.com') ? reply(null, { status: 302, headers: { location: 'http://inside.example.com/x.jpg' } }) : reply(JPEG, { status: 200 });
+  assert.equal((await fetchPhoto('https://cdn.example.com/a.jpg', g, 1000, lookup({ 'cdn.example.com': ['151.101.1.1'], 'inside.example.com': ['192.168.0.9'] }))).ok, false);
+  assert.equal((await fetchPhoto('https://cdn2.example.com/a.jpg', f, 1000, lookup({ 'cdn2.example.com': ['151.101.1.1'] }))).ok, true);
 });

@@ -196,6 +196,8 @@ const yo: Dict = {
   "You can still order: the store confirms the delivery fee with you.": "O ṣì lè ra ọjà: ṣọ́ọ̀bù yóò jẹ́rìí owó ìfiránṣẹ́ pẹ̀lú rẹ.",
   "The courier collects from the store and brings it to you, with a tracking link. You pay the courier’s own price, to the store, with your order.": "Olùgbé-ẹrù yóò gbà á ní ṣọ́ọ̀bù, yóò sì mú un wá fún ọ, pẹ̀lú ìjápọ̀ ìtọpa. Iye owó olùgbé-ẹrù gan-an ni o máa san fún ṣọ́ọ̀bù, pẹ̀lú ọjà rẹ.",
   "By bus to": "Pẹ̀lú ọkọ̀ sí",
+  "Add your full street address so couriers can price it.": "Kọ àdírẹ́sì òpópónà rẹ ní kíkún kí olùgbé-ẹrù lè díye rẹ̀.",
+  "Delivery prices have expired. Fresh prices are loading: check them, then pay.": "Iye owó ìfiránṣẹ́ ti pẹ́ jù. Iye tuntun ń bọ̀: wò wọ́n, lẹ́yìn náà sanwó.",
 };
 
 const ha: Dict = {
@@ -387,6 +389,8 @@ const ha: Dict = {
   "You can still order: the store confirms the delivery fee with you.": "Har yanzu za ka iya yin oda: shagon zai tabbatar maka da kuɗin isarwa.",
   "The courier collects from the store and brings it to you, with a tracking link. You pay the courier’s own price, to the store, with your order.": "Mai kai kaya zai karɓa daga shago ya kawo maka, tare da mahaɗin bibiya. Za ka biya ainihin farashin mai kai kayan ga shagon, tare da odarka.",
   "By bus to": "Ta mota zuwa",
+  "Add your full street address so couriers can price it.": "Rubuta cikakken adireshin titinka don masu kai kaya su iya ƙididdige farashi.",
+  "Delivery prices have expired. Fresh prices are loading: check them, then pay.": "Farashin isarwa ya ƙare. Sabbin farashi suna zuwa: duba su, sannan ka biya.",
 };
 
 const ig: Dict = {
@@ -578,6 +582,8 @@ const ig: Dict = {
   "You can still order: the store confirms the delivery fee with you.": "Ị ka nwere ike ịtụ ọda: ụlọ ahịa ga-ekwenye ego mbuga gị.",
   "The courier collects from the store and brings it to you, with a tracking link. You pay the courier’s own price, to the store, with your order.": "Onye na-ebu ngwa ga-anara ya n’ụlọ ahịa wetara gị ya, ya na njikọ nleba anya. Ị na-akwụ ezigbo ọnụahịa onye na-ebu ngwa, nye ụlọ ahịa, ya na ọda gị.",
   "By bus to": "Site n’ụgbọala gaa",
+  "Add your full street address so couriers can price it.": "Dee adreesị okporo ụzọ gị zuru ezu ka ndị na-ebu ngwa nwee ike ịgụ ọnụahịa ya.",
+  "Delivery prices have expired. Fresh prices are loading: check them, then pay.": "Ọnụahịa mbuga agafeela. Ọnụahịa ọhụrụ na-abịa: lelee ha, wee kwụọ ụgwọ.",
 };
 
 export const DICTS: Record<Lang, Dict> = { en: {}, yo, ha, ig };

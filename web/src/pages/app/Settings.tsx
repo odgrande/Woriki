@@ -579,9 +579,10 @@ function BusParks({ merchantId, owner }: { merchantId: string; owner: boolean })
     const n = nextFee.trim() === '' ? 0 : Number(nextFee);
     if (!Number.isFinite(n) || n < 0 || n > 100_000) { setMsg('Type the bus fee in naira, up to ₦100,000, or leave it empty.'); return; }
     setBusy(true); setMsg(null);
-    const { error } = await supabase!.from('merchants').update({ park_sending: nextOn, park_fee_kobo: Math.round(n) * 100 }).eq('id', merchantId);
+    const { data, error } = await supabase!.from('merchants').update({ park_sending: nextOn, park_fee_kobo: Math.round(n) * 100 }).eq('id', merchantId).select('id');
     setBusy(false);
-    setMsg(error ? 'Could not save. Try again.' : nextOn ? 'Saved. Buyers can choose a bus park at checkout.' : 'Saved. Bus parks are off at checkout.');
+    // No row changed means this account may not change it (only the owner can).
+    setMsg(error ? 'Could not save. Try again.' : !data?.length ? 'Only the store owner can change this.' : nextOn ? 'Saved. Buyers can choose a bus park at checkout.' : 'Saved. Bus parks are off at checkout.');
   }
   return (
     <section className="p-5 lg:p-8 max-w-2xl grid gap-4 border-beam-t">

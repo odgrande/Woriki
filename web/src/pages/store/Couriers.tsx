@@ -18,9 +18,9 @@ export const quoteFresh = (q: Quote | null) => !!q && Date.now() - q.at < 25 * 6
  * charged; the server keeps the quote. With the store's own account, a buyer
  * whose address gets no prices can still order: the store confirms delivery.
  */
-export default function Couriers({ ask, ready, quote, setQuote, chosen, setChosen, by = 'woriki', onNoPrices }: {
+export default function Couriers({ ask, ready, quote, setQuote, chosen, setChosen, by = 'woriki', onNoPrices, reprice = 0 }: {
   ask: Ask; ready: boolean; quote: Quote | null; setQuote: (q: Quote | null) => void; chosen: string | null; setChosen: (id: string | null) => void;
-  by?: 'woriki' | 'store'; onNoPrices?: (none: boolean) => void;
+  by?: 'woriki' | 'store'; onNoPrices?: (none: boolean) => void; reprice?: number;
 }) {
   const { t } = useT();
   const [state, setState] = useState<{ kind: 'idle' | 'loading' } | { kind: 'error'; message: string }>({ kind: 'idle' });
@@ -55,7 +55,7 @@ export default function Couriers({ ask, ready, quote, setQuote, chosen, setChose
     if (!ready) { setState({ kind: 'idle' }); return; }
     const id = window.setTimeout(load, 900);
     return () => window.clearTimeout(id);
-  }, [place, cart, ready]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [place, cart, ready, reprice]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="grid gap-2" aria-live="polite">

@@ -65,7 +65,7 @@ export function SellerPhoneAlerts({ client, pro, userId }: { client: SupabaseCli
       {on && (
         <button type="button" disabled={busy} className="justify-self-start label text-[10px] underline" onClick={async () => {
           setBusy(true); setMsg(null);
-          try { await sendTestAlert(client); setMsg('Sent. It pops up in a few seconds. Nothing? Allow notifications for woriki.app in Chrome’s site settings, and check the phone is not on Do not disturb.'); }
+          try { await sendTestAlert(client); setMsg('Sent. It pops up within a minute. Nothing after a minute? Allow notifications for woriki.app in Chrome’s site settings, and check the phone is not on Do not disturb.'); }
           catch (e) {
             const m = (e as Error).message;
             if (m.includes('not_on_here')) { setOn(false); setMsg('Alerts were off for this phone. Turn them on again above.'); }

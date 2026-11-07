@@ -67,6 +67,8 @@ export default function Checkout() {
   const [courierId, setCourierId] = useState<string | null>(null);
   // No prices for this address (the store confirms delivery instead): only with the store's own courier.
   const [noPrices, setNoPrices] = useState(false);
+  // Bumped to make the courier list ask for fresh prices (an expired quote).
+  const [reprice, setReprice] = useState(0);
   const courier = quote?.couriers.find((c) => c.courier_id === courierId) ?? null;
   const parkFee = method === 'park' && !digitalOnly ? opts?.park_fee_kobo ?? 0 : 0;
   const fee = (wd || sc) && courier ? courier.fee_kobo : parkFee;
@@ -133,10 +135,12 @@ export default function Checkout() {
     if (!/^\+?\d{10,14}$/.test(phone)) return setState({ kind: 'error', message: t('Enter a phone number like 0803 123 4567.') });
     if (!direct && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email.trim())) return setState({ kind: 'error', message: t('Enter your email: your receipt and your account use it.') });
     if (!digitalOnly && method === 'delivery' && (!d.address.trim() || !d.city.trim())) return setState({ kind: 'error', message: t('Add your delivery address and city or area.') });
+    // Couriers price only a full address (the same rule as the courier list).
+    if ((wd || sc) && d.address.trim().length < 5) return setState({ kind: 'error', message: t('Add your full street address so couriers can price it.') });
     if (!digitalOnly && method === 'park' && (park.trim().length < 3 || d.city.trim().length < 2)) return setState({ kind: 'error', message: t('Enter the bus park and the town you collect from.') });
     if (wd && (!quote || !courier)) return setState({ kind: 'error', message: t('Choose a courier for your delivery.') });
     if (sc && !noPrices && (!quote || !courier)) return setState({ kind: 'error', message: t(quote ? 'Choose a courier for your delivery.' : 'Wait for the courier prices, then pay.') });
-    if ((wd || (sc && quote)) && !quoteFresh(quote)) { setQuote(null); return setState({ kind: 'error', message: t('Delivery prices have expired. Check the courier prices again.') }); }
+    if ((wd || (sc && quote)) && !quoteFresh(quote)) { setQuote(null); setReprice((n) => n + 1); return setState({ kind: 'error', message: t('Delivery prices have expired. Fresh prices are loading: check them, then pay.') }); }
     const delivery = digitalOnly ? undefined : method === 'pickup'
       ? { method, pickup: pickup || pickups[0]?.name || '' }
       : method === 'park'
@@ -189,7 +193,7 @@ export default function Checkout() {
       let message = 'Could not open the payment page. Nothing was charged. Try again.';
       let code = '';
       try { const body = await (error as { context?: Response })?.context?.json(); if (body?.error) message = body.error; code = body?.code ?? ''; } catch { /* keep default */ }
-      if (code === 'quote_expired') setQuote(null);
+      if (code === 'quote_expired') { setQuote(null); setReprice((n) => n + 1); }
       if (code === 'pay_on_whatsapp') { noOnlinePay(); setState({ kind: 'idle' }); return; }
       if (code === 'open_order') { setAskSecond(true); setState({ kind: 'idle' }); return; }
       setState({ kind: 'error', message });
@@ -289,7 +293,7 @@ export default function Checkout() {
                 <label className="grid gap-1.5"><span className="label text-[10px]">{t('Note for the delivery')} <span className="opacity-50">{t('(optional)')}</span></span>
                   <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} placeholder="Call when you are at the gate" className={field} /></label>
                 {(wd || sc) && (
-                  <Couriers by={wd ? 'woriki' : 'store'} onNoPrices={setNoPrices} ready={askReady} quote={quote} setQuote={setQuote} chosen={courierId} setChosen={setCourierId}
+                  <Couriers by={wd ? 'woriki' : 'store'} onNoPrices={setNoPrices} reprice={reprice} ready={askReady} quote={quote} setQuote={setQuote} chosen={courierId} setChosen={setCourierId}
                     ask={{ merchant: slug, name: d.name, phone: d.phone.replace(/[\s().-]/g, ''), email: d.email, address: d.address, city: d.city, state: d.state,
                       items: pieces }} />
                 )}

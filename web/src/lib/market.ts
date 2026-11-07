@@ -1,8 +1,8 @@
 // Lagos wholesale market hours (typical): Mon–Sat, 08:00–18:00 WAT.
 export const LAGOS = 'Africa/Lagos';
-const OPEN_HOUR = 8;
-const CLOSE_HOUR = 18;
-const OPEN_DAYS = new Set([1, 2, 3, 4, 5, 6]); // Mon–Sat
+export const OPEN_HOUR = 8;
+export const CLOSE_HOUR = 18;
+export const OPEN_DAYS = new Set([1, 2, 3, 4, 5, 6]); // Mon–Sat
 
 function lagosParts(now: Date) {
   const f = new Intl.DateTimeFormat('en-GB', { timeZone: LAGOS, hour: '2-digit', minute: '2-digit', weekday: 'short', hour12: false });

@@ -1,10 +1,12 @@
 // Market hours, like a real market, in Lagos time (WAT): the same hours as the Lagos markets in
-// the footer clock (lib/market), Monday to Saturday 8am–6pm. Outside them buyers still order;
+// the footer clock (taken from lib/market), Monday to Saturday 8am–6pm. Outside them buyers still order;
 // sellers pack from 8am. A store's own hours give its "Open now" or "Closed · opens 8:00am".
-// No dependencies, for the tests.
+// Only lib/market (no browser code), so the tests can load it.
+import { CLOSE_HOUR, OPEN_DAYS, OPEN_HOUR } from './market.ts';
 
 export type OpenHours = { days: number[]; from: string; to: string };   // days: 0 Sunday … 6 Saturday
-export const MARKET = { from: '08:00', to: '18:00', days: [1, 2, 3, 4, 5, 6] } as const;
+const hhmm = (h: number) => `${String(h).padStart(2, '0')}:00`;
+export const MARKET = { from: hhmm(OPEN_HOUR), to: hhmm(CLOSE_HOUR), days: [...OPEN_DAYS] } as const;
 export const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const;
 
 /** The day (0–6) and minutes since midnight in Lagos. */
