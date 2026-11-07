@@ -69,8 +69,17 @@ Deno.serve(async (req) => {
   try { event = JSON.parse(raw); } catch { return new Response('Bad JSON', { status: 400 }); }
   if (!event.id || !event.type) return new Response('Not an event', { status: 400 });
 
-  const { data: seen } = await admin.from('payment_events').select('id').eq('id', event.id).maybeSingle();
-  if (seen) return new Response('Already processed', { status: 200 });
+  // Claim the event before doing anything: a second copy arriving at the same moment stops here.
+  const payment = paymentFromEvent(event);
+  const { error: claimError } = await admin.from('payment_events').insert({
+    id: event.id, type: event.type,
+    order_ref: payment?.orderReference ?? (typeof event.data?.reference === 'string' ? event.data.reference : null),
+    payload: event,
+  });
+  if (claimError?.code === '23505') return new Response('Already processed', { status: 200 });
+  if (claimError) { console.error('payment_events claim failed', event.id, claimError); return new Response('Retry later', { status: 500 }); }
+  // A failure after the claim gives it back, so Bachs's retry is processed.
+  const retryLater = async () => { await admin.from('payment_events').delete().eq('id', event.id); return new Response('Retry later', { status: 500 }); };
 
   // A store's own Bachs account changed what it can do (payouts setup).
   const capability = capabilityFromEvent(event);
@@ -78,7 +87,7 @@ Deno.serve(async (req) => {
     const { error } = await admin.rpc('set_payment_capability', {
       p_account: capability.account, p_capability: capability.capability, p_status: capability.status,
     });
-    if (error) { console.error('set_payment_capability failed', event.id, error); return new Response('Retry later', { status: 500 }); }
+    if (error) { console.error('set_payment_capability failed', event.id, error); return retryLater(); }
   }
 
   // A verified store's withdrawal (PAY-...) landed or failed.
@@ -86,18 +95,16 @@ Deno.serve(async (req) => {
     const st = payoutState(event.data);
     if (st) {
       const { error } = await admin.rpc('direct_payout_update', { p_reference: event.data.reference, p_status: event.type === 'payout.paid' ? 'paid' : 'failed', p_bachs_id: st.id, p_fee_kobo: st.fee_kobo, p_note: event.type === 'payout.failed' ? st.note : null });
-      if (error) { console.error('direct_payout_update failed', event.id, error); return new Response('Retry later', { status: 500 }); }
+      if (error) { console.error('direct_payout_update failed', event.id, error); return retryLater(); }
     }
   }
 
-  const payment = paymentFromEvent(event);
   // Which account the money landed in: none means Woriki's own, otherwise a store's connected account.
   const landedIn = typeof (event as { account?: unknown }).account === 'string' ? (event as { account: string }).account : null;
   // Woriki's own charges (Pro, Featured, Throne) count only when paid into Woriki's account,
   // never when a store charges itself with a Woriki-looking reference.
   if (payment && landedIn && /^(PRO|FEA|THR)-/.test(payment.orderReference)) {
     console.warn('woriki reference paid into a store account, ignored', payment.orderReference, landedIn);
-    await admin.from('payment_events').insert({ id: event.id, type: event.type, order_ref: payment.orderReference, payload: event });
     return new Response('ok', { status: 200 });
   }
   // An order counts only when paid into the account its checkout was opened for.
@@ -106,32 +113,28 @@ Deno.serve(async (req) => {
     // No account on the order means its checkout was opened on Woriki's own account.
     if (o && (o.paid_into ?? null) !== landedIn) {
       console.warn('order paid into a different account, ignored', payment.orderReference, landedIn);
-      await admin.from('payment_events').insert({ id: event.id, type: event.type, order_ref: payment.orderReference, payload: event });
-      return new Response('ok', { status: 200 });
+        return new Response('ok', { status: 200 });
     }
   }
   // A Woriki Pro payment (PRO-...) switches Pro on instead of filling an order.
   if (payment && payment.orderReference.startsWith('PRO-')) {
     const { data: r, error } = await admin.rpc('activate_pro', { p_reference: payment.orderReference, p_amount_kobo: Number(payment.amountKobo) });
-    if (error) { console.error('activate_pro failed', event.id, error); return new Response('Retry later', { status: 500 }); }
+    if (error) { console.error('activate_pro failed', event.id, error); return retryLater(); }
     console.log('pro payment', payment.orderReference, r);
-    await admin.from('payment_events').insert({ id: event.id, type: event.type, order_ref: payment.orderReference, payload: event });
     return new Response('ok', { status: 200 });
   }
   // A Featured spot (FEA-...) puts the store first on Woriki Market.
   if (payment && payment.orderReference.startsWith('FEA-')) {
     const { data: r, error } = await admin.rpc('activate_featured', { p_reference: payment.orderReference, p_amount_kobo: Number(payment.amountKobo) });
-    if (error) { console.error('activate_featured failed', event.id, error); return new Response('Retry later', { status: 500 }); }
+    if (error) { console.error('activate_featured failed', event.id, error); return retryLater(); }
     console.log('featured payment', payment.orderReference, r);
-    await admin.from('payment_events').insert({ id: event.id, type: event.type, order_ref: payment.orderReference, payload: event });
     return new Response('ok', { status: 200 });
   }
   // A Throne payment (THR-...) puts the crown on the winning store.
   if (payment && payment.orderReference.startsWith('THR-')) {
     const { data: r, error } = await admin.rpc('pay_throne', { p_reference: payment.orderReference, p_amount_kobo: Number(payment.amountKobo) });
-    if (error) { console.error('pay_throne failed', event.id, error); return new Response('Retry later', { status: 500 }); }
+    if (error) { console.error('pay_throne failed', event.id, error); return retryLater(); }
     console.log('throne payment', payment.orderReference, r);
-    await admin.from('payment_events').insert({ id: event.id, type: event.type, order_ref: payment.orderReference, payload: event });
     return new Response('ok', { status: 200 });
   }
   if (payment) {
@@ -142,7 +145,7 @@ Deno.serve(async (req) => {
     });
     if (error && error.message !== 'order_not_found') {
       console.error('confirm_payment failed', event.id, error);
-      return new Response('Retry later', { status: 500 }); // not recorded, so the retry is processed
+      return retryLater(); // given back, so the retry is processed
     }
     if (error) console.warn('payment for unknown order', payment.orderReference);
     if (payment.note) await admin.rpc('add_order_note', { p_order_reference: payment.orderReference, p_note: payment.note });
@@ -158,11 +161,5 @@ Deno.serve(async (req) => {
     if (!error) await autoBookIfOn(payment.orderReference);
   }
 
-  await admin.from('payment_events').insert({
-    id: event.id,
-    type: event.type,
-    order_ref: payment?.orderReference ?? (typeof event.data?.reference === 'string' ? event.data.reference : null),
-    payload: event,
-  });
   return new Response('ok', { status: 200 });
 });

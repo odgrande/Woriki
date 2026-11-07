@@ -130,8 +130,16 @@ export type Booked = { ok: true; courier: string | null; waybill: string | null;
 export async function book(admin: SupabaseClient, ship: Ship, order: Order, requestToken: string, courierId: string, serviceCode: string): Promise<Booked> {
   // One booking per order: a second one at the same moment is refused before any label is bought.
   const { data: mine, error: claimError } = await admin.rpc('claim_courier_booking', { p_order_id: order.id });
-  if (!claimError && mine !== true) return { ok: false, error: 'This order already has a courier, or one is being booked right now. Refresh in a minute.' };
-  const r = await sb(ship.api_key, '/shipping/labels', { request_token: requestToken, courier_id: courierId, service_code: serviceCode });
+  if (claimError) return { ok: false, error: 'Could not check whether this order is already being booked. Nothing was booked. Try again in a minute.' };
+  if (mine !== true) return { ok: false, error: 'This order already has a courier, or one is being booked right now. Refresh in a minute.' };
+  let r: Awaited<ReturnType<typeof sb>>;
+  try {
+    r = await sb(ship.api_key, '/shipping/labels', { request_token: requestToken, courier_id: courierId, service_code: serviceCode });
+  } catch {
+    // No answer at all: nothing to show for it here, so the order can be booked again.
+    await admin.rpc('release_courier_booking', { p_order_id: order.id });
+    return { ok: false, error: 'The courier service did not answer. Check Shipbubble for a new shipment before booking again.' };
+  }
   if (!r.ok) { await admin.rpc('release_courier_booking', { p_order_id: order.id }); return { ok: false, error: reason(r) }; }
   const u = updateFromShipbubble(r.data.data as Record<string, unknown>);
   if (!u) return { ok: false, error: 'The courier booked but sent no shipment number. Check Shipbubble.' };

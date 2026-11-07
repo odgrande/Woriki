@@ -1459,10 +1459,15 @@ test('woriki delivery: the buyer pays goods + the quoted fee; the fee comes from
   await admin.query(`insert into woriki_pickups (merchant_id, sender_address_code, sender) values ($1, 111, '{"address":"Balogun"}')`, [m.id]);
   assert.equal(await service((c) => q1(c, `select public.allow_delivery_quote('wd-shop', 'ip1') as id`)).then((r) => r.id), m.id);
 
-  const quote = await admin.query(`insert into delivery_quotes (merchant_id, ip_hash, request_token, couriers, address)
-    values ($1, 'ip1', 'tok', $2, '{}') returning id`, [m.id, JSON.stringify([
-      { courier_id: 'gig', service_code: 'std', name: 'GIG', cost_kobo: 250000, fee_kobo: 270000 },
-      { courier_id: 'kwik', service_code: 'exp', name: 'Kwik', cost_kobo: 300000, fee_kobo: 320000 }])]).then((r) => r.rows[0].id);
+  const couriers = JSON.stringify([
+    { courier_id: 'gig', service_code: 'std', name: 'GIG', cost_kobo: 250000, fee_kobo: 270000 },
+    { courier_id: 'kwik', service_code: 'exp', name: 'Kwik', cost_kobo: 300000, fee_kobo: 320000 }]);
+  const one = JSON.stringify([{ variant_id: v.id, quantity: 1 }]);
+  // A quote is for one address and the pieces priced (here, one piece).
+  const quoteAt = (address) => admin.query(`insert into delivery_quotes (merchant_id, ip_hash, request_token, couriers, address, items)
+    values ($1, 'ip1', 'tok', $2, $3, $4) returning id`, [m.id, couriers, JSON.stringify(address), one]).then((r) => r.rows[0].id);
+  const quote = await quoteAt({ address: '12 Allen Ave', city: 'Ikeja', state: 'Lagos' });
+  const quoteRoad = await quoteAt({ address: '1 Road', city: '', state: '' });
   const o = await anon((c) => checkout(c, 'wd-shop', 'Ngozi', nextPhone(), [{ variant_id: v.id, quantity: 1 }]));
   await service((c) => c.query(`select public.set_order_delivery($1, '{"method":"delivery","address":"12 Allen Ave","city":"Ikeja","state":"Lagos"}')`, [o.order_reference]));
   await assert.rejects(service((c) => c.query(`select public.set_order_courier($1, $2, 'dhl')`, [o.order_reference, quote])), /courier_not_offered/);
@@ -1474,17 +1479,25 @@ test('woriki delivery: the buyer pays goods + the quoted fee; the fee comes from
   // Paying only the goods is not enough: flagged for refund, stock released.
   const o2 = await anon((c) => checkout(c, 'wd-shop', 'Ngozi', nextPhone(), [{ variant_id: v.id, quantity: 1 }]));
   await service((c) => c.query(`select public.set_order_delivery($1, '{"method":"delivery","address":"1 Road"}')`, [o2.order_reference]));
-  await service((c) => c.query(`select public.set_order_courier($1, $2, 'kwik')`, [o2.order_reference, quote]));
+  // A price worked out for another address cannot be used.
+  await assert.rejects(service((c) => c.query(`select public.set_order_courier($1, $2, 'kwik')`, [o2.order_reference, quote])), /quote_expired/);
+  await service((c) => c.query(`select public.set_order_courier($1, $2, 'kwik')`, [o2.order_reference, quoteRoad]));
   await service((c) => c.query('select * from public.confirm_payment($1, $2, $3)', [o2.order_reference, 'p2', 500000]));
   assert.equal((await order(o2.order_reference)).status, 'refund_due');
   // Goods + fee: paid.
   await service((c) => c.query('select * from public.confirm_payment($1, $2, $3)', [o.order_reference, 'p1', 500000 + 270000]));
   assert.equal((await order(o.order_reference)).status, 'paid');
   // An old quote cannot be used.
-  await admin.query(`update delivery_quotes set created_at = now() - interval '31 minutes' where id = $1`, [quote]);
+  // A price for one piece cannot be used for a bigger cart at the same address.
+  const o4 = await anon((c) => checkout(c, 'wd-shop', 'Ngozi', nextPhone(), [{ variant_id: v.id, quantity: 3 }]));
+  await service((c) => c.query(`select public.set_order_delivery($1, '{"method":"delivery","address":"12 Allen Ave","city":"Ikeja","state":"Lagos"}')`, [o4.order_reference]));
+  await assert.rejects(service((c) => c.query(`select public.set_order_courier($1, $2, 'gig')`, [o4.order_reference, quote])), /quote_expired/);
+  await service((c) => c.query('select public.cancel_pending_order($1, $2)', [o4.order_reference, 'test']));
+  // An old quote cannot be used.
+  await admin.query(`update delivery_quotes set created_at = now() - interval '31 minutes' where id = $1`, [quoteRoad]);
   const o3 = await anon((c) => checkout(c, 'wd-shop', 'Ngozi', nextPhone(), [{ variant_id: v.id, quantity: 1 }]));
   await service((c) => c.query(`select public.set_order_delivery($1, '{"method":"delivery","address":"1 Road"}')`, [o3.order_reference]));
-  await assert.rejects(service((c) => c.query(`select public.set_order_courier($1, $2, 'gig')`, [o3.order_reference, quote])), /quote_expired/);
+  await assert.rejects(service((c) => c.query(`select public.set_order_courier($1, $2, 'gig')`, [o3.order_reference, quoteRoad])), /quote_expired/);
   const sum = await asAdmin(boss, (c) => q1(c, 'select public.admin_delivery_summary(30) as s')).then((r) => r.s);
   assert.deepEqual([Number(sum.orders), Number(sum.margin_kobo)], [1, 20000]);
   await assertLedgerBalanced();
@@ -1561,8 +1574,9 @@ test('woriki delivery: the store page says when couriers are offered, and tracki
   await asAdmin(boss, (c) => c.query(`select public.admin_set_store($1, '{"delivery_mode":"woriki"}')`, [m.id]));
   await admin.query(`insert into woriki_pickups (merchant_id, sender_address_code, sender) values ($1, 222, '{}')`, [m.id]);
   assert.equal((await head()).woriki_delivery, true);
-  const quote = await admin.query(`insert into delivery_quotes (merchant_id, request_token, couriers, address) values ($1, 't', $2, '{}') returning id`,
-    [m.id, JSON.stringify([{ courier_id: 'kwik', service_code: 's', name: 'Kwik', cost_kobo: 180000, fee_kobo: 200000 }])]).then((r) => r.rows[0].id);
+  const quote = await admin.query(`insert into delivery_quotes (merchant_id, request_token, couriers, address, items) values ($1, 't', $2, $3, $4) returning id`,
+    [m.id, JSON.stringify([{ courier_id: 'kwik', service_code: 's', name: 'Kwik', cost_kobo: 180000, fee_kobo: 200000 }]),
+      JSON.stringify({ address: '3 Ade St', city: 'Yaba', state: 'Lagos' }), JSON.stringify([{ variant_id: v.id, quantity: 1 }])]).then((r) => r.rows[0].id);
   const o = await anon((c) => checkout(c, 'wd-track', 'Femi', nextPhone(), [{ variant_id: v.id, quantity: 1 }]));
   await service((c) => c.query(`select public.set_order_delivery($1, '{"method":"delivery","address":"3 Ade St","city":"Yaba","state":"Lagos"}')`, [o.order_reference]));
   await service((c) => c.query(`select public.set_order_courier($1, $2, 'kwik')`, [o.order_reference, quote]));
@@ -3792,9 +3806,10 @@ test('store courier at checkout: the buyer pays exactly the courier price, to th
   assert.equal(await user(s.owner, (c) => q1(c, 'select * from public.shipping_status($1)', [s.m.id])).then((r) => r.ask_above_kobo), null);
 
   // The quote from the store's account: fee = the courier's price. It goes on the order as the store's.
-  const quote = await admin.query(`insert into delivery_quotes (merchant_id, ip_hash, request_token, couriers, address, account)
-    values ($1, 'ip9', 'tok-s', $2, '{}', 'store') returning id`, [s.m.id, JSON.stringify([
-      { courier_id: 'gig', service_code: 'std', name: 'GIG', cost_kobo: 450000, fee_kobo: 450000 }])]).then((r) => r.rows[0].id);
+  const quote = await admin.query(`insert into delivery_quotes (merchant_id, ip_hash, request_token, couriers, address, account, items)
+    values ($1, 'ip9', 'tok-s', $2, $3, 'store', $4) returning id`, [s.m.id, JSON.stringify([
+      { courier_id: 'gig', service_code: 'std', name: 'GIG', cost_kobo: 450000, fee_kobo: 450000 }]),
+      JSON.stringify({ address: '7 Ajilosun Rd', city: 'Ado-Ekiti', state: 'Ekiti' }), JSON.stringify([{ variant_id: v.id, quantity: 4 }])]).then((r) => r.rows[0].id);
   const o = await anon((c) => checkout(c, 'own-courier-shop', 'Tunde', nextPhone(), [{ variant_id: v.id, quantity: 4 }]));
   await service((c) => c.query(`select public.set_order_delivery($1, '{"method":"delivery","address":"7 Ajilosun Rd","city":"Ado-Ekiti","state":"Ekiti"}')`, [o.order_reference]));
   assert.equal(await service((c) => q1(c, `select public.set_order_courier($1, $2, 'gig') as f`, [o.order_reference, quote])).then((r) => Number(r.f)), 450000);

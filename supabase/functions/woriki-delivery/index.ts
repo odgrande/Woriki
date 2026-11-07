@@ -90,6 +90,12 @@ Deno.serve(async (req) => {
     }));
     const { data: saved, error } = await admin.from('delivery_quotes').insert({
       merchant_id: merchantId, ip_hash: await ipHash(req), request_token: q.request_token, couriers, address: place, account: via.by,
+      // What was priced: each piece and how many, so the order must match before it can use this price.
+      items: Object.entries(lines.reduce((m: Record<string, number>, l) => {
+        const id = String(l.variant_id ?? '');
+        if (byId.has(id)) m[id] = (m[id] ?? 0) + Math.min(Math.max(Math.floor(Number(l.quantity) || 0), 1), 10000);
+        return m;
+      }, {})).map(([variant_id, quantity]) => ({ variant_id, quantity })).sort((a, b) => (a.variant_id < b.variant_id ? -1 : 1)),
     }).select('id').single();
     if (error || !saved) return json(req, 500, { error: 'Could not save the delivery prices. Try again.' });
     // The buyer sees the fee only; what the courier charges Woriki stays private.

@@ -55,7 +55,8 @@ export function isPrivateIp(ip: string): boolean {
 export type Resolver = (host: string) => Promise<string[] | null>;
 export const resolveHost: Resolver = async (host) => {
   const dns = (globalThis as { Deno?: { resolveDns?: (h: string, t: 'A' | 'AAAA') => Promise<string[]> } }).Deno?.resolveDns;
-  if (!dns) return null;
+  // Node (the tests) has no Deno at all; Deno without a lookup must not fetch unchecked.
+  if (!dns) { if ((globalThis as { Deno?: unknown }).Deno) throw new Error('no lookup'); return null; }
   const results = await Promise.allSettled([dns(host, 'A'), dns(host, 'AAAA')]);
   const found = results.flatMap((r) => (r.status === 'fulfilled' ? r.value : []));
   if (found.length) return found;

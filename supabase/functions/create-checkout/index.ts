@@ -96,7 +96,13 @@ Deno.serve(async (req) => {
       return json(req, 409, { error: 'This phone number already has an order waiting for payment at this store. Check your WhatsApp or email for its link, or place this order too.', code: 'open_order' });
     }
   }
-  const { data: gate } = await admin.rpc('allow_checkout', { p_merchant_slug: merchant, p_ip_hash: ipHash, p_channel: channel });
+  const { data: gate, error: gateError } = await admin.rpc('allow_checkout', { p_merchant_slug: merchant, p_ip_hash: ipHash, p_channel: channel });
+  // A failed check is never a pass: the store's rules (closed, paused, WhatsApp only, too many) must have been read.
+  if (gateError || typeof gate !== 'string') {
+    if (gateError?.message === 'merchant_not_found') return json(req, 404, { error: 'This store does not exist.' });
+    console.error('allow_checkout failed', gateError);
+    return json(req, 503, { error: 'Could not start your order just now. Nothing was charged. Try again in a moment.' });
+  }
   if (gate === 'store_not_open') return json(req, 403, { error: 'This store is not open for orders yet.' });
   if (gate === 'checkout_paused') return json(req, 503, { error: 'Online payments are paused for a short while. Please try again soon, or order on WhatsApp.' });
   if (gate === 'pay_on_whatsapp') {
@@ -132,6 +138,12 @@ Deno.serve(async (req) => {
       return json(req, dError.message === 'park_missing' ? 400 : 409, { error: dError.message === 'park_missing'
         ? 'Enter the bus park and the town you collect from.'
         : 'This store does not send to bus parks. Choose delivery or pickup.' });
+    }
+    // Any other failure: the store would never get the address, so the order stops here.
+    if (dError) {
+      console.error('set_order_delivery failed', dError);
+      await admin.rpc('cancel_pending_order', { p_order_reference: order.order_reference, p_note: 'Delivery details could not be saved; stock released' });
+      return json(req, 500, { error: 'Could not save your delivery details. Nothing was charged. Try again.' });
     }
   }
   if (typeof input.email === 'string' && input.email.length <= 120) {
@@ -238,7 +250,15 @@ Deno.serve(async (req) => {
     // Whose account the money lands in (none = Woriki's, which then owes it to the store) and Woriki's fee from it.
     p_account: typeof account === 'string' ? account : null, p_fee_kobo: Number(storeFee),
   });
-  if (attachError) console.error('attach_checkout failed', attachError); // payment still settles by reference
+  // The payment is only recognised when the order knows which account it goes to, so without this
+  // the buyer is not sent to pay (the unused payment page simply expires).
+  if (attachError) {
+    console.error('attach_checkout failed', attachError);
+    await admin.rpc('cancel_pending_order', { p_order_reference: order.order_reference, p_note: 'Payment page could not be linked to the order; stock released' });
+    return json(req, attachError.message === 'order_not_payable' ? 409 : 502, { error: attachError.message === 'order_not_payable'
+      ? 'Your hold ran out before payment could start. Nothing was charged. Try again.'
+      : 'The payment page could not be opened. Nothing was charged. Try again.' });
+  }
 
   return json(req, 200, {
     checkout_url: session.checkout_url,
