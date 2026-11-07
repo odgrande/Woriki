@@ -268,15 +268,18 @@ export default function StartStore() {
         </section>
       </main>
 
-      <footer className="px-5 sm:px-10 py-6 flex flex-wrap items-center justify-between gap-4 font-tech text-[10px] uppercase">
-        <span className="opacity-70">Woriki · {COMPANY.operator} · {COMPANY.rc} · {t('Lagos, Nigeria')}</span>
-        <nav aria-label={t('More')} className="flex flex-wrap gap-4">
-          <Link to="/" className="hover:text-signal">{t('Woriki home')}</Link>
-          <Link to="/faq" className="hover:text-signal">{t('FAQ')}</Link>
-          <Link to="/contact" className="hover:text-signal">{t('Contact')}</Link>
-          <Link to="/terms" className="hover:text-signal">{t('Terms')}</Link>
-          <Link to="/privacy" className="hover:text-signal">{t('Privacy')}</Link>
+      {/* Phones: the links as a tidy grid (home on its own row, then two by two), the company line under them. */}
+      <footer className="grid font-tech text-[10px] uppercase sm:flex sm:flex-wrap sm:items-center sm:justify-between sm:gap-4 sm:px-10 sm:py-6">
+        <nav aria-label={t('More')} className="grid grid-cols-2 gap-0.5 bg-ink border-y-2 border-ink sm:order-2 sm:flex sm:flex-wrap sm:gap-4 sm:bg-transparent sm:border-0">
+          <Link to="/" className="col-span-2 bg-concrete py-3.5 text-center hover:text-signal sm:bg-transparent sm:p-0">{t('Woriki home')}</Link>
+          {([['/faq', 'FAQ'], ['/contact', 'Contact'], ['/terms', 'Terms'], ['/privacy', 'Privacy']] as const).map(([to, label]) => (
+            <Link key={to} to={to} className="bg-concrete py-3.5 text-center hover:text-signal sm:bg-transparent sm:p-0">{t(label)}</Link>
+          ))}
         </nav>
+        <p className="px-5 py-5 text-center leading-relaxed opacity-70 sm:order-1 sm:p-0 sm:text-left">
+          <span className="block sm:inline">Woriki · {COMPANY.operator}</span><span className="hidden sm:inline"> · </span>
+          <span className="block sm:inline">{COMPANY.rc} · {t('Lagos, Nigeria')}</span>
+        </p>
       </footer>
 
       {/* Before you go */}
