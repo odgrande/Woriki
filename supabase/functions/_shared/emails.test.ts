@@ -244,3 +244,16 @@ test('automation emails: unpaid reminder, review request, cart reminder, price l
   assert.doesNotMatch(quiet.html, /Profit today/);
   assert.match(render('invoice_sent', { number: 'INV-0007', link: 'https://woriki.app/i/abc', store_name: 'Mama Bisi Beads', total_kobo: 1800000, credit: true }, site)!.subject, /Goods on credit from Mama Bisi Beads/);
 });
+
+test('health alerts name what failed and since when; the digest says how the last 24 hours went', () => {
+  const site = 'https://woriki.app';
+  const down = render('health_alert', { down: [{ key: 'bachs', note: 'Answered 502', since: '2026-11-07T09:00:00Z' }], up: [] } as never, site)!;
+  assert.equal(down.subject, 'Woriki problem: Bachs (payments)');
+  assert.match(down.html, /Answered 502/);
+  assert.match(down.html, /10:00/);
+  const up = render('health_alert', { down: [], up: [{ key: 'emails', note: 'Queue moving' }] } as never, site)!;
+  assert.equal(up.subject, 'Woriki fixed: Email queue');
+  const digest = render('admin_digest', { day: '2026-11-07', health: { rounds: 96, good: 95, failing_now: ['shipbubble'] } } as never, site)!;
+  assert.match(digest.html, /95 of 96 rounds all green/);
+  assert.match(digest.html, /failing now: Shipbubble \(couriers\)/);
+});

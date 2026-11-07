@@ -135,6 +135,14 @@ export function friendlyDevice(device?: string | null): string {
   return os ? `${browser} on ${os}` : browser;
 }
 
+/** What each of Woriki's self-checks is called in the founders' emails. */
+export const HEALTH_NAMES: Record<string, string> = {
+  site: 'Website (woriki.app)', store: 'Store pages', api: 'Database', checkout: 'Checkout function', shipping: 'Courier booking function',
+  webhook: 'Payment notices (Bachs webhook)', copier: 'Photo copier', bachs: 'Bachs (payments)', shipbubble: 'Shipbubble (couriers)',
+  emails: 'Email queue', bookings: 'Courier bookings', photos: 'Photo copying', jobs: 'Scheduled jobs',
+};
+type HealthItem = { key: string; note?: string; since?: string };
+
 export function render(kind: string, d: EmailData, site: string, demoFor?: string[]): Email | null {
   const store = d.store?.name ?? 'your store';
   const track = d.order ? `${site}/t/${d.order.tracking_token}` : site;
@@ -410,6 +418,19 @@ export function render(kind: string, d: EmailData, site: string, demoFor?: strin
       ], cta: { label: 'Check my bank details', url: `${site}/app/payouts` } });
       break;
     }
+    case 'health_alert': {
+      const x = d as unknown as { down?: HealthItem[]; up?: HealthItem[] };
+      const down = x.down ?? [], up = x.up ?? [];
+      const name = (k: string) => esc(HEALTH_NAMES[k] ?? k);
+      const when = (iso?: string) => (iso ? new Date(iso).toLocaleTimeString('en-NG', { timeZone: 'Africa/Lagos', hour: '2-digit', minute: '2-digit' }) : '');
+      subject = down.length ? `Woriki problem: ${down.map((i) => HEALTH_NAMES[i.key] ?? i.key).join(', ')}` : `Woriki fixed: ${up.map((i) => HEALTH_NAMES[i.key] ?? i.key).join(', ')}`;
+      html = layout({ kicker: 'Woriki Control · System health', title: down.length ? 'Something needs attention' : 'Back to normal', demoFor, lines: [
+        ...down.map((i) => `<b style="color:#cc0000">✗ ${name(i.key)}</b>: ${esc(i.note ?? 'failing')}${i.since ? ` (failing since ${when(i.since)} Lagos time)` : ''}`),
+        ...up.map((i) => `<b>✓ ${name(i.key)}</b>: working again`),
+        down.length ? 'Woriki checks again every 15 minutes and emails you when it is fixed.' : 'Everything listed is working again.',
+      ], cta: { label: 'Open System health', url: `${site}/admin#health` } });
+      break;
+    }
     case 'admin_digest': {
       const n = (x?: number | null) => esc(String(x ?? 0));
       subject = `Woriki today: ${n(d.pending_finished)} store${d.pending_finished === 1 ? '' : 's'} to approve, ${n(d.paid_orders)} paid order${d.paid_orders === 1 ? '' : 's'}`;
@@ -417,6 +438,7 @@ export function render(kind: string, d: EmailData, site: string, demoFor?: strin
         `<b>Waiting for approval:</b> ${n(d.pending)} (${n(d.pending_finished)} finished and ready to look at${d.oldest_waiting_hours ? `, the oldest for ${n(d.oldest_waiting_hours)} hours` : ''})`,
         `<b>Last 24 hours:</b> ${n(d.new_stores)} new stores · ${n(d.new_accounts)} new accounts · ${n(d.paid_orders)} paid orders (${naira(d.paid_kobo ?? 0)})`,
         `<b>On hold:</b> ${n(d.on_hold)} stores`,
+        ...healthLine((d as unknown as { health?: { rounds?: number; good?: number; failing_now?: string[] } }).health, site),
         `<b>Reports:</b> ${n(d.open_reports)} waiting (${n(d.new_reports)} new) · <a href="${site}/admin/reports">open Reports</a>`,
         `<b>Withdrawals to send:</b> ${n(d.payouts_waiting)}${d.payouts_waiting ? ` (${naira(d.payouts_waiting_kobo ?? 0)})` : ''} · <b>bank accounts to check:</b> ${n(d.banks_to_review)} · <a href="${site}/admin/payouts">open Payouts</a>`,
       ], cta: { label: 'Open Approvals', url: `${site}/admin/approvals` } });
@@ -656,4 +678,11 @@ export function render(kind: string, d: EmailData, site: string, demoFor?: strin
       return null;
   }
   return { subject: demoFor ? `[Demo] ${subject}` : subject, html, text: toText(html) };
+}
+
+/** The digest's line about Woriki's self-checks over the last 24 hours. */
+function healthLine(h: { rounds?: number; good?: number; failing_now?: string[] } | undefined, site: string): string[] {
+  if (!h || !h.rounds) return [`<b>System health:</b> no checks in the last 24 hours. <a href="${site}/admin#health">Open System health</a>`];
+  const failing = (h.failing_now ?? []).map((k) => esc(HEALTH_NAMES[k] ?? k));
+  return [`<b>System health (24 hours):</b> ${esc(String(h.good ?? 0))} of ${esc(String(h.rounds))} rounds all green${failing.length ? ` · <b style="color:#cc0000">failing now: ${failing.join(', ')}</b>` : ' · everything working now'} · <a href="${site}/status">status page</a>`];
 }

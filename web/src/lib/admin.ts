@@ -97,6 +97,25 @@ async function fn<T>(body: Record<string, unknown>): Promise<T> {
   return data as T;
 }
 
+/** Woriki's self-checks (System health in Control). */
+export type HealthCheck = { ok: boolean; note: string; name?: string; ms?: number };
+export type HealthAdmin = {
+  latest: { checked_at: string; ok: boolean; results: Record<string, HealthCheck> } | null;
+  failing: { key: string; since: string; alerted: boolean; note: string | null }[];
+  rounds: { at: string; ok: boolean; failed: string[] }[];
+};
+/** Runs a fresh round of checks now (admins, at most every 30 seconds). */
+export async function runHealthChecks(): Promise<{ ok: boolean }> {
+  if (!supabase) throw new Error('Not connected.');
+  const { data, error } = await supabase.functions.invoke('health-check', { body: {} });
+  if (error) {
+    let msg = 'The checks could not run. Try again.';
+    try { msg = (await (error as { context?: Response }).context?.json())?.error ?? msg; } catch { /* keep default */ }
+    throw new Error(msg);
+  }
+  return data as { ok: boolean };
+}
+
 export type PayoutBank = { bank: string; account_number: string; account_name: string };
 export type PayoutRequest = {
   id: number; reference: string; amount_kobo: number; status: 'requested' | 'processing' | 'paid' | 'declined' | 'cancelled' | 'failed'; bank: PayoutBank; via: 'woriki' | 'bachs';
@@ -144,6 +163,7 @@ export const api = {
   whoami: () => rpc<{ is_admin: boolean; aal: string; label: string | null }>('admin_whoami'),
   admins: () => rpc<{ user_id: string; label: string; email: string; added_at: string }[]>('admin_admins'),
   overview: () => rpc<Overview>('admin_overview'),
+  health: () => rpc<HealthAdmin>('admin_health'),
   series: (days: number) => rpc<DayRow[]>('admin_series', { p_days: days }),
   traffic: (days: number) => rpc<{ pages: { path: string; views: number }[]; stores: { slug: string; views: number }[]; referrers: { host: string; views: number }[]; live_now: number }>('admin_traffic', { p_days: days }),
   delivery: (days: number) => rpc<Record<string, number>>('admin_delivery_summary', { p_days: days }),

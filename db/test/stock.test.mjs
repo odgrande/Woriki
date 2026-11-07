@@ -3919,3 +3919,75 @@ test('imported photos: queued once per link, copied by the job only, swapped eve
   const bundle = await admin.query(`insert into bundles (merchant_id, name, price_kobo, image_path) values ($1, 'Starter pack', 900000, $2) returning image_path`, [s.m.id, link]).then((r) => r.rows[0]);
   assert.equal(bundle.image_path, path);
 });
+
+// ---------------------------------------------------------------------------
+// Woriki checks itself: founders told on the second failed round and on recovery; the public
+// status page shows parts of Woriki in plain terms; Control shows every check.
+// ---------------------------------------------------------------------------
+test('health checks: alert after two failed rounds, recovery email, public status and Control detail', async () => {
+  const boss = await makeAdmin('health-boss@example.com');
+  const stranger = await newUser('health-stranger@example.com');
+  const round = (over = {}) => {
+    const keys = ['site', 'store', 'api', 'checkout', 'shipping', 'webhook', 'copier', 'bachs', 'shipbubble'];
+    const r = Object.fromEntries(keys.map((k) => [k, { ok: true, note: 'Working', name: k }]));
+    return service((c) => q1(c, 'select public.record_health($1::jsonb) as h', [JSON.stringify({ ...r, ...over })])).then((x) => x.h);
+  };
+  await assert.rejects(anon((c) => c.query(`select public.record_health('{}'::jsonb)`)), /permission denied/);
+  await assert.rejects(user(stranger, (c) => c.query(`select public.record_health('{}'::jsonb)`)), /permission denied/);
+  // Every founder is emailed; this founder's inbox is the one counted.
+  const alerts = () => admin.query(`select data from notifications where kind = 'health_alert' and to_email = 'health-boss@example.com' order by id`).then((r) => r.rows.map((x) => x.data));
+
+  // Other tests leave old emails in the queue (back-dated on purpose): a clean queue for this one.
+  await admin.query("update notifications set status = 'sent' where status = 'queued' and created_at < now() - interval '20 minutes'");
+  // The database's own checks are added to every round.
+  const first = await round();
+  for (const k of ['emails', 'bookings', 'photos', 'jobs']) assert.ok(first.results[k], k);
+
+  // Bachs fails once: recorded, nobody emailed yet (one slow answer must not wake the founders).
+  const bad = { bachs: { ok: false, note: 'Answered 502', name: 'bachs' } };
+  const r1 = await round(bad);
+  assert.equal(r1.ok, false);
+  assert.equal((await alerts()).length, 0);
+  // Still failing on the next round (15 minutes later): the founders are told, once.
+  await admin.query(`update health_state set failing_since = now() - interval '15 minutes' where key = 'bachs'`);
+  await round(bad);
+  await round(bad);
+  let a = await alerts();
+  assert.equal(a.length, 1);
+  assert.deepEqual([a[0].down[0].key, a[0].down[0].note, a[0].up.length], ['bachs', 'Answered 502', 0]);
+
+  // The public page: payments red, the rest green, no technical words.
+  const st = await anon((c) => q1(c, 'select public.system_status() as s')).then((r) => r.s);
+  assert.deepEqual(Object.fromEntries(st.parts.map((p) => [p.key, p.ok])), { checkout: true, delivery: true, notifications: true, payments: false, website: true });
+  assert.ok(st.checked_at);
+  assert.equal(JSON.stringify(st).includes('502'), false, 'no details on the public page');
+  assert.equal(st.days.length, 1);
+  assert.ok(st.days[0].ok < 1);
+
+  // Control: admins only, with every check and what is failing.
+  await assert.rejects(user(stranger, (c) => c.query('select public.admin_health()')), /admin_only/);
+  const h = await asAdmin(boss, (c) => q1(c, 'select public.admin_health() as h')).then((r) => r.h);
+  assert.equal(h.latest.results.bachs.note, 'Answered 502');
+  assert.deepEqual(h.failing.map((f) => [f.key, f.alerted]), [['bachs', true]]);
+  assert.ok(h.rounds[0].failed.includes('bachs'));
+
+  // Fixed: one "working again" email, and the state is clear.
+  await round();
+  a = await alerts();
+  assert.equal(a.length, 2);
+  assert.deepEqual([a[1].down.length, a[1].up[0].key], [0, 'bachs']);
+  assert.equal(await admin.query(`select count(*)::int n from health_state where failing_since is not null`).then((r) => r.rows[0].n), 0);
+  await round();
+  assert.equal((await alerts()).length, 2, 'no more emails while all is well');
+
+  // An email stuck in the queue for 20 minutes is a problem the database sees by itself.
+  await admin.query(`insert into notifications (kind, dedupe_key, to_email, created_at) values ('health_alert', 'stuck-test', 'x@example.com', now() - interval '30 minutes')`);
+  const stuck = await round();
+  assert.equal(stuck.results.emails.ok, false);
+  await admin.query(`delete from notifications where dedupe_key = 'stuck-test'`);
+
+  // The 8am digest carries the last 24 hours.
+  const day = await service((c) => q1(c, 'select public.health_day() as d')).then((r) => r.d);
+  assert.ok(Number(day.rounds) >= 7);
+  assert.ok(Number(day.good) < Number(day.rounds));
+});

@@ -34,6 +34,7 @@ const groups: { title: string; links: { label: string; to: string }[] }[] = [
       { label: 'Contact', to: '/contact' },
       { label: 'Report a problem', to: '/report' },
       { label: 'Updates', to: '/updates' },
+      { label: 'Status', to: '/status' },
     ],
   },
   {

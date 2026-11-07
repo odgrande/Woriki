@@ -4,6 +4,7 @@ import { naira } from '../../lib/money';
 import { api, type DayRow } from '../../lib/admin';
 import { Err, Head, Panel, Tile, useLoad } from './ui';
 import ActivityFeed from './Activity';
+import Health from './Health';
 
 const n = (v: unknown) => Number(v ?? 0).toLocaleString('en-NG');
 /** Big amounts in short form so they fit a tile: N12.8m, N482k. */
@@ -66,6 +67,7 @@ export default function Overview() {
         <Tile label="Held accounts" value={n(v.users_blocked)} onClick={() => nav('/admin/users?status=suspended')} />
         <Tile label="Emails" value={n(v.emails_queued)} note={`queued · ${n(v.emails_failed_7d)} failed this week`} hot={Number(v.emails_failed_7d) > 0} />
       </div>
+      <Health />
       <div className="grid xl:grid-cols-2 gap-0.5 bg-ink border-beam-b">
         <Panel title="Paid sales · 30 days">{s.data ? <Bars rows={s.data} pick={(r) => Number(r.sales_kobo)} money /> : null}</Panel>
         <Panel title="Visitors · 30 days">{s.data ? <Bars rows={s.data} pick={(r) => Number(r.visitors)} /> : null}</Panel>

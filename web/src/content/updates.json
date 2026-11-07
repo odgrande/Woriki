@@ -1,5 +1,11 @@
 [
   {
+    "id": "status-page",
+    "date": "2026-11-07",
+    "title": "Woriki status page",
+    "summary": "woriki.app/status shows, in green, that the website, checkout, payments, delivery and emails are working. Woriki checks itself every 15 minutes, day and night; if a part has a problem it turns red here, and the Woriki team is told at once. Free, for everyone."
+  },
+  {
     "id": "delivery-other-states",
     "date": "2026-11-04",
     "title": "Buyers in other states: courier prices and bus parks",
