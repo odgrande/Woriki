@@ -3991,3 +3991,27 @@ test('health checks: alert after two failed rounds, recovery email, public statu
   assert.ok(Number(day.rounds) >= 7);
   assert.ok(Number(day.good) < Number(day.rounds));
 });
+
+// Woriki's server functions read some tables directly (bank accounts for withdrawals, payouts,
+// courier settings...). Every table, including ones added later, must be readable by the server.
+test('the server (service role) can read and write every table, so no function is refused', async () => {
+  const { rows } = await admin.query(`
+    select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
+     where n.nspname = 'public' and c.relkind in ('r', 'p')
+       and c.relname <> 'platform_admins'
+       and not (has_table_privilege('service_role', c.oid, 'select') and has_table_privilege('service_role', c.oid, 'insert')
+                and has_table_privilege('service_role', c.oid, 'update') and has_table_privilege('service_role', c.oid, 'delete'))`);
+  assert.deepEqual(rows.map((r) => r.relname), [], 'tables the server cannot use');
+  // Founders are added in the SQL editor only: the server reads the list but can never add to it.
+  assert.equal(await admin.query("select has_table_privilege('service_role', 'public.platform_admins', 'select') r, has_table_privilege('service_role', 'public.platform_admins', 'insert') w").then((r) => [r.rows[0].r, r.rows[0].w].join()), 'true,false');
+  // A table made after this migration gets the same rights by itself.
+  await admin.query('create table public.zz_new_table_check (id int)');
+  assert.equal(await admin.query(`select has_table_privilege('service_role', 'public.zz_new_table_check', 'select') ok`).then((r) => r.rows[0].ok), true);
+  await admin.query('drop table public.zz_new_table_check');
+  // The withdrawal read that failed: the service role reads an approved bank account.
+  const s = await ownedStore('service-read-shop');
+  await admin.query(`insert into store_payout_banks (merchant_id, bank, bank_code, account_number, account_name, status)
+    values ($1, 'FCMB Plc', '214', '0123451010', 'SERVICE READ SHOP', 'approved')`, [s.m.id]);
+  const b = await service((c) => q1(c, 'select status from public.store_payout_banks where merchant_id = $1', [s.m.id]));
+  assert.equal(b.status, 'approved');
+});
