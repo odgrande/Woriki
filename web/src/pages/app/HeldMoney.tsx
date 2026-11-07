@@ -54,6 +54,7 @@ export default function HeldMoney({ merchantId, direct }: { merchantId: string; 
   const [own, setOwn] = useState<Own | null>(null);
   const [ownErr, setOwnErr] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
+  const [checkedAt, setCheckedAt] = useState<Date | null>(null);
 
   const load = useCallback(async () => {
     const [{ data }, mine] = await Promise.all([
@@ -61,12 +62,21 @@ export default function HeldMoney({ merchantId, direct }: { merchantId: string; 
       direct ? supabase!.functions.invoke('connect-payouts', { body: { merchant_id: merchantId, action: 'overview' } }) : Promise.resolve(null),
     ]);
     setO(data as Overview | null);
+    setCheckedAt(new Date());
     if (mine) {
       if (mine.error) setOwnErr(await fnError(mine.error, 'Could not read your balance from the payment provider.'));
       else { setOwn(mine.data as Own); setOwnErr(null); }
     }
   }, [merchantId, direct]);
   useEffect(() => { load(); }, [load]);
+  // A withdrawal on its way: ask again every 30 seconds while the page is open (each ask also
+  // checks with the payment provider), so it turns into "landed" by itself.
+  const travelling = !!o?.payouts.some((p) => p.via === 'bachs' && (p.status === 'requested' || p.status === 'processing'));
+  useEffect(() => {
+    if (!travelling) return;
+    const id = window.setInterval(() => { if (document.visibilityState === 'visible') load(); }, 30_000);
+    return () => window.clearInterval(id);
+  }, [travelling, load]);
 
   if (!o) return null;
   const open = o.payouts.find((p) => p.status === 'requested' || p.status === 'processing');
@@ -104,7 +114,7 @@ export default function HeldMoney({ merchantId, direct }: { merchantId: string; 
             </div>
           </div>
           {own && own.disputes_kobo > 0 && <p className="text-sm font-semibold">{naira(own.disputes_kobo)} is held while a buyer’s card dispute is open.</p>}
-          {open ? <OpenPayout p={open} merchantId={merchantId} onDone={load} />
+          {open ? <OpenPayout p={open} merchantId={merchantId} onDone={load} checkedAt={checkedAt} />
             : bankBlock ? <p className="text-sm font-semibold">{bankBlock}</p>
             : own && <Withdraw max={Math.max(own.available_kobo - own.fee_kobo, 0)} min={o.min_kobo} minutes={o.code_minutes} bank={o.bank!}
                 note={`The bank transfer fee of ${naira(own.fee_kobo)} comes off your balance on top.`}
@@ -218,13 +228,19 @@ export default function HeldMoney({ merchantId, direct }: { merchantId: string; 
 }
 
 /** A withdrawal that is under way. Woriki ones can still be cancelled. */
-function OpenPayout({ p, merchantId, onDone }: { p: Overview['payouts'][number]; merchantId: string; onDone: () => void }) {
+function OpenPayout({ p, merchantId, onDone, checkedAt = null }: { p: Overview['payouts'][number]; merchantId: string; onDone: () => void; checkedAt?: Date | null }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   return (
     <div className="border-2 border-signal bg-paper p-4 flex flex-wrap items-center gap-3">
       <p className="text-sm flex-1 min-w-[220px]"><b>{naira(p.amount_kobo)}</b> ({p.reference}) to {p.bank}{' '}
         {p.via === 'bachs' ? 'is on its way. Most transfers land within minutes; we email you when it does.' : 'is with Woriki. We send it within 2 working days and email you the transfer reference.'}</p>
+      {p.via === 'bachs' && (
+        <p className="w-full font-tech text-[10px] uppercase opacity-70 flex items-center gap-2">
+          <Loader2 className="w-3 h-3 animate-spin" aria-hidden />
+          {p.status === 'processing' ? 'With the bank now' : 'Sending to the bank'}{checkedAt ? ` · checked ${checkedAt.toLocaleTimeString('en-NG', { hour: '2-digit', minute: '2-digit' })}, again every 30 seconds` : ''}
+        </p>
+      )}
       {p.via === 'woriki' && p.status === 'requested' && <button disabled={busy} onClick={async () => {
         setBusy(true); setErr(null);
         const { error } = await supabase!.rpc('cancel_payout', { p_merchant: merchantId, p_id: p.id });
