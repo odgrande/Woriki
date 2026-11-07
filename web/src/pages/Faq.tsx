@@ -1,8 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import {
-  ArrowRight, BadgeCheck, Clock, Globe, Lock, MessageCircle, Package, Smartphone, Store, Truck, Users,
-} from 'lucide-react';
+import { ArrowRight, BadgeCheck, BookOpen, Clock, Globe, Lock, MessageCircle, Package, Smartphone, Store, Truck, Users } from 'lucide-react';
 import PageShell from '../components/PageShell';
 import HowItWorksFilm from '../components/HowItWorksFilm';
 import { EmailLink } from '../components/SiteFooter';
@@ -147,6 +145,16 @@ export default function Faq() {
   const { t } = useSiteLang();
   return (
     <PageShell title="How Woriki works." kicker="FAQ · explained with examples">
+      <Link to="/docs" className="group mb-10 border-beam bg-slab hover:bg-black hover:text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 lg:p-6">
+        <span className="flex items-start gap-4">
+          <BookOpen className="w-8 h-8 shrink-0 text-signal" aria-hidden />
+          <span>
+            <span className="block font-extrabold uppercase text-lg tracking-tight">{t('Want it step by step?')}</span>
+            <span className="block opacity-70 group-hover:opacity-90">{t('The guides walk you through every screen: your first products, orders, getting paid, couriers and bus parks.')}</span>
+          </span>
+        </span>
+        <span className="label text-[11px] flex items-center gap-2 shrink-0">{t('Open the guides')} <ArrowRight className="w-4 h-4" /></span>
+      </Link>
       <section className="mb-16">
         <h2 className="text-2xl lg:text-3xl font-extrabold uppercase tracking-tight mb-2">{t('Woriki in one minute')}</h2>
         <p className="opacity-70 mb-6 max-w-[65ch]">{t('One seller, five steps. Mama Bisi and Tunde are examples, not real customers.')}</p>

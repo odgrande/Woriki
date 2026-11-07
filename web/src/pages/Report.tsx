@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Check, Flag, Lightbulb } from 'lucide-react';
+import { ArrowRight, Check, Flag, Lightbulb } from 'lucide-react';
 import PageShell from '../components/PageShell';
 import { supabase } from '../lib/supabase';
 import { friendlyError } from '../lib/auth';
@@ -64,7 +64,9 @@ export default function Report() {
   const field = 'border-beam bg-paper px-4 py-3 font-tech text-sm w-full';
   return (
     <PageShell title="Report a problem." kicker="Report">
-      <form onSubmit={send} className="grid gap-6 max-w-2xl">
+      {/* The form, and beside it on big screens (under it on phones) what happens next. */}
+      <div className="grid lg:grid-cols-[minmax(0,1fr)_22rem] gap-10 lg:gap-12 items-start">
+      <form onSubmit={send} className="grid gap-6 min-w-0">
         <div className="grid grid-cols-2 gap-0.5 bg-ink border-beam" role="radiogroup" aria-label={t('What is this about')}>
           {([['store', 'A store on Woriki', Flag], ['feedback', 'Woriki itself', Lightbulb]] as const).map(([v, label, Icon]) => (
             <button key={v} type="button" role="radio" aria-checked={kind === v} onClick={() => { setKind(v); setReason(''); }}
@@ -104,6 +106,37 @@ export default function Report() {
         <button disabled={busy} className="justify-self-start bg-signal text-white px-8 py-3.5 font-bold uppercase hover:bg-ink disabled:opacity-60">{busy ? t('Sending…') : t('Send to Woriki')}</button>
         <p className="text-xs opacity-70 max-w-[60ch]">{t('Reports go to the Woriki team only, never to the store. We use them to keep Woriki safe, as our')} <Link to="/privacy" className="underline">{t('privacy policy')}</Link> {t('explains. In an emergency, call the police on 112.')}</p>
       </form>
+
+      <aside className="grid gap-6 lg:sticky lg:top-24" aria-label={t('What happens next')}>
+        <section className="border-beam bg-paper p-5 grid gap-3">
+          <h2 className="label text-[11px]">{t('What happens next')}</h2>
+          <ol className="grid gap-3 text-sm">
+            {[
+              'Woriki reads every report, usually within one working day.',
+              'We look at the order and the payment, and talk to the store.',
+              'A store that broke the rules can be paused or closed.',
+              'If you left your email, we reply to you.',
+            ].map((line, i) => (
+              <li key={line} className="grid grid-cols-[1.75rem_1fr] gap-3 items-start">
+                <span className="w-7 h-7 grid place-items-center bg-ink text-concrete font-tech text-xs" aria-hidden>{i + 1}</span>
+                <span className="leading-snug pt-1">{t(line)}</span>
+              </li>
+            ))}
+          </ol>
+        </section>
+        {kind === 'store' && (
+          <section className="border-l-4 border-signal bg-paper p-5 grid gap-1 text-sm">
+            <b className="uppercase tracking-tight">{t('Paid and no order?')}</b>
+            <p className="opacity-85">{t('If you paid and did not get your order, also email')} <a className="underline" href="mailto:refunds@woriki.app">refunds@woriki.app</a> {t('with your order number, so we can look at the payment.')}</p>
+          </section>
+        )}
+        <nav className="border-beam grid divide-y-2 divide-ink" aria-label={t('More help')}>
+          {([['/track', 'Track an order'], ['/docs#buyer-problem', 'Step-by-step guides'], ['/status', 'Is Woriki working?'], ['/contact', 'Contact Woriki']] as const).map(([to, label]) => (
+            <Link key={to} to={to} className="px-5 py-3.5 flex items-center justify-between gap-3 font-bold uppercase text-xs hover:bg-ink hover:text-concrete">{t(label)} <ArrowRight className="w-4 h-4 shrink-0" /></Link>
+          ))}
+        </nav>
+      </aside>
+      </div>
     </PageShell>
   );
 }

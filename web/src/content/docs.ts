@@ -1,0 +1,305 @@
+// Woriki guides (woriki.app/docs): step by step, in the words sellers see on screen.
+// Each guide has an id used in links (woriki.app/docs#add-products) and by the dashboard's
+// "How this works" links. Only what works today; menu names exactly as in the dashboard.
+
+export type Guide = {
+  id: string;
+  title: string;
+  /** One or two sentences: what it is and why it helps. */
+  intro: string;
+  /** Where to find it, as the seller sees it. */
+  where?: string;
+  steps: string[];
+  /** A worked example, a wholesaler's day. */
+  example?: string;
+  tip?: string;
+  plan?: 'pro';
+};
+export type Section = { id: string; title: string; who: 'sellers' | 'buyers' | 'everyone'; guides: Guide[] };
+
+export const DOCS: Section[] = [
+  {
+    id: 'start', title: 'Getting started', who: 'sellers', guides: [
+      {
+        id: 'open-store', title: 'Open your store', intro: 'Your Woriki store is your own website, your stock book and your order book in one. It is free.',
+        where: 'woriki.app → Start free',
+        steps: [
+          'Go to woriki.app and tap Start free. Sign in with your email: Woriki sends you a code, nothing to remember.',
+          'Type your store’s name. Your store’s web address is woriki.app/s/ followed by its short name.',
+          'Set up the authenticator app on your phone when Woriki asks. It keeps your money and your store safe, even if someone learns your email code.',
+          'Follow the list on Today: add at least 3 products, your WhatsApp number and the town you send from. Then buyers can order.',
+        ],
+        example: 'Mama Bisi opens “Mama Bisi Beads” in the evening, adds 3 necklaces from her phone gallery, her WhatsApp number and “Lagos Island”. The next morning she sends her store link to her WhatsApp buyers.',
+      },
+      {
+        id: 'switch', title: 'Bring your products in (Switch to Woriki)', intro: 'Already selling on Shopify, WooCommerce, a spreadsheet or WhatsApp? Bring everything in at once instead of typing it again.',
+        where: 'Dashboard → Switch & import',
+        steps: [
+          'Shopify, WooCommerce or a spreadsheet: export your products as a CSV file and drop it in. Woriki matches the columns, colours and photos for you.',
+          'A WhatsApp price list: paste the list you send buyers, one item per line. Prices, colours and wholesale prices are read for you.',
+          'Photos on your phone: pick up to 60 photos. Each becomes a product; give two photos the same name and they become one product in two colours.',
+          'Check everything on the screen before saving. Nothing is saved until you tap to save it.',
+          'Photos from your old store are copied into Woriki by themselves, a few every two minutes, so they stay even after the old store closes. Switch & import shows how many are done.',
+        ],
+        tip: 'Then use “Tell your buyers” on the same page: a ready message with your new store link, to send on WhatsApp, post on your status and put in your Instagram bio.',
+      },
+      {
+        id: 'store-design', title: 'Make the store look like yours', intro: 'Your logo, banner, colours and about page, so buyers see your brand, not Woriki’s.',
+        where: 'Dashboard → Store design',
+        steps: ['Upload your logo and a banner photo.', 'Pick your colours and the layout.', 'Write a short about text: what you sell and where your shop is.', 'Check the preview: it uses your real products, exactly as buyers see them.'],
+      },
+    ],
+  },
+  {
+    id: 'products', title: 'Products and stock', who: 'sellers', guides: [
+      {
+        id: 'add-products', title: 'Add a product with colours and sizes', intro: 'One product, every colour and size in one grid, each with its own stock and photo.',
+        where: 'Dashboard → Products → Add product',
+        steps: [
+          'Type the product name and a short description.',
+          'Add one row for each colour or size: its price, stock and photo. Tap a colour and the photo changes to that colour on your store.',
+          'Add the wholesale price and the number of pieces that unlocks it, if you sell wholesale.',
+          'Add what you paid per piece (cost) if you want Woriki to show your real profit.',
+          'Save. The product is on your store at once.',
+        ],
+        example: 'Gold earrings: Gold (₦5,000, 40 pieces), Silver (₦4,500, 25 pieces). Wholesale ₦3,500 from 12 pieces.',
+      },
+      {
+        id: 'wholesale', title: 'Wholesale prices and resellers', intro: 'One link, two prices. Approved resellers see wholesale prices; everyone else sees retail.',
+        where: 'Dashboard → Wholesalers, and Settings',
+        steps: [
+          'Set each product’s wholesale price and the quantity that unlocks it (Products).',
+          'Choose in Settings whether buying that quantity unlocks wholesale for anyone, or only for approved resellers. You can also make the store wholesale only.',
+          'Resellers tap “Reseller? Get wholesale prices” on your store and send their details.',
+          'Approve them in Wholesalers. From then on they see wholesale prices on every order, even for a few pieces.',
+        ],
+      },
+      {
+        id: 'stock', title: 'One stock count for website, WhatsApp and stall', intro: 'Every sale, wherever it happens, comes off the same number, so you never sell what you no longer have.',
+        where: 'Dashboard → Stock',
+        steps: [
+          'Online orders and WhatsApp orders take their pieces off by themselves.',
+          'For a sale at the stall, tap the item in Stock and record the sale. It works without data and syncs when the network is back.',
+          'New goods arrived? Tap the item and record the new stock.',
+          'Stock shows how many days each item will last at your sales speed, and a reorder list you can send your supplier.',
+        ],
+        tip: 'On Pro you can say it the way you talk, in English or Pidgin: “sold three gold earrings”, and Stock records it.',
+      },
+      {
+        id: 'bundles', title: 'Bundles and sets', intro: 'Sell a set of your items at one price, like “Starter set: 2 necklaces + 1 bracelet”, from the stock you already have.',
+        where: 'Dashboard → Bundles',
+        steps: ['Name the bundle and pick what is inside.', 'Set one price for the set.', 'When a bundle sells, each piece inside comes off its own stock.'],
+      },
+      {
+        id: 'price-list', title: 'Your price list for WhatsApp Status', intro: 'Today’s stock with your retail and wholesale prices as a picture, ready for WhatsApp Status.',
+        where: 'Dashboard → Price list',
+        steps: ['Open Price list. The picture uses today’s real stock and prices.', 'Save it, or share it to WhatsApp.', 'On Pro, Woriki emails it to you every morning at 7:30.'],
+      },
+    ],
+  },
+  {
+    id: 'orders', title: 'Orders', who: 'sellers', guides: [
+      {
+        id: 'order-steps', title: 'From paid to delivered', intro: 'Every order moves through the same steps, and the buyer’s tracking link moves with it, so they stop calling to ask.',
+        where: 'Dashboard → Orders',
+        steps: [
+          'Paid: the money is in. You get an email, and a pop-up if phone alerts are on.',
+          'Packed: tap Mark packed when it is ready.',
+          'Sent: book a courier from the order, or type the waybill yourself (bus park, your own rider).',
+          'At the park: for bus park deliveries, when it has arrived for the buyer to collect.',
+          'Delivered: the buyer is told, and a day later asked how it went.',
+        ],
+        tip: 'Tick several orders to pack, print packing slips, book couriers or export them all at once.',
+      },
+      {
+        id: 'whatsapp-orders', title: 'WhatsApp orders paid to you directly', intro: 'Orders agreed in a chat still get a number, held pieces and a tracking link. The buyer pays you directly; Woriki never touches that money.',
+        where: 'Dashboard → WhatsApp order, then Orders',
+        steps: [
+          'In WhatsApp order, pick the items and the buyer. The pieces are held for them.',
+          'Send the message Woriki writes: the order, the total and how to pay you.',
+          'When the money shows in your own bank app, open the order and tap Payment received.',
+          'From there it moves like any order: packed, sent, delivered.',
+        ],
+        tip: 'Check your bank app, never a screenshot: screenshots and forwarded SMS can be faked.',
+      },
+      {
+        id: 'undo-payment', title: 'Undo a payment you confirmed by mistake', intro: 'Tapped Payment received but the money never came? Undo it before anything leaves your shop.',
+        where: 'Orders → the order’s menu → Undo payment received',
+        steps: [
+          'Open the order and tap Undo payment received.',
+          'The pieces come back to your stock, held for that buyer, and the order waits for payment again.',
+          'If automatic courier booking is on, Woriki waits 15 minutes before booking after a WhatsApp payment, so you have time. If a courier was already booked, cancel it in Shipbubble.',
+          'Report the buyer to Woriki from the order if they tried to trick you.',
+        ],
+      },
+      {
+        id: 'invoices', title: 'Invoices, and selling on credit', intro: 'Send an invoice as a link and PDF. Sell on credit and Woriki keeps count of who owes you.',
+        where: 'Dashboard → Invoices',
+        steps: [
+          'Make an invoice: the buyer, the items and the prices.',
+          'Send it on WhatsApp or by email. When paid, it becomes an order by itself.',
+          'Giving the goods now and being paid later? Tick “Goods given now”: the goods come off your stock and the buyer shows in Who owes you.',
+          'Late payers with an email are reminded by themselves; one tap sends a polite WhatsApp reminder.',
+        ],
+        example: 'Chidi takes 3 cartons on Monday and promises to pay Friday. Tick “Goods given now”. Friday evening Who owes you still shows Chidi, ₦180,000, so you send the reminder.',
+      },
+      {
+        id: 'messages', title: 'Messages with buyers', intro: 'Talk to buyers about their orders inside Woriki, with scam warnings, without giving out your number.',
+        where: 'Dashboard → Messages',
+        steps: ['Open a buyer’s order and write to them.', 'They read and answer in My orders, and get an email.', 'Free stores have a monthly number of new conversations; Pro has no limit.'],
+      },
+    ],
+  },
+  {
+    id: 'paid', title: 'Getting paid', who: 'sellers', guides: [
+      {
+        id: 'get-paid', title: 'Verify your store and get paid', intro: 'Buyers pay straight into your own payment account with Bachs, Woriki’s licensed payment provider. Woriki never holds a store’s money and takes no fee on your sales.',
+        where: 'Dashboard → Verify & get paid',
+        steps: [
+          'Open your payment account with Bachs from Verify & get paid. It takes a few minutes.',
+          'Check your identity, and add your BVN when asked.',
+          'Add the business bank account your money goes to. It must be in your store’s name or your CAC business name; Woriki checks it, usually within 1 working day.',
+          'When all three are done, your store gets the verified badge, and buyers can pay you by card or bank transfer.',
+        ],
+        tip: 'Until then, buyers order on WhatsApp and pay you directly. Woriki still holds the pieces and tracks the order.',
+      },
+      {
+        id: 'withdraw', title: 'Withdraw to your bank', intro: 'Move your money to your bank account in two steps, with a code emailed to you, so nobody else can do it.',
+        where: 'Verify & get paid → Your balance',
+        steps: [
+          'Type the amount (from ₦1,000) and tap to withdraw.',
+          'Woriki emails the store owner a code, valid for 10 minutes. Type it to confirm.',
+          'Most transfers land within minutes. Woriki emails you when it does.',
+        ],
+        tip: 'For your safety, a new or changed bank account can receive money 48 hours after it is added, and only once Woriki has approved it. Saving the bank details again, or renaming the store, means Woriki checks the account again.',
+      },
+    ],
+  },
+  {
+    id: 'delivery', title: 'Delivery', who: 'sellers', guides: [
+      {
+        id: 'couriers', title: 'Connect your courier account (Shipbubble)', intro: 'Shipbubble books GIG, Kwik, DHL and other couriers from one account. Connect it once and couriers are booked from your orders, with the waybill and tracking added by themselves.',
+        where: 'Settings → Delivery',
+        steps: [
+          'Create a free account at shipbubble.com and fund its wallet: couriers are paid from it.',
+          'In Shipbubble: Settings, API keys. Copy your key (it starts with sb_).',
+          'Paste it in Woriki with the address couriers pick up from, and tap Connect Shipbubble.',
+          'Set the webhook address Woriki shows you in Shipbubble, so courier updates arrive live.',
+        ],
+        example: 'You fund the wallet with ₦50,000. A Lagos to Ado-Ekiti delivery costs ₦9,800: the buyer pays ₦9,800 to you with the goods, and the same ₦9,800 leaves your wallet for GIG. Delivery costs you nothing.',
+      },
+      {
+        id: 'courier-checkout', title: 'Buyers pay the courier at checkout', intro: 'With Shipbubble connected, buyers type their address, see live courier prices, pick one and pay its exact price with the goods, straight to you.',
+        where: 'Settings → Delivery → Buyers pay the courier at checkout',
+        steps: [
+          'Leave “Buyers pay the courier at checkout” ticked (it is on when you connect).',
+          'Buyers see the prices for their own address and the weight of their order, and pick one.',
+          'When they pay, Woriki books exactly that courier by itself, if “Book couriers by themselves” is on.',
+          'If no price comes back for an address, the buyer can still order and you agree delivery with them.',
+        ],
+      },
+      {
+        id: 'auto-book', title: 'Couriers booked by themselves, and your limit', intro: 'When an order is paid, Woriki books the courier the buyer paid for, or the cheapest one, without you lifting a finger.',
+        where: 'Settings → Delivery → Book couriers by themselves',
+        steps: [
+          'Tick “Book couriers by themselves”.',
+          'Set “Book by itself only up to” (₦10,000 to start). When the buyer did not pay for the courier, say a WhatsApp order, a dearer courier waits for you with a note on the order.',
+          'A courier the buyer already paid for is always booked.',
+        ],
+      },
+      {
+        id: 'bus-parks', title: 'Send to a bus park', intro: 'For buyers in other states who collect from a motor park, the way wholesale goods travel every day.',
+        where: 'Settings → Bus parks',
+        steps: [
+          '“Send to a bus park” is on at checkout for every store. Untick it in Settings if you never send that way.',
+          'Leave the bus fee empty and the buyer pays it when they collect, or set an amount and it is added to their order, paid to you.',
+          'The buyer names the park they collect from, their town and the bus company they like.',
+          'Put the goods on the bus, then mark the order Sent and type the bus waybill. Mark At the park when it arrives.',
+        ],
+        example: 'Tunde in Ado-Ekiti picks Ajilosun Motor Park. You load his 4 cartons on an Ekiti bus at the park in Lagos on Tuesday and type waybill EK-2214. On Wednesday his link says “At the park” and he collects them.',
+      },
+      {
+        id: 'pickup', title: 'Pickup from your shops', intro: 'Buyers can collect for free from your shop or pickup point, with your opening hours and a map.',
+        where: 'Settings → Shops & pickup points, and Opening hours',
+        steps: ['Add each shop with its area, hours and phone, and tick pickup.', 'Set your opening hours: your store shows “Open now” or when it opens next.', 'Buyers choose Pick up at checkout and see where.'],
+      },
+      {
+        id: 'tracking', title: 'Tracking links for buyers', intro: 'Every buyer gets a link that shows each step, with the waybill and a map when a courier carries it.',
+        steps: ['The link is in the buyer’s receipt email and on their order.', 'It moves by itself when you mark a step, or when the courier sends an update.', 'Buyers can turn on phone alerts on that page when your store is on Pro.'],
+      },
+    ],
+  },
+  {
+    id: 'grow', title: 'Growing your store', who: 'sellers', guides: [
+      {
+        id: 'market', title: 'Woriki Market', intro: 'A free page where buyers find stores by market and by what they sell.',
+        where: 'Dashboard → Market & Pro',
+        steps: ['Switch your store onto Woriki Market.', 'Your store shows under your market and your goods. “Top” stores are ranked by real paid and delivered orders, never by payment.', 'Featured spots are paid adverts, always marked as such.'],
+      },
+      {
+        id: 'reviews', title: 'Reviews from real buyers', intro: 'Only a buyer whose order was delivered can review it, once, so every star is from a real purchase.',
+        steps: ['A day after delivery, the buyer is asked how it went (at most once a week per store).', 'Reviews show on your store, and stars on Woriki Market.', 'Woriki hides reviews that break the rules.'],
+      },
+      {
+        id: 'pro', title: 'Pro, and the 30-day trial', intro: 'Free stays free forever. Pro adds tools for stores that are growing.', plan: 'pro',
+        where: 'Dashboard → Market & Pro',
+        steps: ['Try every Pro feature free for 30 days.', 'Pro adds your own web address, an Instagram and Facebook shop, low-stock alerts, bulk order tools, staff accounts, speak to record stock and more.', 'See every feature and what is Free or Pro on the Features page.'],
+      },
+      {
+        id: 'own-domain', title: 'Your own web address', intro: 'shop.yourname.com, with your Woriki store on it.', plan: 'pro',
+        where: 'Dashboard → Market & Pro',
+        steps: ['Type the address you want (you must own the name, for example from your domain company).', 'Add the record Woriki shows you at your domain company.', 'Woriki switches it on and tells you. Your woriki.app link keeps working too.'],
+      },
+    ],
+  },
+  {
+    id: 'team', title: 'Team, alerts and security', who: 'sellers', guides: [
+      {
+        id: 'phone-alerts', title: 'Phone alerts for new orders', intro: 'A pop-up on your phone the moment an order comes in, even with Woriki closed.',
+        where: 'Settings → Phone alerts',
+        steps: ['Open Settings on the phone you want alerts on.', 'Tick “This is my own phone” and turn alerts on. Allow notifications when the phone asks.', 'Tap Send a test alert: it pops up within a minute.', 'Nothing? Allow notifications for woriki.app in Chrome’s site settings, and check the phone is not on Do not disturb.'],
+      },
+      {
+        id: 'staff', title: 'Staff accounts and permissions', intro: 'Let your staff record sales and pack orders without seeing your money.', plan: 'pro',
+        where: 'Settings → Team',
+        steps: ['Invite a staff member by email or WhatsApp.', 'Tick what they may do: stock, orders, products, buyers, invoices.', 'Only the owner sees the balance, withdraws and changes the bank account.'],
+      },
+      {
+        id: 'security', title: 'Keeping your account safe', intro: 'Your money and store are protected by a second step only your phone can do.',
+        where: 'Settings → Sign-in security',
+        steps: ['Every store owner uses an authenticator app. Money and team actions ask for its code.', 'You get an email for every new sign-in, and see your recent sign-ins in Settings.', 'Lost a phone? Sign out everywhere else from Settings, then email support@woriki.app from your account’s email.'],
+      },
+    ],
+  },
+  {
+    id: 'buyers', title: 'For buyers', who: 'buyers', guides: [
+      {
+        id: 'buying', title: 'How to buy', intro: 'Pick what you want, check out, and pay on a secure page or on WhatsApp.',
+        steps: ['Add items to your cart. A Checkout bar follows you on every page.', 'Type your name, phone and how you get it: delivery, a bus park, or pickup.', 'Pay by card or bank transfer on the secure payment page, or, for stores that take orders on WhatsApp, send the order and pay the store directly.', 'You get a receipt and a tracking link by email.'],
+      },
+      {
+        id: 'buyer-tracking', title: 'Track your order', intro: 'Your tracking link shows every step, so you never need to call.',
+        steps: ['Open the link in your receipt, or Track an order on woriki.app with your order number.', 'Every order from a store is under My orders when you sign in with the same email.', 'Collecting from a bus park? The link shows the waybill and says when it is at the park.'],
+      },
+      {
+        id: 'buyer-problem', title: 'A problem with an order', intro: 'The store handles the goods and the delivery; Woriki steps in when something is wrong.',
+        steps: ['Message the store from your order first.', 'No answer, or you think it is a scam? Use Report a problem (woriki.app/report) with your order number. It goes straight to the Woriki team.', 'If an item sold out before your payment landed, you get a full refund.'],
+      },
+    ],
+  },
+  {
+    id: 'help', title: 'Help and status', who: 'everyone', guides: [
+      {
+        id: 'status', title: 'Is Woriki working?', intro: 'Woriki checks itself every 15 minutes, day and night.',
+        steps: ['woriki.app/status shows each part of Woriki: green when it works, red if it has a problem.', 'The Woriki team is told the moment something fails, and the page turns green again when it is fixed.'],
+      },
+      {
+        id: 'contact', title: 'Contact Woriki', intro: 'Questions, ideas or problems: we read everything.',
+        steps: ['Email support@woriki.app, or use the Contact page.', 'Say your store name and, for an order, its number (WRK-…).', 'For a scam or an unsafe store, use Report a problem instead: it is faster.'],
+      },
+    ],
+  },
+];
+
+/** Every guide, for the dashboard's "How this works" links and the search. */
+export const GUIDES = DOCS.flatMap((s) => s.guides.map((g) => ({ ...g, section: s.title })));

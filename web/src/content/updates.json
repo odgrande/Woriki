@@ -1,5 +1,11 @@
 [
   {
+    "id": "guides",
+    "date": "2026-11-07",
+    "title": "Step-by-step guides",
+    "summary": "woriki.app/docs walks you through every screen: opening your store, bringing products in, stock, orders and WhatsApp orders, invoices and credit, getting paid, couriers and bus parks, your team and your phone alerts. Every dashboard page now has a “How this works” link to its guide."
+  },
+  {
     "id": "status-page",
     "date": "2026-11-07",
     "title": "Woriki status page",

@@ -26,6 +26,7 @@ const groups: { title: string; links: { label: string; to: string }[] }[] = [
   {
     title: 'Help',
     links: [
+      { label: 'Guides and documentation', to: '/docs' },
       { label: 'How Woriki works', to: '/faq' },
       { label: 'All features, A to Z', to: '/features' },
       { label: 'Track an order', to: '/track' },

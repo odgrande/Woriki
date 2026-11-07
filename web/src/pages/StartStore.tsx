@@ -272,8 +272,8 @@ export default function StartStore() {
       <footer className="grid font-tech text-[10px] uppercase sm:flex sm:flex-wrap sm:items-center sm:justify-between sm:gap-4 sm:px-10 sm:py-6">
         <nav aria-label={t('More')} className="grid grid-cols-2 gap-0.5 bg-ink border-y-2 border-ink sm:order-2 sm:flex sm:flex-wrap sm:gap-4 sm:bg-transparent sm:border-0">
           <Link to="/" className="col-span-2 bg-concrete py-3.5 text-center hover:text-signal sm:bg-transparent sm:p-0">{t('Woriki home')}</Link>
-          {([['/faq', 'FAQ'], ['/contact', 'Contact'], ['/terms', 'Terms'], ['/privacy', 'Privacy']] as const).map(([to, label]) => (
-            <Link key={to} to={to} className="bg-concrete py-3.5 text-center hover:text-signal sm:bg-transparent sm:p-0">{t(label)}</Link>
+          {([['/docs', 'Guides'], ['/faq', 'FAQ'], ['/contact', 'Contact'], ['/terms', 'Terms'], ['/privacy', 'Privacy']] as const).map(([to, label], i, all) => (
+            <Link key={to} to={to} className={`bg-concrete py-3.5 text-center hover:text-signal sm:bg-transparent sm:p-0 ${i === all.length - 1 && all.length % 2 ? 'col-span-2' : ''}`}>{t(label)}</Link>
           ))}
         </nav>
         <p className="px-5 py-5 text-center leading-relaxed opacity-70 sm:order-1 sm:p-0 sm:text-left">

@@ -1,7 +1,7 @@
 import FraudWarning from '../components/FraudWarning';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Copy, HelpCircle, Mail, MessageCircle } from 'lucide-react';
+import { ArrowRight, BookOpen, Copy, HelpCircle, Mail, MessageCircle } from 'lucide-react';
 import PageShell from '../components/PageShell';
 import { COMPANY } from '../lib/company';
 import SocialLinks from '../components/SocialLinks';
@@ -35,6 +35,16 @@ export default function Contact() {
   return (
     <PageShell title="Talk to us." kicker="Contact">
       <FraudWarning className="mb-8" />
+      <Link to="/docs" className="group mb-10 border-beam bg-slab hover:bg-black hover:text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 lg:p-6">
+        <span className="flex items-start gap-4">
+          <BookOpen className="w-8 h-8 shrink-0 text-signal" aria-hidden />
+          <span>
+            <span className="block font-extrabold uppercase text-lg tracking-tight">{t('How do I…?')}</span>
+            <span className="block opacity-70 group-hover:opacity-90">{t('Step-by-step guides for every screen, with examples.')}</span>
+          </span>
+        </span>
+        <span className="label text-[11px] flex items-center gap-2 shrink-0">{t('Open the guides')} <ArrowRight className="w-4 h-4" /></span>
+      </Link>
       <Link to="/faq" className="group mb-8 border-beam bg-slab hover:bg-black hover:text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 lg:p-6">
         <span className="flex items-start gap-4">
           <HelpCircle className="w-8 h-8 shrink-0 text-signal" />

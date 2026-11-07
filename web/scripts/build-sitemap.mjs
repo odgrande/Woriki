@@ -2,7 +2,7 @@
 // Woriki Market (read from the public directory at build time).
 import { writeFileSync } from 'node:fs';
 const SITE = 'https://woriki.app';
-const pages = ['/', '/switch', '/market', '/pricing', '/security', '/track', '/about', '/faq', '/contact', '/updates', '/status', '/terms', '/privacy', '/cookies', '/shipping', '/refunds', '/start', '/partner', '/founders', '/features', '/affiliate'];
+const pages = ['/', '/switch', '/market', '/pricing', '/security', '/track', '/about', '/faq', '/contact', '/updates', '/status', '/docs', '/terms', '/privacy', '/cookies', '/shipping', '/refunds', '/start', '/partner', '/founders', '/features', '/affiliate'];
 let stores = [];
 try {
   const url = 'https://otftabzkboedhzxusxtv.supabase.co';

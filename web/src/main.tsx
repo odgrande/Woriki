@@ -54,6 +54,7 @@ const Faq = lazyPage(() => import('./pages/Faq'));
 const Legal = lazyPage(() => import('./pages/Legal'));
 const Updates = lazyPage(() => import('./pages/Updates'));
 const Status = lazyPage(() => import('./pages/Status'));
+const Docs = lazyPage(() => import('./pages/Docs'));
 const Pricing = lazyPage(() => import('./pages/Pricing'));
 const Design = lazyPage(() => import('./pages/app/Design'));
 const Market = lazyPage(() => import('./pages/Market'));
@@ -213,6 +214,8 @@ siteLangReady().finally(() => createRoot(document.getElementById('root')!).rende
         <Route path="/refunds" element={<Legal page="refunds" />} />
         <Route path="/updates" element={<Updates />} />
         <Route path="/status" element={<Status />} />
+        <Route path="/docs" element={<Docs />} />
+        <Route path="/help" element={<Navigate to="/docs" replace />} />
         {ownHost && <Route path="*" element={<NotFound />} />}
       </Routes>
       </Suspense>

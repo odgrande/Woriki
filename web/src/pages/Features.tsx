@@ -99,7 +99,7 @@ export default function Features() {
   return (
     <PageShell title="Everything Woriki does." kicker="Features · A to Z">
       <div className="grid gap-10">
-        <p className="text-lg leading-relaxed max-w-[62ch] opacity-90">{t('Free is free forever and has everything to start and make sales. Pro adds more for bigger catalogues and a team. Only what works today is listed here.')}</p>
+        <p className="text-lg leading-relaxed max-w-[62ch] opacity-90">{t('Free is free forever and has everything to start and make sales. Pro adds more for bigger catalogues and a team. Only what works today is listed here.')} <Link to="/docs" className="underline">{t('How to use each one: the guides.')}</Link></p>
         <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label={t('Show')}>
           {([['all', 'Everything'], ['free', 'On Free'], ['pro', 'On Pro']] as const).map(([k, l]) => (
             <button key={k} role="radio" aria-checked={show === k} onClick={() => setShow(k)} className={`px-4 py-2 border-2 border-ink label text-[11px] ${show === k ? 'bg-ink text-concrete' : 'hover:bg-paper'}`}>{t(l)}</button>

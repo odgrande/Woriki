@@ -280,14 +280,24 @@ export function Splash({ text, theme }: { text: string; theme?: string }) {
 }
 
 /** Page heading used by every dashboard screen: a title, an optional short line, actions on the right. */
-export function PageHead({ title, sub, back, children }: { title: string; sub?: string; back?: string; children?: React.ReactNode }) {
+/** The guide each dashboard page links to (woriki.app/docs#…). */
+const GUIDE_FOR: Record<string, string> = {
+  Today: 'open-store', Orders: 'order-steps', Messages: 'messages', Stock: 'stock', Products: 'add-products', 'Add product': 'add-products',
+  'Edit product': 'add-products', Bundles: 'bundles', Wholesalers: 'wholesale', 'WhatsApp order': 'whatsapp-orders', 'Send it on WhatsApp': 'whatsapp-orders',
+  Invoices: 'invoices', 'New invoice': 'invoices', 'Edit invoice': 'invoices', 'Price list': 'price-list', 'Switch to Woriki': 'switch',
+  'Store design': 'store-design', 'Market & Pro': 'market', 'Verify & get paid': 'get-paid', 'Store settings': 'delivery',
+};
+
+export function PageHead({ title, sub, back, guide, children }: { title: string; sub?: string; back?: string; guide?: string; children?: React.ReactNode }) {
   useEffect(() => { document.title = `${title} · Woriki`; }, [title]);
+  const docs = guide ?? GUIDE_FOR[title];
   return (
     <div className="p-5 lg:px-8 border-beam-b flex flex-wrap justify-between items-end gap-4">
       <div className="min-w-0">
         {back && <Link to={back} className="label text-[10px] opacity-60 hover:opacity-100 inline-flex items-center gap-1 mb-2"><ArrowLeft className="w-3 h-3" /> Back</Link>}
         <h1 className="text-3xl font-extrabold uppercase tracking-tight">{title}</h1>
         {sub && <p className="text-sm opacity-70 mt-1 max-w-[60ch]">{sub}</p>}
+        {docs && <a href={`/docs#${docs}`} target="_blank" rel="noreferrer" className="label text-[10px] mt-2 inline-flex items-center gap-1 underline underline-offset-2 opacity-70 hover:opacity-100 hover:text-signal">How this works →</a>}
       </div>
       {children}
     </div>
