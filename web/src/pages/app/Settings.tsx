@@ -582,7 +582,7 @@ function BusParks({ merchantId, owner }: { merchantId: string; owner: boolean })
     const { data, error } = await supabase!.from('merchants').update({ park_sending: nextOn, park_fee_kobo: Math.round(n) * 100 }).eq('id', merchantId).select('id');
     setBusy(false);
     // No row changed means this account may not change it (only the owner can).
-    setMsg(error ? 'Could not save. Try again.' : !data?.length ? 'Only the store owner can change this.' : nextOn ? 'Saved. Buyers can choose a bus park at checkout.' : 'Saved. Bus parks are off at checkout.');
+    setMsg(error ? 'Could not save. Try again.' : !data?.length ? 'Not saved. Only the store owner can change this, while the store is open for business.' : nextOn ? 'Saved. Buyers can choose a bus park at checkout.' : 'Saved. Bus parks are off at checkout.');
   }
   return (
     <section className="p-5 lg:p-8 max-w-2xl grid gap-4 border-beam-t">

@@ -1,6 +1,9 @@
 -- Review requests: the hourly job read every delivered order ever made (and its events) only to
 -- throw away those outside the 1 to 14 day window. It now reads recent orders only, so it stays
--- fast as a store's history grows. Same emails as before.
+-- fast as a store's history grows (an index on recent delivered orders not yet asked). Same emails as before.
+
+create index if not exists orders_review_due_idx on public.orders (updated_at)
+  where status = 'delivered' and review_requested_at is null;
 
 create or replace function public.request_reviews() returns int
 language plpgsql security definer set search_path = '' as $$

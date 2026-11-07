@@ -69,7 +69,8 @@ test('pages, missing photos and huge files are not copied', async () => {
 
 test('names that lead to private addresses are refused, whatever they are called', async () => {
   for (const ip of ['10.0.0.5', '127.0.0.1', '169.254.169.254', '172.20.1.1', '192.168.1.1', '100.64.0.1', '0.0.0.0', '::1', 'fd00::1', 'fe80::1', '::ffff:10.0.0.1']) assert.equal(isPrivateIp(ip), true, ip);
-  for (const ip of ['102.89.33.4', '151.101.1.1', '2606:4700::1111']) assert.equal(isPrivateIp(ip), false, ip);
+  for (const ip of ['::a00:5', '::10.0.0.5', '2002:a00:5::1', '2001::1', '2001:db8::1', '100::1', '0:0:0:0:0:0:0:1', '64:ff9b::a00:5', 'not-an-ip']) assert.equal(isPrivateIp(ip), true, ip);
+  for (const ip of ['102.89.33.4', '151.101.1.1', '2606:4700::1111', '2a03:2880:f12f:83:face:b00c:0:25de']) assert.equal(isPrivateIp(ip), false, ip);
   let fetched = 0;
   const f: Fetcher = async () => { fetched++; return reply(JPEG, { status: 200 }); };
   const lookup = (map: Record<string, string[]>) => async (h: string) => map[h] ?? [];
@@ -77,6 +78,7 @@ test('names that lead to private addresses are refused, whatever they are called
   assert.equal((await fetchPhoto('http://169.254.169.254.nip.io/latest', f, 1000, lookup({ '169.254.169.254.nip.io': ['169.254.169.254'] }))).ok, false);
   assert.equal((await fetchPhoto('https://evil.example.com/a.jpg', f, 1000, lookup({ 'evil.example.com': ['151.101.1.1', '10.0.0.5'] }))).ok, false);
   assert.equal((await fetchPhoto('https://gone.example.com/a.jpg', f, 1000, lookup({}))).ok, false, 'a name that does not exist');
+  assert.equal((await fetchPhoto('https://flaky.example.com/a.jpg', f, 1000, async () => { throw new Error('SERVFAIL'); })).ok, false, 'a failed lookup is a refusal, not a pass');
   assert.equal(fetched, 0);
   // A redirect to a private name is checked again.
   const g: Fetcher = async (url) => url.includes('cdn.example.com') ? reply(null, { status: 302, headers: { location: 'http://inside.example.com/x.jpg' } }) : reply(JPEG, { status: 200 });

@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Clock } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
-import { DAYS, storeState, validHours, type OpenHours } from '../../lib/marketHours';
+import { DAYS, MARKET, storeState, validHours, type OpenHours } from '../../lib/marketHours';
 
 const ORDER = [1, 2, 3, 4, 5, 6, 0];   // Monday first, like a market week
-const SUGGESTED: OpenHours = { days: [1, 2, 3, 4, 5, 6], from: '08:00', to: '18:00' };
+const SUGGESTED: OpenHours = { days: [...MARKET.days], from: MARKET.from, to: MARKET.to };   // the market's own hours
 
 /**
  * Settings → Opening hours (Lagos time). Woriki Market and the store page show "Open now"

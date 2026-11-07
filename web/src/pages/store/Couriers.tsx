@@ -25,6 +25,7 @@ export default function Couriers({ ask, ready, quote, setQuote, chosen, setChose
   const { t } = useT();
   const [state, setState] = useState<{ kind: 'idle' | 'loading' } | { kind: 'error'; message: string }>({ kind: 'idle' });
   const seq = useRef(0);
+  const picked = useRef<string | null>(null);
   const place = `${ask.address.trim()}|${ask.city.trim()}|${ask.state}`;
   const cart = JSON.stringify(ask.items);
 
@@ -45,7 +46,8 @@ export default function Couriers({ ask, ready, quote, setQuote, chosen, setChose
     }
     const q: Quote = { id: data.quote_id, couriers: data.couriers as Courier[], at: Date.now() };
     setQuote(q);
-    setChosen(q.couriers[0]?.courier_id ?? null); // cheapest first
+    // The courier the buyer picked, if it is still offered; otherwise the cheapest.
+    setChosen(q.couriers.find((c) => c.courier_id === picked.current)?.courier_id ?? q.couriers[0]?.courier_id ?? null);
     setState({ kind: 'idle' }); onNoPrices?.(false);
   }
 
@@ -76,7 +78,7 @@ export default function Couriers({ ask, ready, quote, setQuote, chosen, setChose
             {quote.couriers.map((c, i) => {
               const on = chosen === c.courier_id;
               return (
-                <button key={c.courier_id} type="button" role="radio" aria-checked={on} onClick={() => setChosen(c.courier_id)}
+                <button key={c.courier_id} type="button" role="radio" aria-checked={on} onClick={() => { picked.current = c.courier_id; setChosen(c.courier_id); }}
                   className={`grid grid-cols-[auto_1fr_auto] items-center gap-3 p-3 text-left ${on ? 'bg-black text-white' : 'bg-concrete hover:bg-slab'}`}>
                   <span className="w-10 h-10 grid place-items-center bg-white border-2 border-black overflow-hidden shrink-0">
                     {c.image ? <img src={c.image} alt="" className="w-full h-full object-contain" loading="lazy" /> : <Truck className="w-5 h-5 text-black" />}

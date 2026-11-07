@@ -32,21 +32,37 @@ export function isPrivateIp(ip: string): boolean {
       || (x === 192 && y === 168) || (x === 100 && y >= 64 && y <= 127) || (x === 192 && y === 0) || (x === 198 && (y === 18 || y === 19));
   }
   if (a.includes(':')) {
-    return a === '::' || a === '::1' || /^f[cd]/.test(a) || /^fe[89ab]/.test(a) || a.startsWith('::ffff:') || a.startsWith('64:ff9b:') || a.startsWith('ff');
+    // Only ordinary public IPv6 (2000::/3) passes. Forms carrying an IPv4 address, tunnels
+    // (6to4 2002::, Teredo 2001:0::) and documentation space are refused, however they are spelled.
+    if (a.includes('.') || a.includes('%')) return true;
+    const [head, tail = ''] = a.split('::');
+    const left = head ? head.split(':') : [], right = tail ? tail.split(':') : [];
+    if (!a.includes('::') && left.length !== 8) return true;
+    const full = [...left, ...Array(Math.max(0, 8 - left.length - right.length)).fill('0'), ...right].map((x) => parseInt(x || '0', 16));
+    if (full.length !== 8 || full.some((x) => !Number.isFinite(x) || x < 0 || x > 0xffff)) return true;
+    const [h0, h1] = full;
+    if ((h0 & 0xe000) !== 0x2000) return true;
+    return h0 === 0x2002 || (h0 === 0x2001 && (h1 === 0 || h1 === 0x0db8));
   }
   return true; // not an address at all: refuse
 }
 
-/** The host's addresses (Deno on Supabase), or null where the runtime cannot look them up (node tests). */
+/**
+ * The host's addresses (Deno on Supabase), or null where the runtime has no lookup at all (node tests).
+ * A lookup that fails for any reason other than "no such name" throws, so the photo is refused (and
+ * tried again later), never fetched unchecked.
+ */
 export type Resolver = (host: string) => Promise<string[] | null>;
 export const resolveHost: Resolver = async (host) => {
   const dns = (globalThis as { Deno?: { resolveDns?: (h: string, t: 'A' | 'AAAA') => Promise<string[]> } }).Deno?.resolveDns;
   if (!dns) return null;
-  // "No such name" is an answer (nothing to fetch); any other failure means lookups are not allowed here.
-  const ask = (t: 'A' | 'AAAA') => dns(host, t).catch((e: { name?: string }) => (e?.name === 'NotFound' ? [] : null));
-  const [v4, v6] = await Promise.all([ask('A'), ask('AAAA')]);
-  if (v4 === null && v6 === null) return null;
-  return [...(v4 ?? []), ...(v6 ?? [])];
+  const results = await Promise.allSettled([dns(host, 'A'), dns(host, 'AAAA')]);
+  const found = results.flatMap((r) => (r.status === 'fulfilled' ? r.value : []));
+  if (found.length) return found;
+  // Nothing found: "no such name" is an answer (nothing to fetch); anything else is a failed check.
+  if (results.every((r) => r.status === 'rejected' && (r.reason as { name?: string })?.name === 'NotFound')) return [];
+  if (results.some((r) => r.status === 'fulfilled')) return [];
+  throw new Error('lookup failed');
 };
 
 /** What the first bytes say the file is (the server's own label is not trusted). */

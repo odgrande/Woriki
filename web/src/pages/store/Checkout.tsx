@@ -136,7 +136,7 @@ export default function Checkout() {
     if (!direct && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email.trim())) return setState({ kind: 'error', message: t('Enter your email: your receipt and your account use it.') });
     if (!digitalOnly && method === 'delivery' && (!d.address.trim() || !d.city.trim())) return setState({ kind: 'error', message: t('Add your delivery address and city or area.') });
     // Couriers price only a full address (the same rule as the courier list).
-    if ((wd || sc) && d.address.trim().length < 5) return setState({ kind: 'error', message: t('Add your full street address so couriers can price it.') });
+    if ((wd || sc) && !askReady) return setState({ kind: 'error', message: t('Add your full street address so couriers can price it.') });
     if (!digitalOnly && method === 'park' && (park.trim().length < 3 || d.city.trim().length < 2)) return setState({ kind: 'error', message: t('Enter the bus park and the town you collect from.') });
     if (wd && (!quote || !courier)) return setState({ kind: 'error', message: t('Choose a courier for your delivery.') });
     if (sc && !noPrices && (!quote || !courier)) return setState({ kind: 'error', message: t(quote ? 'Choose a courier for your delivery.' : 'Wait for the courier prices, then pay.') });
