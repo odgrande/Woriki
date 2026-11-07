@@ -52,7 +52,9 @@ export default function Status() {
   const parts = [...(s?.parts ?? [])].sort((a, b) => ORDER.indexOf(a.key) - ORDER.indexOf(b.key));
   const down = parts.filter((p) => !p.ok);
   const allOk = parts.length > 0 && down.length === 0;
-  const when = minutes === null ? '' : minutes < 1 ? t('just now') : minutes < 60 ? t('{n} minutes ago', { n: minutes }) : t('{n} hours ago', { n: Math.round(minutes / 60) });
+  const hours = minutes === null ? 0 : Math.round(minutes / 60);
+  const when = minutes === null ? '' : minutes < 1 ? t('just now') : minutes === 1 ? t('1 minute ago') : minutes < 60 ? t('{n} minutes ago', { n: minutes })
+    : hours === 1 ? t('1 hour ago') : t('{n} hours ago', { n: hours });
 
   return (
     <PageShell title="Woriki status." kicker="Status">

@@ -787,6 +787,8 @@ const ROWS: [string, string, string, string][] = [
 
   // What's new page
   ['Follow by RSS', 'Tẹ̀lé pẹ̀lú RSS', 'Bi ta RSS', 'Soro site na RSS'],
+  ["1 minute ago", "ìṣẹ́jú kan sẹ́yìn", "minti ɗaya da ya wuce", "nkeji otu gara aga"],
+  ["1 hour ago", "wákàtí kan sẹ́yìn", "awa ɗaya da ya wuce", "otu awa gara aga"],
   ["Woriki status.", "Ipò Woriki.", "Matsayin Woriki.", "Ọnọdụ Woriki."],
   ["Status", "Ipò", "Matsayi", "Ọnọdụ"],
   ["Status could not be loaded", "A kò rí ipò náà gbé jáde", "Ba a iya loda matsayin ba", "Enweghị ike ibugo ọnọdụ"],
