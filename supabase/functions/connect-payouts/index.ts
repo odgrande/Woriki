@@ -74,8 +74,11 @@ async function balanceOf(account: string) {
 
 /** The approved bank account registered with Bachs as this store's default destination. */
 async function ensureDestination(account: string, merchantId: string): Promise<{ id: string } | { error: string }> {
-  const { data: b } = await admin.from('store_payout_banks').select('*').eq('merchant_id', merchantId).maybeSingle();
-  if (!b || b.status !== 'approved') return { error: 'bank_not_approved' };
+  const { data: b, error: readError } = await admin.from('store_payout_banks').select('*').eq('merchant_id', merchantId).maybeSingle();
+  // Three different answers, never one message for all: a failed read, no account, an account not approved.
+  if (readError) { console.error('payout bank read failed', merchantId, readError.message); return { error: 'bank_read_failed' }; }
+  if (!b) return { error: 'no_bank' };
+  if (b.status !== 'approved') { console.warn('withdrawal to a bank not approved', merchantId, b.status); return { error: 'bank_not_approved' }; }
   if (b.bachs_destination_id && b.bachs_account_number === b.account_number) {
     const got = destinationOf((await bachsAs(account, `/v1/payouts/destinations/${b.bachs_destination_id}`)).data);
     if (got?.usable) return { id: got.id };
@@ -126,6 +129,8 @@ const sendNow = () => fetch(`${SUPABASE_URL}/functions/v1/send-notifications`, {
 
 const WHY: Record<string, string> = {
   bank_not_approved: 'Woriki has not approved your bank account yet.',
+  no_bank: 'Add the bank account to send your money to first.',
+  bank_read_failed: 'Could not read your bank account just now. Nothing was sent. Try again in a minute.',
   destination_pending: 'The payment provider is still checking your bank account. Try again in a few minutes.',
   destination_failed: 'The payment provider could not add your bank account. Check it, or email support@woriki.app.',
 };
