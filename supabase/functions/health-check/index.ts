@@ -23,10 +23,17 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders(req) });
   if (req.method !== 'POST') return json(req, 405, { error: 'Use POST.' });
 
-  // A signed-in Woriki admin, or the scheduled job.
+  // A signed-in Woriki admin, or the scheduled job. The key itself says which (the gateway has
+  // already checked its signature): a signed-in person's token says "authenticated".
   const auth = req.headers.get('Authorization') ?? '';
+  const token = auth.replace(/^Bearer\s+/i, '');
+  let role: string | null = null;
+  try { role = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).role ?? null; } catch { /* not a token */ }
+  // The website's public key, for the checks that knock like a visitor: sent by the website as
+  // "apikey", or the job's own key. (The server's stored key may be in a newer form.)
+  const publicKey = req.headers.get('apikey') || (role === 'anon' ? token : '') || ANON_KEY;
   let byAdmin = false;
-  if (auth && auth !== `Bearer ${ANON_KEY}`) {
+  if (role === 'authenticated') {
     const caller = createClient(SUPABASE_URL, ANON_KEY, { auth: { persistSession: false }, global: { headers: { Authorization: auth } } });
     const { data: isAdmin } = await caller.rpc('is_platform_admin');
     if (isAdmin !== true) return json(req, 403, { error: 'Only Woriki admins can run the checks.' });
@@ -39,7 +46,7 @@ Deno.serve(async (req) => {
   const { data: market } = await admin.rpc('market_directory');
   const slug = Array.isArray(market) && market.length ? String((market[0] as { slug?: string }).slug ?? '') || null : null;
 
-  const results = await runAll(plan(SITE_URL, SUPABASE_URL, ANON_KEY, BACHS, SHIPBUBBLE_API, slug));
+  const results = await runAll(plan(SITE_URL, SUPABASE_URL, publicKey, BACHS, SHIPBUBBLE_API, slug));
   const { data: saved, error } = await admin.rpc('record_health', { p_results: results });
   if (error) { console.error('record_health failed', error.message); return json(req, 500, { error: 'Could not save the checks.' }); }
   // The scheduled job only needs to know it ran; an admin sees everything.
