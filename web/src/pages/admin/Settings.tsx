@@ -10,11 +10,6 @@ const SWITCHES: { key: string; title: string; on: string; off: string; turnOn: s
     off: 'Off: payments are paused on every store.',
     turnOff: 'Buyers on every store will not be able to pay. They are asked to try again soon or order on WhatsApp. Orders already paid are not affected.',
     turnOn: 'Buyers on every store can pay again straight away.' },
-  { key: 'connect_only', title: 'Bachs Connect only', danger: true,
-    on: 'On: only stores with their own active Bachs account take card or transfer payments. Others take orders on WhatsApp and are paid directly. Woriki takes in no store’s money.',
-    off: 'Off: stores without their own Bachs account are paid into Woriki’s account and Woriki pays them out (Woriki holds their money).',
-    turnOff: 'Stores without their own Bachs account will be paid into Woriki’s account again, and Woriki holds that money until it pays them out. Only for sandbox tests, or once your lawyer and Bachs have confirmed Woriki may do this.',
-    turnOn: 'Card and transfer checkout stays open only for stores whose own Bachs account is active. Every other store’s checkout sends the order to its WhatsApp. Money Woriki already holds can still be withdrawn.' },
   { key: 'test_mode', title: 'Test mode', danger: true,
     on: 'On: online payments use Bachs practice money and couriers book only with Shipbubble test keys, so no real money moves and no rider comes. Every new order is marked Test.',
     off: 'Off: couriers book for real. Online payments run only with the live Bachs key; until it is in place, buyers pay stores directly.',
@@ -77,6 +72,7 @@ export default function Settings() {
     <>
       <Head title="Switches" sub="Site-wide switches. Each change is logged and can be undone from the audit log." />
       {s.error && <Err>{s.error}</Err>}
+      <p className="px-5 lg:px-8 py-4 border-beam-b text-sm"><b className="uppercase">Woriki never holds a store’s money · always on.</b> <span className="opacity-75">A store takes card or transfer payments only into its own active Bachs account; until then its buyers order on WhatsApp and pay it directly. This is a fixed rule, not a switch (migration 89). Money Woriki already held from early orders can still be withdrawn.</span></p>
       <div className="grid md:grid-cols-2 gap-0.5 bg-ink border-beam-b">
         {SWITCHES.map((w) => {
           const on = val(w.key) === true;

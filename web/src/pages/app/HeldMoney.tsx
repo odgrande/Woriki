@@ -80,7 +80,8 @@ export default function HeldMoney({ merchantId, direct }: { merchantId: string; 
 
   if (!o) return null;
   const open = o.payouts.find((p) => p.status === 'requested' || p.status === 'processing');
-  const worikiHeld = !direct || o.held_kobo > 0 || o.on_the_way_kobo > 0 || o.payouts.some((p) => p.via === 'woriki');
+  // Only money Woriki took in before every store was paid into its own account (early orders).
+  const worikiHeld = o.held_kobo > 0 || o.on_the_way_kobo > 0 || o.available_kobo > 0 || o.payouts.some((p) => p.via === 'woriki');
   const paidOut = (via: 'woriki' | 'bachs') => o.payouts.filter((p) => p.via === via && p.status === 'paid').reduce((t, p) => t + p.amount_kobo, 0);
   // Why the bank account cannot receive money yet, if it cannot.
   const bankBlock = o.on_hold ? 'Withdrawals are paused while Woriki looks into this store. Email support@woriki.app to sort it out.'
@@ -131,6 +132,10 @@ export default function HeldMoney({ merchantId, direct }: { merchantId: string; 
                 sent={(r) => `${naira(r.amount_kobo ?? 0)} is on its way to ${o.bank!.account_name} (${r.reference}). Most transfers land within minutes; we email you when it does.`}
                 onDone={load} />}
         </section>
+      )}
+
+      {!direct && !worikiHeld && (
+        <p className="border-beam bg-paper p-4 text-sm">Until your own payment account is active, buyers order on WhatsApp and pay you directly. <b>Woriki never holds your money</b>: once you are verified, card and transfer payments land straight in your own account.</p>
       )}
 
       {worikiHeld && (

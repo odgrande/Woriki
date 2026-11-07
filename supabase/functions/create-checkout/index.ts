@@ -208,10 +208,15 @@ Deno.serve(async (req) => {
     expiresInMinutes: typeof minutes === 'number' ? minutes : 15,
   });
 
-  // A store that has finished payouts setup is paid directly into its own
-  // Bachs account (a direct charge); Woriki's fee, if any, comes out of it.
-  // Otherwise the payment reaches Woriki's account, as before.
+  // The store is paid directly into its own Bachs account (a direct charge); Woriki's fee, if
+  // any, comes out of it. Woriki never takes in a store's money: with no account of its own, the
+  // store's buyers order on WhatsApp and pay it directly (the gate above says so first; this is
+  // the second lock).
   const { data: account } = await admin.rpc('checkout_account', { p_merchant_slug: merchant });
+  if (typeof account !== 'string') {
+    await admin.rpc('cancel_pending_order', { p_order_reference: order.order_reference, p_note: 'No store payment account; stock released' });
+    return json(req, 409, { error: 'This store takes orders on WhatsApp for now. Send your order there and pay the store directly.', code: 'pay_on_whatsapp' });
+  }
   // When the store is paid directly, Woriki's share (its fee plus any
   // Woriki Delivery fee, which pays the courier) is taken at payment.
   const storeFee = platformFeeKobo(BigInt(order.subtotal_kobo), PLATFORM_FEE_BPS);

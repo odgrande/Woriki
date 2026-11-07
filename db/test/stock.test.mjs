@@ -1344,9 +1344,9 @@ test('admin: site switches pause checkout and sign-ups, and are checked', async 
   assert.equal(await g(), 'direct');
   assert.equal(await service((c) => q1(c, `select public.allow_checkout('switch-shop', null, 'whatsapp') as g`)).then((r) => r.g), 'direct');
   assert.equal(await online(), false);
-  const anyway = await asAdmin(boss, (c) => q1(c, `select public.admin_set_setting('connect_only', 'false') as id`)).then((r) => r.id);
-  assert.deepEqual([await g(), await online()], ['ok', true]);
-  await asAdmin(boss, (c) => c.query('select public.admin_undo($1)', [anyway]));
+  // Woriki never holds a store's money: the old switch cannot be turned off, by anyone.
+  await assert.rejects(asAdmin(boss, (c) => c.query(`select public.admin_set_setting('connect_only', 'false')`)), /woriki_never_holds_money/);
+  await assert.rejects(admin.query(`update platform_settings set value = 'false' where key = 'connect_only'`), /woriki_never_holds_money/);
   assert.equal(await g(), 'direct');
   await admin.query(`update merchants set bachs_account_id = 'acct_sw', payments = '{"payouts": "pending", "ngn_card_collection": "active"}' where id = $1`, [m.id]);
   assert.equal(await g(), 'direct');   // payouts not active yet
