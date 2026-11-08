@@ -198,6 +198,8 @@ const yo: Dict = {
   "By bus to": "Pẹ̀lú ọkọ̀ sí",
   "Add your full street address so couriers can price it.": "Kọ àdírẹ́sì òpópónà rẹ ní kíkún kí olùgbé-ẹrù lè díye rẹ̀.",
   "Delivery prices have expired. Fresh prices are loading: check them, then pay.": "Iye owó ìfiránṣẹ́ ti pẹ́ jù. Iye tuntun ń bọ̀: wò wọ́n, lẹ́yìn náà sanwó.",
+  "Install this store as an app": "Fi ṣọ́ọ̀bù yìí sí bí app",
+  "How to install on iPhone": "Bí o ṣe lè fi sí iPhone",
 };
 
 const ha: Dict = {
@@ -391,6 +393,8 @@ const ha: Dict = {
   "By bus to": "Ta mota zuwa",
   "Add your full street address so couriers can price it.": "Rubuta cikakken adireshin titinka don masu kai kaya su iya ƙididdige farashi.",
   "Delivery prices have expired. Fresh prices are loading: check them, then pay.": "Farashin isarwa ya ƙare. Sabbin farashi suna zuwa: duba su, sannan ka biya.",
+  "Install this store as an app": "Saka wannan shagon a matsayin manhaja",
+  "How to install on iPhone": "Yadda ake saka a iPhone",
 };
 
 const ig: Dict = {
@@ -584,6 +588,8 @@ const ig: Dict = {
   "By bus to": "Site n’ụgbọala gaa",
   "Add your full street address so couriers can price it.": "Dee adreesị okporo ụzọ gị zuru ezu ka ndị na-ebu ngwa nwee ike ịgụ ọnụahịa ya.",
   "Delivery prices have expired. Fresh prices are loading: check them, then pay.": "Ọnụahịa mbuga agafeela. Ọnụahịa ọhụrụ na-abịa: lelee ha, wee kwụọ ụgwọ.",
+  "Install this store as an app": "Tinye ụlọ ahịa a dị ka ngwa",
+  "How to install on iPhone": "Otu esi etinye ya na iPhone",
 };
 
 export const DICTS: Record<Lang, Dict> = { en: {}, yo, ha, ig };

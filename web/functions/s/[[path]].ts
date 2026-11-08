@@ -5,6 +5,10 @@
 // store's own name, tagline and photo, or the product's name, price and
 // photo, then serves the normal page. If anything fails, the page is served
 // unchanged.
+//
+// It also makes each store installable as its own app: /s/<store>/manifest.webmanifest
+// names the app after the store and opens it on the store, so a buyer who taps
+// "Install" gets "Mama Bisi Beads" on their phone, not Woriki's seller dashboard.
 
 // Public values: the same ones the website ships with.
 const SUPABASE_URL = 'https://otftabzkboedhzxusxtv.supabase.co';
@@ -40,7 +44,36 @@ class SetTitle {
   element(el: { setInnerContent(v: string): void }) { el.setInnerContent(this.value); }
 }
 
+/** The store as an app: its name, opening on its own page. */
+async function storeManifest(slug: string): Promise<Response> {
+  const head = (await rpc<Head[]>('storefront_merchant', { p_merchant_slug: slug }))?.[0];
+  if (!head) return new Response('Not found', { status: 404 });
+  const name = head.name.slice(0, 45);
+  const body = {
+    id: `/s/${slug}/`,
+    name,
+    short_name: name.length > 12 ? name.split(/\s+/)[0].slice(0, 12) : name,
+    description: head.tagline || `Shop ${head.name} online: live stock, pay by card or transfer, track your delivery.`,
+    start_url: `/s/${slug}/`,
+    scope: `/s/${slug}/`,
+    display: 'standalone',
+    background_color: '#E6E6E6',
+    theme_color: '#000000',
+    icons: [{ src: '/woriki-icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' }],
+  };
+  return new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/manifest+json', 'Cache-Control': 'public, max-age=3600' } });
+}
+
+class SetHref {
+  constructor(private value: string) {}
+  element(el: { setAttribute(n: string, v: string): void }) { el.setAttribute('href', this.value); }
+}
+
 export const onRequest = async ({ request, params, next }: Ctx): Promise<Response> => {
+  const [slugIn, fileIn] = params.path ?? [];
+  if (fileIn === 'manifest.webmanifest' && slugIn && /^[a-z0-9-]{3,40}$/.test(slugIn)) {
+    try { return await storeManifest(slugIn); } catch { return next(); }
+  }
   const page = await next();
   const [slug, kind, productId] = params.path ?? [];
   if (!slug || !/^[a-z0-9-]{3,40}$/.test(slug) || !(page.headers.get('content-type') ?? '').includes('text/html')) return page;
@@ -75,7 +108,9 @@ export const onRequest = async ({ request, params, next }: Ctx): Promise<Respons
       .on('meta[property="og:image:type"]', new Remove())
       .on('meta[property="og:image:width"]', new Remove())
       .on('meta[property="og:image:height"]', new Remove())
-      .on('meta[name="twitter:card"]', new SetContent('summary_large_image'));
+      .on('meta[name="twitter:card"]', new SetContent('summary_large_image'))
+      // Installing from a store page installs that store.
+      .on('link[rel="manifest"]', new SetHref(`/s/${slug}/manifest.webmanifest`));
     return rewriter.transform(page);
   } catch {
     return page;

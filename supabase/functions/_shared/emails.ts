@@ -55,6 +55,18 @@ const STEP: Record<string, { title: string; line: string }> = {
   refund_due: { title: 'A refund is on the way', line: 'We could not fill your order as paid, so your money will be returned. You do not need to do anything.' },
 };
 
+/** Footer for emails to buyers (a store's customers): an invitation to sell, and the buyer policies. */
+const BUYER_FOOTER = `<tr><td style="padding:14px 24px;border-top:2px solid #000;font:400 12px/1.5 Inter,Arial,sans-serif;color:#5C5C5C">Sell online too? <a href="https://woriki.app/?ref=email" style="color:#FF3300;font-weight:700">Get a free store like this on Woriki</a>: live stock, wholesale prices, tracked delivery.<br><a href="https://woriki.app/shipping" style="color:#5C5C5C">Shipping policy</a> · <a href="https://woriki.app/refunds" style="color:#5C5C5C">Refunds &amp; returns</a></td></tr>`;
+/** Footer for emails to sellers and about an account: where to get help. */
+const ACCOUNT_FOOTER = `<tr><td style="padding:14px 24px;border-top:2px solid #000;font:400 12px/1.5 Inter,Arial,sans-serif;color:#5C5C5C">Need help? Email <a href="mailto:support@woriki.app" style="color:#FF3300;font-weight:700">support@woriki.app</a> · <a href="https://woriki.app/docs" style="color:#5C5C5C">Guides</a> · <a href="https://woriki.app/status" style="color:#5C5C5C">Woriki status</a></td></tr>`;
+/** Emails that go to sellers, founders or account holders, never to a store's buyers. */
+const ACCOUNT_KINDS = new Set(['welcome_merchant', 'new_order', 'wholesale_request', 'staff_invite', 'early_access', 'low_stock', 'daily_summary',
+  'domain_request', 'pro_ending', 'pro_ended', 'referral_joined', 'referral_reward', 'trial_started', 'trial_ending', 'trial_ended',
+  'store_approved', 'store_declined', 'finish_store', 'admin_digest', 'admin_report', 'store_deleting', 'store_deleted', 'admin_deletion',
+  'payout_requested', 'payout_sent', 'payout_declined', 'payout_bank_changed', 'payout_code', 'admin_payout_bank', 'payout_bank_reviewed',
+  'store_message', 'tester_feedback', 'seller_invite', 'partner_application', 'seller_birthday', 'affiliate_application', 'affiliate_decision',
+  'affiliate_paid', 'new_sign_in', 'authenticator_added', 'authenticator_removed', 'price_list_ready', 'monthly_records', 'push_test', 'health_alert']);
+
 function layout(o: { kicker: string; title: string; lines: string[]; cta?: { label: string; url: string }; table?: string; demoFor?: string[] }): string {
   const demo = o.demoFor
     ? `<tr><td style="padding:10px 24px;background:#FF3300;color:#fff;font:700 11px/1.4 'Courier New',monospace;text-transform:uppercase">Demo mode · in real use this goes to: ${esc(o.demoFor.join(', ') || 'nobody (no email on file)')}</td></tr>`
@@ -70,7 +82,7 @@ ${o.lines.map((l) => l.startsWith('<ul') ? `<div style="margin:0 0 14px;font:400
 ${o.table ?? ''}
 ${o.cta ? `<p style="margin:22px 0 26px"><a href="${esc(o.cta.url)}" style="display:inline-block;padding:14px 22px;background:#FF3300;color:#fff;text-decoration:none;font:700 13px/1 Inter,Arial,sans-serif;text-transform:uppercase;letter-spacing:.06em">${esc(o.cta.label)}</a></p>` : ''}
 </td></tr>
-<tr><td style="padding:14px 24px;border-top:2px solid #000;font:400 12px/1.5 Inter,Arial,sans-serif;color:#5C5C5C">Sell online too? <a href="https://woriki.app/?ref=email" style="color:#FF3300;font-weight:700">Get a free store like this on Woriki</a>: live stock, wholesale prices, tracked delivery.<br><a href="https://woriki.app/shipping" style="color:#5C5C5C">Shipping policy</a> · <a href="https://woriki.app/refunds" style="color:#5C5C5C">Refunds &amp; returns</a></td></tr>
+${BUYER_FOOTER}
 </table></body></html>`;
 }
 
@@ -454,6 +466,7 @@ export function render(kind: string, d: EmailData, site: string, demoFor?: strin
         '<b>It was not you?</b> Open Woriki, go to Settings → Sign-in security and tap <b>Sign out everywhere else</b>. Then set up your authenticator app there: after that, nobody can sign in with your email alone. Change your email password too.',
         'Withdrawals and bank changes always need your authenticator code, so your money cannot be moved with a code from your email.',
         '<b>Beware of fraudsters:</b> Woriki will never ask for your sign-in, authenticator or payout code, and never asks you to pay into any account.',
+        '<b>Need help, or think someone is in your account?</b> Email <a href="mailto:support@woriki.app">support@woriki.app</a> from this address. We help you lock it down, for example with a call on your store’s WhatsApp number to check it is you.',
       ], cta: { label: 'Check my sign-ins', url: `${site}/app/settings#security` } });
       break;
     }
@@ -677,6 +690,8 @@ export function render(kind: string, d: EmailData, site: string, demoFor?: strin
     default:
       return null;
   }
+  // Sellers and account holders get the help footer; a store's buyers keep the store footer.
+  if (ACCOUNT_KINDS.has(kind)) html = html.replace(BUYER_FOOTER, ACCOUNT_FOOTER);
   return { subject: demoFor ? `[Demo] ${subject}` : subject, html, text: toText(html) };
 }
 

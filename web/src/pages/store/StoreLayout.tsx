@@ -9,6 +9,7 @@ import { SOCIALS } from '../../components/Socials';
 import HeldBar from './Held';
 import CartBar from './CartBar';
 import { LANGS, LangProvider, useT, type Lang } from '../../lib/i18n';
+import InstallApp from '../../components/InstallApp';
 
 /**
  * A merchant's store as its own website. Every buyer page (home, product,
@@ -120,6 +121,7 @@ function Frame({ children, allowClosed }: { children: React.ReactNode; allowClos
         </div>
         <div className="px-4 lg:px-6 py-4 flex flex-wrap items-center justify-between gap-3 font-tech text-[10px] uppercase">
           <span className="opacity-70">© {new Date().getFullYear()} {name} · {t('Prices in naira · stock updates live')}</span>
+          <InstallApp label="Install this store as an app" help="https://woriki.app/docs#install-app" t={t} className="opacity-80 hover:opacity-100 underline underline-offset-2" />
           {head.plan !== 'pro' && (
             <a href="https://woriki.app/?ref=store" target="_blank" rel="noreferrer" className="flex items-center gap-2 opacity-70 hover:opacity-100">{t('Store built with')} <Wordmark className="h-5 w-auto" /></a>
           )}

@@ -10,6 +10,7 @@ import { useSiteLang } from '../lib/siteLang';
 // Free with a limit, and Pro lifts the limit.
 type Plan = 'free' | 'pro' | 'both';
 const F: [string, string, Plan, Record<string, number>?][] = [
+  ['Install as an app', 'Woriki, or a single store for buyers, installs on a phone or computer from the website: its own icon and window, always up to date, no app store.', 'free'],
   ["Status page", "woriki.app/status shows that every part of Woriki is working, checked every 15 minutes, with the last 30 days. The Woriki team is told the moment something fails.", 'free'],
   ["Bus park delivery", "Buyers in other states pick the motor park they collect from and the bus they like; you type the waybill, they follow it to the park. Charge a bus fee at checkout, or they pay at the park.", 'free'],
   ["Courier prices at checkout", "Buyers see live courier prices for their address and pay the courier with the goods, straight to you, so delivery never comes out of your profit.", 'free'],

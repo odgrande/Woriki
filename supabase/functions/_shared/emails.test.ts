@@ -51,7 +51,9 @@ test('Pro reminders and the Woriki line in every email', () => {
   const e = render('pro_ending', { store: { name: 'Ada', slug: 'ada' }, until: '2026-11-21T00:00:00Z' }, site)!;
   assert.match(e.subject, /Pro ends soon/);
   assert.match(e.html, /\/app\/grow/);
-  assert.match(e.html, /Get a free store like this on Woriki/);
+  // A seller already has a store: their emails end with where to get help (buyers' emails keep the Woriki line).
+  assert.match(e.html, /support@woriki.app/);
+  assert.doesNotMatch(e.html, /Get a free store like this on Woriki/);
   assert.match(render('pro_ended', { store: { name: 'Ada', slug: 'ada' } }, site)!.subject, /back on Woriki Free/);
 });
 
@@ -256,4 +258,16 @@ test('health alerts name what failed and since when; the digest says how the las
   const digest = render('admin_digest', { day: '2026-11-07', health: { rounds: 96, good: 95, failing_now: ['shipbubble'] } } as never, site)!;
   assert.match(digest.html, /95 of 96 rounds all green/);
   assert.match(digest.html, /failing now: Shipbubble \(couriers\)/);
+});
+
+test('account emails end with where to get help; buyers keep the store footer', () => {
+  const site = 'https://woriki.app';
+  const alert = render('new_sign_in', { device: 'Chrome on Android', ip: '197.211.53.92' } as never, site)!;
+  assert.match(alert.html, /Need help, or think someone is in your account\?/);
+  assert.match(alert.html, /support@woriki\.app/);
+  assert.doesNotMatch(alert.html, /Sell online too/);
+  assert.doesNotMatch(alert.html, /Refunds &amp; returns/);
+  const order = { reference: 'WRK-1A2B3C4D', tracking_token: 'tok', subtotal_kobo: 500000, channel: 'web', items: [] };
+  const buyer = render('order_update', { order, status: 'dispatched', store: { name: 'Mama Bisi', slug: 'mama-bisi' } } as never, site)!;
+  assert.match(buyer.html, /Sell online too/);
 });

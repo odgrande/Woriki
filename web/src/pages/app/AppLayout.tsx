@@ -22,6 +22,7 @@ import { EmailLink } from '../../components/SiteFooter';
 import { AuthenticatorGate, AuthenticatorRequired } from '../../components/Authenticator';
 import { recordSignIn, useStrength } from '../../lib/security';
 import { resyncSellerAlerts } from '../../lib/push';
+import InstallApp from '../../components/InstallApp';
 
 type Restrictions = { user: { status: string; reason: string | null; until: string | null } | null; stores: { id: string; name: string; status: string; reason: string | null }[] };
 
@@ -209,6 +210,7 @@ function Shell() {
         {/* Whether the shop phone is in sync, and the store's link. */}
         <div className={`px-5 py-2 label text-[10px] flex flex-wrap items-center justify-between gap-x-4 gap-y-1 ${online ? 'bg-ink text-concrete' : 'bg-signal text-white'}`}>
           <span className="flex items-center gap-2"><span className={`w-1.5 h-1.5 ${sync.dot}`} aria-hidden />{sync.text}</span>
+          <InstallApp label="Install the app" help="/docs#install-app" className="underline underline-offset-2 hover:opacity-80" />
           {current && <span className="truncate opacity-80">woriki.app/s/{current.slug}</span>}
         </div>
         {current?.adminView && (

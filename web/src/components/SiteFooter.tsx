@@ -6,6 +6,7 @@ import { COMPANY } from '../lib/company';
 import SocialLinks from './SocialLinks';
 import LivePulse from './LivePulse';
 import { useSiteLang } from '../lib/siteLang';
+import InstallApp from './InstallApp';
 
 // One footer for every page. The email address is never printed, only linked.
 const groups: { title: string; links: { label: string; to: string }[] }[] = [
@@ -96,6 +97,7 @@ export default function SiteFooter({ children }: { children?: ReactNode }) {
       </div>
       <div className="px-4 sm:px-6 lg:px-10 pt-10 pb-6">
         <Wordmark className="w-full h-auto text-concrete" title="Woriki" />
+        <InstallApp label="Install the Woriki app" help="/docs#install-app" t={t} className="mt-6 font-tech text-[11px] uppercase border-2 border-concrete px-4 py-2.5 hover:bg-concrete hover:text-black" />
         {/* One line on wider screens; two on phones. (RSS lives on the What's new page.) */}
         <p className="mt-6 font-tech text-[10px] uppercase opacity-40 grid gap-1 sm:block">
           <span>{t('© {year} Woriki · Merchant Operating System', { year: new Date().getFullYear() })}</span>

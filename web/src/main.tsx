@@ -17,6 +17,7 @@ import TesterKit from './components/TesterKit';
 import ScrollReveal from './components/ScrollReveal';
 import { BOOT_OUT } from './lib/reveal';
 import { isWorikiHost } from './lib/domain';
+import { watchInstall } from './lib/install';
 
 // Pages load on demand, so a buyer opening a store link never downloads the dashboard.
 const Login = lazyPage(() => import('./pages/Login'));
@@ -227,6 +228,9 @@ siteLangReady().finally(() => createRoot(document.getElementById('root')!).rende
     </BrowserRouter>
   </StrictMode>,
 ));
+
+// Install as an app: keep the browser's install offer for the Install buttons.
+watchInstall();
 
 // Offline app shell for the shop phone (production builds only).
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
