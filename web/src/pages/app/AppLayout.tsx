@@ -19,7 +19,7 @@ import { ClosingBanner } from './DeleteStore';
 import SiteBanner from '../../components/SiteBanner';
 import { TestModeBanner } from '../../components/TestMode';
 import { EmailLink } from '../../components/SiteFooter';
-import { AuthenticatorGate, AuthenticatorRequired } from '../../components/Authenticator';
+import { AuthenticatorGate } from '../../components/Authenticator';
 import { recordSignIn, useStrength } from '../../lib/security';
 import { resyncSellerAlerts } from '../../lib/push';
 import InstallApp from '../../components/InstallApp';
@@ -63,29 +63,36 @@ const sessionKey = (token: string): string => {
   try { return JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).session_id ?? token.slice(-16); } catch { return token.slice(-16); }
 };
 
+/**
+ * "Protect your store": the authenticator reminder for owners who skipped it. Put off for 3 days
+ * with Later; it is needed anyway before money moves.
+ */
+function ProtectReminder() {
+  const KEY = 'woriki-protect-later';
+  const [hidden, setHidden] = useState(() => { try { return Number(localStorage.getItem(KEY) ?? 0) > Date.now(); } catch { return false; } });
+  if (hidden) return null;
+  return (
+    <div role="note" className="px-5 py-3 bg-paper border-b-2 border-ink flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+      <p className="flex-1 min-w-[240px]"><b>Protect your store (2 minutes).</b> <span className="opacity-80">Set up the authenticator app before money moves: getting paid, your bank account, withdrawals, Payment received and staff all need it.</span></p>
+      <Link to="/app/settings#security" className="bg-ink text-concrete px-4 py-2 label text-[10px] hover:bg-signal">Set it up</Link>
+      <button type="button" onClick={() => { try { localStorage.setItem(KEY, String(Date.now() + 3 * 86400_000)); } catch { /* fine */ } setHidden(true); }} className="label text-[10px] underline opacity-70 hover:opacity-100">Later</button>
+    </div>
+  );
+}
+
 /** Records the sign-in (sellers are alerted about new ones), then asks for the authenticator code if they set one up. */
 function Strong({ sessionKey: key, userId }: { sessionKey: string; userId: string }) {
   const { s, refresh } = useStrength();
-  const { pathname } = useLocation();
   useEffect(() => { recordSignIn(key); }, [key]);
   // This phone's order alerts, if turned on here: registered again on every visit (never silently off).
   useEffect(() => { if (supabase) resyncSellerAlerts(supabase, userId).catch(() => undefined); }, [userId]);
-  // A store owner without an authenticator: the database shows them nothing until they set one up
-  // (after their first day), so ask here rather than offering to create a store.
-  const [ownsStore, setOwnsStore] = useState<boolean | null>(null);
-  useEffect(() => {
-    if (!s || s.hasAuthenticator || !supabase) return;
-    supabase.rpc('owns_a_store').then(({ data, error }) => setOwnsStore(error ? false : data === true));
-  }, [s]);
+  // No authenticator yet: the store works; it is asked for at the first money moment (payments,
+  // bank account, withdrawals, Payment received, staff), and a reminder sits on every page.
   if (!s) return <Splash text="Opening your store…" />;
   if (s.hasAuthenticator && s.level !== 'aal2') {
     // Never open the dashboard past an authenticator that could not be read: try again instead.
     if (!s.factorId) return <Splash text="Checking your authenticator… If this stays, reload the page." />;
     return <AuthenticatorGate factorId={s.factorId} onDone={refresh} />;
-  }
-  if (!s.hasAuthenticator && pathname !== '/app/start') {
-    if (ownsStore === null) return <Splash text="Opening your store…" />;
-    if (ownsStore) return <AuthenticatorRequired onDone={refresh} />;
   }
   return (
     <MerchantProvider userId={userId}>
@@ -96,7 +103,7 @@ function Strong({ sessionKey: key, userId }: { sessionKey: string; userId: strin
 
 function Shell() {
   const { merchants, current, choose } = useMerchant();
-  const { s: strong, refresh: refreshStrong } = useStrength();
+  const { s: strong } = useStrength();
   const [theme, toggleTheme] = useTheme();
   const location = useLocation();
   const online = useOnline();
@@ -140,8 +147,8 @@ function Shell() {
   if (location.pathname === '/app/start') {
     return <div data-theme={theme} className="min-h-screen bg-concrete text-rebar"><Outlet /></div>;
   }
-  // Every store owner has an authenticator: set up once, right after the store (Woriki admins viewing a store are already checked).
-  if (current?.role === 'owner' && !current.adminView && strong && !strong.hasAuthenticator) return <AuthenticatorRequired onDone={refreshStrong} />;
+  // An owner without an authenticator yet gets a reminder, not a wall (Woriki admins viewing a store are already checked).
+  const remind = current?.role === 'owner' && !current.adminView && strong && !strong.hasAuthenticator;
 
   const sync = !online
     ? { dot: 'bg-signal', text: pending ? `Offline · ${pending} saved on this phone` : 'Offline · changes save on this phone' }
@@ -213,6 +220,7 @@ function Shell() {
           <InstallApp label="Install the app" help="/docs#install-app" className="underline underline-offset-2 hover:opacity-80" />
           {current && <span className="truncate opacity-80">woriki.app/s/{current.slug}</span>}
         </div>
+        {remind && <ProtectReminder />}
         {current?.adminView && (
           <div className="px-5 py-2 label text-[10px] bg-signal text-white flex flex-wrap items-center justify-between gap-2">
             <span>Admin mode · working in {current.name} · every change is real</span>

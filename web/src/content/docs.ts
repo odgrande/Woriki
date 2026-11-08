@@ -26,7 +26,7 @@ export const DOCS: Section[] = [
         steps: [
           'Go to woriki.app and tap Start free. Sign in with your email: Woriki sends you a code, nothing to remember.',
           'Type your store’s name. Your store’s web address is woriki.app/s/ followed by its short name.',
-          'Set up the authenticator app on your phone when Woriki asks. It keeps your money and your store safe, even if someone learns your email code.',
+          'Set up the authenticator app on your phone when you are ready (the reminder on every page, or Settings → Sign-in security). You need it before money moves: getting paid, your bank account, withdrawals and Payment received.',
           'Follow the list on Today: add at least 3 products, your WhatsApp number and the town you send from. Then buyers can order.',
         ],
         example: 'Mama Bisi opens “Mama Bisi Beads” in the evening, adds 3 necklaces from her phone gallery, her WhatsApp number and “Lagos Island”. The next morning she sends her store link to her WhatsApp buyers.',
@@ -267,7 +267,7 @@ export const DOCS: Section[] = [
       {
         id: 'security', title: 'Keeping your account safe', intro: 'Your money and store are protected by a second step only your phone can do.',
         where: 'Settings → Sign-in security',
-        steps: ['Every store owner uses an authenticator app. Money and team actions ask for its code.', 'You get an email for every new sign-in, and see your recent sign-ins in Settings.', 'Lost a phone? Sign out everywhere else from Settings, then email support@woriki.app from your account’s email.'],
+        steps: ['Set up an authenticator app (Settings → Sign-in security). Until you do, your store works, but getting paid, your bank account, withdrawals, Payment received, where buyers pay you and staff wait for it.', 'Once set up, every sign-in and every money or team action asks for its code.', 'You get an email for every new sign-in, and see your recent sign-ins in Settings.', 'Lost a phone? Sign out everywhere else from Settings, then email support@woriki.app from your account’s email.'],
       },
     ],
   },

@@ -3493,16 +3493,27 @@ test('authenticator required: Payment received needs it; a new one is alerted; 7
   await assert.rejects(user(s.owner, (c) => c.query('select public.queue_authenticator_alerts()')), /permission denied/);
 });
 
-test('strong sessions: an owner needs the authenticator code after their first day; staff without one keep their limited access; sign-ins via the API are alerted', async () => {
+test('strong sessions: no authenticator yet, the store works but money and pay-to details wait for it; once set up, every session needs its code', async () => {
   const s = await ownedStore('strong-shop');
   const { variants: [v] } = await makeProduct(s.m.id, { variants: [{ sku: 'SS-1', stock: 5 }] });
   await fillStore(s.m.id);
   // First day: setting up with the email code works.
   await user(s.owner, (c) => c.query('update product_variants set retail_price_kobo = 480000 where id = $1', [v.id]));
-  // After the first day, an email code alone sees and changes nothing.
+  // Weeks later and still no authenticator (skipped at sign-up): the store works with the email code...
   await admin.query(`update auth.users set created_at = now() - interval '3 days' where id = $1`, [s.owner]);
+  await user(s.owner, (c) => c.query('update product_variants set retail_price_kobo = 490000 where id = $1', [v.id]));
+  assert.equal(Number((await variant(v.id)).retail_price_kobo), 490000, 'the store works without an authenticator');
+  assert.equal(await user(s.owner, (c) => q1(c, 'select count(*)::int n from merchants where id = $1', [s.m.id])).then((r) => r.n), 1);
+  // ...but where buyers pay can never be set with an email code alone after the first day,
+  await assert.rejects(user(s.owner, (c) => c.query(`update merchants set pay_note = 'Opay 9999999999, Thief' where id = $1`, [s.m.id])), /needs_authenticator/);
+  // and money still needs the authenticator code, always.
+  const { rows: [cu] } = await admin.query(`insert into customers (merchant_id, name, phone) values ($1, 'Buyer', $2) returning id`, [s.m.id, nextPhone()]);
+  const { rows: [od] } = await admin.query(`insert into orders (merchant_id, customer_id, channel, status, subtotal_kobo, pay_route) values ($1, $2, 'whatsapp', 'pending_payment', 100000, 'direct') returning id`, [s.m.id, cu.id]);
+  await assert.rejects(user(s.owner, (c) => c.query('select public.confirm_direct_payment($1)', [od.id])), /needs_authenticator/);
+  // Once the owner sets up an authenticator, an email code alone sees and changes nothing.
+  await admin.query(`insert into auth.mfa_factors (user_id, status, created_at) values ($1, 'verified', now() - interval '10 days')`, [s.owner]);
   await user(s.owner, (c) => c.query('update product_variants set retail_price_kobo = 1 where id = $1', [v.id]));
-  assert.equal(Number((await variant(v.id)).retail_price_kobo), 480000, 'price unchanged at aal1');
+  assert.equal(Number((await variant(v.id)).retail_price_kobo), 490000, 'price unchanged at aal1');
   assert.equal(await user(s.owner, (c) => q1(c, 'select count(*)::int n from merchants where id = $1', [s.m.id])).then((r) => r.n), 0);
   assert.equal(await user(s.owner, (c) => q1(c, 'select public.owns_a_store() ok')).then((r) => r.ok), true, 'the dashboard can still ask for the authenticator');
   // With the code, everything works again.
