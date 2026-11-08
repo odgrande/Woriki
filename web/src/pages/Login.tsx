@@ -13,7 +13,16 @@ const GOOGLE = import.meta.env.VITE_GOOGLE_SIGNIN === 'on';
 
 // Only same-site paths are allowed as the place to land after signing in.
 // Only paths on this site: no other hosts, no backslash tricks.
-const safeNext = (n: string | null) => (n && n.startsWith('/') && !n.startsWith('//') && !n.includes('\\') ? n : '/app');
+// Only a page on this site: read the way the browser reads it (hidden tabs and line breaks
+// removed), so "/<tab>/evil.example" can never become "//evil.example".
+const safeNext = (n: string | null) => {
+  if (!n) return '/app';
+  try {
+    const u = new URL(n, window.location.origin);
+    const p = u.pathname + u.search + u.hash;
+    return u.origin === window.location.origin && p.startsWith('/') && !p.startsWith('//') && !p.includes('\\') ? p : '/app';
+  } catch { return '/app'; }
+};
 
 export default function Login() {
   const [params] = useSearchParams();
