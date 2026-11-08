@@ -14,6 +14,7 @@ import CompareTable from '../components/CompareTable';
 import Ticker from '../components/MarketTicker';
 import People from '../components/People';
 import HowItWorksFilm from '../components/HowItWorksFilm';
+import WorikiFilm from '../components/WorikiFilm';
 import { COMPANY } from '../lib/company';
 import { FREE_LIMITS } from '../lib/plan';
 import Shape from '../components/Shape';
@@ -135,6 +136,8 @@ export default function StartStore() {
             </div>
           </section>
         )}
+
+        <WorikiFilm className="border-b-2 border-black px-5 sm:px-10 py-12 lg:py-16" />
 
         <People />
 

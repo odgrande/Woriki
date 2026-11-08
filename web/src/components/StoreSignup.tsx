@@ -27,7 +27,10 @@ export default function StoreSignup() {
     const business = String(data.get('business') ?? '').trim();
     const market = String(data.get('market') ?? '').trim();
     if (business.length < 2) { setState({ kind: 'error', message: 'Enter your business name.' }); return; }
-    if (!/^\+?[0-9]{10,15}$/.test(phone)) { setState({ kind: 'error', message: 'Enter a phone number like 0803 123 4567.' }); return; }
+    // A real mobile number: Nigerian (with 0, +234 or neither), or another country with + and its code.
+    const nigerian = /^(?:0|\+?234)?[789][01][0-9]{8}$/.test(phone);
+    const abroad = /^\+[1-9][0-9]{7,14}$/.test(phone) && !phone.startsWith('+234');
+    if (!nigerian && !abroad) { setState({ kind: 'error', message: 'Enter a phone number like 0803 123 4567.' }); return; }
     setState({ kind: 'sending' });
     // The database client loads only when someone actually signs up.
     const { supabase } = await import('../lib/supabase');
@@ -36,6 +39,7 @@ export default function StoreSignup() {
     if (error) {
       setState({ kind: 'error', message: error.message.includes('too_many_requests')
         ? 'We already have your request. We will call you soon; you can also start free now.'
+        : error.message.includes('bad_phone') ? 'Enter a phone number like 0803 123 4567.'
         : 'That did not go through. Check your connection and try again.' });
       return;
     }

@@ -17,3 +17,7 @@
 
 /sw.js
   Cache-Control: no-cache
+
+# The film files are replaced in place when re-cut: cache for a day, not forever.
+/video/*
+  Cache-Control: public, max-age=86400

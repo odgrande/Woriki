@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, BadgeCheck, Check, Lock, Store } from 'lucide-react';
 import PageShell from '../components/PageShell';
 import HowItWorksFilm from '../components/HowItWorksFilm';
+import WorikiFilm from '../components/WorikiFilm';
 import { START_URL } from '../components/SiteHeader';
 import { useSiteLang } from '../lib/siteLang';
 
@@ -50,6 +51,8 @@ export default function About() {
             <figcaption className="absolute left-0 bottom-0 bg-concrete border-t-2 border-r-2 border-black px-4 py-2 font-tech text-[10px] uppercase">{t('Lagos · market day')}</figcaption>
           </figure>
         </section>
+
+        <WorikiFilm />
 
         {/* Before and after, one row per problem. */}
         <section className="grid gap-6">

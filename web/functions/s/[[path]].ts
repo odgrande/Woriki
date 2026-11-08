@@ -45,9 +45,12 @@ class SetTitle {
 }
 
 /** The store as an app: its name, opening on its own page. */
+// public/_headers does not reach responses made here, so they carry the same two basics themselves.
+const BASICS = { 'X-Content-Type-Options': 'nosniff', 'Strict-Transport-Security': 'max-age=31536000; includeSubDomains' };
+
 async function storeManifest(slug: string): Promise<Response> {
   const head = (await rpc<Head[]>('storefront_merchant', { p_merchant_slug: slug }))?.[0];
-  if (!head) return new Response('Not found', { status: 404 });
+  if (!head) return new Response('Not found', { status: 404, headers: BASICS });
   const name = head.name.slice(0, 45);
   const body = {
     id: `/s/${slug}/`,
@@ -61,7 +64,7 @@ async function storeManifest(slug: string): Promise<Response> {
     theme_color: '#000000',
     icons: [{ src: '/woriki-icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' }],
   };
-  return new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/manifest+json', 'Cache-Control': 'public, max-age=3600' } });
+  return new Response(JSON.stringify(body), { headers: { ...BASICS, 'Content-Type': 'application/manifest+json', 'Cache-Control': 'public, max-age=3600' } });
 }
 
 class SetHref {

@@ -2876,6 +2876,20 @@ test('early access: a bot cannot flood the founders', async () => {
   await assert.rejects(anon((c) => c.query(`update early_access set ip_hash = 'x'`)), /permission denied/);
 });
 
+test('early access: only real phone numbers, and at most 12 founder emails an hour', async () => {
+  const ask = (name, phone) => anon((c) => c.query(`insert into early_access (business_name, phone) values ($1, $2)`, [name, phone]));
+  for (const bad of ['9999999999', '12345678901', '+2341234567890']) await assert.rejects(ask('Scanner', bad), /bad_phone/, bad);
+  await ask('No Zero Co', '803 222 4455');
+  await ask('Ghana Co', '+233241234567');
+  const { rows: saved } = await admin.query(`select business_name, phone from early_access where business_name in ('No Zero Co', 'Ghana Co') order by 1`);
+  assert.deepEqual(saved.map((r) => r.phone), ['+233241234567', '+2348032224455']);
+  // A burst of real-looking requests: every one is saved, the founders' emails stop at 12 an hour.
+  for (let i = 0; i < 14; i++) await ask(`Burst ${i}`, `0813${String(1000000 + i).slice(1)}0`);
+  assert.equal(Number((await admin.query(`select count(*) from early_access where business_name like 'Burst %'`)).rows[0].count), 14);
+  const mails = Number((await admin.query(`select count(*) from notifications where kind = 'early_access' and created_at > now() - interval '1 hour'`)).rows[0].count);
+  assert.equal(mails, 12);
+});
+
 test('whatsapp orders paid to the store: saved and held, the store confirms or declines, Woriki never counts the money', async () => {
   const s = await ownedStore('wa-paid-shop');
   const other = await ownedStore('wa-paid-other');

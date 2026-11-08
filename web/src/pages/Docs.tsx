@@ -24,6 +24,7 @@ export default function Docs() {
       <div className="grid gap-8">
         <div className="grid gap-4 max-w-3xl">
           <p className="text-lg leading-relaxed opacity-85">{t('Step by step, in the words you see on screen: setting up, products and stock, orders, getting paid, delivery and more. Every guide has its own link to share.')}</p>
+          <p className="text-sm">{t('New to Woriki?')} <Link to="/about#film" className="underline underline-offset-4 font-bold hover:text-signal">{t('Watch Woriki in 2 minutes')}</Link></p>
           <label className="relative block">
             <span className="sr-only">{t('Search the guides')}</span>
             <Search className="w-5 h-5 absolute left-4 top-1/2 -translate-y-1/2 opacity-60" aria-hidden />

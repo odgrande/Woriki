@@ -16,6 +16,7 @@ import { useSiteLang } from '../lib/siteLang';
 import { SiteLangNote } from '../components/SiteLang';
 import AlertsSection from '../components/AlertsSection';
 import AutomationSection from '../components/AutomationSection';
+import WorikiFilm from '../components/WorikiFilm';
 
 // Woriki's major features, a line each. Pro ones are marked.
 const boxes: [string, string, boolean?][] = [
@@ -70,6 +71,7 @@ export default function Landing() {
         <Hero />
         <Ticker />
         <MoneyStrip />
+        <WorikiFilm className="border-beam-b px-6 lg:px-12 py-12 lg:py-16" />
         <HowItWorks />
         <AlertsSection />
         <AutomationSection />
