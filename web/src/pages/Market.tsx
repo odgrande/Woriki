@@ -9,7 +9,7 @@ import type { OpenHours } from '../lib/marketHours';
 import { usePublicSettings } from '../lib/settings';
 import { supabase } from '../lib/supabase';
 import {
-  CATEGORIES, filterStores, KINDS, locations, readFilters, topStores, type DirectoryStore, type Filters,
+  CATEGORIES, categoriesOf, filterStores, KINDS, locations, readFilters, topStores, type DirectoryStore, type Filters,
 } from '../lib/directory';
 import { useSiteLang } from '../lib/siteLang';
 
@@ -256,7 +256,7 @@ function Card({ s }: { s: DirectoryStore }) {
         </p>
       )}
       <div className="flex flex-wrap justify-between items-end gap-2 mt-auto font-tech text-[10px] uppercase">
-        <span className="opacity-70">{t(s.category ?? 'General goods')} · {t(s.products === 1 ? '{n} product' : '{n} products', { n: s.products })}</span>
+        <span className="opacity-70">{s.category ? categoriesOf(s.category).map((c) => t(c)).join(' · ') : t('General goods')} · {t(s.products === 1 ? '{n} product' : '{n} products', { n: s.products })}</span>
         <span className={s.paid_orders_90d > 0 ? 'text-signal font-bold' : 'opacity-60'}>
           {s.paid_orders_90d > 0 ? t('{n} paid orders · 90 days', { n: s.paid_orders_90d }) : t('New on Woriki')}
         </span>

@@ -5,7 +5,8 @@ import { LogoC } from '../../components/Logo';
 import { supabase } from '../../lib/supabase';
 import { friendlyError, signOut } from '../../lib/auth';
 import { useMerchant, type Merchant } from '../../lib/merchant';
-import { CATEGORIES, type Kind } from '../../lib/directory';
+import { type Kind } from '../../lib/directory';
+import CategoryPicker from '../../components/CategoryPicker';
 import { Photos, PriceList } from './Switch';
 import ProductForm, { blankVariant } from './ProductForm';
 import { clearInvite, readInvite } from '../../lib/invite';
@@ -44,10 +45,29 @@ export default function Start() {
       <main className="flex-1 px-4 lg:px-8 py-8 lg:py-12">
         <div className="max-w-4xl mx-auto">
           {step === 0 && <StoreStep onDone={async (id) => { await reload(); choose(id); setStep(1); }} />}
+          {step > 0 && !current && <Opening reload={reload} />}
           {step === 1 && current && <FirstProducts merchant={current} onDone={() => setStep(2)} />}
           {step === 2 && current && <GoLiveStep merchant={current} onDone={() => navigate('/app', { replace: true })} />}
         </div>
       </main>
+    </div>
+  );
+}
+
+/** The store was made but is not loaded yet: keep trying, and let the seller try too. */
+function Opening({ reload }: { reload: () => Promise<void> }) {
+  const [tries, setTries] = useState(0);
+  useEffect(() => {
+    if (tries >= 10) return;
+    const id = window.setTimeout(async () => { await reload(); setTries((n) => n + 1); }, 2500);
+    return () => window.clearTimeout(id);
+  }, [tries, reload]);
+  return (
+    <div role="status" className="grid gap-4 max-w-xl">
+      <p className="label text-signal">Your store is made</p>
+      <h1 className="text-3xl lg:text-4xl font-extrabold uppercase tracking-tightest leading-[0.95]">Opening your store…</h1>
+      <p className="opacity-75">{tries < 3 ? 'One moment.' : 'This is taking longer than usual: the network may be slow. Your store is saved, nothing is lost.'}</p>
+      {tries >= 3 && <button onClick={async () => { await reload(); setTries((n) => n + 1); }} className="justify-self-start bg-ink text-concrete px-6 py-3 label hover:bg-signal">Try again</button>}
     </div>
   );
 }
@@ -59,6 +79,7 @@ const KIND_CHOICES: [Kind, string, string][] = [
 ];
 
 function StoreStep({ onDone }: { onDone: (merchantId: string) => void }) {
+  const { merchants, reload } = useMerchant();
   // Details typed on the home page's sign-up come along, so nothing is typed twice.
   const pre = (() => { try { return JSON.parse(sessionStorage.getItem('woriki-signup') ?? '{}') as { business?: string; market?: string; phone?: string; sells?: string; city?: string }; } catch { return {}; } })();
   // Invited by Woriki (woriki.app/join/CODE): linked to the store once it exists.
@@ -70,7 +91,7 @@ function StoreStep({ onDone }: { onDone: (merchantId: string) => void }) {
   const [whatsapp, setWhatsapp] = useState(pre.phone ?? '');
   const [city, setCity] = useState(pre.city ?? '');
   const [kind, setKind] = useState<Kind>('both');
-  const [category, setCategory] = useState('');
+  const [category, setCategory] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [agreed, setAgreed] = useState(false);
   const [news, setNews] = useState(false);
@@ -97,15 +118,26 @@ function StoreStep({ onDone }: { onDone: (merchantId: string) => void }) {
     if (city.trim().length < 2) { setError('Enter the town or city you send orders from.'); return; }
     if (!agreed) { setError('Tick the box to agree to the seller terms first.'); return; }
     setBusy(true); setError(null);
+    // Already made on an earlier tap whose answer was lost (a dropped network): carry on with it.
+    const made = merchants?.find((m) => m.slug === slug);
+    if (made) { setBusy(false); onDone(made.id); return; }
     const { data, error } = await supabase.rpc('create_merchant', { p_name: name, p_slug: slug, p_whatsapp: wa, p_market: market || null, p_referral: readInvite() });
-    if (error) { setBusy(false); setError(friendlyError(error.message)); return; }
+    if (error) {
+      // The store may have been made even though the answer did not arrive: look before saying no.
+      await reload();
+      setBusy(false);
+      setError(/fetch|network|failed to fetch|load failed/i.test(error.message)
+        ? 'The network dropped. Your store may already be made: tap the button again to carry on.'
+        : friendlyError(error.message));
+      return;
+    }
     clearInvite();
     const aff = readAffiliate();
     if (aff) { await supabase.rpc('attach_affiliate', { p_merchant: (data as { id: string }).id, p_code: aff }); clearAffiliate(); }
     if (news) await saveNews(supabase, true, 'seller_signup');
     if (bday.day && bday.month) await supabase.rpc('set_my_birthday', { p_day: Number(bday.day), p_month: Number(bday.month) });
     const id = (data as { id: string }).id;
-    await supabase.from('merchants').update({ city: city.trim(), kind, category: category || null }).eq('id', id);
+    await supabase.from('merchants').update({ city: city.trim(), kind, category }).eq('id', id);
     if (invite) {
       await supabase.rpc('accept_seller_invite', { p_code: invite, p_merchant: id });
       try { sessionStorage.removeItem('woriki-seller-invite'); } catch { /* fine */ }
@@ -121,6 +153,7 @@ function StoreStep({ onDone }: { onDone: (merchantId: string) => void }) {
         <p className="label text-signal mb-2">Step A of 3 · about 1 minute</p>
         <h1 className="text-4xl lg:text-5xl font-extrabold uppercase tracking-tightest leading-[0.9] mb-3">Tell us about your store.</h1>
         <p className="opacity-70">{invite ? 'Woriki filled these in from your invite. Check them; you can change any of it later.' : 'Buyers see these. You can change any of it later.'}</p>
+        <p className="mt-3 text-sm border-l-4 border-ink pl-3">Only here to shop? Your orders are in <a href="/me" className="underline font-bold">My orders</a>: the same email works for buying and for selling.</p>
       </div>
       <label className="grid gap-1"><span className="label text-[10px]">Business name</span>
         <input id="s-name" required minLength={2} maxLength={80} value={name} onChange={(e) => setName(e.target.value)} placeholder="Ada's Bead House" className={input} />
@@ -147,13 +180,8 @@ function StoreStep({ onDone }: { onDone: (merchantId: string) => void }) {
       </fieldset>
 
       <fieldset className="grid gap-2">
-        <legend className="label text-[10px] mb-2">What do you sell? <span className="opacity-50">(pick the closest)</span></legend>
-        <div className="flex flex-wrap gap-2">
-          {CATEGORIES.map((c) => (
-            <button key={c} type="button" aria-pressed={category === c} onClick={() => setCategory(category === c ? '' : c)}
-              className={`px-3 py-2 border-2 border-ink text-sm ${category === c ? 'bg-ink text-concrete' : 'hover:bg-paper'}`}>{c}</button>
-          ))}
-        </div>
+        <legend className="label text-[10px] mb-2">What do you sell? <span className="opacity-50">(up to two, or Other to type it)</span></legend>
+        <CategoryPicker value={category} onChange={setCategory} />
       </fieldset>
 
       <div className="grid sm:grid-cols-2 gap-4">

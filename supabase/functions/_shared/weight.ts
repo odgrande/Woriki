@@ -34,7 +34,9 @@ export function guessWeight(name: string, category?: string | null): { kg: numbe
     return { kg, size: sizeFor(kg) };
   }
   for (const [size, re] of WORDS) if (re.test(name)) return { kg: kgOf(size), size };
-  const size = (category && BY_CATEGORY[category]) || 'medium';
+  // Two categories ("Jewellery · Beauty & hair"): the first one decides.
+  const first = category?.split('·')[0]?.trim();
+  const size = (first && BY_CATEGORY[first]) || 'medium';
   return { kg: kgOf(size), size };
 }
 

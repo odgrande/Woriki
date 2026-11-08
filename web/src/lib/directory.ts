@@ -7,6 +7,17 @@ export const CATEGORIES = [
   'Digital products', 'Courses & e-books', 'Other',
 ] as const;
 
+/** A store sells in up to two categories, kept as "Jewellery · Beauty & hair" (or its own words, from Other). */
+export const MAX_CATEGORIES = 2;
+const SEP = ' · ';
+export const categoriesOf = (c: string | null | undefined): string[] => (c ?? '').split('·').map((x) => x.trim()).filter(Boolean).slice(0, MAX_CATEGORIES);
+export const joinCategories = (parts: string[]): string | null => {
+  const clean = [...new Set(parts.map((p) => p.replace(/·/g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean))].slice(0, MAX_CATEGORIES);
+  return clean.length ? clean.join(SEP).slice(0, 40) : null;
+};
+/** Words the seller typed for "Other" (anything that is not one of the categories). */
+export const isOwnCategory = (c: string) => !(CATEGORIES as readonly string[]).includes(c);
+
 export const KINDS = { wholesale: 'Wholesaler', retail: 'Retailer', both: 'Wholesale & retail' } as const;
 export type Kind = keyof typeof KINDS;
 
@@ -39,7 +50,8 @@ export function filterStores(stores: DirectoryStore[], f: Filters): DirectorySto
     (!f.loc || placesOf(s).some((p) => norm(p) === norm(f.loc))) &&
     // A store that does both shows up under wholesale and under retail.
     (!f.type || s.kind === f.type || s.kind === 'both') &&
-    (!f.cat || s.category === f.cat) &&
+    // A store with two categories shows under both; "Other" finds stores that wrote their own.
+    (!f.cat || categoriesOf(s.category).some((c) => c === f.cat || (f.cat === 'Other' && isOwnCategory(c)))) &&
     (!q || norm([s.name, s.tagline, s.category, ...placesOf(s)].filter(Boolean).join(' ')).includes(q)));
 }
 

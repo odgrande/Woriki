@@ -3,7 +3,8 @@ import { Bell, Check, Copy, Gift, Globe, Instagram, Lock, MapPin, Store as Store
 import { supabase } from '../../lib/supabase';
 import { useMerchant, type Alerts } from '../../lib/merchant';
 import { friendlyError } from '../../lib/auth';
-import { CATEGORIES, KINDS, type Kind } from '../../lib/directory';
+import { KINDS, type Kind } from '../../lib/directory';
+import CategoryPicker from '../../components/CategoryPicker';
 import { PageHead } from './AppLayout';
 import { COMPANY } from '../../lib/company';
 import Throne from './Throne';
@@ -97,11 +98,8 @@ function Listing({ owner }: { owner: boolean }) {
             <select disabled={!owner} value={kind} onChange={(e) => setKind(e.target.value as Kind)} className={input}>
               {Object.entries(KINDS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select></label>
-          <label className="grid gap-1"><span className="label text-[10px]">What you sell</span>
-            <select disabled={!owner} value={category} onChange={(e) => setCategory(e.target.value)} className={input}>
-              <option value="">Choose…</option>
-              {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
-            </select></label>
+          <div className="grid gap-1 sm:col-span-2"><span className="label text-[10px]">What you sell · up to two, or Other to type it</span>
+            <CategoryPicker key={current.id} value={category || null} onChange={(v) => setCategory(v ?? '')} disabled={!owner} /></div>
           <label className="grid gap-1"><span className="label text-[10px]">City or area</span>
             <input disabled={!owner} value={city} maxLength={60} onChange={(e) => setCity(e.target.value)} placeholder="Lagos Island" className={input} /></label>
           <label className="grid gap-1"><span className="label text-[10px]">One line about you</span>

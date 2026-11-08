@@ -34,3 +34,20 @@ test('ad links: filters come from the URL, unknown types are ignored', () => {
   assert.deepEqual(readFilters(new URLSearchParams('loc=Balogun&type=wholesale&utm_source=ig')), { loc: 'Balogun', type: 'wholesale', cat: '', q: '' });
   assert.equal(readFilters(new URLSearchParams('type=hack')).type, '');
 });
+
+test('a store with two categories shows under both; Other finds stores that wrote their own', async () => {
+  const { categoriesOf, joinCategories, isOwnCategory } = await import('./directory.ts');
+  assert.deepEqual(categoriesOf('Jewellery · Beauty & hair'), ['Jewellery', 'Beauty & hair']);
+  assert.equal(joinCategories(['Jewellery', 'Beauty & hair', 'Shoes & bags']), 'Jewellery · Beauty & hair', 'two at most');
+  assert.equal(joinCategories(['  Car parts · and more ']), 'Car parts and more', 'own words cannot fake a second category');
+  assert.equal(joinCategories([]), null);
+  assert.ok((joinCategories(['Building & hardware', 'Phones & gadgets']) ?? '').length <= 40, 'fits the store field');
+  assert.equal(isOwnCategory('Car parts'), true);
+  const two = s({ slug: 'two', name: 'Two', category: 'Jewellery · Beauty & hair' });
+  const own = s({ slug: 'own', name: 'Own', category: 'Car parts' });
+  const f = (cat: string) => filterStores([two, own], { loc: '', type: '', cat, q: '' }).map((x) => x.slug);
+  assert.deepEqual(f('Jewellery'), ['two']);
+  assert.deepEqual(f('Beauty & hair'), ['two']);
+  assert.deepEqual(f('Other'), ['own']);
+  assert.deepEqual(filterStores([two, own], { loc: '', type: '', cat: '', q: 'car parts' }).map((x) => x.slug), ['own']);
+});
