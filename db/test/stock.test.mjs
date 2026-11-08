@@ -4026,3 +4026,19 @@ test('the server (service role) can read and write every table, so no function i
   const b = await service((c) => q1(c, 'select status from public.store_payout_banks where merchant_id = $1', [s.m.id]));
   assert.equal(b.status, 'approved');
 });
+
+// Robot buyers: every 15-minute round walks the main journeys in a store of its own, then undoes it all.
+test('robot journeys: store page, order to a bus park and payment, steps and tracking, WhatsApp order; nothing is left behind', async () => {
+  const count = (sql) => admin.query(sql).then((r) => Number(r.rows[0].n));
+  const before = await Promise.all([count('select count(*) n from merchants'), count('select count(*) n from orders'), count('select count(*) n from notifications')]);
+  const r = await service((c) => q1(c, 'select public.robot_journeys() r')).then((x) => x.r);
+  for (const k of ['journey_store', 'journey_buy', 'journey_track', 'journey_whatsapp']) assert.equal(r[k]?.ok, true, `${k}: ${r[k]?.note}`);
+  assert.equal(r.journey_setup, undefined);
+  const after = await Promise.all([count('select count(*) n from merchants'), count('select count(*) n from orders'), count('select count(*) n from notifications')]);
+  assert.deepEqual(after, before, 'no robot store, order or email left behind');
+  assert.equal(await count(`select count(*) n from merchants where slug like 'robot-%'`), 0);
+  await assert.rejects(anon((c) => c.query('select public.robot_journeys()')), /permission denied/);
+  // Each round of checks includes the robot.
+  const round = await service((c) => q1(c, `select public.record_health('{"site": {"ok": true, "note": "Working"}}'::jsonb) h`)).then((x) => x.h);
+  assert.equal(round.results.journey_buy.ok, true);
+});

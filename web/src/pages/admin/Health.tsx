@@ -6,8 +6,11 @@ import { Err, Panel, useLoad } from './ui';
 /** What the database's own checks are called (the outside checks carry their own names). */
 const INSIDE: Record<string, string> = {
   emails: 'Email queue', bookings: 'Courier bookings', photos: 'Photo copying', jobs: 'Scheduled jobs',
+  journey_store: 'Robot: store page', journey_buy: 'Robot: order, bus park and payment', journey_track: 'Robot: order steps and tracking',
+  journey_whatsapp: 'Robot: WhatsApp order paid directly', journey_setup: 'Robot: test store',
 };
-const ORDER = ['site', 'store', 'api', 'checkout', 'shipping', 'webhook', 'copier', 'bachs', 'shipbubble', 'emails', 'bookings', 'photos', 'jobs'];
+const ORDER = ['site', 'store', 'api', 'checkout', 'shipping', 'webhook', 'copier', 'bachs', 'shipbubble', 'tables',
+  'journey_store', 'journey_buy', 'journey_track', 'journey_whatsapp', 'journey_setup', 'emails', 'bookings', 'photos', 'jobs'];
 const rank = (k: string) => { const i = ORDER.indexOf(k); return i < 0 ? ORDER.length : i; };
 
 const lagos = (iso: string) => new Date(iso).toLocaleString('en-NG', { timeZone: 'Africa/Lagos', weekday: 'short', hour: '2-digit', minute: '2-digit' });

@@ -152,6 +152,8 @@ export const HEALTH_NAMES: Record<string, string> = {
   site: 'Website (woriki.app)', store: 'Store pages', api: 'Database', checkout: 'Checkout function', shipping: 'Courier booking function',
   webhook: 'Payment notices (Bachs webhook)', copier: 'Photo copier', bachs: 'Bachs (payments)', shipbubble: 'Shipbubble (couriers)',
   emails: 'Email queue', bookings: 'Courier bookings', photos: 'Photo copying', jobs: 'Scheduled jobs',
+  tables: 'Server access to tables', journey_store: 'Robot: store page', journey_buy: 'Robot: order, bus park and payment',
+  journey_track: 'Robot: order steps and tracking', journey_whatsapp: 'Robot: WhatsApp order paid directly', journey_setup: 'Robot: test store',
 };
 type HealthItem = { key: string; note?: string; since?: string };
 

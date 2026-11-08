@@ -19,6 +19,21 @@ const ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY')!;
 const admin = createClient(SUPABASE_URL, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
 const BACHS = (Deno.env.get('BACHS_API_KEY') ?? '').startsWith('sk_live_') ? BACHS_LIVE_API : BACHS_SANDBOX_API;
 
+// Tables Woriki's server functions read directly (not through a database function). If the server
+// loses access to one (as it once did to the bank accounts), withdrawals or bookings break.
+const SERVER_TABLES = ['merchants', 'merchant_members', 'orders', 'product_variants', 'merchant_shipping', 'woriki_pickups',
+  'delivery_quotes', 'platform_settings', 'payment_events', 'store_payout_banks', 'store_payouts'];
+async function serverTables() {
+  const t0 = Date.now();
+  const failed: string[] = [];
+  await Promise.all(SERVER_TABLES.map(async (t) => {
+    const { error } = await admin.from(t).select('*', { count: 'exact', head: true }).limit(1);
+    if (error) failed.push(t);
+  }));
+  return { name: 'Server access to tables', ok: failed.length === 0, ms: Date.now() - t0,
+    note: failed.length ? 'The server cannot read: ' + failed.sort().join(', ') : 'The server can read every table it uses' };
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders(req) });
   if (req.method !== 'POST') return json(req, 405, { error: 'Use POST.' });
@@ -46,7 +61,8 @@ Deno.serve(async (req) => {
   const { data: market } = await admin.rpc('market_directory');
   const slug = Array.isArray(market) && market.length ? String((market[0] as { slug?: string }).slug ?? '') || null : null;
 
-  const results = await runAll(plan(SITE_URL, SUPABASE_URL, publicKey, BACHS, SHIPBUBBLE_API, slug));
+  const results: Record<string, { ok: boolean; note: string; name?: string; ms?: number }> = await runAll(plan(SITE_URL, SUPABASE_URL, publicKey, BACHS, SHIPBUBBLE_API, slug));
+  results.tables = await serverTables();
   const { data: saved, error } = await admin.rpc('record_health', { p_results: results });
   if (error) { console.error('record_health failed', error.message); return json(req, 500, { error: 'Could not save the checks.' }); }
   // The scheduled job only needs to know it ran; an admin sees everything.
