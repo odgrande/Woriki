@@ -1,10 +1,11 @@
 # Security headers for every page (Cloudflare Pages).
 # - No other site can put Woriki inside a frame (stops click-jacking).
+# - Fonts and styles only from Woriki itself (no Google Fonts).
 # - Scripts only from Woriki itself, Cloudflare's "I am human" check and Cloudflare's cookie-free visit counter; data only to Woriki's database (and that counter).
 # - Browsers always use HTTPS and never guess file types.
 # - The microphone only for Woriki itself (Speak to record on the Stock page); the browser still asks the seller first.
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://otftabzkboedhzxusxtv.supabase.co wss://otftabzkboedhzxusxtv.supabase.co https://cloudflareinsights.com; worker-src 'self'; manifest-src 'self'; frame-src https://challenges.cloudflare.com; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://otftabzkboedhzxusxtv.supabase.co wss://otftabzkboedhzxusxtv.supabase.co https://cloudflareinsights.com; worker-src 'self'; manifest-src 'self'; frame-src https://challenges.cloudflare.com; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin

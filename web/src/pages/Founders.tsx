@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import '@fontsource/mrs-saint-delafield/400.css';   // the handwriting font, served with this page
 import { Link } from 'react-router-dom';
 import { ArrowRight, ExternalLink } from 'lucide-react';
 import PageShell from '../components/PageShell';
@@ -9,8 +9,6 @@ import { useSiteLang } from '../lib/siteLang';
 // /founders: who built Woriki, and why. Each note is signed with the founder's
 // name in a handwriting font, made from the typed name: never a real
 // signature, so nothing here can be lifted onto a document.
-
-const SIG_FONT = 'https://fonts.googleapis.com/css2?family=Mrs+Saint+Delafield&display=swap';
 
 const founders = [
   {
@@ -37,10 +35,6 @@ const founders = [
 
 export default function Founders() {
   const { t } = useSiteLang();
-  useEffect(() => {
-    if (document.querySelector(`link[href="${SIG_FONT}"]`)) return;
-    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = SIG_FONT; document.head.appendChild(l);
-  }, []);
   return (
     <PageShell title="Built by people who saw the problem." kicker="The founders">
       <div className="grid gap-16 lg:gap-24">

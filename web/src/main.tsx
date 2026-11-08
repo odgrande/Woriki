@@ -6,6 +6,14 @@ import { lazyPage } from './lib/lazy';
 import { RouteBoundary } from './components/ErrorBoundary';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Navigate, Route, Routes, useParams } from 'react-router-dom';
+// The fonts come from woriki.app itself (no call to Google on any page); each weight downloads only when used.
+import '@fontsource/inter/400.css';
+import '@fontsource/inter/500.css';
+import '@fontsource/inter/600.css';
+import '@fontsource/inter/700.css';
+import '@fontsource/inter/800.css';
+import '@fontsource/space-mono/400.css';
+import '@fontsource/space-mono/700.css';
 import './index.css';
 import Landing from './pages/Landing';
 import CookieNotice from './components/CookieNotice';
