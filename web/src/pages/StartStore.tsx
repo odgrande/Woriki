@@ -1,4 +1,5 @@
 import { useExitIntent } from '../lib/exitIntent';
+import Photo from '../components/Photo';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Check, ChevronDown, MessageCircle, X } from 'lucide-react';
@@ -106,7 +107,7 @@ export default function StartStore() {
             <LivePulse />
           </div>
           <div className="group relative min-h-[360px] lg:min-h-[600px] overflow-hidden bg-rebar border-t-2 lg:border-t-0 lg:border-l-2 border-black" aria-hidden>
-            <img src="/img/hero-trader.webp" alt="" className="mono-img absolute inset-0 w-full h-full object-cover object-[50%_25%]" fetchPriority="high" />
+            <Photo name="hero-trader" full={1100} widths={[480, 800]} sizes="(min-width: 1024px) 43vw, 60vw" alt="" className="mono-img absolute inset-0 w-full h-full object-cover object-[50%_25%]" fetchPriority="high" />
             <div className="absolute left-5 right-5 sm:right-auto bottom-5 sm:w-80 bg-concrete border-beam shadow-[6px_6px_0_#000] grid">
               <p className="label text-[10px] px-4 pt-4">{t('Order {ref} · Balogun', { ref: 'WRK-48213' })}</p>
               <ol className="px-4 py-3 grid gap-1.5 font-tech text-[11px] uppercase">

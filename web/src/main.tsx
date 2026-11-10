@@ -83,6 +83,7 @@ const AdminAffiliates = lazyPage(() => import('./pages/admin/Affiliates'));
 const PartnerPage = lazyPage(() => import('./pages/Partner'));
 const AdminPartners = lazyPage(() => import('./pages/admin/Partners'));
 const Security = lazyPage(() => import('./pages/Security'));
+const Download = lazyPage(() => import('./pages/Download'));
 const Join = lazyPage(() => import('./pages/Join'));
 const TrackPage = lazyPage(() => import('./pages/TrackPage'));
 const NotFound = lazyPage(() => import('./pages/NotFound'));
@@ -183,6 +184,7 @@ siteLangReady().finally(() => createRoot(document.getElementById('root')!).rende
         {ownHost && <Route path="/switch" element={<SwitchPage />} />}
         {ownHost && <Route path="/partner" element={<PartnerPage />} />}
         {ownHost && <Route path="/security" element={<Security />} />}
+        {ownHost && <Route path="/download" element={<Download />} />}
         {ownHost && <Route path="/join/:code" element={<JoinRoute />} />}
         {ownHost && <Route path="/join" element={<Navigate to="/start" replace />} />}
         {ownHost && <Route path="/i/:token" element={<InvoicePage />} />}

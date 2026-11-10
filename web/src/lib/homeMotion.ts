@@ -38,6 +38,11 @@ export async function startHomeMotion(root: HTMLElement): Promise<Undo> {
 
   const all = (sel: string) => Array.from(root.querySelectorAll<HTMLElement>(sel));
   const one = (sel: string) => root.querySelector<HTMLElement>(sel);
+  // A photo wipes in only once it has arrived (slow networks): never an empty frame. Gives up waiting after a while.
+  const arrived = (imgs: (HTMLImageElement | null)[], ms = 2500) => Promise.race([
+    Promise.all(imgs.map((img) => (!img || img.complete ? null : new Promise((ok) => { img.addEventListener('load', ok, { once: true }); img.addEventListener('error', ok, { once: true }); })))),
+    new Promise((ok) => window.setTimeout(ok, ms)),
+  ]);
   // Images carry a CSS transition on transform (hover zoom); GSAP drives them directly while it moves them.
   const ownTransform = (img: HTMLElement | null) => { if (img) img.style.transition = 'filter .1s linear'; };
 
@@ -53,7 +58,8 @@ export async function startHomeMotion(root: HTMLElement): Promise<Undo> {
     if (heroPhoto) {
       const img = heroPhoto.querySelector('img');
       ownTransform(img);
-      const tl = gsap.timeline({ scrollTrigger: { trigger: heroPhoto, start: 'top 92%', once: true } });
+      const tl = gsap.timeline({ paused: true });
+      ScrollTrigger.create({ trigger: heroPhoto, start: 'top 92%', once: true, onEnter: () => { arrived([img]).then(() => tl.play()); } });
       tl.fromTo(heroPhoto, { clipPath: 'inset(100% 0% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 1.3, ease: 'expo.inOut' });
       if (img) {
         tl.fromTo(img, { scale: 1.3 }, { scale: 1.08, duration: 1.8, ease: 'expo.out' }, 0);
@@ -144,9 +150,10 @@ export async function startHomeMotion(root: HTMLElement): Promise<Undo> {
 
     // Photos in sections wipe up into their frames as they arrive.
     all('[data-x-img]').forEach((box) => {
-      const img = box.querySelector<HTMLElement>('img');
+      const img = box.querySelector<HTMLImageElement>('img');
       ownTransform(img);
-      const tl = gsap.timeline({ scrollTrigger: { trigger: box, start: 'top 88%', once: true } });
+      const tl = gsap.timeline({ paused: true });
+      ScrollTrigger.create({ trigger: box, start: 'top 88%', once: true, onEnter: () => { arrived([img]).then(() => tl.play()); } });
       tl.fromTo(box, { clipPath: 'inset(100% 0% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 1.1, ease: 'expo.inOut', delay: Number(box.dataset.xImg) || 0 });
       if (img) tl.fromTo(img, { scale: 1.3 }, { scale: 1, duration: 1.6, ease: 'expo.out', clearProps: 'transform', onComplete: () => { img.style.transition = ''; } }, '<');
     });
@@ -213,10 +220,8 @@ export async function startHomeMotion(root: HTMLElement): Promise<Undo> {
     // Three passes: each photo wipes up in turn. On phones (no hover) a pass turns orange as it crosses the middle of the screen.
     const passes = all('[data-x="pass"]');
     if (passes.length) {
-      gsap.fromTo(passes, { clipPath: 'inset(100% 0% 0% 0%)' }, {
-        clipPath: 'inset(0% 0% 0% 0%)', duration: 1.1, ease: 'expo.inOut', stagger: 0.15,
-        scrollTrigger: { trigger: passes[0], start: 'top 85%', once: true },
-      });
+      const wipe = gsap.fromTo(passes, { clipPath: 'inset(100% 0% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 1.1, ease: 'expo.inOut', stagger: 0.15, paused: true });
+      ScrollTrigger.create({ trigger: passes[0], start: 'top 85%', once: true, onEnter: () => { arrived(passes.map((p) => p.querySelector('img'))).then(() => wipe.play()); } });
       if (!fine) passes.forEach((p) => ScrollTrigger.create({ trigger: p, start: 'top 55%', end: 'bottom 45%', toggleClass: 'is-active' }));
     }
 

@@ -292,9 +292,10 @@ export const DOCS: Section[] = [
       {
         id: 'install-app', title: 'Install Woriki as an app', intro: 'Woriki opens like an app from your home screen or computer, in its own window, without the Play Store or App Store. Nothing to update: it is always the latest Woriki.',
         steps: [
-          'Android phone (Chrome): open woriki.app, then tap Install the Woriki app at the bottom of the page, or Chrome’s menu (⋮) and Install app.',
-          'iPhone (Safari): open woriki.app, tap the Share button, then Add to Home Screen.',
-          'Computer (Chrome or Edge): click the install icon at the right end of the address bar, or Install the Woriki app at the bottom of the page.',
+          'Everything is on one page: woriki.app/download (Download the app, in the footer of every page).',
+          'Android phone (Chrome): open woriki.app/download, then tap Install Woriki, or Chrome’s menu (⋮) and Install app.',
+          'iPhone (Safari): open woriki.app/download, tap the Share button, then Add to Home Screen.',
+          'Computer (Chrome or Edge): open woriki.app/download and click Install Woriki, or the install icon at the right end of the address bar.',
           'Woriki now has its own icon. It opens on your dashboard; phone alerts for new orders work the same.',
           'Buyers: open a store and tap Install this store as an app at the bottom. The store gets its own icon and opens straight on the store.',
         ],

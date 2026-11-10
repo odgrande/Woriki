@@ -1,8 +1,9 @@
 import { useSiteLang } from '../lib/siteLang';
+import Photo from './Photo';
 const people = [
-  { img: '/img/pass-reseller.webp', pass: 'Wholesale', name: 'The reseller', lines: ['Wholesale price, any quantity', 'Registers once, you approve'] },
-  { img: '/img/pass-buyer.webp', pass: 'Retail', name: 'The walk-in buyer', lines: ['Retail price, no account needed', 'Wholesale from your minimum'] },
-  { img: '/img/pass-staff.webp', pass: 'Staff', name: 'Your shop staff', lines: ['Records stall sales, even offline', 'Ticks each delivery step'] },
+  { img: 'pass-reseller', pass: 'Wholesale', name: 'The reseller', lines: ['Wholesale price, any quantity', 'Registers once, you approve'] },
+  { img: 'pass-buyer', pass: 'Retail', name: 'The walk-in buyer', lines: ['Retail price, no account needed', 'Wholesale from your minimum'] },
+  { img: 'pass-staff', pass: 'Staff', name: 'Your shop staff', lines: ['Records stall sales, even offline', 'Ticks each delivery step'] },
 ];
 
 /** One store, three kinds of people: each card turns orange with what they get. */
@@ -17,7 +18,7 @@ export default function People() {
       <div className="grid md:grid-cols-3 gap-0.5 bg-black">
         {people.map((p) => (
           <div key={p.name} data-x="pass" tabIndex={0} className="group relative h-[380px] lg:h-[440px] overflow-hidden bg-gray-300 focus:outline-none">
-            <img src={p.img} alt="" loading="lazy" className="mono-img w-full h-full object-cover group-hover:scale-105" />
+            <Photo name={p.img} full={900} sizes="(min-width: 768px) 33vw, 60vw" alt="" loading="lazy" className="mono-img w-full h-full object-cover group-hover:scale-105" />
             <div className="absolute top-4 left-4 bg-concrete border-beam px-3 py-2 flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full border-2 border-black" aria-hidden />
               <span className="font-tech text-[10px] uppercase font-bold">{t('Pass: {p}', { p: t(p.pass) })}</span>

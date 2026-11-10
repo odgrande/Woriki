@@ -7,6 +7,7 @@ import { naira } from '../lib/money';
 import SiteFooter from '../components/SiteFooter';
 import RevealText from '../components/RevealText';
 import OfferBar from '../components/OfferBar';
+import Photo from '../components/Photo';
 import WorikiReceipt from '../components/WorikiReceipt';
 import Reviews from '../components/Reviews';
 import StoreSignup from '../components/StoreSignup';
@@ -35,17 +36,17 @@ const boxes: [string, string, boolean?][] = [
 ];
 
 const steps = [
-  { icon: Camera, img: '/img/step-photo.webp', title: 'Add your products', body: 'Take photos, type the prices. Your store is ready in minutes.' },
-  { icon: Share2, img: '/img/step-share.webp', title: 'Share your link', body: 'Post it on WhatsApp, Instagram or your shop wall. Buyers order from their phones.' },
-  { icon: Wallet, img: '/img/step-deliver.webp', title: 'Get paid, deliver', body: 'They pay you directly, a courier picks it up, and they follow the delivery. Woriki tracks every step.' },
+  { icon: Camera, img: 'step-photo', title: 'Add your products', body: 'Take photos, type the prices. Your store is ready in minutes.' },
+  { icon: Share2, img: 'step-share', title: 'Share your link', body: 'Post it on WhatsApp, Instagram or your shop wall. Buyers order from their phones.' },
+  { icon: Wallet, img: 'step-deliver', title: 'Get paid, deliver', body: 'They pay you directly, a courier picks it up, and they follow the delivery. Woriki tracks every step.' },
 ];
 
 // One pair of earrings photographed in each colour, as a seller uploads them.
 const swatches = [
-  { name: 'Gold', hex: '#D4AF37', img: '/img/colour-gold.webp' },
-  { name: 'Silver', hex: '#C9CCD1', img: '/img/colour-silver.webp' },
-  { name: 'Rose gold', hex: '#C98B8B', img: '/img/colour-rose.webp' },
-  { name: 'Black', hex: '#1F1F1F', img: '/img/colour-black.webp' },
+  { name: 'Gold', hex: '#D4AF37', img: 'colour-gold' },
+  { name: 'Silver', hex: '#C9CCD1', img: 'colour-silver' },
+  { name: 'Rose gold', hex: '#C98B8B', img: 'colour-rose' },
+  { name: 'Black', hex: '#1F1F1F', img: 'colour-black' },
 ];
 
 const waybill = [
@@ -173,7 +174,8 @@ function Hero() {
       <Ticker className="lg:hidden" />
 
       <div data-x="hero-photo" className="relative group min-h-[420px] lg:min-h-[560px] overflow-hidden bg-rebar">
-        <img src="/img/hero-trader.webp" alt={tr('A trader at her fabric stall in a Lagos market, checking an order on her phone')}
+        <Photo name="hero-trader" full={1100} widths={[480, 800]} sizes="(min-width: 1024px) 43vw, 60vw"
+          alt={tr('A trader at her fabric stall in a Lagos market, checking an order on her phone')}
           className="mono-img absolute inset-0 w-full h-full object-cover object-[50%_25%]" fetchPriority="high" />
         {/* Swing tag: the same item, two prices. */}
         <div data-x="tag" className="absolute left-5 bottom-5 right-5 sm:right-auto sm:w-72 bg-concrete border-beam shadow-[6px_6px_0_#000]">
@@ -226,7 +228,7 @@ function HowItWorks() {
         <span data-x="how-beam" className="absolute inset-x-0 -top-[2px] h-[2px] bg-signal origin-left scale-x-0 z-10" aria-hidden />
         {steps.map(({ icon: Icon, img, title, body }, i) => (
           <li key={title} className="group bg-concrete grid content-start">
-            <div data-x-img={i * 0.15} className="aspect-[4/3] overflow-hidden border-b-2 border-black"><img src={img} alt="" loading="lazy" className="mono-img w-full h-full object-cover group-hover:scale-105" /></div>
+            <div data-x-img={i * 0.15} className="aspect-[4/3] overflow-hidden border-b-2 border-black"><Photo name={img} full={800} sizes="(min-width: 768px) 33vw, 60vw" alt="" loading="lazy" className="mono-img w-full h-full object-cover group-hover:scale-105" /></div>
             <div data-x-item className="p-6 lg:p-8 grid gap-4 content-start">
             <div className="flex items-center justify-between">
               <span data-x="num" className="font-extrabold text-6xl lg:text-7xl tracking-tightest text-signal leading-none">{String(i + 1).padStart(2, '0')}</span>
@@ -318,7 +320,7 @@ function Colours() {
       </div>
       <div className="relative min-h-[420px] overflow-hidden" style={{ background: s.hex }}>
         {swatches.map((sw, i) => (
-          <img key={sw.name} src={sw.img} alt={i === pick ? `Earrings in ${sw.name.toLowerCase()}` : ''} loading="lazy"
+          <Photo key={sw.name} name={sw.img} full={620} sizes="(min-width: 1024px) 50vw, 60vw" alt={i === pick ? `Earrings in ${sw.name.toLowerCase()}` : ''} loading="lazy"
             className={`absolute inset-0 w-full h-full object-cover ${i === pick ? `z-10 ${prev === null ? '' : 'colour-in'}` : i === prev ? 'z-0' : 'opacity-0'}`} />
         ))}
         <span key={pick} className="absolute z-20 top-5 right-5 bg-black text-white label text-[10px] px-3 py-2 feed-in">{t(s.name)}</span>
@@ -332,7 +334,7 @@ function Waybill() {
   return (
     <section id="waybill" className="border-beam-b bg-rebar text-concrete scroll-mt-20 grid lg:grid-cols-[1fr_1.6fr]">
       <div className="relative group min-h-[360px] min-w-0 lg:border-r-2 border-concrete/15 overflow-hidden">
-        <img src="/img/park-cartons.webp" alt={t('Cartons being loaded onto an interstate bus at a Lagos motor park')} loading="lazy"
+        <Photo name="park-cartons" full={1000} widths={[480, 800]} sizes="(min-width: 1024px) 38vw, 60vw" alt={t('Cartons being loaded onto an interstate bus at a Lagos motor park')} loading="lazy"
           data-x-par className="mono-img absolute inset-0 w-full h-full object-cover" />
       </div>
       <div className="p-5 sm:p-8 lg:p-12 min-w-0">
@@ -399,7 +401,7 @@ function MarketSection() {
   return (
     <section ref={ref} id="market" className="border-beam-b scroll-mt-20" aria-labelledby="market-title">
       <div className="group relative min-h-[460px] lg:min-h-[520px] overflow-hidden bg-black">
-        <img src="/img/market-buyer.webp" alt={t('A buyer walking through a busy market lane, looking at her phone')} loading="lazy"
+        <Photo name="market-buyer" full={1112} widths={[480, 800]} sizes="(min-width: 1024px) 100vw, 60vw" alt={t('A buyer walking through a busy market lane, looking at her phone')} loading="lazy"
           data-x="zoom" className="mono-img absolute inset-0 w-full h-full object-cover object-[35%_30%]" />
         <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/45 to-transparent" aria-hidden />
         <div data-x="rise" className="relative p-6 lg:p-14 max-w-xl text-white grid gap-5 content-end min-h-[460px] lg:min-h-[520px]">
