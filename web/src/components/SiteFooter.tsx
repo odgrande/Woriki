@@ -96,7 +96,7 @@ export default function SiteFooter({ children }: { children?: ReactNode }) {
         <p className="bg-black px-6 lg:px-10 py-5 flex items-center gap-3 text-sm font-semibold"><ShieldAlert className="w-5 h-5 shrink-0 text-signal" aria-hidden />{t('Woriki never asks for your codes, or for payment into any account.')}</p>
       </div>
       <div className="px-4 sm:px-6 lg:px-10 pt-10 pb-6">
-        <Wordmark className="w-full h-auto text-concrete" title="Woriki" />
+        <div className="overflow-hidden"><div data-x="wordmark"><Wordmark className="w-full h-auto text-concrete" title="Woriki" /></div></div>
         <InstallApp label="Install the Woriki app" help="/docs#install-app" t={t} className="mt-6 font-tech text-[11px] uppercase border-2 border-concrete px-4 py-2.5 hover:bg-concrete hover:text-black" />
         {/* One line on wider screens; two on phones. (RSS lives on the What's new page.) */}
         <p className="mt-6 font-tech text-[10px] uppercase opacity-40 grid gap-1 sm:block">

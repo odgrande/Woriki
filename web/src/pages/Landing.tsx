@@ -16,6 +16,7 @@ import { useSiteLang } from '../lib/siteLang';
 import { SiteLangNote } from '../components/SiteLang';
 import AlertsSection from '../components/AlertsSection';
 import AutomationSection from '../components/AutomationSection';
+import { afterBoot, reducedMotion } from '../lib/reveal';
 
 // Woriki's major features, a line each. Pro ones are marked.
 const boxes: [string, string, boolean?][] = [
@@ -58,10 +59,24 @@ const waybill = [
 
 export default function Landing() {
   const { t } = useSiteLang();
+  const root = useRef<HTMLDivElement>(null);
   useEffect(() => { document.title = 'Woriki · Stock, orders and delivery for wholesalers'; }, []);
+  // The page as an experience (lib/homeMotion): loads after the first paint, never for people who turn motion off.
+  useEffect(() => {
+    const el = root.current;
+    if (!el || reducedMotion()) return;
+    let stop: (() => void) | undefined;
+    let gone = false;
+    Promise.all([import('../lib/homeMotion'), afterBoot()])
+      .then(([m]) => m.startHomeMotion(el))
+      .then((undo) => { if (gone) undo(); else stop = undo; })
+      .catch(() => { /* the page stays as it is */ });
+    return () => { gone = true; stop?.(); };
+  }, []);
   return (
-    <>
+    <div ref={root}>
       <SiteHeader fixed />
+      <div data-x="progress" className="fixed inset-x-0 top-[68px] lg:top-[76px] h-[3px] bg-signal origin-left scale-x-0 z-40 pointer-events-none" aria-hidden />
 
       <main className="pt-[68px] lg:pt-[76px]">
         {/* The first view always ends on the market ticker: on desktop the hero fills the screen above it; on phones it sits under the buttons. */}
@@ -107,13 +122,37 @@ export default function Landing() {
           </div>
         </section>
       </SiteFooter>
-    </>
+    </div>
   );
+}
+
+/** A number that rolls to its new value (the price tag), instead of jumping. */
+function useRolling(target: number, ms = 520) {
+  const [value, setValue] = useState(target);
+  const from = useRef(target);
+  useEffect(() => {
+    const a = from.current;
+    if (a === target) return;
+    if (reducedMotion()) { from.current = target; setValue(target); return; }
+    const start = performance.now();
+    let raf = 0;
+    const step = (now: number) => {
+      const k = Math.min(1, (now - start) / ms);
+      const v = a + (target - a) * (1 - Math.pow(1 - k, 3));
+      from.current = v;
+      setValue(v);
+      if (k < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [target, ms]);
+  return value;
 }
 
 function Hero() {
   const { t: tr } = useSiteLang();
   const [tier, setTier] = useState<'retail' | 'wholesale'>('retail');
+  const price = useRolling(tier === 'retail' ? 450000 : 300000);
   return (
     <section className="border-beam-b grid lg:grid-cols-[1.35fr_1fr] lg:flex-1">
       <div className="p-5 sm:p-8 lg:p-12 lg:border-beam-r border-beam-b lg:border-b-0 flex flex-col justify-center gap-6 sm:gap-8 min-w-0">
@@ -133,11 +172,11 @@ function Hero() {
       </div>
       <Ticker className="lg:hidden" />
 
-      <div className="relative group min-h-[420px] lg:min-h-[560px] overflow-hidden bg-rebar">
+      <div data-x="hero-photo" className="relative group min-h-[420px] lg:min-h-[560px] overflow-hidden bg-rebar">
         <img src="/img/hero-trader.webp" alt={tr('A trader at her fabric stall in a Lagos market, checking an order on her phone')}
           className="mono-img absolute inset-0 w-full h-full object-cover object-[50%_25%]" fetchPriority="high" />
         {/* Swing tag: the same item, two prices. */}
-        <div className="absolute left-5 bottom-5 right-5 sm:right-auto sm:w-72 bg-concrete border-beam shadow-[6px_6px_0_#000]">
+        <div data-x="tag" className="absolute left-5 bottom-5 right-5 sm:right-auto sm:w-72 bg-concrete border-beam shadow-[6px_6px_0_#000]">
           <div className="flex items-center gap-2 px-4 pt-4">
             <span className="w-3 h-3 rounded-full border-2 border-black" aria-hidden />
             <span className="label text-[10px]">{tr('Price tag · same item')}</span>
@@ -152,7 +191,7 @@ function Hero() {
           </div>
           <div className="px-4 pb-4">
             <p className="text-4xl font-extrabold tracking-tightest [font-variant-numeric:tabular-nums]">
-              {naira(tier === 'retail' ? 450000 : 300000)}
+              {naira(Math.round(price / 100) * 100)}
             </p>
             <p className="font-tech text-[10px] uppercase opacity-70 mt-1">
               {tr(tier === 'retail' ? 'Walk-in price · or wholesale from 12 pcs' : 'Approved wholesaler · any quantity')}
@@ -168,9 +207,9 @@ function Hero() {
 function MoneyStrip() {
   const { t } = useSiteLang();
   return (
-    <section className="border-beam-b grid md:grid-cols-[auto_1fr] bg-signal text-white" aria-label={t('Your money')}>
-      <p className="px-6 lg:px-12 py-5 md:border-r-2 border-black text-2xl lg:text-3xl font-extrabold uppercase tracking-tight leading-none self-center">{t('Your money never passes through Woriki.')}</p>
-      <p className="px-6 lg:px-12 py-5 text-sm lg:text-base leading-relaxed self-center">{t('Buyers pay into your own account at Bachs, our licensed payment provider, or pay you directly on WhatsApp. Woriki keeps your stock, orders and deliveries in order.')} <Link to="/terms#how-stores-get-paid" className="underline font-bold">{t('How stores get paid')}</Link></p>
+    <section data-x="wipe" className="border-beam-b grid md:grid-cols-[auto_1fr] bg-signal text-white" aria-label={t('Your money')}>
+      <p data-reveal="" className="px-6 lg:px-12 py-5 md:border-r-2 border-black text-2xl lg:text-3xl font-extrabold uppercase tracking-tight leading-none self-center">{t('Your money never passes through Woriki.')}</p>
+      <p className="px-6 lg:px-12 py-5 text-sm lg:text-base leading-relaxed self-center"><span data-x="hl" className="hl">{t('Buyers pay into your own account at Bachs, our licensed payment provider, or pay you directly on WhatsApp. Woriki keeps your stock, orders and deliveries in order.')}</span> <Link to="/terms#how-stores-get-paid" className="underline font-bold">{t('How stores get paid')}</Link></p>
     </section>
   );
 }
@@ -183,13 +222,14 @@ function HowItWorks() {
         <p className="label text-signal mb-3">{t('How it works')}</p>
         <h2 id="how-title" className="text-4xl lg:text-5xl font-extrabold uppercase tracking-tightest leading-[0.9]">{t('Three steps. That is all.')}</h2>
       </div>
-      <ol className="grid md:grid-cols-3 gap-0.5 bg-black border-t-2 border-black">
+      <ol className="relative grid md:grid-cols-3 gap-0.5 bg-black border-t-2 border-black">
+        <span data-x="how-beam" className="absolute inset-x-0 -top-[2px] h-[2px] bg-signal origin-left scale-x-0 z-10" aria-hidden />
         {steps.map(({ icon: Icon, img, title, body }, i) => (
           <li key={title} className="group bg-concrete grid content-start">
-            <div className="aspect-[4/3] overflow-hidden border-b-2 border-black"><img src={img} alt="" loading="lazy" className="mono-img w-full h-full object-cover group-hover:scale-105" /></div>
-            <div className="p-6 lg:p-8 grid gap-4 content-start">
+            <div data-x-img={i * 0.15} className="aspect-[4/3] overflow-hidden border-b-2 border-black"><img src={img} alt="" loading="lazy" className="mono-img w-full h-full object-cover group-hover:scale-105" /></div>
+            <div data-x-item className="p-6 lg:p-8 grid gap-4 content-start">
             <div className="flex items-center justify-between">
-              <span className="font-extrabold text-6xl lg:text-7xl tracking-tightest text-signal leading-none">{String(i + 1).padStart(2, '0')}</span>
+              <span data-x="num" className="font-extrabold text-6xl lg:text-7xl tracking-tightest text-signal leading-none">{String(i + 1).padStart(2, '0')}</span>
               <span className="w-12 h-12 border-beam bg-white grid place-items-center"><Icon className="w-5 h-5" aria-hidden /></span>
             </div>
             <h3 className="text-xl lg:text-2xl font-extrabold uppercase tracking-tight">{t(title)}</h3>
@@ -211,11 +251,11 @@ function Boxes() {
           <p className="label text-signal mb-3">{t('What you get')}</p>
           <h2 id="boxes-title" className="text-4xl lg:text-5xl font-extrabold uppercase tracking-tightest leading-[0.9]">{t('Everything you need to sell.')}</h2>
         </div>
-        <p className="leading-relaxed opacity-80 max-w-xl">{t('Made for traders who sell by the piece and by the dozen, to walk-in buyers and resellers on the same day. Free to start; Pro adds the extras.')}</p>
+        <p className="leading-relaxed max-w-xl"><span data-x="hl" className="hl hl-soft">{t('Made for traders who sell by the piece and by the dozen, to walk-in buyers and resellers on the same day. Free to start; Pro adds the extras.')}</span></p>
       </div>
       <ol className="grid sm:grid-cols-2 lg:grid-cols-3 gap-0.5 bg-black border-t-2 border-black">
         {boxes.map(([title, body, pro], i) => (
-          <li key={title} className="group bg-concrete hover:bg-white p-6 lg:p-8 flex gap-4">
+          <li key={title} data-x-item className="group bg-concrete hover:bg-white p-6 lg:p-8 flex gap-4">
             <svg viewBox="0 0 32 32" className="tick w-8 h-8 shrink-0 border-beam bg-white group-hover:border-signal" aria-hidden>
               <path d="M7 16.5 13.5 23 25 9" fill="none" stroke="#FF3300" strokeWidth="4" strokeLinecap="square"
                 style={{ animationDelay: `${0.4 + i * 0.08}s` }} />
@@ -234,9 +274,26 @@ function Boxes() {
 function Colours() {
   const { t } = useSiteLang();
   const [pick, setPick] = useState(0);
+  const [prev, setPrev] = useState<number | null>(null);
+  const [tapped, setTapped] = useState(false);
+  const at = useRef(0);
+  const box = useRef<HTMLElement>(null);
+  const show = (i: number) => { if (i === at.current) return; setPrev(at.current); at.current = i; setPick(i); };
+  // While the section is on screen the photos take turns, until the visitor taps a colour themselves.
+  useEffect(() => {
+    const el = box.current;
+    if (tapped || !el || reducedMotion() || !('IntersectionObserver' in window)) return;
+    let id = 0;
+    const io = new IntersectionObserver(([e]) => {
+      window.clearInterval(id);
+      if (e.isIntersecting) id = window.setInterval(() => show((at.current + 1) % swatches.length), 2200);
+    }, { threshold: 0.45 });
+    io.observe(el);
+    return () => { io.disconnect(); window.clearInterval(id); };
+  }, [tapped]);
   const s = swatches[pick];
   return (
-    <section id="colours" className="border-beam-b grid lg:grid-cols-2 scroll-mt-20">
+    <section ref={box} id="colours" className="border-beam-b grid lg:grid-cols-2 scroll-mt-20">
       <div className="p-6 lg:p-12 flex flex-col justify-between gap-10 lg:border-beam-r border-beam-b lg:border-b-0">
         <div>
           <p className="label text-signal mb-4">{t('Colour photos · try it')}</p>
@@ -249,7 +306,7 @@ function Colours() {
           <p className="label text-[10px] mb-3">{t('Drop earrings')} · <span className="font-bold">{t(s.name)}</span></p>
           <div className="grid grid-cols-4 gap-0.5 bg-black border-beam" role="radiogroup" aria-label={t('Colour')}>
             {swatches.map((sw, i) => (
-              <button key={sw.name} role="radio" aria-checked={pick === i} aria-label={t(sw.name)} onClick={() => setPick(i)}
+              <button key={sw.name} role="radio" aria-checked={pick === i} aria-label={t(sw.name)} onClick={() => { setTapped(true); show(i); }}
                 className={`relative h-20 sm:h-24 transition-[flex] ${pick === i ? 'outline outline-4 outline-signal -outline-offset-4' : ''}`}
                 style={{ background: sw.hex }}>
                 {pick === i && <span className="absolute bottom-1 left-1 bg-black text-white font-tech text-[9px] uppercase px-1">{t('Picked')}</span>}
@@ -262,9 +319,9 @@ function Colours() {
       <div className="relative min-h-[420px] overflow-hidden" style={{ background: s.hex }}>
         {swatches.map((sw, i) => (
           <img key={sw.name} src={sw.img} alt={i === pick ? `Earrings in ${sw.name.toLowerCase()}` : ''} loading="lazy"
-            className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-300 ${i === pick ? 'opacity-100' : 'opacity-0'}`} />
+            className={`absolute inset-0 w-full h-full object-cover ${i === pick ? `z-10 ${prev === null ? '' : 'colour-in'}` : i === prev ? 'z-0' : 'opacity-0'}`} />
         ))}
-        <span key={pick} className="absolute top-5 right-5 bg-black text-white label text-[10px] px-3 py-2 feed-in">{t(s.name)}</span>
+        <span key={pick} className="absolute z-20 top-5 right-5 bg-black text-white label text-[10px] px-3 py-2 feed-in">{t(s.name)}</span>
       </div>
     </section>
   );
@@ -276,7 +333,7 @@ function Waybill() {
     <section id="waybill" className="border-beam-b bg-rebar text-concrete scroll-mt-20 grid lg:grid-cols-[1fr_1.6fr]">
       <div className="relative group min-h-[360px] min-w-0 lg:border-r-2 border-concrete/15 overflow-hidden">
         <img src="/img/park-cartons.webp" alt={t('Cartons being loaded onto an interstate bus at a Lagos motor park')} loading="lazy"
-          className="mono-img absolute inset-0 w-full h-full object-cover" />
+          data-x-par className="mono-img absolute inset-0 w-full h-full object-cover" />
       </div>
       <div className="p-5 sm:p-8 lg:p-12 min-w-0">
         <p className="label text-signal mb-4">{t('Delivery tracking · what your buyer sees')}</p>
@@ -288,20 +345,20 @@ function Waybill() {
               <span><span className="opacity-60">{t('Waybill')}</span> <b>WRK-4F2A91C0</b></span>
               <span>Balogun → Abuja</span>
             </header>
-            <ol className="relative">
+            <ol data-x="wb" className="relative">
               {waybill.map((w, i) => (
-                <li key={w.step} className="grid grid-cols-[72px_1fr] sm:grid-cols-[96px_1fr_auto] gap-x-4 items-center px-5 py-3 border-b border-black/10 last:border-b-0">
+                <li key={w.step} data-x="wb-row" className="grid grid-cols-[72px_1fr] sm:grid-cols-[96px_1fr_auto] gap-x-4 items-center px-5 py-3 border-b border-black/10 last:border-b-0">
                   <span className="font-tech text-[10px] uppercase opacity-60">{t(w.at)}</span>
                   <span className="flex items-center gap-3 font-bold uppercase text-sm">
-                    <span className={`w-3 h-3 border-2 border-black ${i <= 3 ? 'bg-signal border-signal' : ''}`} aria-hidden />
+                    <span data-x="wb-dot" data-done={i <= 3 ? '1' : undefined} className={`w-3 h-3 border-2 border-black ${i <= 3 ? 'bg-signal border-signal' : ''}`} aria-hidden />
                     {t(w.step)}
-                    {i === 3 && <span className="font-tech text-[9px] bg-black text-white px-1.5 py-0.5">{t('Now')}</span>}
-                    {w.stamp && <span className="sm:hidden rotate-[-8deg] border-2 border-signal text-signal font-extrabold text-[10px] tracking-widest px-1" aria-hidden>{t('PAID')}</span>}
+                    {i === 3 && <span data-x="wb-now" className="inline-block font-tech text-[9px] bg-black text-white px-1.5 py-0.5">{t('Now')}</span>}
+                    {w.stamp && <span data-x="wb-stamp" className="sm:hidden inline-block rotate-[-8deg] border-2 border-signal text-signal font-extrabold text-[10px] tracking-widest px-1" aria-hidden>{t('PAID')}</span>}
                   </span>
                   <span className="col-start-2 sm:col-start-auto font-tech text-[10px] uppercase opacity-60">{t(w.note)}</span>
                 </li>
               ))}
-              <span className="hidden sm:inline-block absolute sm:left-[44%] sm:top-12 rotate-[-14deg] border-4 border-signal text-signal font-extrabold text-lg sm:text-2xl px-2 sm:px-3 py-0.5 sm:py-1 tracking-widest opacity-80 pointer-events-none" aria-hidden>
+              <span data-x="wb-stamp" className="hidden sm:inline-block absolute sm:left-[44%] sm:top-12 rotate-[-14deg] border-4 border-signal text-signal font-extrabold text-lg sm:text-2xl px-2 sm:px-3 py-0.5 sm:py-1 tracking-widest opacity-80 pointer-events-none" aria-hidden>
                 {t('PAID')}
               </span>
             </ol>
@@ -343,9 +400,9 @@ function MarketSection() {
     <section ref={ref} id="market" className="border-beam-b scroll-mt-20" aria-labelledby="market-title">
       <div className="group relative min-h-[460px] lg:min-h-[520px] overflow-hidden bg-black">
         <img src="/img/market-buyer.webp" alt={t('A buyer walking through a busy market lane, looking at her phone')} loading="lazy"
-          className="mono-img absolute inset-0 w-full h-full object-cover object-[35%_30%]" />
+          data-x="zoom" className="mono-img absolute inset-0 w-full h-full object-cover object-[35%_30%]" />
         <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/45 to-transparent" aria-hidden />
-        <div className="relative p-6 lg:p-14 max-w-xl text-white grid gap-5 content-end min-h-[460px] lg:min-h-[520px]">
+        <div data-x="rise" className="relative p-6 lg:p-14 max-w-xl text-white grid gap-5 content-end min-h-[460px] lg:min-h-[520px]">
           <p className="label text-signal">{t('Woriki Market')}</p>
           <h2 id="market-title" className="text-4xl lg:text-6xl font-extrabold uppercase tracking-tightest leading-[0.9]">{t('Buyers find you here too.')}</h2>
           <p className="leading-relaxed opacity-90">
@@ -388,7 +445,7 @@ function Receipt() {
   const { t } = useSiteLang();
   return (
     <section id="receipt" className="py-16 lg:py-20 px-4 scroll-mt-20 grid lg:grid-cols-2 gap-12 max-w-6xl mx-auto items-center">
-      <div>
+      <div data-x="rise">
         <p className="label text-signal mb-4">{t('Safe by design')}</p>
         <h2 className="text-4xl lg:text-5xl font-extrabold uppercase tracking-tightest leading-[0.9] mb-6">{t('Printed, not promised.')}</h2>
         <p className="leading-relaxed max-w-md opacity-80 mb-6">
@@ -396,7 +453,7 @@ function Receipt() {
         </p>
         <Link to="/security" className="inline-flex items-center gap-2 label border-b-2 border-black pb-1 hover:text-signal hover:border-signal">{t('How we keep stores and buyers safe')} <ArrowRight className="w-4 h-4" /></Link>
       </div>
-      <WorikiReceipt className="justify-self-center" />
+      <div data-x="rise" className="justify-self-center w-full max-w-sm"><WorikiReceipt /></div>
     </section>
   );
 }
@@ -404,7 +461,7 @@ function Receipt() {
 function SwitchStrip() {
   const { t } = useSiteLang();
   return (
-    <section className="border-beam-t border-beam-b bg-black text-white">
+    <section data-x="wipe" className="border-beam-t border-beam-b bg-black text-white">
       <Link to="/switch" className="group px-6 lg:px-12 py-6 flex flex-wrap items-center justify-between gap-4 hover:bg-signal">
         <span className="text-xl lg:text-2xl font-extrabold uppercase tracking-tight">{t('Already selling on Shopify, Excel or WhatsApp?')}</span>
         <span className="label text-[11px] inline-flex items-center gap-2">{t('Move in an afternoon')} <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" /></span>

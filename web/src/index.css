@@ -200,3 +200,21 @@ body:has(.storefront) .noise { display: none; }
 
 /* Pictures cannot be saved by long-press (iPhone) or dragged out; see lib/protectImages. Text stays selectable. */
 img, canvas { -webkit-touch-callout: none; -webkit-user-drag: none; user-select: none; }
+
+/* Home page experience (lib/homeMotion). */
+/* Smooth scrolling (Lenis) on mouse and trackpad. */
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-smooth [data-lenis-prevent] { overscroll-behavior: contain; }
+.lenis.lenis-stopped { overflow: hidden; }
+/* Lines that fill in as you read down them: an inline gradient runs line after line; --hl is moved by the scroll. Without support, plain text. */
+@supports (color: color-mix(in srgb, red 50%, transparent)) and ((-webkit-background-clip: text) or (background-clip: text)) {
+  .hl { background-image: linear-gradient(90deg, currentColor var(--hl, 100%), color-mix(in srgb, currentColor 32%, transparent) var(--hl, 100%)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+  .hl-soft { opacity: .85; }
+}
+/* Colour photos: each new colour opens out from the colour buttons. */
+@keyframes colour-in { from { clip-path: circle(0% at 50% 0%); } to { clip-path: circle(150% at 50% 0%); } }
+@media (min-width: 1024px) { @keyframes colour-in { from { clip-path: circle(0% at 0% 75%); } to { clip-path: circle(150% at 0% 75%); } } }
+.colour-in { animation: colour-in .85s cubic-bezier(.65, 0, .35, 1) both; }
+/* Phones: a pass turns to colour as it crosses the middle of the screen. */
+.is-active .mono-img { filter: grayscale(0%) contrast(100%); }

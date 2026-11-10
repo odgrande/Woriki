@@ -26,8 +26,8 @@ export default function AutomationSection({ compact = false }: { compact?: boole
       </div>
       <ul className="grid sm:grid-cols-2 lg:grid-cols-3 gap-0.5 bg-ink border-t-2 border-ink">
         {JOBS.map(({ icon: Icon, title, body }) => (
-          <li key={title} className="bg-concrete p-6 lg:p-8 grid gap-3 content-start min-w-0">
-            <Icon className="w-8 h-8 text-signal" aria-hidden />
+          <li key={title} data-x-item className="bg-concrete p-6 lg:p-8 grid gap-3 content-start min-w-0">
+            <Icon data-x="pop" className="w-8 h-8 text-signal" aria-hidden />
             <h3 className="text-2xl font-extrabold uppercase tracking-tight leading-tight [overflow-wrap:anywhere]">{t(title)}</h3>
             <p className="opacity-80">{t(body)}</p>
           </li>

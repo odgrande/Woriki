@@ -15,7 +15,7 @@ const alerts: { when: string; title: string; body: string; pro?: boolean; buyer?
 export default function AlertsSection({ compact = false }: { compact?: boolean }) {
   const { t } = useSiteLang();
   return (
-    <section className="border-beam-b bg-rebar text-concrete grid lg:grid-cols-[1.1fr_1fr]" aria-labelledby="alerts-title">
+    <section data-x="alerts" className="border-beam-b bg-rebar text-concrete grid lg:grid-cols-[1.1fr_1fr]" aria-labelledby="alerts-title">
       <div className={`px-6 lg:px-12 ${compact ? 'py-12' : 'py-14 lg:py-20'} grid gap-5 content-center`}>
         <p className="label text-signal flex items-center gap-2"><BellRing className="w-4 h-4" /> {t('Phone alerts · free')}</p>
         <h2 id="alerts-title" className="text-4xl lg:text-6xl font-extrabold uppercase tracking-tightest leading-[0.9]">{t('Never miss an order.')}</h2>
@@ -28,7 +28,7 @@ export default function AlertsSection({ compact = false }: { compact?: boolean }
         <Link to={START_URL} className="justify-self-start mt-2 flex items-center gap-3 bg-signal text-white px-7 py-4 font-bold uppercase hover:bg-white hover:text-black">{t('Start free')} <ArrowRight className="w-4 h-4" /></Link>
       </div>
       <div className="border-t-2 lg:border-t-0 lg:border-l-2 border-black/40 px-6 lg:px-12 py-12 grid place-items-center bg-black">
-        <div className="w-full max-w-[340px] border-[3px] border-concrete/80 rounded-[28px] p-4 pt-8 grid gap-3 bg-[#111]" aria-label={t('A phone with three Woriki alerts on it')} role="img">
+        <div data-x="phone" className="w-full max-w-[340px] border-[3px] border-concrete/80 rounded-[28px] p-4 pt-8 grid gap-3 bg-[#111]" aria-label={t('A phone with three Woriki alerts on it')} role="img">
           <p className="text-center text-5xl font-extrabold tracking-tight tabular-nums">10:42</p>
           <p className="text-center font-tech text-[10px] uppercase opacity-60 mb-3">{t('Friday · Balogun')}</p>
           {alerts.map((a, i) => (
