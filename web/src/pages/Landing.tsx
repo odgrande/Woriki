@@ -4,7 +4,6 @@ import { Link } from 'react-router-dom';
 import SiteHeader, { START_URL } from '../components/SiteHeader';
 import SiteBanner from '../components/SiteBanner';
 import SiteFooter from '../components/SiteFooter';
-import RevealText from '../components/RevealText';
 import OfferBar from '../components/OfferBar';
 import WorikiReceipt from '../components/WorikiReceipt';
 import Reviews from '../components/Reviews';
@@ -15,7 +14,7 @@ import { useSiteLang } from '../lib/siteLang';
 import { SiteLangNote } from '../components/SiteLang';
 import AlertsSection from '../components/AlertsSection';
 import AutomationSection from '../components/AutomationSection';
-import HeroScene from '../components/HeroScene';
+import HomeHero from '../components/HomeHero';
 
 // Woriki's major features, a line each. Pro ones are marked.
 const boxes: [string, string, boolean?][] = [
@@ -67,7 +66,7 @@ export default function Landing() {
         <SiteLangNote />
         <SiteBanner />
         <OfferBar />
-        <Hero />
+        <HomeHero />
         <Ticker />
         <MoneyStrip />
         <HowItWorks />
@@ -105,29 +104,6 @@ export default function Landing() {
         </section>
       </SiteFooter>
     </>
-  );
-}
-
-function Hero() {
-  const { t: tr } = useSiteLang();
-  return (
-    <section className="border-beam-b grid lg:grid-cols-[1.25fr_1fr]">
-      <div className="p-5 sm:p-8 lg:p-12 lg:border-beam-r border-beam-b lg:border-b-0 flex flex-col justify-center gap-7 lg:gap-9 min-w-0">
-        <RevealText key={tr('Wholesale.')} className="text-[13vw] sm:text-[10vw] lg:text-[6.6vw] font-extrabold uppercase tracking-tightest leading-[0.86]" stagger={0.09}>
-          {tr('Wholesale.')}<br />{tr('Retail.')}<br /><span className="text-signal">{tr('One store.')}</span>
-        </RevealText>
-        <p data-reveal="up" className="text-xl lg:text-2xl font-medium leading-snug max-w-md">{tr('Stock, orders and delivery for wholesalers.')}</p>
-        <div className="flex flex-wrap items-center gap-3">
-          <Link to={START_URL} className="flex items-center gap-3 bg-signal text-white px-7 py-4 font-bold uppercase hover:bg-black">{tr('Start free')} <ArrowRight className="w-4 h-4" /></Link>
-          <Link to="/switch" className="border-beam px-6 py-[14px] label hover:bg-black hover:text-white">{tr('Switch to Woriki')}</Link>
-          <p className="w-full font-tech text-[10px] uppercase opacity-60">{tr('Free forever · no card needed · Woriki never holds your money')}</p>
-        </div>
-      </div>
-
-      <div className="bg-black grid place-items-center px-5 py-8 sm:p-10 lg:p-12 min-w-0">
-        <HeroScene />
-      </div>
-    </section>
   );
 }
 
