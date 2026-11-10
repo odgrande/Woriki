@@ -9,10 +9,10 @@ const markets = [
 ];
 
 /** The marquee of Nigerian markets Woriki is built for (pauses for people who turn motion off). */
-export default function Ticker() {
+export default function Ticker({ className = '' }: { className?: string }) {
   const row = [...markets, ...markets];
   return (
-    <section aria-label="Markets Woriki is built for" className="ticker-wrap bg-black text-concrete border-beam-b overflow-hidden">
+    <section aria-label="Markets Woriki is built for" className={`ticker-wrap bg-black text-concrete border-beam-b overflow-hidden ${className}`}>
       <ul className="ticker flex w-max font-tech text-xs uppercase tracking-widest" style={{ animationDuration: `${markets.length * 4}s` }}>
         {row.map((m, i) => (
           <li key={i} className="flex items-center gap-6 px-6 py-3 whitespace-nowrap" aria-hidden={i >= markets.length}>

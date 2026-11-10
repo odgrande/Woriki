@@ -64,11 +64,14 @@ export default function Landing() {
       <SiteHeader fixed />
 
       <main className="pt-[68px] lg:pt-[76px]">
-        <SiteLangNote />
-        <SiteBanner />
-        <OfferBar />
-        <Hero />
-        <Ticker />
+        {/* The first view always ends on the market ticker: on desktop the hero fills the screen above it; on phones it sits under the buttons. */}
+        <div className="lg:flex lg:flex-col lg:min-h-[calc(100svh-76px)]">
+          <SiteLangNote />
+          <SiteBanner />
+          <OfferBar />
+          <Hero />
+          <Ticker className="hidden lg:block" />
+        </div>
         <MoneyStrip />
         <HowItWorks />
         <AlertsSection />
@@ -112,8 +115,8 @@ function Hero() {
   const { t: tr } = useSiteLang();
   const [tier, setTier] = useState<'retail' | 'wholesale'>('retail');
   return (
-    <section className="border-beam-b grid lg:grid-cols-[1.35fr_1fr]">
-      <div className="p-5 sm:p-8 lg:p-12 lg:border-beam-r border-beam-b lg:border-b-0 flex flex-col justify-center gap-8 min-w-0">
+    <section className="border-beam-b grid lg:grid-cols-[1.35fr_1fr] lg:flex-1">
+      <div className="p-5 sm:p-8 lg:p-12 lg:border-beam-r border-beam-b lg:border-b-0 flex flex-col justify-center gap-6 sm:gap-8 min-w-0">
         <RevealText key={tr('Wholesale.')} className="text-[13vw] sm:text-[10vw] lg:text-[6.6vw] font-extrabold uppercase tracking-tightest leading-[0.86]" stagger={0.09}>
           {tr('Wholesale.')}<br />{tr('Retail.')}<br /><span className="text-signal">{tr('One store.')}</span>
         </RevealText>
@@ -121,9 +124,14 @@ function Hero() {
         <div className="flex flex-wrap items-center gap-3">
           <Link to={START_URL} className="flex items-center gap-3 bg-signal text-white px-7 py-4 font-bold uppercase hover:bg-black">{tr('Start free')} <ArrowRight className="w-4 h-4" /></Link>
           <Link to="/switch" className="border-beam px-6 py-[14px] label hover:bg-black hover:text-white">{tr('Switch to Woriki')}</Link>
-          <p className="w-full font-tech text-[10px] uppercase opacity-60">{tr('Free forever · no card needed · Woriki never holds your money')}</p>
+          {/* Phones get the short form; the money promise has its own strip just below. */}
+          <p className="w-full font-tech text-[10px] uppercase opacity-60">
+            <span className="sm:hidden">{tr('Free forever, no card')}</span>
+            <span className="hidden sm:inline">{tr('Free forever · no card needed · Woriki never holds your money')}</span>
+          </p>
         </div>
       </div>
+      <Ticker className="lg:hidden" />
 
       <div className="relative group min-h-[420px] lg:min-h-[560px] overflow-hidden bg-rebar">
         <img src="/img/hero-trader.webp" alt={tr('A trader at her fabric stall in a Lagos market, checking an order on her phone')}
