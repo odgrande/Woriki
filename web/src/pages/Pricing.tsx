@@ -56,15 +56,16 @@ export default function Pricing() {
             <Link to="/login?next=/app" className="justify-self-start bg-signal text-white px-6 py-3.5 font-bold uppercase hover:bg-ink">{t('Open your store')}</Link>
           </section>
 
-          <section className="bg-ink text-concrete p-6 lg:p-8 grid gap-5 content-start">
+          <section className="relative bg-ink text-concrete p-6 lg:p-8 grid gap-5 content-start">
+            <span className="absolute top-0 right-0 bg-signal text-white font-tech text-[10px] uppercase tracking-widest px-3 py-1.5">{t('Best for wholesalers')}</span>
             <div>
               <p className="label text-signal mb-2">{t('Pro')}</p>
               <p className="flex items-baseline gap-3 flex-wrap">
-                {yearly && <s className="text-2xl font-bold opacity-50">₦25,000</s>}
-                <span className="text-5xl font-extrabold tracking-tightest">{yearly ? '₦20,000' : '₦25,000'}</span>
+                {yearly && <s className="text-2xl font-bold opacity-50">₦15,000</s>}
+                <span className="text-5xl font-extrabold tracking-tightest">{yearly ? '₦12,000' : '₦15,000'}</span>
                 <span className="text-base font-bold opacity-70">{t('/ month')}</span>
               </p>
-              <p className="font-tech text-[10px] uppercase opacity-80 mt-1">{t(yearly ? 'Billed ₦240,000 once a year · you save ₦60,000' : 'Paid month by month · no contract')}</p>
+              <p className="font-tech text-[10px] uppercase opacity-80 mt-1">{t(yearly ? 'Billed ₦144,000 once a year · you save ₦36,000' : 'Paid month by month · no contract')}</p>
             </div>
             <ul className="grid gap-2 text-sm">
               {li('Everything in Free')}

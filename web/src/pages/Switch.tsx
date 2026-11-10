@@ -31,7 +31,7 @@ const comes = [
 const CHECKED = '29 October 2026';
 const rivals = [
   { row: 'Free plan', woriki: 'Free forever, ₦0', bumpa: 'No free plan; free trial', shopify: 'No; 3-day trial, then US$1 a month for 3 months' },
-  { row: 'Paid plan from', woriki: 'Pro ₦25,000 a month (₦20,000 paid yearly), optional', bumpa: 'Starter ₦5,000 a month (₦15,000 a quarter)', shopify: 'Basic US$27 a month (US$19 paid yearly)' },
+  { row: 'Paid plan from', woriki: 'Pro ₦15,000 a month (₦12,000 paid yearly), optional', bumpa: 'Starter ₦5,000 a month (₦15,000 a quarter)', shopify: 'Basic US$27 a month (US$19 paid yearly)' },
   { row: 'Wholesale and retail prices', woriki: 'Every plan, Free included', bumpa: '“Wholesale Pricing (coming soon)”, a paid add-on below Scale', shopify: 'B2B catalogues, up to 3 below Plus' },
   { row: 'Courier booking and tracking', woriki: 'Every plan, Free included', bumpa: 'Growth plan and up', shopify: 'Not listed on the pricing page' },
   { row: 'Extra fee on each sale', woriki: 'None from Woriki', bumpa: 'Not stated on the pricing page', shopify: '2% on Basic with other payment providers' },
@@ -44,7 +44,7 @@ const faq = [
   ['How long does it take?', 'Most sellers are done in an afternoon. A shop with 100 items from Shopify takes a few minutes to import and a little longer to check.'],
   ['Do I lose my old orders?', 'No. Your past orders stay where they are. New orders come to Woriki, with tracking from the first one.'],
   ['Do my buyers need an app or an account?', 'No. They open your link, pay you by card or transfer (or send the order to your WhatsApp), and get a tracking link. Resellers sign in once to get wholesale prices. Your money goes straight to you, never through Woriki.'],
-  ['What does it cost to switch?', 'Nothing. Woriki Free has everything to run a store. Pro is ₦25,000 a month, or ₦20,000 a month paid yearly, when you want your own web address, an Instagram shop and more. Try it free for 30 days.'],
+  ['What does it cost to switch?', 'Nothing. Woriki Free has everything to run a store. Pro is ₦15,000 a month, or ₦12,000 a month paid yearly, when you want your own web address, an Instagram shop and more. Try it free for 30 days.'],
 ];
 
 export default function SwitchPage() {
@@ -145,9 +145,9 @@ export default function SwitchPage() {
               <dd className="text-4xl lg:text-5xl font-extrabold tracking-tightest mt-2">{t('You keep {amount}', { amount: '₦' + (monthly * 12).toLocaleString('en-NG') })}</dd>
             </div>
             <div className="p-6 lg:p-10">
-              <dt className="label text-[11px]">{t('On Woriki Pro yearly (₦240,000)')}</dt>
+              <dt className="label text-[11px]">{t('On Woriki Pro yearly (₦144,000)')}</dt>
               <dd className="text-4xl lg:text-5xl font-extrabold tracking-tightest mt-2">
-                {monthly * 12 > 240000 ? t('You keep {amount}', { amount: '₦' + (monthly * 12 - 240000).toLocaleString('en-NG') }) : monthly ? t('About the same, with more built in') : '—'}
+                {monthly * 12 > 144000 ? t('You keep {amount}', { amount: '₦' + (monthly * 12 - 144000).toLocaleString('en-NG') }) : monthly ? t('About the same, with more built in') : '—'}
               </dd>
             </div>
           </dl>

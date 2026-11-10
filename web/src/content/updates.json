@@ -1,5 +1,11 @@
 [
   {
+    "id": "pro-price",
+    "date": "2026-11-10",
+    "title": "Pro costs less",
+    "summary": "Woriki Pro is now ₦15,000 a month, or ₦12,000 a month paid yearly (₦144,000 a year). Same Pro, everything in it. Free stays free forever."
+  },
+  {
     "id": "download-page",
     "date": "2026-11-10",
     "title": "One page to download Woriki",

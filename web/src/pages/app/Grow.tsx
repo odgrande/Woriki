@@ -239,7 +239,7 @@ function useReferral(owner: boolean) {
   return { r, reload: load };
 }
 
-const PRICE = { month: 2500000, year: 24000000 };
+const PRICE = { month: 1500000, year: 14400000 };
 const fmt = (kobo: number) => `₦${Math.round(kobo / 100).toLocaleString('en-NG')}`;
 const usable = (c: Coupon) => !c.used_at && new Date(c.expires_at) > new Date();
 
@@ -323,7 +323,7 @@ function Upgrade({ owner }: { owner: boolean }) {
             <span className="text-2xl font-extrabold">{fmt(price('month'))}</span><span className="opacity-70"> / month</span>
           </button>
           <button disabled={!!busy} onClick={() => pay('year')} className="bg-ink p-4 text-left hover:bg-signal disabled:opacity-60">
-            <span className="block font-tech text-[10px] uppercase opacity-70">{pro ? 'Add a year' : 'Yearly'} · save ₦60,000</span>
+            <span className="block font-tech text-[10px] uppercase opacity-70">{pro ? 'Add a year' : 'Yearly'} · save ₦36,000</span>
             {offFor('year') > 0 && <s className="font-tech text-xs opacity-60 mr-2">{fmt(PRICE.year)}</s>}
             <span className="text-2xl font-extrabold">{fmt(price('year'))}</span><span className="opacity-70"> a year</span>
           </button>

@@ -54,8 +54,8 @@ export default function Join() {
             <p className="text-6xl lg:text-7xl font-extrabold tracking-tightest">{info.percent}% off</p>
             <p className="opacity-80">your first Woriki Pro payment. It is saved for you when you open your store from this link, and shows on your Pro page for 90 days.</p>
             <dl className="grid grid-cols-2 gap-0.5 bg-concrete/20 border-2 border-concrete/20 font-tech text-[11px] uppercase">
-              <div className="bg-black p-3"><dt className="opacity-60">Pro monthly</dt><dd className="mt-1"><s className="opacity-50 mr-1">₦25,000</s> <b>₦{(25000 * (100 - info.percent) / 100).toLocaleString('en-NG')}</b></dd></div>
-              <div className="bg-black p-3"><dt className="opacity-60">Pro yearly</dt><dd className="mt-1"><s className="opacity-50 mr-1">₦240,000</s> <b>₦{(240000 * (100 - info.percent) / 100).toLocaleString('en-NG')}</b></dd></div>
+              <div className="bg-black p-3"><dt className="opacity-60">Pro monthly</dt><dd className="mt-1"><s className="opacity-50 mr-1">₦15,000</s> <b>₦{(15000 * (100 - info.percent) / 100).toLocaleString('en-NG')}</b></dd></div>
+              <div className="bg-black p-3"><dt className="opacity-60">Pro yearly</dt><dd className="mt-1"><s className="opacity-50 mr-1">₦144,000</s> <b>₦{(144000 * (100 - info.percent) / 100).toLocaleString('en-NG')}</b></dd></div>
             </dl>
             <p className="font-tech text-[10px] uppercase opacity-60">Woriki Free stays free. Pro is optional.</p>
           </div>

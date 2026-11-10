@@ -807,10 +807,10 @@ test('Pro billing: our price only, opens Pro, renewals add time, lapses to Free,
   await assert.rejects(service((c) => c.query(`select * from public.start_pro_payment($1, 'month', $2)`, [m.id, staff.id])), /forbidden/);
   await assert.rejects(anon((c) => c.query(`select * from public.start_pro_payment($1, 'month', $2)`, [m.id, owner.id])), /permission denied/);
   const pay = await service((c) => c.query(`select * from public.start_pro_payment($1, 'month', $2)`, [m.id, owner.id])).then((r) => r.rows[0]);
-  assert.equal(Number(pay.amount_kobo), 2500000);
+  assert.equal(Number(pay.amount_kobo), 1500000);
   assert.match(pay.reference, /^PRO-[0-9A-F]{10}$/);
   const year = await service((c) => c.query(`select * from public.start_pro_payment($1, 'year', $2)`, [m.id, owner.id])).then((r) => r.rows[0]);
-  assert.equal(Number(year.amount_kobo), 24000000);
+  assert.equal(Number(year.amount_kobo), 14400000);
 
   // Free: Pro gates closed.
   await user(owner.id, (c) => c.query(`insert into merchant_locations (merchant_id, name, area) values ($1, 'A', 'Balogun')`, [m.id]));
@@ -820,8 +820,8 @@ test('Pro billing: our price only, opens Pro, renewals add time, lapses to Free,
   // Wrong amount does not open Pro; the right one does, once.
   assert.equal(await service((c) => c.query(`select public.activate_pro($1, 100) r`, [pay.reference])).then((r) => r.rows[0].r), 'mismatch');
   const pay2 = await service((c) => c.query(`select * from public.start_pro_payment($1, 'month', $2)`, [m.id, owner.id])).then((r) => r.rows[0]);
-  assert.equal(await service((c) => c.query(`select public.activate_pro($1, 2500000) r`, [pay2.reference])).then((r) => r.rows[0].r), 'paid');
-  assert.equal(await service((c) => c.query(`select public.activate_pro($1, 2500000) r`, [pay2.reference])).then((r) => r.rows[0].r), 'already_paid');
+  assert.equal(await service((c) => c.query(`select public.activate_pro($1, 1500000) r`, [pay2.reference])).then((r) => r.rows[0].r), 'paid');
+  assert.equal(await service((c) => c.query(`select public.activate_pro($1, 1500000) r`, [pay2.reference])).then((r) => r.rows[0].r), 'already_paid');
   let mm = await admin.query('select plan, pro_until from merchants where id = $1', [m.id]).then((r) => r.rows[0]);
   assert.equal(mm.plan, 'pro');
   const days = (mm.pro_until - Date.now()) / 864e5;
@@ -833,7 +833,7 @@ test('Pro billing: our price only, opens Pro, renewals add time, lapses to Free,
   await user(owner.id, (c) => c.query(`update merchants set custom_domain = 'shop.billing.ng' where id = $1`, [m.id]));
 
   // A yearly renewal adds a year on top.
-  await service((c) => c.query(`select public.activate_pro($1, 24000000)`, [year.reference]));
+  await service((c) => c.query(`select public.activate_pro($1, 14400000)`, [year.reference]));
   mm = await admin.query('select pro_until from merchants where id = $1', [m.id]).then((r) => r.rows[0]);
   assert.ok((mm.pro_until - Date.now()) / 864e5 > 390);
 
@@ -881,16 +881,16 @@ test('referrals: invite link gives 20% off the first Pro payment, a real payment
   // The coupon only works for its own store, and the price stays ours.
   await assert.rejects(service((c) => c.query(`select * from public.start_pro_payment($1, 'month', $2, $3)`, [inviter.id, a.id, welcome.code])), /coupon_invalid/);
   const pay = await service((c) => c.query(`select * from public.start_pro_payment($1, 'year', $2, $3)`, [joined.id, b.id, welcome.code])).then((r) => r.rows[0]);
-  assert.equal(Number(pay.amount_kobo), 19200000);
+  assert.equal(Number(pay.amount_kobo), 11520000);
   // Held while that checkout is open.
   await assert.rejects(service((c) => c.query(`select * from public.start_pro_payment($1, 'month', $2, $3)`, [joined.id, b.id, welcome.code])), /coupon_in_use/);
-  assert.equal(await service((c) => c.query('select public.activate_pro($1, 19200000) r', [pay.reference])).then((r) => r.rows[0].r), 'paid');
+  assert.equal(await service((c) => c.query('select public.activate_pro($1, 11520000) r', [pay.reference])).then((r) => r.rows[0].r), 'paid');
   // Spent: cannot be used again.
   await assert.rejects(service((c) => c.query(`select * from public.start_pro_payment($1, 'month', $2, $3)`, [joined.id, b.id, welcome.code])), /coupon_invalid/);
 
   // The inviter gets one free month, once, however often the new store renews.
   const again = await service((c) => c.query(`select * from public.start_pro_payment($1, 'month', $2)`, [joined.id, b.id])).then((r) => r.rows[0]);
-  await service((c) => c.query('select public.activate_pro($1, 2500000)', [again.reference]));
+  await service((c) => c.query('select public.activate_pro($1, 1500000)', [again.reference]));
   const inv = await user(a.id, (c) => c.query('select public.referral_summary($1) s', [inviter.id])).then((r) => r.rows[0].s);
   assert.equal(inv.joined, 1);
   assert.equal(inv.paid, 1);

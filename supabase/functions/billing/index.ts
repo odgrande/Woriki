@@ -3,7 +3,7 @@
 //   Body: { throne_bid_id }                                     a won Throne bid
 //   Body: { merchant_id, featured_weeks: 1 | 2 | 4 }            a Featured spot on Market
 //
-// Opens a naira checkout for Woriki Pro (₦25,000 a month or ₦240,000 a
+// Opens a naira checkout for Woriki Pro (₦15,000 a month or ₦144,000 a
 // year), a Featured spot on Market by the week, or the Throne bid a store won. The price is set in the
 // database, never by the browser. When Bachs confirms the payment,
 // bachs-webhook switches Pro on (activate_pro) or puts the crown on

@@ -663,7 +663,7 @@ export function render(kind: string, d: EmailData, site: string, demoFor?: strin
           'Staff can still look but can no longer change anything; Free is you alone',
           'Bulk tools, ad images, QR cards and speak to record stock lock, and the Woriki line comes back',
         ].map((x) => `<li>${x}</li>`).join('')}</ul>`,
-        'Continue with Pro before then and nothing changes: ₦25,000 a month, or ₦20,000 a month paid yearly.',
+        'Continue with Pro before then and nothing changes: ₦15,000 a month, or ₦12,000 a month paid yearly.',
       ], cta: { label: 'Keep Pro', url: `${site}/app/grow#upgrade` } });
       break;
     case 'trial_ended':
