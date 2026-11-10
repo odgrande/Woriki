@@ -3,6 +3,7 @@
 # - Fonts and styles only from Woriki itself (no Google Fonts).
 # - Scripts only from Woriki itself, Cloudflare's "I am human" check and Cloudflare's cookie-free visit counter; data only to Woriki's database (and that counter).
 # - Browsers always use HTTPS and never guess file types.
+# - No cross-site reading: Cloudflare Pages adds "Access-Control-Allow-Origin: *" by itself; the ! line removes it (nothing on Woriki needs it).
 # - The microphone only for Woriki itself (Speak to record on the Stock page); the browser still asks the seller first.
 /*
   Content-Security-Policy: default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://otftabzkboedhzxusxtv.supabase.co wss://otftabzkboedhzxusxtv.supabase.co https://cloudflareinsights.com; worker-src 'self'; manifest-src 'self'; frame-src https://challenges.cloudflare.com; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests
@@ -12,6 +13,7 @@
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   Permissions-Policy: camera=(), microphone=(self), geolocation=(), payment=(), usb=(), interest-cohort=()
   Cross-Origin-Opener-Policy: same-origin-allow-popups
+  ! Access-Control-Allow-Origin
 
 /assets/*
   Cache-Control: public, max-age=31536000, immutable

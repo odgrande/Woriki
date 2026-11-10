@@ -45,8 +45,15 @@ class SetTitle {
 }
 
 /** The store as an app: its name, opening on its own page. */
-// public/_headers does not reach responses made here, so they carry the same two basics themselves.
-const BASICS = { 'X-Content-Type-Options': 'nosniff', 'Strict-Transport-Security': 'max-age=31536000; includeSubDomains' };
+// public/_headers does not reach responses made here, so they carry the same safety headers themselves.
+const BASICS = {
+  'X-Content-Type-Options': 'nosniff',
+  'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
+  'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'",
+  'X-Frame-Options': 'DENY',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()',
+};
 
 async function storeManifest(slug: string): Promise<Response> {
   const head = (await rpc<Head[]>('storefront_merchant', { p_merchant_slug: slug }))?.[0];
