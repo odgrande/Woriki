@@ -75,14 +75,14 @@ export default function SwitchPage() {
           <div className="flex flex-wrap border-beam bg-black gap-0.5" role="tablist" aria-label={t('Where do you sell now?')}>
             {sources.map((s) => (
               <button key={s.key} role="tab" aria-selected={from === s.key} onClick={() => setFrom(s.key)}
-                className={`flex-1 min-w-[140px] px-4 py-4 label text-[11px] ${from === s.key ? 'bg-black text-white' : 'bg-concrete hover:bg-white'}`}>{t(s.name)}</button>
+                className={`relative flex-1 min-w-[140px] px-4 py-4 label text-[11px] transition-colors duration-200 ${from === s.key ? 'bg-black text-white' : 'bg-concrete hover:bg-white'}`}>{t(s.name)}{from === s.key && <span className="absolute inset-x-0 bottom-0 h-1 bg-signal origin-left tab-bar" aria-hidden />}</button>
             ))}
           </div>
-          <ol key={src.key} className="grid md:grid-cols-3 gap-0.5 bg-black border-beam feed-in" role="tabpanel">
+          <ol className="grid md:grid-cols-3 gap-0.5 bg-black border-beam" role="tabpanel">
             {src.steps.map((step, i) => (
-              <li key={step} className="bg-concrete p-6 lg:p-8 grid gap-4 content-start">
-                <span className="text-5xl font-extrabold tracking-tightest text-signal">{'ABC'[i]}</span>
-                <p className="leading-relaxed">{t(step)}</p>
+              <li key={`${src.key}-${i}`} className="bg-concrete p-6 lg:p-8 grid gap-4 content-start">
+                <span className="text-5xl font-extrabold tracking-tightest text-signal step-in" style={{ animationDelay: `${i * 70}ms` }}>{'ABC'[i]}</span>
+                <p data-no-reveal className="leading-relaxed step-in" style={{ animationDelay: `${60 + i * 70}ms` }}>{t(step)}</p>
               </li>
             ))}
           </ol>

@@ -218,3 +218,10 @@ html.lenis, html.lenis body { height: auto; }
 .colour-in { animation: colour-in .85s cubic-bezier(.65, 0, .35, 1) both; }
 /* Phones: a pass turns to colour as it crosses the middle of the screen. */
 .is-active .mono-img { filter: grayscale(0%) contrast(100%); }
+
+/* /switch A, B, C: on a new platform the steps fade up a little, one after another; the chosen tab gets an orange bar. */
+@keyframes step-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.step-in { animation: step-in .4s cubic-bezier(.2, .7, .2, 1) both; }
+@keyframes tab-bar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.tab-bar { animation: tab-bar .3s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .step-in, .tab-bar { animation: none; } }
