@@ -200,3 +200,26 @@ body:has(.storefront) .noise { display: none; }
 
 /* Pictures cannot be saved by long-press (iPhone) or dragged out; see lib/protectImages. Text stays selectable. */
 img, canvas { -webkit-touch-callout: none; -webkit-user-drag: none; user-select: none; }
+
+/* Home hero scene: an order runs down its wire into the one stock count; a carton goes out and the van drives it to the buyer. */
+.hh-dot, .hh-carton { animation: .9s linear both; }
+.hh-dot-0 { animation-name: hh-wire-0; }
+.hh-dot-1 { animation-name: hh-wire-1; }
+.hh-dot-2 { animation-name: hh-wire-2; }
+.hh-carton { animation-name: hh-out; }
+@keyframes hh-wire-0 { 0% { transform: translate(70px, 104px); opacity: 0; } 8% { opacity: 1; } 17% { transform: translate(70px, 140px); } 79% { transform: translate(200px, 140px); } 92% { opacity: 1; } 100% { transform: translate(200px, 184px); opacity: 0; } }
+@keyframes hh-wire-1 { 0% { transform: translate(200px, 104px); opacity: 0; } 8% { opacity: 1; } 92% { opacity: 1; } 100% { transform: translate(200px, 184px); opacity: 0; } }
+@keyframes hh-wire-2 { 0% { transform: translate(330px, 104px); opacity: 0; } 8% { opacity: 1; } 17% { transform: translate(330px, 140px); } 79% { transform: translate(200px, 140px); } 92% { opacity: 1; } 100% { transform: translate(200px, 184px); opacity: 0; } }
+@keyframes hh-out { 0% { transform: translate(200px, 308px); opacity: 0; } 8% { opacity: 1; } 11% { transform: translate(200px, 336px); } 77% { transform: translate(40px, 336px); } 92% { opacity: 1; } 100% { transform: translate(40px, 392px); opacity: 0; } }
+.hh-van-wait { transform: translateX(16px); animation: fade-in .4s ease-out both; }
+.hh-van-go { animation: hh-drive 1.6s .85s cubic-bezier(.6, 0, .3, 1) both; }
+@keyframes hh-drive { from { transform: translateX(16px); } to { transform: translateX(300px); } }
+.hh-load { opacity: 0; }
+.hh-van-go .hh-load { animation: fade-in .15s .8s both; }
+.hh-stamp { transform-box: fill-box; transform-origin: center; animation: hh-stamp .35s 2.5s cubic-bezier(.34, 1.56, .64, 1) both; }
+@keyframes hh-stamp { from { transform: rotate(-8deg) scale(0); } to { transform: rotate(-8deg) scale(1); } }
+.hh-rise { animation: hh-rise .35s ease-out both; }
+@keyframes hh-rise { from { transform: translateY(6px); opacity: 0; } to { transform: none; opacity: 1; } }
+.hh-num { animation: hh-num .3s ease-out both; }
+@keyframes hh-num { from { transform: translateY(-5px); opacity: .35; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .hh-van-wait { animation: none; } }

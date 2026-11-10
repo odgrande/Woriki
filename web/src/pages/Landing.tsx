@@ -3,7 +3,6 @@ import { ArrowRight, BadgeCheck, Camera, MapPin, Share2, Store, Wallet } from 'l
 import { Link } from 'react-router-dom';
 import SiteHeader, { START_URL } from '../components/SiteHeader';
 import SiteBanner from '../components/SiteBanner';
-import { naira } from '../lib/money';
 import SiteFooter from '../components/SiteFooter';
 import RevealText from '../components/RevealText';
 import OfferBar from '../components/OfferBar';
@@ -16,6 +15,7 @@ import { useSiteLang } from '../lib/siteLang';
 import { SiteLangNote } from '../components/SiteLang';
 import AlertsSection from '../components/AlertsSection';
 import AutomationSection from '../components/AutomationSection';
+import HeroScene from '../components/HeroScene';
 
 // Woriki's major features, a line each. Pro ones are marked.
 const boxes: [string, string, boolean?][] = [
@@ -110,16 +110,13 @@ export default function Landing() {
 
 function Hero() {
   const { t: tr } = useSiteLang();
-  const [tier, setTier] = useState<'retail' | 'wholesale'>('retail');
   return (
-    <section className="border-beam-b grid lg:grid-cols-[1.35fr_1fr]">
-      <div className="p-5 sm:p-8 lg:p-12 lg:border-beam-r border-beam-b lg:border-b-0 flex flex-col justify-center gap-8 min-w-0">
+    <section className="border-beam-b grid lg:grid-cols-[1.25fr_1fr]">
+      <div className="p-5 sm:p-8 lg:p-12 lg:border-beam-r border-beam-b lg:border-b-0 flex flex-col justify-center gap-7 lg:gap-9 min-w-0">
         <RevealText key={tr('Wholesale.')} className="text-[13vw] sm:text-[10vw] lg:text-[6.6vw] font-extrabold uppercase tracking-tightest leading-[0.86]" stagger={0.09}>
           {tr('Wholesale.')}<br />{tr('Retail.')}<br /><span className="text-signal">{tr('One store.')}</span>
         </RevealText>
-        <p data-reveal="up" className="text-lg lg:text-xl font-medium leading-relaxed max-w-xl">
-          {tr('From Balogun to Onitsha to Kano: one link for walk-in buyers and resellers, one stock count for the shop, WhatsApp and the website, and every delivery tracked. Free forever. Your money comes straight to you.')}
-        </p>
+        <p data-reveal="up" className="text-xl lg:text-2xl font-medium leading-snug max-w-md">{tr('Stock, orders and delivery for wholesalers.')}</p>
         <div className="flex flex-wrap items-center gap-3">
           <Link to={START_URL} className="flex items-center gap-3 bg-signal text-white px-7 py-4 font-bold uppercase hover:bg-black">{tr('Start free')} <ArrowRight className="w-4 h-4" /></Link>
           <Link to="/switch" className="border-beam px-6 py-[14px] label hover:bg-black hover:text-white">{tr('Switch to Woriki')}</Link>
@@ -127,32 +124,8 @@ function Hero() {
         </div>
       </div>
 
-      <div className="relative group min-h-[420px] lg:min-h-[560px] overflow-hidden bg-rebar">
-        <img src="/img/hero-trader.webp" alt={tr('A trader at her fabric stall in a Lagos market, checking an order on her phone')}
-          className="mono-img absolute inset-0 w-full h-full object-cover object-[50%_25%]" fetchPriority="high" />
-        {/* Swing tag: the same item, two prices. */}
-        <div className="absolute left-5 bottom-5 right-5 sm:right-auto sm:w-72 bg-concrete border-beam shadow-[6px_6px_0_#000]">
-          <div className="flex items-center gap-2 px-4 pt-4">
-            <span className="w-3 h-3 rounded-full border-2 border-black" aria-hidden />
-            <span className="label text-[10px]">{tr('Price tag · same item')}</span>
-          </div>
-          <div className="grid grid-cols-2 m-4 border-beam label text-[10px]" role="tablist" aria-label={tr('Buyer type')}>
-            {(['retail', 'wholesale'] as const).map((t) => (
-              <button key={t} role="tab" aria-selected={tier === t} onClick={() => setTier(t)}
-                className={`py-2 ${tier === t ? 'bg-black text-white' : 'hover:bg-white'} ${t === 'wholesale' ? 'border-l-2 border-black' : ''}`}>
-                {tr(t)}
-              </button>
-            ))}
-          </div>
-          <div className="px-4 pb-4">
-            <p className="text-4xl font-extrabold tracking-tightest [font-variant-numeric:tabular-nums]">
-              {naira(tier === 'retail' ? 450000 : 300000)}
-            </p>
-            <p className="font-tech text-[10px] uppercase opacity-70 mt-1">
-              {tr(tier === 'retail' ? 'Walk-in price · or wholesale from 12 pcs' : 'Approved wholesaler · any quantity')}
-            </p>
-          </div>
-        </div>
+      <div className="bg-black grid place-items-center px-5 py-8 sm:p-10 lg:p-12 min-w-0">
+        <HeroScene />
       </div>
     </section>
   );
