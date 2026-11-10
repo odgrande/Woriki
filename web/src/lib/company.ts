@@ -1,7 +1,7 @@
 // One place for the operator's details. The company name and RC number are
 // shown on the legal pages only.
 export const COMPANY = {
-  operator: 'ODGRANDE NIGERIA LIMITED',
+  operator: 'ODGRANDE TECHNOLOGIES LIMITED',
   rc: 'RC1029807',
   country: 'Nigeria',
   // Each address forwards to a founder's inbox (Cloudflare Email Routing).
@@ -12,5 +12,5 @@ export const COMPANY = {
     refunds: 'refunds@woriki.app',   // refunds and returns
   },
   whatsapp: null as string | null, // add the number once it is registered
-  legalUpdated: '26 October 2026',
+  legalUpdated: '10 November 2026',
 };
