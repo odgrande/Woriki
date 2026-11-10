@@ -31,7 +31,7 @@ export default function MarketClock({ className = '' }: { className?: string }) 
       <span className={`w-2 h-2 shrink-0 ${s.open ? 'bg-signal animate-pulse' : 'bg-current opacity-40'}`} aria-hidden />
       {!sameZone && <span>{city} {yours}</span>}
       <span>{t('Lagos {time}', { time: lagos })}</span>
-      <span className={s.open ? 'text-signal font-bold' : 'opacity-70'}>
+      <span className={s.open ? 'font-tech text-signal font-bold' : 'opacity-70'}>
         {s.open ? t('Markets open · close in {time}', { time: fmt(s.minutes) }) : t('Markets closed · open in {time}', { time: fmt(s.minutes) })}
       </span>
     </p>

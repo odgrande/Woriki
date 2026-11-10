@@ -21,9 +21,9 @@ export default function AlertsSection({ compact = false }: { compact?: boolean }
         <h2 id="alerts-title" className="text-4xl lg:text-6xl font-extrabold uppercase tracking-tightest leading-[0.9]">{t('Never miss an order.')}</h2>
         <p className="text-lg leading-relaxed opacity-85 max-w-xl">{t('Your phone pops up the moment an order comes in, like a WhatsApp message, even with Woriki closed. Free on every plan, with no app to install.')}</p>
         <ul className="grid gap-2 text-sm max-w-xl">
-          <li className="flex gap-2"><span className="text-signal font-bold">✓</span>{t('New orders, the second they are paid or sent on WhatsApp')}</li>
-          <li className="flex gap-2"><span className="text-signal font-bold">✓</span><span>{t('Low stock, wholesaler requests, buyer replies and your staff’s phones')} <span className="bg-concrete text-black font-tech text-[9px] px-1.5 py-0.5 align-middle">Pro</span></span></li>
-          <li className="flex gap-2"><span className="text-signal font-bold">✓</span><span>{t('Your buyers get alerts too: paid, packed, on the way, delivered')} <span className="bg-concrete text-black font-tech text-[9px] px-1.5 py-0.5 align-middle">Pro</span></span></li>
+          <li className="flex gap-2"><span className="text-sm text-signal font-bold">✓</span>{t('New orders, the second they are paid or sent on WhatsApp')}</li>
+          <li className="flex gap-2"><span className="text-sm text-signal font-bold">✓</span><span>{t('Low stock, wholesaler requests, buyer replies and your staff’s phones')} <span className="bg-concrete text-black font-tech text-[9px] px-1.5 py-0.5 align-middle">Pro</span></span></li>
+          <li className="flex gap-2"><span className="text-sm text-signal font-bold">✓</span><span>{t('Your buyers get alerts too: paid, packed, on the way, delivered')} <span className="bg-concrete text-black font-tech text-[9px] px-1.5 py-0.5 align-middle">Pro</span></span></li>
         </ul>
         <Link to={START_URL} className="justify-self-start mt-2 flex items-center gap-3 bg-signal text-white px-7 py-4 font-bold uppercase hover:bg-white hover:text-black">{t('Start free')} <ArrowRight className="w-4 h-4" /></Link>
       </div>

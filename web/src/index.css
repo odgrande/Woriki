@@ -225,3 +225,15 @@ html.lenis, html.lenis body { height: auto; }
 @keyframes tab-bar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 .tab-bar { animation: tab-bar .3s ease-out both; }
 @media (prefers-reduced-motion: reduce) { .step-in, .tab-bar { animation: none; } }
+
+/* Small orange text on a light background uses a deeper orange (#C42800: 4.6:1 on the grey, 5.8:1 on white),
+   so labels read on budget phones in sunlight. Big type, buttons, shapes, the logo and anything on a dark
+   background keep the bright signal orange (#FF3300 is 5.7:1 on black). The nearest background decides:
+   a grey card inside a black grid is light; a black strip is dark. Stores keep their own colours.
+   Light pages: deep, back to bright on dark blocks, deep again on a light card inside a dark block. */
+html:not([data-theme="dark"]) [class~="text-signal"]:is([class~="label"], [class~="font-tech"], [class~="text-xs"], [class~="text-sm"], [class~="text-[9px]"], [class~="text-[10px]"], [class~="text-[11px]"]):not([data-theme="dark"] *, [class~="storefront"] *) { color: #C42800; }
+html:not([data-theme="dark"]) :is([class~="bg-black"], [class~="bg-ink"], [class~="bg-rebar"], footer) [class~="text-signal"]:is([class~="label"], [class~="font-tech"], [class~="text-xs"], [class~="text-sm"], [class~="text-[9px]"], [class~="text-[10px]"], [class~="text-[11px]"]) { color: #FF3300; }
+html:not([data-theme="dark"]) :is([class~="bg-black"], [class~="bg-ink"], [class~="bg-rebar"]) :is([class~="bg-concrete"], [class~="bg-white"], [class~="bg-paper"], [class~="bg-slab"]) [class~="text-signal"]:is([class~="label"], [class~="font-tech"], [class~="text-xs"], [class~="text-sm"], [class~="text-[9px]"], [class~="text-[10px]"], [class~="text-[11px]"]):not([class~="storefront"] *) { color: #C42800; }
+/* Dark mode: ink and rebar blocks turn light, so small orange text on them goes deep (black strips stay black). */
+html[data-theme="dark"] :is([class~="bg-ink"], [class~="bg-rebar"]):not([class~="bg-black"]) [class~="text-signal"]:is([class~="label"], [class~="font-tech"], [class~="text-xs"], [class~="text-sm"], [class~="text-[9px]"], [class~="text-[10px]"], [class~="text-[11px]"]) { color: #C42800; }
+html[data-theme="dark"] :is([class~="bg-ink"], [class~="bg-rebar"]) :is([class~="bg-black"], [class~="bg-concrete"]) [class~="text-signal"]:is([class~="label"], [class~="font-tech"], [class~="text-xs"], [class~="text-sm"], [class~="text-[9px]"], [class~="text-[10px]"], [class~="text-[11px]"]) { color: #FF3300; }
