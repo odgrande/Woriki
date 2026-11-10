@@ -8,6 +8,8 @@ import SiteFooter from '../components/SiteFooter';
 import RevealText from '../components/RevealText';
 import OfferBar from '../components/OfferBar';
 import Photo from '../components/Photo';
+import Shape from '../components/Shape';
+import type { ShapeName } from '../lib/shapes';
 import WorikiReceipt from '../components/WorikiReceipt';
 import Reviews from '../components/Reviews';
 import StoreSignup from '../components/StoreSignup';
@@ -244,6 +246,9 @@ function HowItWorks() {
   );
 }
 
+// The shapes for "What you get", in order (from shapes.gallery, as on /start); three come back, far apart.
+const boxShapes: ShapeName[] = ['checker', 'dot', 'spiral', 'arrow', 'target', 'chevrons', 'asterisk', 'star', 'rings', 'arrow', 'target', 'star'];
+
 function Boxes() {
   const { t } = useSiteLang();
   return (
@@ -257,15 +262,13 @@ function Boxes() {
       </div>
       <ol className="grid sm:grid-cols-2 lg:grid-cols-3 gap-0.5 bg-black border-t-2 border-black">
         {boxes.map(([title, body, pro], i) => (
-          <li key={title} data-x-item className="group bg-concrete hover:bg-white p-6 lg:p-8 flex gap-4">
-            <svg viewBox="0 0 32 32" className="tick w-8 h-8 shrink-0 border-beam bg-white group-hover:border-signal" aria-hidden>
-              <path d="M7 16.5 13.5 23 25 9" fill="none" stroke="#FF3300" strokeWidth="4" strokeLinecap="square"
-                style={{ animationDelay: `${0.4 + i * 0.08}s` }} />
-            </svg>
-            <div>
-              <h3 className="font-bold uppercase leading-tight mb-1">{t(title)}{pro && <span className="ml-2 align-middle bg-black text-white font-tech text-[9px] px-1.5 py-0.5">Pro</span>}</h3>
-              <p className="text-sm leading-relaxed opacity-75">{t(body)}</p>
-            </div>
+          <li key={title} data-x-item className="bg-concrete hover:bg-white p-6 lg:p-8 grid gap-3 content-start">
+            <span className="flex items-center justify-between">
+              <span data-x="num" className="font-extrabold text-4xl text-signal leading-none">{String(i + 1).padStart(2, '0')}</span>
+              <span data-x="pop" className="inline-block"><Shape name={boxShapes[i % boxShapes.length]} className="w-10 h-10 text-signal" /></span>
+            </span>
+            <h3 className="text-lg font-extrabold uppercase tracking-tight leading-tight">{t(title)}{pro && <span className="ml-2 align-middle bg-black text-white font-tech text-[9px] px-1.5 py-0.5">Pro</span>}</h3>
+            <p className="text-sm leading-relaxed opacity-85">{t(body)}</p>
           </li>
         ))}
       </ol>
