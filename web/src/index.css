@@ -200,7 +200,3 @@ body:has(.storefront) .noise { display: none; }
 
 /* Pictures cannot be saved by long-press (iPhone) or dragged out; see lib/protectImages. Text stays selectable. */
 img, canvas { -webkit-touch-callout: none; -webkit-user-drag: none; user-select: none; }
-
-
-/* Home hero: the "one store" dot keeps a slow pulse, like the logo dots. */
-.hh-dot-pulse { animation: woriki-pulse 2.6s ease-out infinite; }
