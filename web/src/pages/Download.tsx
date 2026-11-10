@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { BellRing, CheckCircle2, Download as DownloadIcon, HardDrive, Laptop, RefreshCw, Smartphone, Store, TabletSmartphone, type LucideProps } from 'lucide-react';
 import PageShell from '../components/PageShell';
 import { useSiteLang } from '../lib/siteLang';
-import { canPrompt, isInstalled, onInstallChange, promptInstall } from '../lib/install';
+import { canPrompt, isInstalled, onInstallChange, promptInstall, seemsInstalled, whereNow } from '../lib/install';
 
 /**
  * woriki.app/download: everything about installing Woriki in one place. A one-tap
@@ -41,10 +41,17 @@ const WAYS: { id: Device; icon: ComponentType<LucideProps>; title: string; brows
     id: 'computer', icon: Laptop, title: 'Computer', browser: 'In Chrome or Edge',
     steps: [
       'Open woriki.app/download in Chrome or Edge.',
-      'Click Install Woriki on this page, or the install icon at the right end of the address bar.',
+      'Click Install Woriki on this page, or the install icon at the right end of the address bar (no icon: Chrome’s menu ⋮, Cast, save and share, Install).',
       'Click Install. Woriki opens in its own window, with an icon on your computer.',
     ],
   },
+];
+
+// The app stores: Woriki's own apps there are on the way. Shown as "coming soon", not links; when they are
+// live, swap these for the stores' official badges linking to the listings (both stores require that).
+const STORES = [
+  { name: 'Google Play', path: 'M22.018 13.298l-3.919 2.218-3.515-3.493 3.543-3.521 3.891 2.202a1.49 1.49 0 0 1 0 2.594zM1.337.924a1.486 1.486 0 0 0-.112.568v21.017c0 .217.045.419.124.6l11.155-11.087L1.337.924zm12.207 10.065l3.258-3.238L3.45.195a1.466 1.466 0 0 0-.946-.179l11.04 10.973zm0 2.067l-11 10.933c.298.036.612-.016.906-.183l13.324-7.54-3.23-3.21z' },
+  { name: 'App Store', path: 'M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701' },
 ];
 
 const WHY = [
@@ -55,7 +62,7 @@ const WHY = [
 ];
 
 const FAQ = [
-  ['Is this the real Woriki app?', 'Yes. Woriki installs from its own website, so there is nothing to find in the Play Store or App Store. An app there calling itself Woriki is not ours: do not give it your codes.'],
+  ['Is this the real Woriki app?', 'Yes. Today Woriki installs from its own website. Our Play Store and App Store apps are coming; until they arrive, an app there calling itself Woriki is not ours: do not give it your codes.'],
   ['Does it cost money or data?', 'No money: it is free. It is the website itself, so it takes almost no space and uses data only while you use it.'],
   ['Will I still get new-order alerts?', 'Yes, once you turn on phone alerts in your dashboard. On iPhone, alerts only work after Woriki is installed on the home screen.'],
   ['How do I remove it?', 'Hold the icon and choose Uninstall or Remove. Your store, stock and orders stay safe online.'],
@@ -68,15 +75,37 @@ export default function Download() {
   const device = deviceNow();
   const ways = [...WAYS].sort((a, b) => Number(b.id === device) - Number(a.id === device));
   const installed = isInstalled();
+  const where = whereNow();
+  // Browsers stop offering the install once Woriki is on the device, so say so instead of "cannot install".
+  const [had, setHad] = useState(false);
+  useEffect(() => { seemsInstalled().then(setHad); }, []);
+  // Chrome offers its one-tap install only after a little time on the page, so the menu way always comes first.
+  const later = <p className="font-tech text-[10px] uppercase opacity-60">{t('The Install Woriki button can also appear here after a short while on the page.')}</p>;
 
   return (
     <PageShell title="Get the Woriki app." kicker="Download">
       <div className="grid gap-12 lg:gap-16">
         {/* What this device can do, right now */}
         <div className="grid lg:grid-cols-[1.2fr_1fr] gap-8 items-center">
-          <p className="text-lg lg:text-xl leading-relaxed max-w-[60ch] opacity-90">
-            {t('Woriki installs on your phone or computer straight from this page, like any app: its own icon, its own window. No Play Store or App Store, nothing to update, and it takes almost no space.')}
-          </p>
+          <div className="grid gap-6">
+            <p className="text-lg lg:text-xl leading-relaxed max-w-[60ch] opacity-90">
+              {t('Woriki installs on your phone or computer straight from this page, like any app: its own icon, its own window. No Play Store or App Store needed, nothing to update, and it takes almost no space.')}
+            </p>
+            <div className="grid gap-3">
+              <ul className="flex flex-wrap gap-3" aria-label={t('App stores')}>
+                {STORES.map((st) => (
+                  <li key={st.name} className="flex items-center gap-3 bg-black text-white border-beam pl-4 pr-5 py-2.5 min-w-[200px] select-none" aria-label={`${st.name}: ${t('Coming soon')}`}>
+                    <svg viewBox="0 0 24 24" className="w-7 h-7 fill-current shrink-0" aria-hidden><path d={st.path} /></svg>
+                    <span className="grid leading-tight">
+                      <span className="font-tech text-[10px] uppercase text-signal">{t('Coming soon')}</span>
+                      <span className="font-bold text-xl tracking-tight">{st.name}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <p className="font-tech text-[10px] uppercase opacity-60">{t('Until then, install Woriki from this page: it is the same Woriki, with everything in it.')}</p>
+            </div>
+          </div>
           <div className="border-beam bg-white p-6 grid gap-4 shadow-[6px_6px_0_#000]">
             {installed ? (
               <p className="flex items-start gap-3 font-bold"><CheckCircle2 className="w-6 h-6 text-emerald-600 shrink-0" aria-hidden />{t('Woriki is already installed on this device. Open it from your home screen.')}</p>
@@ -85,12 +114,22 @@ export default function Download() {
                 <button type="button" onClick={() => promptInstall()} className="flex items-center justify-center gap-3 bg-signal text-white px-7 py-4 font-bold uppercase hover:bg-black">
                   <DownloadIcon className="w-5 h-5" aria-hidden /> {t('Install Woriki')}
                 </button>
-                <p className="font-tech text-[10px] uppercase opacity-60 text-center">{t('One tap. Free. No app store.')}</p>
+                <p className="font-tech text-[10px] uppercase opacity-60 text-center">{t('One tap. Free. No app store needed.')}</p>
               </>
-            ) : device === 'iphone' ? (
+            ) : where === 'inapp' ? (
+              <p className="font-bold">{t('You are inside another app’s browser (Instagram, Facebook or similar), which cannot install apps. Tap its menu (⋯) and choose Open in Chrome or Open in browser, then install from there.')}</p>
+            ) : had ? (
+              <p className="flex items-start gap-3 font-bold"><CheckCircle2 className="w-6 h-6 text-emerald-600 shrink-0" aria-hidden />{t('Woriki looks installed on this device already: look for the Woriki icon on your home screen or among your apps. Not there? Follow the steps below.')}</p>
+            ) : where === 'iphone' ? (
               <p className="font-bold">{t('On iPhone and iPad, Woriki installs from Safari. Follow the three steps below.')}</p>
+            ) : where === 'android' ? (
+              <><p className="font-bold">{t('In Chrome, tap the menu (⋮) at the top right, then Install app or Add to Home screen. In Samsung Internet: menu (≡), Add page to, Home screen.')}</p>{later}</>
+            ) : where === 'mac-safari' ? (
+              <p className="font-bold">{t('In Safari on a Mac: open the File menu, then Add to Dock.')}</p>
+            ) : where === 'firefox' ? (
+              <p className="font-bold">{t('Firefox cannot install apps like this. Open woriki.app/download in Chrome or Edge.')}</p>
             ) : (
-              <p className="font-bold">{t('This browser does not offer a one-tap install. Open this page in Chrome (Safari on iPhone), or follow the steps for your device below.')}</p>
+              <><p className="font-bold">{t('Click the install icon at the right end of the address bar. No icon? In Chrome: menu (⋮), Cast, save and share, Install. In Edge: menu (⋯), Apps, Install this site as an app. If the browser says Open in app, Woriki is already installed.')}</p>{later}</>
             )}
           </div>
         </div>
