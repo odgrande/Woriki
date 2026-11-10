@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Check } from 'lucide-react';
 import PageShell from '../components/PageShell';
+import { COMPANY } from '../lib/company';
 import { ENTERPRISE_FEATURES, FREE_FEATURES, FREE_LIMITS, PRO_FEATURES, PRO_LIMITS } from '../lib/plan';
 import { Clock, useOffer } from '../components/OfferBar';
 import CompareTable from '../components/CompareTable';
@@ -10,6 +11,9 @@ import { useSiteLang } from '../lib/siteLang';
 
 // Every line here comes from lib/plan.ts, the same list the dashboard locks
 // use, so what is sold is exactly what opens.
+// "Talk to us" on Enterprise: an email to the Woriki team with the questions that size a quote.
+const ENTERPRISE_MAIL = `mailto:${COMPANY.emails.support}?subject=${encodeURIComponent('Enterprise enquiry')}&body=${encodeURIComponent('Business name: \nYour name and phone: \nCity and market: \nShops, warehouses or brands: \nStaff who will use Woriki: \nWhat you need: \n')}`;
+
 export default function Pricing() {
   const [yearly, setYearly] = useState(true);
   const offer = useOffer();
@@ -87,7 +91,11 @@ export default function Pricing() {
               <p className="font-tech text-[10px] uppercase opacity-60 mt-1">{t('Big wholesalers, many shops, many brands')}</p>
             </div>
             <ul className="grid gap-2 text-sm">{ENTERPRISE_FEATURES.map((t) => li(t))}</ul>
-            <Link to={`/login?next=${encodeURIComponent('/app/grow#enterprise')}`} className="justify-self-start border-beam px-6 py-3 label hover:bg-ink hover:text-concrete">{t('Talk to us')}</Link>
+            {/* No account needed: a big wholesaler can ask straight away. The email comes filled in. */}
+            <div className="grid gap-2 justify-items-start">
+              <a href={ENTERPRISE_MAIL} className="border-beam px-6 py-3 label hover:bg-ink hover:text-concrete">{t('Talk to us')}</a>
+              <p className="font-tech text-[10px] uppercase opacity-60">{t('Or write to {email}. We reply within one working day.', { email: COMPANY.emails.support })}</p>
+            </div>
           </section>
         </div>
 

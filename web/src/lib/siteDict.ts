@@ -1665,6 +1665,7 @@ const ROWS: [string, string, string, string][] = [
   ['Best for wholesalers', 'Ó dára jù fún àwọn olópòó', 'Mafi dacewa ga masu sari', 'Kacha mma maka ndị na-ere ahịa ukwu'],
   ['Pro costs less', 'Pro ti dín owó kù', 'Pro ya rage farashi', 'Pro ebelatala ọnụahịa'],
   ['Woriki Pro is now ₦15,000 a month, or ₦12,000 a month paid yearly (₦144,000 a year). Same Pro, everything in it. Free stays free forever.', 'Woriki Pro ti di ₦15,000 lóṣooṣù báyìí, tàbí ₦12,000 lóṣooṣù tí o bá san fún ọdún kan (₦144,000 lọ́dún). Pro kan náà ni, pẹ̀lú ohun gbogbo nínú rẹ̀. Free yóò máa jẹ́ ọ̀fẹ́ títí láé.', 'Woriki Pro yanzu ₦15,000 ne a wata, ko ₦12,000 a wata idan an biya na shekara (₦144,000 a shekara). Pro ɗaya ne, da komai a ciki. Free zai ci gaba da zama kyauta har abada.', 'Woriki Pro bụ ugbu a ₦15,000 kwa ọnwa, ma ọ bụ ₦12,000 kwa ọnwa ma ị kwụọ maka afọ (₦144,000 kwa afọ). Ọ bụ otu Pro ahụ, nwere ihe niile n’ime ya. Free ga-anọgide n’efu ruo mgbe ebighị ebi.'],
+  ['Or write to {email}. We reply within one working day.', 'Tàbí kọ sí {email}. A máa fèsì láàrin ọjọ́ iṣẹ́ kan.', 'Ko ka rubuta zuwa {email}. Muna amsa cikin rana ɗaya ta aiki.', 'Ma ọ bụ dee na {email}. Anyị na-aza n’ime otu ụbọchị ọrụ.'],
 ];
 
 const build = (i: 1 | 2 | 3) => Object.fromEntries(ROWS.map((r) => [r[0], r[i]]));
