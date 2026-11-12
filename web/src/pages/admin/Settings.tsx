@@ -148,9 +148,10 @@ export default function Settings() {
           <p>To keep owner access safe, admins can be added or removed only in the Supabase SQL editor, never from this website. To add an admin:</p>
           <ol className="list-decimal pl-5 grid gap-1">
             <li>They sign in to Woriki once with their email.</li>
-            <li>In Supabase, SQL editor, run: <code className="font-tech text-xs bg-paper px-1 break-all">select public.grant_platform_admin('their@email.com', 'Adeniyi');</code></li>
+            <li>In Supabase, SQL editor, run: <code className="font-tech text-xs bg-paper px-1 break-all">select public.grant_platform_admin('their@email.com', 'Their name');</code></li>
             <li>They open /admin and set up their authenticator app.</li>
           </ol>
+          <p>To pause an admin without deleting their account: <code className="font-tech text-xs bg-paper px-1 break-all">select public.pause_platform_admin('their@email.com');</code> To bring them back, with their authenticator as it was: <code className="font-tech text-xs bg-paper px-1 break-all">select public.restore_platform_admin('their@email.com');</code></p>
         </div>
       </Panel>
       {ask && <Confirm title={ask.title} body={ask.body} danger={ask.danger} reason={false} confirm="Confirm" onCancel={() => setAsk(null)}

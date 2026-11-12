@@ -9,10 +9,12 @@ import { useSiteLang } from '../lib/siteLang';
 // /founders: who built Woriki, and why. Each note is signed with the founder's
 // name in a handwriting font, made from the typed name: never a real
 // signature, so nothing here can be lifted onto a document.
+// A founder with shown: false is kept here but left off the page (Adeniyi,
+// paused 12 Nov 2026); set it back to true to show them again.
 
 const founders = [
   {
-    name: 'Odunayo Bolarinwa', sign: 'Odunayo Bolarinwa', photo: '/img/founder-odunayo.webp',
+    name: 'Odunayo Bolarinwa', sign: 'Odunayo Bolarinwa', photo: '/img/founder-odunayo.webp', shown: true,
     role: 'Co-founder · CTO & COO',
     note: [
       'I am an IBM-certified full-stack developer who designs, with more than ten years in design and development, including over six years in front-end engineering. I have built websites, online stores and web applications for many clients in Nigeria and abroad, especially in the USA, the UK and Canada: custom web apps, Shopify and WooCommerce stores, payment integrations and automation.',
@@ -22,7 +24,7 @@ const founders = [
     links: [{ label: 'odunayobolarinwa.com', url: 'https://odunayobolarinwa.com' }, { label: 'Credentials', url: 'https://odunayobolarinwa.com/credentials/' }],
   },
   {
-    name: 'Adeniyi Abiodun Adekunle', sign: 'Adeniyi Adekunle', photo: '/img/founder-adeniyi.webp',
+    name: 'Adeniyi Abiodun Adekunle', sign: 'Adeniyi Adekunle', photo: '/img/founder-adeniyi.webp', shown: false,
     role: 'Co-founder · CEO (Strategy)',
     note: [
       'For more than twenty years I have worked as a licensed auditor and a Lagos State contractor, and I have audited for major companies in Lagos, including telecom giants.',
@@ -32,6 +34,8 @@ const founders = [
     links: [] as { label: string; url: string }[],
   },
 ];
+const shownFounders = founders.filter((f) => f.shown);
+const adeniyiShown = shownFounders.some((f) => f.sign === 'Adeniyi Adekunle');
 
 export default function Founders() {
   const { t } = useSiteLang();
@@ -46,11 +50,11 @@ export default function Founders() {
           <div className="grid gap-4 text-lg leading-relaxed max-w-[62ch]">
             <p>{t('Over the years, Odunayo built app after app. Many were good products, and most of them failed for the same reason: they did not solve a problem anyone had every morning.')}</p>
             <p>{t('Woriki started the other way round: with the bottlenecks wholesalers kept naming. A stock count that never matches. Hundreds of WhatsApp orders and no record. Resellers asking for a different price. Buyers calling fifty times to ask where their goods are. Money that is hard to see.')}</p>
-            <p>{t('Adeniyi had seen those same problems from the inside for twenty years, in the books of the businesses he audited. Together we turned them into one tool for the traders who keep Nigeria’s markets moving.')}</p>
+            {adeniyiShown && <p>{t('Adeniyi had seen those same problems from the inside for twenty years, in the books of the businesses he audited. Together we turned them into one tool for the traders who keep Nigeria’s markets moving.')}</p>}
           </div>
         </section>
 
-        {founders.map((f, i) => (
+        {shownFounders.map((f, i) => (
           <section key={f.name} className={`grid lg:grid-cols-[280px_1fr] gap-8 lg:gap-14 border-beam p-6 lg:p-10 ${i % 2 ? 'bg-white' : 'bg-concrete'}`} aria-labelledby={`f${i}`}>
             <div className="grid gap-4 content-start">
               <img src={f.photo} alt={f.name} width={720} height={720} loading="lazy" decoding="async" className="w-full aspect-square object-cover grayscale border-beam bg-ink" />
