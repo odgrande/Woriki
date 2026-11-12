@@ -52,7 +52,7 @@ const automatic = [
 
 const questions = [
   { q: 'Do I need Pro?', a: 'No. Free is free forever and runs your store end to end: your website, one stock count, wholesale prices, checkout, couriers and tracking, with unlimited orders. Free has fair limits, listed on the Pricing page (for example {n} products on sale). When your store reaches one, we tell you there and then and Pro is there if you want it. Nothing you built is ever deleted.' },
-  { q: 'Does Woriki hold my money?', a: 'Never. Card and transfer payments go into your own account at Bachs, our licensed payment provider, and you withdraw to your bank. Until your payment account is active, buyers send their order to your WhatsApp and pay you directly. Woriki only records the order, holds the pieces and tracks the delivery.' },
+  { q: 'Does Woriki hold my money?', a: 'Never. Card and transfer payments go into your own account at Bachs, our payment provider working with licensed banks, and you withdraw to your bank. Until your payment account is active, buyers send their order to your WhatsApp and pay you directly. Woriki only records the order, holds the pieces and tracks the delivery.' },
   { q: 'Is it hard to set up?', a: 'If you can post on WhatsApp, you can do it. Add a few products from your phone and share your link. Or leave your number below and we set it up with you.' },
   { q: 'Can my staff use it?', a: 'Yes, on Pro: you plus 2 staff, and you tick what each one may do, like recording stall sales (even without data) or handling orders. Only you see the money and the settings. Enterprise has as many staff as you need.' },
   { q: 'Who books the courier?', a: 'Your choice. Let Woriki book it the moment an order is paid, book it yourself with one tap, or send it your own way and type the waybill. Either way the buyer gets a tracking page.' },
@@ -194,7 +194,7 @@ export default function StartStore() {
           </div>
           <ol className="grid md:grid-cols-3 gap-0.5 bg-black border-t-2 border-black">
             {[
-              ['Card or transfer', 'Buyers pay into your own account at Bachs, our licensed payment provider. You withdraw to your bank.'],
+              ['Card or transfer', 'Buyers pay into your own account at Bachs, our payment provider working with licensed banks. You withdraw to your bank.'],
               ['WhatsApp orders', 'Not set up for online payment yet? Buyers send the order to your WhatsApp and pay you directly. Woriki still records it, holds the pieces and tracks it.'],
               ['How Woriki earns', 'From Pro, which is optional. Woriki takes no cut of your sales and never sits on your money.'],
             ].map(([h, b]) => (

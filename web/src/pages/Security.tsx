@@ -8,7 +8,7 @@ import { useSiteLang } from '../lib/siteLang';
 
 // Only what Woriki actually does. Nothing here is a promise we do not keep.
 const items: { icon: ReactNode; title: string; body: string }[] = [
-  { icon: <ShieldCheck className="w-6 h-6" />, title: 'Woriki never holds your money', body: 'Card and transfer payments go into the store’s own account at Bachs, our licensed payment provider; WhatsApp orders are paid to the store directly. Woriki records orders, holds stock and tracks deliveries, and never receives or keeps a store’s money.' },
+  { icon: <ShieldCheck className="w-6 h-6" />, title: 'Woriki never holds your money', body: 'Card and transfer payments go into the store’s own account at Bachs, our payment provider working with licensed banks; WhatsApp orders are paid to the store directly. Woriki records orders, holds stock and tracks deliveries, and never receives or keeps a store’s money.' },
   { icon: <CreditCard className="w-6 h-6" />, title: 'Card details never touch Woriki', body: 'Buyers pay on the payment company’s own secure page, by card or bank transfer. Woriki never sees or stores card numbers or PINs.' },
   { icon: <FileSignature className="w-6 h-6" />, title: 'A payment only counts when it is signed', body: 'An order is marked paid only when the payment company sends a confirmation signed with a secret key, and only if the amount matches the order. The same message twice is counted once.' },
   { icon: <KeyRound className="w-6 h-6" />, title: 'No passwords to steal', body: "Everyone signs in with a one-time code sent to their email, so there is no password list to leak. Store owners add an authenticator app on their phone: money never moves without its code, and once it is set up, signing in needs it too." },

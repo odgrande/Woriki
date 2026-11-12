@@ -206,7 +206,7 @@ function Advanced({ children }: { children: ReactNode }) {
       <div id="delivery">{children}</div>
       <section className="p-5 lg:p-8 max-w-2xl grid gap-3 border-beam-t">
         <h2 className="text-xl font-extrabold uppercase tracking-tight">Card payments</h2>
-        <p className="text-sm opacity-70">Buyers can already pay by transfer straight into your own bank account, on WhatsApp orders and invoices. Want them to pay by card on your store too? Open a payment account with Bachs, Woriki's licensed payment provider.</p>
+        <p className="text-sm opacity-70">Buyers can already pay by transfer straight into your own bank account, on WhatsApp orders and invoices. Want them to pay by card on your store too? Open a payment account with Bachs, Woriki's payment provider, working with licensed banks.</p>
         <Link to="/app/payouts" className="btn justify-self-start">Set up card payments</Link>
       </section>
     </details>

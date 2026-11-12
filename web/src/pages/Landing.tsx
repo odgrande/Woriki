@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, BadgeCheck, Camera, MapPin, Share2, Store, Wallet } from 'lucide-react';
+import { ArrowRight, BadgeCheck, Camera, MapPin, Mic, Store, Wallet } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import SiteHeader, { START_URL } from '../components/SiteHeader';
 import SiteBanner from '../components/SiteBanner';
@@ -38,9 +38,9 @@ const boxes: [string, string, boolean?][] = [
 ];
 
 const steps = [
-  { icon: Camera, img: 'step-photo', title: 'Add your products', body: 'Take photos, type the prices. Your store is ready in minutes.' },
-  { icon: Share2, img: 'step-share', title: 'Share your link', body: 'Post it on WhatsApp, Instagram or your shop wall. Buyers order from their phones.' },
-  { icon: Wallet, img: 'step-deliver', title: 'Get paid, deliver', body: 'They pay you directly, a courier picks it up, and they follow the delivery. Woriki tracks every step.' },
+  { icon: Mic, img: 'step-share', title: 'Speak the sale', body: 'Say “Chidi carry 5 cartons, him go pay Friday”. Woriki takes the cartons off your stock and puts Chidi on Who owes me.' },
+  { icon: Wallet, img: 'step-photo', title: 'Get paid, matched', body: 'Buyers pay your own bank account an exact amount, like ₦150,014. Share the bank alert and Woriki shows who paid.' },
+  { icon: Camera, img: 'step-deliver', title: 'Snap the waybill', body: 'One photo of the waybill and the order is sent. Your buyer sees it and the driver’s number, so they stop calling.' },
 ];
 
 // One pair of earrings photographed in each colour, as a seller uploads them.
@@ -162,7 +162,7 @@ function Hero() {
         <RevealText key={tr('Wholesale.')} className="text-[13vw] sm:text-[10vw] lg:text-[6.6vw] font-extrabold uppercase tracking-tightest leading-[0.86]" stagger={0.09}>
           {tr('Wholesale.')}<br />{tr('Retail.')}<br /><span className="text-signal">{tr('One store.')}</span>
         </RevealText>
-        <p data-reveal="up" className="text-xl lg:text-2xl font-medium leading-snug max-w-md">{tr('Stock, orders and delivery for wholesalers.')}</p>
+        <p data-reveal="up" className="text-xl lg:text-2xl font-medium leading-snug max-w-md">{tr('Speak a sale. Snap the waybill. See who owes you.')}</p>
         <div className="flex flex-wrap items-center gap-3">
           <Link to={START_URL} className="flex items-center gap-3 bg-signal text-white px-7 py-4 font-bold uppercase hover:bg-black">{tr('Start free')} <ArrowRight className="w-4 h-4" /></Link>
           <Link to="/switch" className="border-beam px-6 py-[14px] label hover:bg-black hover:text-white">{tr('Switch to Woriki')}</Link>
@@ -213,7 +213,7 @@ function MoneyStrip() {
   return (
     <section data-x="wipe" className="border-beam-b grid md:grid-cols-[auto_1fr] bg-signal text-white" aria-label={t('Your money')}>
       <p data-reveal="" className="px-6 lg:px-12 py-5 md:border-r-2 border-black text-2xl lg:text-3xl font-extrabold uppercase tracking-tight leading-none self-center">{t('Your money never passes through Woriki.')}</p>
-      <p className="px-6 lg:px-12 py-5 text-sm lg:text-base leading-relaxed self-center"><span data-x="hl" className="hl">{t('Buyers pay into your own account at Bachs, our licensed payment provider, or pay you directly on WhatsApp. Woriki keeps your stock, orders and deliveries in order.')}</span> <Link to="/terms#how-stores-get-paid" className="underline font-bold">{t('How stores get paid')}</Link></p>
+      <p className="px-6 lg:px-12 py-5 text-sm lg:text-base leading-relaxed self-center"><span data-x="hl" className="hl">{t('Buyers pay you directly by bank transfer, or by card through Bachs and its licensed banking partners. Woriki keeps your stock, orders and deliveries in order.')}</span> <Link to="/terms#how-stores-get-paid" className="underline font-bold">{t('How stores get paid')}</Link></p>
     </section>
   );
 }

@@ -178,7 +178,7 @@ export const DOCS: Section[] = [
   {
     id: 'paid', title: 'Getting paid', who: 'sellers', guides: [
       {
-        id: 'get-paid', title: 'Verify your store and get paid', intro: 'Buyers pay straight into your own payment account with Bachs, Woriki’s licensed payment provider. Woriki never holds a store’s money and takes no fee on your sales.',
+        id: 'get-paid', title: 'Verify your store and get paid', intro: 'Buyers pay straight into your own payment account with Bachs, Woriki’s payment provider, working with licensed banks. Woriki never holds a store’s money and takes no fee on your sales.',
         where: 'Menu → Advanced → Card payments (optional)',
         steps: [
           'Open your payment account with Bachs from Verify & get paid. It takes a few minutes.',
