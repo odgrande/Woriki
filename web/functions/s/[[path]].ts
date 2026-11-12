@@ -74,6 +74,14 @@ async function storeManifest(slug: string): Promise<Response> {
   return new Response(JSON.stringify(body), { headers: { ...BASICS, 'Content-Type': 'application/manifest+json', 'Cache-Control': 'public, max-age=3600' } });
 }
 
+/** Adds tags at the end of <head>. */
+class Append {
+  constructor(private html: string) {}
+  element(el: { append(v: string, o: { html: boolean }): void }) { el.append(this.html, { html: true }); }
+}
+// A store that does not exist, or has nothing on sale, is never listed by search engines.
+const noindex = (page: Response) => new HTMLRewriter().on('head', new Append('<meta name="robots" content="noindex" />')).transform(page);
+
 class SetHref {
   constructor(private value: string) {}
   element(el: { setAttribute(n: string, v: string): void }) { el.setAttribute('href', this.value); }
@@ -90,12 +98,12 @@ export const onRequest = async ({ request, params, next }: Ctx): Promise<Respons
   try {
     const origin = new URL(request.url).origin;
     const head = (await rpc<Head[]>('storefront_merchant', { p_merchant_slug: slug }))?.[0];
-    if (!head) return page;
+    if (!head) return noindex(page);
     let title = `${head.name} · Shop online`;
     let description = head.tagline || `${head.name}${head.market ? `, ${head.market}` : ''}. Order online, pay by card or transfer, and track your delivery.`;
     let image = imageUrl(origin, head.banner_path) ?? imageUrl(origin, head.logo_path);
     const rows = (await rpc<Row[]>('storefront_catalog', { p_merchant_slug: slug })) ?? [];
-    if (rows.length === 0) return page; // closed or empty store: keep the plain Woriki preview
+    if (rows.length === 0) return noindex(page); // closed or empty store: plain Woriki preview, not listed
     if (kind === 'p' && productId) {
       const mine = rows.filter((r) => r.product_id === productId);
       if (mine.length) {
@@ -106,6 +114,9 @@ export const onRequest = async ({ request, params, next }: Ctx): Promise<Respons
       }
     }
     image ??= imageUrl(origin, rows.find((r) => r.image_path)?.image_path ?? null) ?? `${origin}/woriki-icon-512.png`;
+    // The page's own address (without ?query), so search engines list it once.
+    const canonical = origin + new URL(request.url).pathname.replace(/\/$/, '');
+    const esc = (v: string) => v.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
     const rewriter = new HTMLRewriter()
       .on('title', new SetTitle(title))
       .on('meta[name="description"]', new SetContent(description))
@@ -120,7 +131,8 @@ export const onRequest = async ({ request, params, next }: Ctx): Promise<Respons
       .on('meta[property="og:image:height"]', new Remove())
       .on('meta[name="twitter:card"]', new SetContent('summary_large_image'))
       // Installing from a store page installs that store.
-      .on('link[rel="manifest"]', new SetHref(`/s/${slug}/manifest.webmanifest`));
+      .on('link[rel="manifest"]', new SetHref(`/s/${slug}/manifest.webmanifest`))
+      .on('head', new Append(`<link rel="canonical" href="${esc(canonical)}" /><meta property="og:url" content="${esc(canonical)}" />`));
     return rewriter.transform(page);
   } catch {
     return page;
