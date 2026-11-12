@@ -15,6 +15,7 @@ import { filterCustomers, filterOrders, type OrderFilters } from '../../lib/list
 import { FilterBar, Menu, NoMatch, Pick, useFilters, usePage } from './Filters';
 import { orderUpdate, saveWaLang, savedWaLang, waLink, WA_LANGS, type WaLang } from '../../lib/whatsapp';
 import { TestChip } from '../../components/TestMode';
+import { payExact, payTag } from '../../lib/payAlert';
 
 const steps = [
   { key: 'paid', label: 'Paid' },
@@ -142,6 +143,7 @@ export default function Orders() {
   return (
     <>
       <PageHead title="Orders" sub="Every step shows on the buyer's tracking link. Tick orders to pack, print or export many at once.">
+        <Link to="/app/alert" className="btn btn-dark">Bank alert</Link>
         <button onClick={exportCsv} disabled={list.length === 0} className="btn"><Download className="w-4 h-4" /> Export</button>
       </PageHead>
       <div className="flex overflow-x-auto no-scrollbar border-b-2 border-ink" role="tablist">
@@ -230,6 +232,9 @@ function OrderRow({ o, onChange, picked, onPick, shipping, flag, check, onFlagge
   const place = where(o);
   // A WhatsApp order the buyer pays to the store: confirm the money, or decline.
   const direct = waitingForStore(o);
+  // What the buyer pays: the total plus the order's small tag, so the store's bank alert points straight at this order.
+  const due = Number(o.subtotal_kobo) + Number(o.delivery_fee_kobo ?? 0);
+  const exact = payExact(due, o.reference);
   const [declining, setDeclining] = useState(false);
   const [declineWhy, setDeclineWhy] = useState('');
   const [note, setNote] = useState<string | null>(null);
@@ -253,7 +258,8 @@ function OrderRow({ o, onChange, picked, onPick, shipping, flag, check, onFlagge
   }
   // Fake "transfer successful" screenshots are the commonest trick: the seller confirms only
   // after seeing the money in their own bank app, and can undo for 15 minutes before a courier is booked.
-  const [confirming, setConfirming] = useState(false);
+  // Opened from the Bank alert page (?pay=<order id>): the money check opens by itself.
+  const [confirming, setConfirming] = useState(() => direct && new URLSearchParams(window.location.search).get('pay') === o.id);
   const [sawMoney, setSawMoney] = useState(false);
   const [undoing, setUndoing] = useState(false);
   const [undoWhy, setUndoWhy] = useState('');
@@ -329,7 +335,7 @@ function OrderRow({ o, onChange, picked, onPick, shipping, flag, check, onFlagge
     { name: current?.name ?? '', slug: current?.slug ?? '' }, window.location.origin, lang);
   const first = (o.customers?.name ?? '').trim().split(/\s+/)[0] || 'the buyer';
   // The store's reply to a WhatsApp order: the total, how to pay, and the tracking link.
-  const payMsg = `Hi ${first === 'the buyer' ? '' : first}, thank you for your order ${o.reference} from ${current?.name ?? ''}: ${naira(o.subtotal_kobo)}.\n\n${current?.pay_note ? `Pay to: ${current.pay_note}` : 'We will send our account details here.'}\nSend the receipt in this chat and we pack it straight away.\n\nTrack your order: ${trackUrl}`;
+  const payMsg = `Hi ${first === 'the buyer' ? '' : first}, thank you for your order ${o.reference} from ${current?.name ?? ''}: ${naira(due)}.\n\nPlease pay exactly ${naira(exact)} (the extra ${naira(payTag(o.reference))} helps us find your payment fast).\n${current?.pay_note ? `Pay to: ${current.pay_note}` : 'We will send our account details here.'}\n\nTrack your order: ${trackUrl}`;
   return (
     <li className={picked ? 'bg-paper' : ''}>
       <div className="grid grid-cols-[auto_1fr_auto] lg:grid-cols-[auto_1.2fr_1fr_auto] gap-x-3 lg:gap-x-4 gap-y-2 items-center px-5 lg:px-8 py-4">
@@ -413,13 +419,13 @@ function OrderRow({ o, onChange, picked, onPick, shipping, flag, check, onFlagge
               <div role="alertdialog" aria-modal="true" onClick={(e) => e.stopPropagation()} className="w-full max-w-sm bg-concrete text-rebar border-2 border-ink shadow-[6px_6px_0_#000] grid">
                 <p className="px-5 py-3 label text-[11px] bg-ink text-concrete">Check the money first · {o.reference}</p>
                 <div className="p-5 grid gap-4">
-                  <p className="text-sm"><b>Open your own bank app</b> and look for <b>{naira(o.subtotal_kobo)}</b> from {first}. A screenshot, a “transfer successful” message or an SMS the buyer forwards is <b>not</b> proof: fraudsters fake them.</p>
+                  <p className="text-sm"><b>Open your own bank app</b> and look for <b>{naira(exact)}</b> from {first} (or {naira(due)} if they did not add the {naira(payTag(o.reference))} tag). A screenshot, a “transfer successful” message or an SMS the buyer forwards is <b>not</b> proof: fraudsters fake them.</p>
                   <ul className="text-xs grid gap-1 opacity-80">
                     <li>• When you confirm, the pieces come off your stock and the buyer is told it is paid.</li>
                     <li>• With automatic booking on, the courier is booked 15 minutes later. Until then you can undo.</li>
                   </ul>
                   <PaymentStepUp />
-                  <label className="flex gap-2 items-start text-sm font-semibold"><input type="checkbox" checked={sawMoney} onChange={(e) => setSawMoney(e.target.checked)} className="w-4 h-4 mt-0.5 accent-[#FF3300]" /> I see {naira(o.subtotal_kobo)} in my own bank app.</label>
+                  <label className="flex gap-2 items-start text-sm font-semibold"><input type="checkbox" checked={sawMoney} onChange={(e) => setSawMoney(e.target.checked)} className="w-4 h-4 mt-0.5 accent-[#FF3300]" /> I see the money in my own bank app.</label>
                   {err && <p className="text-sm text-signal font-bold">{err}</p>}
                   <div className="flex gap-2 justify-end">
                     <button onClick={() => { setConfirming(false); setSawMoney(false); }} className="btn">Not yet</button>

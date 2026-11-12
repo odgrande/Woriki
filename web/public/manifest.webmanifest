@@ -25,5 +25,14 @@
       "platform": "webapp",
       "url": "https://woriki.app/manifest.webmanifest"
     }
-  ]
+  ],
+  "share_target": {
+    "action": "/app/alert",
+    "method": "GET",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url"
+    }
+  }
 }

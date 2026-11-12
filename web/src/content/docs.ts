@@ -128,11 +128,23 @@ export const DOCS: Section[] = [
         where: 'Dashboard → WhatsApp order, then Orders',
         steps: [
           'In WhatsApp order, pick the items and the buyer. The pieces are held for them.',
-          'Send the message Woriki writes: the order, the total and how to pay you.',
-          'When the money shows in your own bank app, open the order and tap Payment received.',
+          'Send the message Woriki writes: the order, the total, how to pay you, and the exact amount to pay, like ₦150,014. The last few naira are the order’s own tag.',
+          'When the money shows in your own bank app, open the order and tap Payment received, or share the bank alert to Woriki (Bank alert) and it finds the order for you.',
           'From there it moves like any order: packed, sent, delivered.',
         ],
         tip: 'Check your bank app, never a screenshot: screenshots and forwarded SMS can be faked.',
+      },
+      {
+        id: 'bank-alert', title: 'Bank alert: find who paid', intro: 'Money came into your own bank account. Woriki finds the order it is for, so you never read statements or guess between two buyers who both owe ₦150,000.',
+        where: 'Dashboard → Bank alert (or Money don enter? on Today)',
+        steps: [
+          'Every order paid to you directly asks the buyer to pay an exact amount, like ₦150,014 instead of ₦150,000. The ₦14 is that order’s own tag.',
+          'When the alert comes, open Bank alert and tap Paste bank alert (copy the SMS first), or on Android share the SMS straight to Woriki once the app is installed.',
+          'Woriki reads the amount and who sent it, and shows the order or credit invoice it fits. Tap Yes, this one.',
+          'The usual Payment received check opens for that order: confirm, and the stock comes off and the buyer is told. For an invoice, the amount is filled in for you to record.',
+        ],
+        tip: 'Use only alerts from your own bank SMS or bank app. Woriki never marks money received by itself: you always confirm.',
+        example: 'Chidi and Tunde both owe ₦150,000. The alert says ₦150,014 from CHIDI OKAFOR. Woriki shows Chidi’s order WRK-7Q4K2 first; one tap and it is paid.',
       },
       {
         id: 'undo-payment', title: 'Undo a payment you confirmed by mistake', intro: 'Tapped Payment received but the money never came? Undo it before anything leaves your shop.',

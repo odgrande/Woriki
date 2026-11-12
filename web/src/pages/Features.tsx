@@ -27,6 +27,7 @@ const F: [string, string, Plan, Record<string, number>?][] = [
   ['Two orders by mistake', 'A buyer whose phone already has an unpaid order with you is asked before a second one is made.', 'free'],
   ['Ad posts and Stories', 'Ready-made images of your products for Instagram, Facebook and WhatsApp Status.', 'pro'],
   ['Automatic courier booking', 'The courier the buyer paid for, or the cheapest up to your limit, booked the moment an order is paid, with your own courier account or Woriki Delivery.', 'free'],
+  ['Bank alert matching', 'Buyers pay an exact amount (₦150,014, not ₦150,000) into your own bank account. Share or paste the bank alert and Woriki shows the order it is for; you confirm in one tap.', 'free'],
   ['Bank withdrawals', 'Withdraw to an account in your store’s name, your CAC business name, or your own name as verified with your ID, with emailed codes.', 'free'],
   ['Bulk order tools', 'Pack, print, book couriers and export hundreds of orders at once.', 'pro'],
   ['Bundles and sets', 'Sell a set at one price from the stock you already have. {free} on Free, unlimited on Pro.', 'both', { free: FREE_LIMITS.bundles }],

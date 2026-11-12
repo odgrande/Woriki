@@ -1,5 +1,11 @@
 [
   {
+    "id": "bank-alert",
+    "date": "2026-11-12",
+    "title": "Bank alert: Woriki finds who paid",
+    "summary": "Orders paid straight into your own bank account now ask for an exact amount, like ₦150,014 instead of ₦150,000: the last naira are the order’s own tag. When the alert comes, paste it in Bank alert (or on Android, share the SMS to Woriki) and Woriki shows the order or credit invoice it is for. One tap opens the usual Payment received check. No new bank account and no fees."
+  },
+  {
     "id": "speak-credit",
     "date": "2026-11-12",
     "title": "Say a sale on credit",

@@ -7,6 +7,7 @@ import { naira } from '../../lib/money';
 import { PageHead } from './AppLayout';
 import { useProducts } from './data';
 import { waLink } from '../../lib/whatsapp';
+import { payExact, payTag } from '../../lib/payAlert';
 
 type Line = { variant_id: string; quantity: string };
 
@@ -66,8 +67,8 @@ export default function WhatsAppOrder() {
   const draft = result?.until
     ? `Hi ${name.split(' ')[0]}, your order ${result.ref} from ${current?.name} is saved: ${naira(result.total)}. Your pieces are held until ${result.until}.
 
+Please pay exactly ${naira(payExact(result.total, result.ref))} (the extra ${naira(payTag(result.ref))} helps us find your payment fast).
 ${current?.pay_note ? `Pay to: ${current.pay_note}` : 'We will send our account details here.'}
-Send the receipt in this chat and we pack it straight away.
 
 Track your order: ${result.track}`
     : result

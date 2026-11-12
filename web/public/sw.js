@@ -19,6 +19,13 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return; // Supabase, Bachs, fonts: always network
 
+  // A bank alert shared to Woriki arrives in the address (/app/alert?text=…). It must
+  // never leave the phone: open the page without it, and the app reads it from here.
+  if (req.mode === 'navigate' && url.pathname === '/app/alert' && url.search) {
+    e.respondWith(fetch('/app/alert').catch(() => caches.match('/')));
+    return;
+  }
+
   // Pages: network first, fall back to the cached app shell.
   if (req.mode === 'navigate') {
     e.respondWith(fetch(req).then((res) => {

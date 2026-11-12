@@ -284,7 +284,8 @@ export function InvoiceView() {
   const [i, setI] = useState<Invoice | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [pay, setPay] = useState({ amount: '', method: 'transfer', note: '' });
+  // Opened from the Bank alert page (?received=<kobo>): the amount from the alert is filled in.
+  const [pay, setPay] = useState(() => { const k = Number(new URLSearchParams(window.location.search).get('received')); return { amount: k > 0 ? koboToInput(k) : '', method: 'transfer', note: k > 0 ? 'Matched from bank alert' : '' }; });
   const load = () => { if (supabase && id) supabase.from('invoices').select(SELECT).eq('id', id).single().then(({ data }) => setI(data as Invoice)); };
   useEffect(load, [id]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!current || !i) return <p className="p-8 label">Loading…</p>;

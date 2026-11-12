@@ -34,6 +34,7 @@ export default function Today() {
   const toPack = all.filter((o) => o.status === 'paid').length;
   const toSend = all.filter((o) => o.status === 'paid' || o.status === 'packaged').length;
   const awaiting = all.filter((o) => o.status === 'pending_payment').length;
+  const awaitingDirect = all.filter((o) => o.status === 'pending_payment' && o.pay_route === 'direct').length;
   const requests = (customers.data ?? []).filter((c) => c.wholesale_status === 'pending').length;
   const low = variants.filter((v) => ['low', 'out', 'recount'].includes(stockState(v))).length;
   const today = days.at(-1)?.kobo ?? 0;
@@ -56,6 +57,12 @@ export default function Today() {
     <>
       <PageHead title="Today" sub={`${naira(today)} paid today`} />
       <HomeButtons toSend={toSend} low={low} />
+      {awaitingDirect > 0 && (
+        <Link to="/app/alert" className="flex items-center justify-between gap-3 px-5 lg:px-8 py-4 bg-paper border-beam-b hover:bg-ink hover:text-concrete min-h-[56px]">
+          <span className="grid"><span className="font-extrabold uppercase">Money don enter? Check bank alert</span><span className="font-tech text-[11px] uppercase opacity-70">{awaitingDirect} order{awaitingDirect === 1 ? '' : 's'} waiting for your payment</span></span>
+          <ArrowUpRight className="w-5 h-5 shrink-0" aria-hidden />
+        </Link>
+      )}
       {requests > 0 && (
         <Link to="/app/wholesalers" className="flex items-center justify-between gap-3 px-5 lg:px-8 py-4 bg-ink text-concrete border-beam-b hover:bg-signal hover:text-white min-h-[56px]">
           <span className="font-extrabold uppercase">{requests} wholesaler request{requests === 1 ? '' : 's'} waiting</span>

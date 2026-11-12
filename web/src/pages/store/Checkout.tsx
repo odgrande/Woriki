@@ -13,6 +13,7 @@ import { useT } from '../../lib/i18n';
 import Couriers, { quoteFresh, type Quote } from './Couriers';
 import { useHumanCheck, WAIT_FOR_CHECK } from '../../lib/humanCheck';
 import { isTestMode, usePublicSettings } from '../../lib/settings';
+import { payExact } from '../../lib/payAlert';
 
 type Details = { name: string; phone: string; email: string; address: string; city: string; state: string };
 /** What this store offers at checkout: its own courier prices, bus parks, and a bus fee (0: paid at the park). */
@@ -173,6 +174,8 @@ export default function Checkout() {
         ...bundleLines.map(({ b, q }) => `• ${q} × ${b.name} (bundle): ${naira(b.price_kobo * q)}`),
         ...(paidFee > 0 ? [`Delivery${courier && sc ? ` (${courier.name})` : method === 'park' ? ' (bus fee)' : ''}: ${naira(paidFee)}`] : []),
         `Total: ${naira(Number(res.subtotal_kobo ?? total) + paidFee)}`,
+        // The total is final (no delivery fee to agree): the exact amount, tag included, so the store finds the payment at once.
+        ...(paidFee > 0 || method === 'park' || method === 'pickup' || digitalOnly ? [`I will pay exactly: ${naira(payExact(Number(res.subtotal_kobo ?? total) + paidFee, res.order_reference))}`] : []),
         '',
         `Name: ${d.name.trim()}`, `Phone: ${phone}`, ...(where ? [where] : []),
         ...(method === 'park' && paidFee === 0 ? ['I will pay the bus fee at the park.'] : []),
