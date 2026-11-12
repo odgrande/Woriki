@@ -101,7 +101,7 @@ export default function About() {
         <Link to="/founders" className="group border-beam bg-white grid sm:grid-cols-[1fr_auto] gap-4 items-center p-6 lg:p-10 hover:bg-ink hover:text-concrete">
           <span className="grid gap-2"><span className="label text-signal">{t('Who built Woriki')}</span>
             <span className="text-3xl lg:text-4xl font-extrabold uppercase tracking-tightest leading-[0.9]">{t('Meet the founder')}</span>
-            <span className="opacity-80 max-w-[56ch]">{t('Odunayo Bolarinwa, CTO and COO: why we built Woriki and what we saw first.')}</span></span>
+            <span className="opacity-80 max-w-[56ch]">{t('Why we built Woriki, and what we saw first in the markets.')}</span></span>
           <span className="label text-[11px] inline-flex items-center gap-2">{t('Read the story')} <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" /></span>
         </Link>
 
