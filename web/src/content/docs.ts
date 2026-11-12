@@ -32,6 +32,18 @@ export const DOCS: Section[] = [
         example: 'Mama Bisi opens “Mama Bisi Beads” in the evening, adds 3 necklaces from her phone gallery, her WhatsApp number and “Lagos Island”. The next morning she sends her store link to her WhatsApp buyers.',
       },
       {
+        id: 'home-buttons', title: 'Your home screen: four big buttons', intro: 'Today opens on the four jobs of a trading day. Big pictures and few words, made for the phone in your hand at the stall.',
+        where: 'Dashboard → Today',
+        steps: [
+          'Speak sale (Talk am, we go write am): tap and say what you sold, like “sold three cartons of lace for ninety thousand”. Check what Woriki heard, then tap Save. The stock comes off by itself.',
+          'Send goods (Orders wey ready to go): the number shows how many paid orders are waiting to leave your shop. Tap to pack them and mark them sent.',
+          'Who owes me (Who never pay): the total buyers owe you. Tap to see who, and send each one a polite reminder on WhatsApp.',
+          'Stock left (Wetin remain): how many items are running low. Tap to see your whole stock.',
+        ],
+        tip: 'Want the charts? Tap More numbers under the buttons. Courier booking and card payments are optional, under Advanced in the menu and in Settings.',
+        example: 'Alhaji Musa opens Woriki at 8am. Send goods says 4, Who owes me says ₦640,000. He packs the 4 orders, then taps Who owes me and reminds the two buyers who are late.',
+      },
+      {
         id: 'switch', title: 'Bring your products in (Switch to Woriki)', intro: 'Already selling on Shopify, WooCommerce, a spreadsheet or WhatsApp? Bring everything in at once instead of typing it again.',
         where: 'Dashboard → Switch & import',
         steps: [
@@ -83,7 +95,7 @@ export const DOCS: Section[] = [
           'New goods arrived? Tap the item and record the new stock.',
           'Stock shows how many days each item will last at your sales speed, and a reorder list you can send your supplier.',
         ],
-        tip: 'On Pro you can say it the way you talk, in English or Pidgin: “sold three gold earrings”, and Stock records it.',
+        tip: 'You can say it the way you talk, in English or Pidgin: tap Speak to record (or Speak sale on Today), say “sold three gold earrings”, and Stock records it. Free for every store.',
       },
       {
         id: 'bundles', title: 'Bundles and sets', intro: 'Sell a set of your items at one price, like “Starter set: 2 necklaces + 1 bracelet”, from the stock you already have.',
@@ -154,7 +166,7 @@ export const DOCS: Section[] = [
     id: 'paid', title: 'Getting paid', who: 'sellers', guides: [
       {
         id: 'get-paid', title: 'Verify your store and get paid', intro: 'Buyers pay straight into your own payment account with Bachs, Woriki’s licensed payment provider. Woriki never holds a store’s money and takes no fee on your sales.',
-        where: 'Dashboard → Verify & get paid',
+        where: 'Menu → Advanced → Card payments (optional)',
         steps: [
           'Open your payment account with Bachs from Verify & get paid. It takes a few minutes.',
           'Check your identity, and add your BVN when asked.',
@@ -165,7 +177,7 @@ export const DOCS: Section[] = [
       },
       {
         id: 'withdraw', title: 'Withdraw to your bank', intro: 'Move your money to your bank account in two steps, with a code emailed to you, so nobody else can do it.',
-        where: 'Verify & get paid → Your balance',
+        where: 'Card payments → Your balance',
         steps: [
           'Type the amount (from ₦1,000) and tap to withdraw.',
           'Woriki emails the store owner a code, valid for 10 minutes. Type it to confirm.',
@@ -179,7 +191,7 @@ export const DOCS: Section[] = [
     id: 'delivery', title: 'Delivery', who: 'sellers', guides: [
       {
         id: 'couriers', title: 'Connect your courier account (Shipbubble)', intro: 'Shipbubble books GIG, Kwik, DHL and other couriers from one account. Connect it once and couriers are booked from your orders, with the waybill and tracking added by themselves.',
-        where: 'Settings → Delivery',
+        where: 'Settings → Advanced → Delivery (optional)',
         steps: [
           'Create a free account at shipbubble.com and fund its wallet: couriers are paid from it.',
           'In Shipbubble: Settings, API keys. Copy your key (it starts with sb_).',
@@ -190,7 +202,7 @@ export const DOCS: Section[] = [
       },
       {
         id: 'courier-checkout', title: 'Buyers pay the courier at checkout', intro: 'With Shipbubble connected, buyers type their address, see live courier prices, pick one and pay its exact price with the goods, straight to you.',
-        where: 'Settings → Delivery → Buyers pay the courier at checkout',
+        where: 'Settings → Advanced → Delivery → Buyers pay the courier at checkout',
         steps: [
           'Leave “Buyers pay the courier at checkout” ticked (it is on when you connect).',
           'Buyers see the prices for their own address and the weight of their order, and pick one.',
@@ -200,7 +212,7 @@ export const DOCS: Section[] = [
       },
       {
         id: 'auto-book', title: 'Couriers booked by themselves, and your limit', intro: 'When an order is paid, Woriki books the courier the buyer paid for, or the cheapest one, without you lifting a finger.',
-        where: 'Settings → Delivery → Book couriers by themselves',
+        where: 'Settings → Advanced → Delivery → Book couriers by themselves',
         steps: [
           'Tick “Book couriers by themselves”.',
           'Set “Book by itself only up to” (₦10,000 to start). When the buyer did not pay for the courier, say a WhatsApp order, a dearer courier waits for you with a note on the order.',
@@ -243,7 +255,7 @@ export const DOCS: Section[] = [
       {
         id: 'pro', title: 'Pro, and the 30-day trial', intro: 'Free stays free forever. Pro adds tools for stores that are growing.', plan: 'pro',
         where: 'Dashboard → Market & Pro',
-        steps: ['Try every Pro feature free for 30 days.', 'Pro adds your own web address, an Instagram and Facebook shop, low-stock alerts, bulk order tools, staff accounts, speak to record stock and more.', 'See every feature and what is Free or Pro on the Features page.'],
+        steps: ['Try every Pro feature free for 30 days.', 'Pro adds your own web address, an Instagram and Facebook shop, low-stock alerts, bulk order tools, staff accounts and more.', 'See every feature and what is Free or Pro on the Features page.'],
       },
       {
         id: 'own-domain', title: 'Your own web address', intro: 'shop.yourname.com, with your Woriki store on it.', plan: 'pro',

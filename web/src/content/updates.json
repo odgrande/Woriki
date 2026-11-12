@@ -1,5 +1,11 @@
 [
   {
+    "id": "home-buttons",
+    "date": "2026-11-12",
+    "title": "Four big buttons on Today",
+    "summary": "Your dashboard now opens on the four jobs of a trading day: Speak sale, Send goods, Who owes me and Stock left, each with the number that matters and a line in Pidgin. Speak to record is now free for every store. Courier booking (Shipbubble) and card payments (Bachs) are still there for the shops that want them, under Advanced in the menu and in Settings."
+  },
+  {
     "id": "pro-price",
     "date": "2026-11-10",
     "title": "Pro costs less",

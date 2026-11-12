@@ -23,7 +23,7 @@ export const ALL_PERMS: StaffPerm[] = STAFF_PERMS.map(([k]) => k);
 
 export type Feature =
   | 'custom_domain' | 'instagram_feed' | 'alerts' | 'branches' | 'bulk_orders'
-  | 'ad_images' | 'no_badge' | 'featured_spot' | 'priority_help' | 'invoice_reminders' | 'voice_stock' | 'phone_alerts_plus'
+  | 'ad_images' | 'no_badge' | 'featured_spot' | 'priority_help' | 'invoice_reminders' | 'phone_alerts_plus'
   | 'reorder_nudges' | 'price_list' | 'monthly_records';
 
 /** Pro features. Enforced: custom_domain, branches (database), instagram_feed (server), alerts (sender). Courier booking is free for every store. */
@@ -34,7 +34,6 @@ export const PRO_FEATURES: Record<Feature, string> = {
   instagram_feed: 'Instagram and Facebook shop that follows your stock',
   alerts: 'Low-stock alerts by email and on your phone',
   phone_alerts_plus: 'Phone alerts for wholesaler requests, buyer replies and your staff, and for your buyers on their orders',
-  voice_stock: 'Speak to record stock, in Nigerian English or Pidgin',
   branches: 'Up to 5 shops and pickup points',
   custom_domain: 'Your own web address (shop.yourname.com)',
   no_badge: 'No "Store built with Woriki" line',
@@ -52,6 +51,7 @@ export const has = (plan: string | null | undefined, f: Feature) => plan === 'pr
 export const FREE_FEATURES = [
   'Your own store website: logo, banner, colours, about, branches page',
   'One stock count for website, WhatsApp and your stall, even offline',
+  'Speak to record stock, in Nigerian English or Pidgin',
   'Retail and wholesale prices, wholesaler sign-up and approval',
   'Card and bank transfer checkout into your own payment account, with stock held while buyers pay',
   'WhatsApp orders paid to you directly, still recorded, held and tracked',

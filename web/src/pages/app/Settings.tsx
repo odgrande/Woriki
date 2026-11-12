@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import { ImagePlus } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useMerchant } from '../../lib/merchant';
@@ -165,7 +166,6 @@ export default function Settings() {
         {owner && <button disabled={!!busy} className="justify-self-start bg-signal text-white px-8 py-3.5 font-bold uppercase hover:bg-ink hover:text-concrete disabled:opacity-60">{busy ?? 'Save settings'}</button>}
       </form>
       <OpeningHours merchantId={current.id} owner={owner} />
-      <Delivery merchantId={current.id} owner={owner} name={current.name} whatsapp={current.whatsapp_phone} />
       <BusParks merchantId={current.id} owner={owner} />
       <Locations merchantId={current.id} owner={owner} pro={current.plan === 'pro'} />
       <Team merchantId={current.id} owner={owner} store={current.name} pro={has(current.plan, 'custom_domain') || current.enterprise} enterprise={current.enterprise} />
@@ -178,8 +178,38 @@ export default function Settings() {
         </div>
         <NewsSetting client={supabase} source="seller_settings" />
       </section>
+      <Advanced>
+        <Delivery merchantId={current.id} owner={owner} name={current.name} whatsapp={current.whatsapp_phone} />
+      </Advanced>
       <DeleteStore />
     </>
+  );
+}
+
+/**
+ * Advanced (optional): extras most traders never need. Buyers already pay into
+ * the store's own bank account (WhatsApp orders, invoices) and goods go with the courier or bus the store
+ * already uses; courier booking (Shipbubble) and card payments (Bachs) are here
+ * for the shops that want them. Opens by itself from a #advanced or #delivery link.
+ */
+function Advanced({ children }: { children: ReactNode }) {
+  const [open, setOpen] = useState(() => ['#advanced', '#delivery'].includes(window.location.hash));
+  return (
+    <details id="advanced" open={open} onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)} className="border-beam-t">
+      <summary className="p-5 lg:px-8 cursor-pointer select-none flex items-center justify-between gap-4 hover:bg-paper min-h-[64px]">
+        <span className="grid gap-1">
+          <span className="text-xl font-extrabold uppercase tracking-tight">Advanced · optional</span>
+          <span className="text-sm opacity-70">Courier booking and card payments. Most shops never need these.</span>
+        </span>
+        <span className="label text-[10px] shrink-0">{open ? 'Close' : 'Open'}</span>
+      </summary>
+      <div id="delivery">{children}</div>
+      <section className="p-5 lg:p-8 max-w-2xl grid gap-3 border-beam-t">
+        <h2 className="text-xl font-extrabold uppercase tracking-tight">Card payments</h2>
+        <p className="text-sm opacity-70">Buyers can already pay by transfer straight into your own bank account, on WhatsApp orders and invoices. Want them to pay by card on your store too? Open a payment account with Bachs, Woriki's licensed payment provider.</p>
+        <Link to="/app/payouts" className="btn justify-self-start">Set up card payments</Link>
+      </section>
+    </details>
   );
 }
 

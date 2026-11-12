@@ -2,7 +2,7 @@ import IdleSignOut from '../../components/IdleSignOut';
 import { useEffect, useState } from 'react';
 import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { ArrowRightLeft, Compass,
-  ArrowLeft, Banknote, Boxes, Layers, ShieldAlert, ClipboardList, ExternalLink, LayoutGrid, LogOut, Menu as MenuIcon, MessageCircle, Moon, Package, Palette,
+  ArrowLeft, Banknote, Boxes, Layers, ClipboardList, ExternalLink, LayoutGrid, LogOut, Menu as MenuIcon, MessageCircle, Moon, Package, Palette,
   Rocket, Settings, Sun, Users, X, MessagesSquare, FileText, Image as ImageIcon } from 'lucide-react';
 import { LogoC } from '../../components/Logo';
 import { signOut, useSession } from '../../lib/auth';
@@ -44,8 +44,11 @@ const setup: Item[] = [
   { to: '/app/switch', label: 'Switch & import', icon: ArrowRightLeft, perm: 'products' },
   { to: '/app/design', label: 'Store design', icon: Palette },
   { to: '/app/grow', label: 'Market & Pro', icon: Rocket },
-  { to: '/app/payouts', label: 'Verify & get paid', icon: Banknote },
   { to: '/app/settings', label: 'Settings', icon: Settings },
+];
+// Optional extras most shops never need: card payments through Bachs (courier booking is in Settings, Advanced).
+const advanced: Item[] = [
+  { to: '/app/payouts', label: 'Card payments', icon: Banknote },
 ];
 // Phone bottom bar: the four used most.
 const tabs = daily.filter((i) => ['/app', '/app/orders', '/app/stock', '/app/products'].includes(i.to));
@@ -164,7 +167,7 @@ function Shell() {
     </NavLink>
   ));
 
-  const page = [...daily, ...setup].filter((i) => i.perm && (location.pathname === i.to || location.pathname.startsWith(i.to + '/')))[0];
+  const page = [...daily, ...setup, ...advanced].filter((i) => i.perm && (location.pathname === i.to || location.pathname.startsWith(i.to + '/')))[0];
   const blocked = page && !allowed(page) ? (current?.plan === 'pro' || current?.enterprise ? 'perm' : 'plan') : null;
 
   const sidebar = (
@@ -183,6 +186,8 @@ function Shell() {
       <nav aria-label="Dashboard">{navList(daily)}</nav>
       <p className="px-5 pt-5 pb-2 label text-[10px] opacity-50 border-b-2 border-ink">Your store</p>
       <nav aria-label="Store set-up">{navList(setup)}</nav>
+      <p className="px-5 pt-5 pb-2 label text-[10px] opacity-50 border-b-2 border-ink">Advanced · optional</p>
+      <nav aria-label="Advanced">{navList(advanced)}</nav>
       <div className="mt-auto border-t-2 border-ink label text-[11px]">
         {current && <a href={`/s/${current.slug}`} target="_blank" rel="noreferrer" className="flex items-center gap-3 px-5 py-3.5 border-b-2 border-ink hover:bg-paper"><ExternalLink className="w-4 h-4" /> View my store</a>}
         <button onClick={() => { setDrawer(false); setTour(true); }} className="w-full flex items-center gap-3 px-5 py-3.5 border-b-2 border-ink hover:bg-paper text-left"><Compass className="w-4 h-4" /> Take the tour</button>
@@ -240,7 +245,6 @@ function Shell() {
         <ClosingBanner />
         <FinishStore />
         <GoingLiveStrip />
-        <VerifyOwner />
         {!current?.adminView && <Announcements />}
         <Tour open={tour} onClose={() => setTour(false)} />
         <div className="flex-1">{blocked ? <NotAllowed owner={blocked} /> : <Outlet />}</div>
@@ -292,7 +296,7 @@ export function Splash({ text, theme }: { text: string; theme?: string }) {
 /** Page heading used by every dashboard screen: a title, an optional short line, actions on the right. */
 /** The guide each dashboard page links to (woriki.app/docs#…). */
 const GUIDE_FOR: Record<string, string> = {
-  Today: 'open-store', Orders: 'order-steps', Messages: 'messages', Stock: 'stock', Products: 'add-products', 'Add product': 'add-products',
+  Today: 'home-buttons', Orders: 'order-steps', Messages: 'messages', Stock: 'stock', Products: 'add-products', 'Add product': 'add-products',
   'Edit product': 'add-products', Bundles: 'bundles', Wholesalers: 'wholesale', 'WhatsApp order': 'whatsapp-orders', 'Send it on WhatsApp': 'whatsapp-orders',
   Invoices: 'invoices', 'New invoice': 'invoices', 'Edit invoice': 'invoices', 'Price list': 'price-list', 'Switch to Woriki': 'switch',
   'Store design': 'store-design', 'Market & Pro': 'market', 'Verify & get paid': 'get-paid', 'Store settings': 'delivery',
@@ -347,28 +351,6 @@ function FinishStore() {
           </li>
         ))}
       </ul>
-    </div>
-  );
-}
-
-/**
- * Owners: until the identity check is passed, money cannot be withdrawn.
- * The check happens on the payment provider's secure page (see Payouts);
- * Woriki never sees or keeps the ID number.
- */
-function VerifyOwner() {
-  const { current } = useMerchant();
-  const [ready, setReady] = useState<boolean | null>(null);
-  useEffect(() => {
-    if (!current || !supabase || current.role !== 'owner' || current.adminView) return;
-    supabase.rpc('verification_status', { p_merchant: current.id }).then(({ data }) => setReady(Boolean((data as { verified: boolean } | null)?.verified)));
-  }, [current]);
-  if (ready !== false) return null;
-  return (
-    <div className="border-beam-b bg-ink text-concrete px-5 lg:px-8 py-3 flex flex-wrap items-center gap-x-4 gap-y-2">
-      <span className="font-extrabold uppercase flex items-center gap-2"><ShieldAlert className="w-4 h-4 text-signal shrink-0" /> Get your store verified</span>
-      <span className="text-sm flex-1 min-w-[220px] opacity-80">A quick ID check and your business bank account. Verified stores get a badge buyers trust and can list on Woriki Market. Buyers can pay you meanwhile.</span>
-      <Link to="/app/payouts" className="bg-signal text-white px-4 h-9 grid place-items-center label text-[10px] hover:bg-white hover:text-black">Verify now</Link>
     </div>
   );
 }

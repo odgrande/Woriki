@@ -46,7 +46,7 @@ export function useSetup(current: Merchant | null) {
     { label: 'A line about your store', done: s.tagline, to: '/app/grow' },
     { label: 'A social account (Instagram, TikTok…)', done: s.socials, to: '/app/settings' },
     { label: 'Your shop or pickup point', done: s.location, to: '/app/settings' },
-    { label: 'Identity verified (to withdraw money)', done: s.verified, to: '/app/payouts' },
+    // Card payments (Bachs identity check) are optional now, in Advanced: not a step every shop must finish.
     { label: current.approval === 'declined' ? 'Approved by Woriki (not yet: see why above)' : 'Approved by Woriki', done: (current.approval ?? 'approved') === 'approved', to: null },
   ];
   const finished = items.filter((i) => i.need).every((i) => i.done);

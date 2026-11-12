@@ -12,6 +12,7 @@ import { DayBars, Donut, RankBars } from '../../components/Charts';
 import { PageHead } from './AppLayout';
 import { useCustomers, useOrders, useProducts, useStallSales } from './data';
 import { Completion } from './GoingLive';
+import HomeButtons from './HomeButtons';
 
 export default function Today() {
   const { current } = useMerchant();
@@ -31,6 +32,7 @@ export default function Today() {
   const channels = useMemo(() => channelSplit(sales), [sales]);
 
   const toPack = all.filter((o) => o.status === 'paid').length;
+  const toSend = all.filter((o) => o.status === 'paid' || o.status === 'packaged').length;
   const awaiting = all.filter((o) => o.status === 'pending_payment').length;
   const requests = (customers.data ?? []).filter((c) => c.wholesale_status === 'pending').length;
   const low = variants.filter((v) => ['low', 'out', 'recount'].includes(stockState(v))).length;
@@ -53,15 +55,28 @@ export default function Today() {
   return (
     <>
       <PageHead title="Today" sub={`${naira(today)} paid today`} />
+      <HomeButtons toSend={toSend} low={low} />
+      {requests > 0 && (
+        <Link to="/app/wholesalers" className="flex items-center justify-between gap-3 px-5 lg:px-8 py-4 bg-ink text-concrete border-beam-b hover:bg-signal hover:text-white min-h-[56px]">
+          <span className="font-extrabold uppercase">{requests} wholesaler request{requests === 1 ? '' : 's'} waiting</span>
+          <ArrowUpRight className="w-5 h-5 shrink-0" aria-hidden />
+        </Link>
+      )}
       <Completion compact />
+      {current && <MoneyAndStock merchant={current} />}
+      {/* Everything else, for the days the owner wants the full picture. */}
+      <details className="group/more border-beam-b">
+        <summary className="px-5 lg:px-8 py-4 min-h-[56px] cursor-pointer select-none flex items-center justify-between gap-3 hover:bg-paper">
+          <span className="label text-[11px]">More numbers · sales, buyers, top sellers</span>
+          <span className="label text-[10px] group-open/more:hidden">Open</span><span className="label text-[10px] hidden group-open/more:inline">Close</span>
+        </summary>
       {/* Beamed cells, like the rest of Woriki: one 2px grid, no floating cards. */}
-      <div className="grid grid-cols-2 xl:grid-cols-4 gap-0.5 bg-ink border-beam-b">
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-0.5 bg-ink border-beam-t border-beam-b">
         <Stat label="Orders to pack" value={toPack} to="/app/orders" hot={toPack > 0} />
         <Stat label="Waiting for payment" value={awaiting} to="/app/orders" />
         <Stat label="Wholesaler requests" value={requests} to="/app/wholesalers" hot={requests > 0} />
         <Stat label="Low or sold out" value={low} to="/app/stock?stock=low" />
       </div>
-      {current && <MoneyAndStock merchant={current} />}
       <div className="grid xl:grid-cols-[1.6fr_1fr] gap-0.5 bg-ink border-beam-b">
         <Card title="Sales · last 14 days" note={change === null ? undefined : `${change >= 0 ? '+' : ''}${change}% on last week`}>
           <DayBars days={days} />
@@ -84,7 +99,8 @@ export default function Today() {
           <p className="muted">Stall sales you record in Stock (with the money received) count here and come off the same stock count.</p>
         </Card>
       </div>
-      <div className="border-beam-b"><BuyerMap orders={orders.data ?? []} home={[current?.market, current?.city]} /></div>
+      <div><BuyerMap orders={orders.data ?? []} home={[current?.market, current?.city]} /></div>
+      </details>
       {current?.plan !== 'pro' && (
         <div className="border-beam-b">
           <Card title="Free plan" action={{ to: '/pricing', label: 'See plans', external: true }}>
