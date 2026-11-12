@@ -78,5 +78,10 @@ end $$;
 revoke all on function public.admin_audit_log(int, int, text, text, timestamptz, text) from public, anon;
 grant execute on function public.admin_audit_log(int, int, text, text, timestamptz, text) to authenticated;
 
--- Pause Adeniyi now.
-select public.pause_platform_admin('adeniyiadek@yahoo.com');
+-- Pause Adeniyi now (only where his admin account exists: a fresh or test database has none).
+do $$
+begin
+  if exists (select 1 from auth.users u join public.platform_admins a on a.user_id = u.id where lower(u.email) = 'adeniyiadek@yahoo.com') then
+    perform public.pause_platform_admin('adeniyiadek@yahoo.com');
+  end if;
+end $$;

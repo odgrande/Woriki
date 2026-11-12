@@ -1,7 +1,7 @@
 import { Suspense, useEffect, useMemo, useState } from 'react';
 import { lazyPage } from '../../lib/lazy';
 import { Link, useParams } from 'react-router-dom';
-import { Bus, Clock, Download, ExternalLink, MapPin, Printer, RefreshCw, Truck, MessageCircle } from 'lucide-react';
+import { Bus, Clock, Download, ExternalLink, MapPin, Phone, Printer, RefreshCw, Truck, MessageCircle } from 'lucide-react';
 import { buyer as supabase } from '../../lib/supabase';
 import { naira } from '../../lib/money';
 import { along, placeOf, PROGRESS } from '../../lib/places';
@@ -33,7 +33,8 @@ export type Tracking = ReceiptData & {
   tracking_url: string | null; eta: string | null;
   ship_from: { lat: number; lng: number; label?: string } | null; ship_to: { lat: number; lng: number; label?: string } | null;
   last_location: { lat: number; lng: number; label?: string; at?: string } | null;
-  events: { status: string; at: string; note: string | null; courier: string | null; waybill_number: string | null }[];
+  /** photo_path: the waybill photo the store took when it sent the goods; driver_phone: who carries them. */
+  events: { status: string; at: string; note: string | null; courier: string | null; waybill_number: string | null; photo_path?: string | null; driver_phone?: string | null }[];
 };
 
 
@@ -84,7 +85,8 @@ function TrackView({ t, updated }: { t: Tracking; updated: Date | null }) {
   const STEPS = stepsFor(courier);
   const HEADLINE = new Proxy({} as Record<string, string>, { get: (_o, k: string) => headlineFor(k, courier) });
   const at = STEPS.findIndex((s) => s.key === t.status);
-  const waybill = [...t.events].reverse().find((e) => e.waybill_number);
+  const waybill = [...t.events].reverse().find((e) => e.waybill_number || e.photo_path);
+  const photo = waybill?.photo_path ? supabase?.storage.from('waybills').getPublicUrl(waybill.photo_path).data.publicUrl ?? null : null;
   const pickup = t.delivery?.method === 'pickup';
   const where = [t.delivery?.city, t.delivery?.state].filter(Boolean).join(', ');
 
@@ -164,13 +166,26 @@ function TrackView({ t, updated }: { t: Tracking; updated: Date | null }) {
               </p>
             )}
             {waybill && (
-              <p className="p-4 flex justify-between gap-3 flex-wrap">
-                <span>{tr('Waybill')} <b>{waybill.waybill_number}</b></span>
+              <div className="p-4 grid gap-3">
+              <p className="flex justify-between gap-3 flex-wrap">
+                <span>{waybill.waybill_number ? <>{tr('Waybill')} <b>{waybill.waybill_number}</b></> : tr('Sent')}</span>
                 <span className="flex items-center gap-3">
                   {waybill.courier && <span>{waybill.courier}</span>}
                   {t.tracking_url && <a href={t.tracking_url} target="_blank" rel="noreferrer" className="flex items-center gap-1 underline">{tr('Courier page')} <ExternalLink className="w-3 h-3" /></a>}
                 </span>
               </p>
+              {waybill.driver_phone && (
+                <a href={`tel:${waybill.driver_phone}`} className="flex items-center justify-between gap-3 border-2 border-black px-3 h-12 normal-case hover:bg-black hover:text-white">
+                  <span className="flex items-center gap-2"><Phone className="w-4 h-4" /> {tr('Call the driver')}</span><b className="[font-variant-numeric:tabular-nums]">{waybill.driver_phone}</b>
+                </a>
+              )}
+              {photo && (
+                <a href={photo} target="_blank" rel="noreferrer" className="grid gap-1">
+                  <img src={photo} alt={tr('Waybill photo')} loading="lazy" className="w-full max-h-80 object-contain bg-black border-2 border-black" />
+                  <span className="opacity-60">{tr('Waybill photo')} · {tr('tap to open')}</span>
+                </a>
+              )}
+              </div>
             )}
           </div>
         )}

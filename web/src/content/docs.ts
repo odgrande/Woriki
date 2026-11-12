@@ -36,7 +36,7 @@ export const DOCS: Section[] = [
         where: 'Dashboard → Today',
         steps: [
           'Speak sale (Talk am, we go write am): tap and say what you sold, like “sold three cartons of lace for ninety thousand”, or a sale on credit, like “Chidi carry 5 cartons lace, him go pay Friday”. Check what Woriki heard, then tap Save. The stock comes off by itself, and a buyer who pays later goes on Who owes me.',
-          'Send goods (Orders wey ready to go): the number shows how many paid orders are waiting to leave your shop. Tap to pack them and mark them sent.',
+          'Snap waybill (Goods don go? Snap am): the number shows how many paid orders are waiting to leave your shop. When one goes, tap it and take a photo of the waybill: the order is sent and the buyer sees the photo.',
           'Who owes me (Who never pay): the total buyers owe you. Tap to see who, and send each one a polite reminder on WhatsApp.',
           'Stock left (Wetin remain): how many items are running low. Tap to see your whole stock.',
         ],
@@ -233,13 +233,25 @@ export const DOCS: Section[] = [
         ],
       },
       {
+        id: 'snap-waybill', title: 'Snap the waybill', intro: 'Send with the courier, bus or rider you already use. One photo of the paper waybill tells the buyer their goods are on the way, so they stop calling to ask.',
+        where: 'Dashboard → Snap waybill (on Today)',
+        steps: [
+          'Tap Snap waybill. Paid orders waiting to leave your shop are listed, oldest first.',
+          'Tap the order, then Snap the waybill: take a photo of the paper waybill, or of the bus and its plate number.',
+          'Tap who carries it (GIG, GIGM, GUO, ABC, your rider…) and, if you like, the driver’s number and the waybill number. Both are optional.',
+          'Tap Goods don go. The order is Sent, the buyer’s tracking page shows the photo and a Call the driver button, and one more tap tells the buyer on your own WhatsApp.',
+        ],
+        tip: 'The photo is shrunk on your phone first, so it uploads fast on a weak network.',
+        example: 'Tunde in Ado-Ekiti ordered 6 cartons. You load them on a GIGM bus at Jibowu, snap the waybill and add the driver’s number. Tunde sees the photo on his tracking page and calls the driver himself, not you.',
+      },
+      {
         id: 'bus-parks', title: 'Send to a bus park', intro: 'For buyers in other states who collect from a motor park, the way wholesale goods travel every day.',
         where: 'Settings → Bus parks',
         steps: [
           '“Send to a bus park” is on at checkout for every store. Untick it in Settings if you never send that way.',
           'Leave the bus fee empty and the buyer pays it when they collect, or set an amount and it is added to their order, paid to you.',
           'The buyer names the park they collect from, their town and the bus company they like.',
-          'Put the goods on the bus, then mark the order Sent and type the bus waybill. Mark At the park when it arrives.',
+          'Put the goods on the bus, then tap Snap waybill and take a photo of the waybill (or type the waybill number in Orders). Mark At the park when it arrives.',
         ],
         example: 'Tunde in Ado-Ekiti picks Ajilosun Motor Park. You load his 4 cartons on an Ekiti bus at the park in Lagos on Tuesday and type waybill EK-2214. On Wednesday his link says “At the park” and he collects them.',
       },

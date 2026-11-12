@@ -32,7 +32,8 @@ export default function Today() {
   const channels = useMemo(() => channelSplit(sales), [sales]);
 
   const toPack = all.filter((o) => o.status === 'paid').length;
-  const toSend = all.filter((o) => o.status === 'paid' || o.status === 'packaged').length;
+  // The same orders Snap waybill lists: paid, going by courier, bus or rider, not booked through Shipbubble.
+  const toSend = all.filter((o) => ['paid', 'packaged'].includes(o.status) && !o.test && o.delivery?.method !== 'pickup' && !o.courier_order_id).length;
   const awaiting = all.filter((o) => o.status === 'pending_payment').length;
   const awaitingDirect = all.filter((o) => o.status === 'pending_payment' && o.pay_route === 'direct').length;
   const requests = (customers.data ?? []).filter((c) => c.wholesale_status === 'pending').length;

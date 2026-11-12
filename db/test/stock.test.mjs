@@ -4056,3 +4056,30 @@ test('robot journeys: store page, order to a bus park and payment, steps and tra
   const round = await service((c) => q1(c, `select public.record_health('{"site": {"ok": true, "note": "Working"}}'::jsonb) h`)).then((x) => x.h);
   assert.equal(round.results.journey_buy.ok, true);
 });
+
+test('snap the waybill: a photo sends the order and shows on the tracking page', async () => {
+  const m = await makeMerchant('snapper');
+  const other = await makeMerchant('snapper-two');
+  const { variants: [v] } = await makeProduct(m.id, { variants: [{ sku: 'SNAP-1', stock: 10 }] });
+  const { rows: [owner] } = await admin.query(`insert into auth.users (email) values ('snap@example.com') returning id`);
+  await admin.query(`insert into merchant_members (merchant_id, user_id, role) values ($1, $2, 'owner')`, [m.id, owner.id]);
+  const o = await anon((c) => checkout(c, m.slug, 'Tunde Bello', nextPhone(), [{ variant_id: v.id, quantity: 2 }]));
+  const { id } = await order(o.order_reference);
+  const snap = (path, phone = '08031234567') => user(owner.id, (c) =>
+    c.query('select public.send_with_photo($1, $2, $3, $4, $5)', [id, 'GUO', null, path, phone]));
+
+  await assert.rejects(snap(`${m.id}/a.webp`), /invalid_status_change/);   // not paid yet
+  await service((c) => c.query('select public.confirm_payment($1, $2, $3)', [o.order_reference, 'PSK-SNAP', o.subtotal_kobo]));
+  await assert.rejects(snap(`${other.id}/a.webp`), /bad_photo/);           // another store's folder
+  await assert.rejects(snap(`${m.id}/a.webp`, '123'), /bad_phone/);
+  await assert.rejects(anon((c) => c.query('select public.send_with_photo($1, null, null, $2, null)', [id, `${m.id}/a.webp`])), /permission denied/);
+  await snap(`${m.id}/a.webp`, '0803 123 4567');
+
+  assert.equal((await order(o.order_reference)).status, 'dispatched');
+  const t = await anon((c) => c.query('select public.order_tracking($1) as t', [o.tracking_token])).then((r) => r.rows[0].t);
+  const sent = t.events.find((e) => e.status === 'dispatched');
+  assert.equal(sent.photo_path, `${m.id}/a.webp`);
+  assert.equal(sent.driver_phone, '08031234567');
+  assert.equal(sent.courier, 'GUO');
+  assert.equal(sent.waybill_number, null);
+});

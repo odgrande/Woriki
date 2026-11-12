@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Boxes, Mic, Truck, Wallet, type LucideIcon } from 'lucide-react';
+import { Boxes, Camera, Mic, Wallet, type LucideIcon } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { naira } from '../../lib/money';
 import { can, useMerchant } from '../../lib/merchant';
@@ -27,7 +27,7 @@ export default function HomeButtons({ toSend, low }: { toSend: number; low: numb
 
   const buttons: Btn[] = [
     { to: '/app/stock?voice=1', icon: Mic, label: 'Speak sale', pidgin: 'Talk am, we go write am', perm: 'stock' },
-    { to: '/app/orders', icon: Truck, label: 'Send goods', pidgin: 'Orders wey ready to go', value: toSend ? String(toSend) : undefined, hot: toSend > 0, perm: 'orders' },
+    { to: '/app/send', icon: Camera, label: 'Snap waybill', pidgin: 'Goods don go? Snap am', value: toSend ? `${toSend} to send` : undefined, hot: toSend > 0, perm: 'orders' },
     { to: '/app/invoices#owed', icon: Wallet, label: 'Who owes me', pidgin: 'Who never pay', value: owed ? naira(owed) : undefined, hot: !!owed, perm: 'invoices' },
     { to: '/app/stock', icon: Boxes, label: 'Stock left', pidgin: 'Wetin remain', value: low ? `${low} low` : undefined, perm: 'stock' },
   ];

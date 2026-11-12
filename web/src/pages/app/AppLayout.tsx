@@ -1,7 +1,7 @@
 import IdleSignOut from '../../components/IdleSignOut';
 import { useEffect, useState } from 'react';
 import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom';
-import { ArrowRightLeft, BellRing, Compass,
+import { ArrowRightLeft, BellRing, Camera, Compass,
   ArrowLeft, Banknote, Boxes, Layers, ClipboardList, ExternalLink, LayoutGrid, LogOut, Menu as MenuIcon, MessageCircle, Moon, Package, Palette,
   Rocket, Settings, Sun, Users, X, MessagesSquare, FileText, Image as ImageIcon } from 'lucide-react';
 import { LogoC } from '../../components/Logo';
@@ -32,6 +32,7 @@ const daily: Item[] = [
   { to: '/app', label: 'Today', icon: LayoutGrid, end: true },
   { to: '/app/orders', label: 'Orders', icon: ClipboardList, perm: 'orders' },
   { to: '/app/alert', label: 'Bank alert', icon: BellRing, perm: 'orders' },
+  { to: '/app/send', label: 'Snap waybill', icon: Camera, perm: 'orders' },
   { to: '/app/messages', label: 'Messages', icon: MessagesSquare, perm: 'buyers' },
   { to: '/app/stock', label: 'Stock', icon: Boxes, perm: 'stock' },
   { to: '/app/products', label: 'Products', icon: Package, perm: 'products' },
@@ -297,7 +298,7 @@ export function Splash({ text, theme }: { text: string; theme?: string }) {
 /** Page heading used by every dashboard screen: a title, an optional short line, actions on the right. */
 /** The guide each dashboard page links to (woriki.app/docs#…). */
 const GUIDE_FOR: Record<string, string> = {
-  Today: 'home-buttons', 'Bank alert': 'bank-alert', Orders: 'order-steps', Messages: 'messages', Stock: 'stock', Products: 'add-products', 'Add product': 'add-products',
+  Today: 'home-buttons', 'Bank alert': 'bank-alert', 'Snap waybill': 'snap-waybill', Orders: 'order-steps', Messages: 'messages', Stock: 'stock', Products: 'add-products', 'Add product': 'add-products',
   'Edit product': 'add-products', Bundles: 'bundles', Wholesalers: 'wholesale', 'WhatsApp order': 'whatsapp-orders', 'Send it on WhatsApp': 'whatsapp-orders',
   Invoices: 'invoices', 'New invoice': 'invoices', 'Edit invoice': 'invoices', 'Price list': 'price-list', 'Switch to Woriki': 'switch',
   'Store design': 'store-design', 'Market & Pro': 'market', 'Verify & get paid': 'get-paid', 'Store settings': 'delivery',

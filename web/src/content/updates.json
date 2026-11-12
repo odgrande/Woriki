@@ -1,5 +1,11 @@
 [
   {
+    "id": "snap-waybill",
+    "date": "2026-11-12",
+    "title": "Snap the waybill",
+    "summary": "Goods don go? Tap Snap waybill on Today, pick the order and take a photo of the paper waybill (or the bus and its plate). The order is marked sent, and the buyer’s tracking page shows the photo, who carries it and a Call the driver button. One more tap tells the buyer on your own WhatsApp. Works with GIG, GIGM, GUO, ABC, your own rider or any bus: no courier account needed."
+  },
+  {
     "id": "bank-alert",
     "date": "2026-11-12",
     "title": "Bank alert: Woriki finds who paid",

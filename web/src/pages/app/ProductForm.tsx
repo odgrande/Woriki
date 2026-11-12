@@ -27,7 +27,7 @@ export const makeSku = (product: string, label: string) =>
   `${code(product, 6)}-${code(label, 5)}-${Math.random().toString(36).slice(2, 5).toUpperCase()}`;
 
 /** Shrinks a phone photo to at most 1200px and WebP before upload, to save buyers' data. */
-async function compress(file: File): Promise<Blob> {
+export async function compress(file: File): Promise<Blob> {
   const bitmap = await createImageBitmap(file);
   const scale = Math.min(1, 1200 / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement('canvas');
