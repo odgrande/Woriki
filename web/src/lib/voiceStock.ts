@@ -161,3 +161,108 @@ export function pickReading<T extends VoiceItem>(guesses: string[], items: T[], 
   });
   return best;
 }
+
+// ---------------------------------------------------------------------------
+// A spoken sale with a buyer and a promise to pay: "Chidi carry 5 cartons lace,
+// him go pay Friday", "sold 3 bags to Mama Ngozi on credit". Reads who, whether
+// it is on credit and the day, and hands the rest ("carry 5 cartons lace") to
+// parseVoice for the item, the number and the money.
+// ---------------------------------------------------------------------------
+
+export type SaleExtras = { buyer: string | null; credit: boolean; due: string | null; rest: string };
+
+const DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+// Verbs that start a sale when a name comes before them: "Chidi carry", "Mama Ngozi buy".
+const TOOK = ['carry', 'carried', 'buy', 'bought', 'took', 'take', 'collect', 'collected', 'pick', 'picked', 'sold', 'sell'];
+// Never part of a buyer's name.
+const NOT_NAME = new Set(['i', 'we', 'he', 'she', 'they', 'him', 'her', 'my', 'our', 'customer', 'buyer', 'person', 'somebody', 'someone', 'aboki', 'oga', 'the', 'one', 'e', 'so', 'today', 'just', 'don', 'and', 'ok', 'okay', 'please', 'abeg', 'have', 'has', 'na']);
+// Words that end a name said after "to": "to Chidi for ninety thousand".
+const NAME_END = new Set(['for', 'at', 'on', 'he', 'she', 'him', 'her', 'go', 'will', 'and', 'by', 'naira', 'credit', 'today', 'tomorrow', ...DAYS]);
+// Words that only carry the promise to pay; dropped before the item is read.
+const PROMISE = new Set(['go', 'will', 'gonna', 'pay', 'paying', 'balance', 'owe', 'owes', 'owed', 'owing', 'credit', 'later', 'him', 'her', 'he', 'she', 'e', 'me', 'us', 'by', 'next', 'week', 'weeks', 'month', 'end', 'never', 'not', 'yet', 'no', 'until', 'till', 'before', 'days', 'day', 'time', 'in', 'on', 'tomorrow', 'today', 'two', 'three', 'four', 'five', 'six', 'seven', 'ten', 'fourteen', ...DAYS]);
+
+const plusDays = (iso: string, n: number) => {
+  const d = new Date(`${iso}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+};
+
+/** The pay day said ("Friday", "tomorrow", "next week", "in 3 days", "month end"), counted from today's Lagos date. */
+export function readDue(text: string, today: string): string | null {
+  const t = text.toLowerCase().replace(/[^a-z0-9\s]/g, ' ');
+  if (/\btomorrow\b/.test(t)) return plusDays(today, 1);
+  if (/\b(month end|end of (the )?month)\b/.test(t)) {
+    const d = new Date(`${today}T12:00:00Z`);
+    return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0, 12)).toISOString().slice(0, 10);
+  }
+  const inDays = /\b(\d{1,2}|two|three|four|five|six|seven|ten|fourteen)\s+days?\b/.exec(t);
+  if (inDays) { const n = /^\d/.test(inDays[1]) ? Number(inDays[1]) : UNITS[inDays[1]]; if (n > 0 && n <= 90) return plusDays(today, n); }
+  if (/\b(two|2)\s+weeks?\b/.test(t)) return plusDays(today, 14);
+  if (/\bnext\s+month\b/.test(t)) return plusDays(today, 30);
+  const day = DAYS.findIndex((d) => new RegExp(`\\b${d}\\b`).test(t));
+  if (day >= 0) {
+    const now = new Date(`${today}T12:00:00Z`).getUTCDay();
+    // Today's own name means the same day next week ("Friday" said on a Friday).
+    return plusDays(today, ((day - now + 7) % 7) || 7);
+  }
+  if (/\bnext\s+week\b|\b(one|1)\s+week\b/.test(t)) return plusDays(today, 7);
+  if (/\btoday\b/.test(t)) return today;
+  return null;
+}
+
+const DAY_WORDS = 'later|tomorrow|today|next|by|on|in|before|monday|tuesday|wednesday|thursday|friday|saturday|sunday|month';
+const isCredit = (t: string) =>
+  new RegExp(`\\b(go|will|gonna|to)\\s+(pay|balance)\\b|\\bpay\\s+(me\\s+)?(${DAY_WORDS})\\b|\\bbalance\\s+(me|us)\\b|\\bowe[sd]?\\b|\\bowing\\b|\\bcredit\\b|\\b(never|not|no)\\s+pay\\b|\\byet\\s+to\\s+pay\\b|\\bnot\\s+paid\\b`).test(t);
+
+const cap = (w: string) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase();
+const nameWord = (w: string) => /^[a-z][a-z'-]*$/i.test(w) && !NOT_NAME.has(w.toLowerCase()) && !(w.toLowerCase() in UNITS) && !(w.toLowerCase() in SCALES);
+
+/** Who bought, whether they pay later, and when; `rest` is the sale itself, for parseVoice. */
+export function readSale(text: string, today: string): SaleExtras {
+  const raw = text.replace(/[,.!?;:]/g, ' ').split(/\s+/).filter(Boolean);
+  const low = raw.map((w) => w.toLowerCase());
+  const joined = low.join(' ');
+  const credit = isCredit(joined);
+  const due = readDue(joined, today);
+
+  let buyer: string[] = [];
+  let drop = new Set<number>();
+  // "Chidi carry 5 cartons": the name comes before the first sale verb.
+  const verb = low.findIndex((w) => TOOK.includes(w));
+  if (verb > 0) {
+    const before = raw.slice(0, verb).map((w, i) => ({ w, i })).filter(({ w }) => nameWord(w));
+    // Everything before the verb is the "who" ("Aboki Chidi", "my customer Bisi"), never the item.
+    if (before.length && before.length <= 3) { buyer = before.map(({ w }) => w); for (let i = 0; i < verb; i++) drop.add(i); }
+  }
+  // "sold 5 cartons to Chidi", "give Mama Ngozi 3 bags".
+  if (!buyer.length) {
+    const to = low.findIndex((w, i) => ['to', 'give', 'gave'].includes(w) && i + 1 < low.length && nameWord(raw[i + 1]) && !NAME_END.has(low[i + 1]) && !PROMISE.has(low[i + 1]));
+    if (to >= 0) {
+      const at: number[] = [];
+      for (let j = to + 1; j < raw.length && at.length < 3 && nameWord(raw[j]) && !NAME_END.has(low[j]); j++) at.push(j);
+      buyer = at.map((j) => raw[j]);
+      drop = new Set([to, ...at]);
+    }
+  }
+
+  // The promise to pay starts at its first word ("him go pay Friday", "on credit") and is left out of the sale.
+  const keep = raw.map((_, i) => !drop.has(i));
+  if (credit) {
+    const start = low.findIndex((w, i) => i > verb && !drop.has(i) && PROMISE.has(w) && /\b(pay|balance|owe|owes|owed|owing|credit)\b/.test(low.slice(i, i + 5).join(' ')));
+    if (start >= 0) for (let i = start; i < raw.length; i++) if (PROMISE.has(low[i]) || /^\d{1,2}$/.test(low[i]) && /^days?$/.test(low[i + 1] ?? '')) keep[i] = false;
+  }
+  const rest = raw.filter((_, i) => keep[i]).join(' ');
+  return { buyer: buyer.length ? buyer.map(cap).join(' ') : null, credit, due, rest };
+}
+
+/** The store's buyer whose name best fits the name said: the whole name, then every word, then a close first name. */
+export function matchBuyer<T extends { name: string }>(said: string, buyers: T[]): T | null {
+  const s = said.toLowerCase().trim();
+  if (!s) return null;
+  const words = s.split(/\s+/);
+  const parts = (b: T) => b.name.toLowerCase().trim().split(/\s+/);
+  return buyers.find((b) => b.name.toLowerCase().trim() === s)
+    ?? buyers.find((b) => words.every((w) => parts(b).includes(w)))
+    ?? buyers.find((b) => parts(b).some((w) => w.length >= 4 && words.some((x) => x.length >= 4 && apart(w, x, 1) <= 1)))
+    ?? null;
+}

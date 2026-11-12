@@ -35,7 +35,7 @@ export const DOCS: Section[] = [
         id: 'home-buttons', title: 'Your home screen: four big buttons', intro: 'Today opens on the four jobs of a trading day. Big pictures and few words, made for the phone in your hand at the stall.',
         where: 'Dashboard → Today',
         steps: [
-          'Speak sale (Talk am, we go write am): tap and say what you sold, like “sold three cartons of lace for ninety thousand”. Check what Woriki heard, then tap Save. The stock comes off by itself.',
+          'Speak sale (Talk am, we go write am): tap and say what you sold, like “sold three cartons of lace for ninety thousand”, or a sale on credit, like “Chidi carry 5 cartons lace, him go pay Friday”. Check what Woriki heard, then tap Save. The stock comes off by itself, and a buyer who pays later goes on Who owes me.',
           'Send goods (Orders wey ready to go): the number shows how many paid orders are waiting to leave your shop. Tap to pack them and mark them sent.',
           'Who owes me (Who never pay): the total buyers owe you. Tap to see who, and send each one a polite reminder on WhatsApp.',
           'Stock left (Wetin remain): how many items are running low. Tap to see your whole stock.',
@@ -154,6 +154,7 @@ export const DOCS: Section[] = [
           'Late payers with an email are reminded by themselves; one tap sends a polite WhatsApp reminder.',
         ],
         example: 'Chidi takes 3 cartons on Monday and promises to pay Friday. Tick “Goods given now”. Friday evening Who owes you still shows Chidi, ₦180,000, so you send the reminder.',
+        tip: 'Faster: tap Speak sale on Today and say “Chidi carry 3 cartons, him go pay Friday”. Woriki fills in Chidi’s number if he has bought from you before (or pick it from your contacts on Android), makes the credit invoice and takes the stock off. Then one tap sends Chidi the invoice from your own WhatsApp.',
       },
       {
         id: 'messages', title: 'Messages with buyers', intro: 'Talk to buyers about their orders inside Woriki, with scam warnings, without giving out your number.',

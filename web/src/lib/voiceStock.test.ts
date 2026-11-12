@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { learnWords, matchItems, parseVoice, pickReading } from './voiceStock.ts';
+import { learnWords, matchBuyer, matchItems, parseVoice, pickReading, readSale } from './voiceStock.ts';
 
 test('what happened and how many', () => {
   assert.deepEqual(parseVoice('Sold three gold hoops'), { kind: 'sale', qty: 3, naira: null, words: ['gold', 'hoops'] });
@@ -82,4 +82,54 @@ test('learns how this seller says an item', () => {
   assert.equal(matchItems(heard, store, 5, learned)[0].id, 'n1');
   // Words already in the name are not stored again.
   assert.deepEqual(learnWords({}, ['layered', 'necklace'], store[0]), {});
+});
+
+test('a sale with a buyer who pays later', () => {
+  const thu = '2026-11-12';   // a Thursday
+  const a = readSale('Chidi carry 5 cartons of lace, him go pay Friday', thu);
+  assert.equal(a.buyer, 'Chidi');
+  assert.equal(a.credit, true);
+  assert.equal(a.due, '2026-11-13');
+  assert.deepEqual(parseVoice(a.rest), { kind: 'sale', qty: 5, naira: null, words: ['cartons', 'lace'] });
+
+  const b = readSale('Aboki Chidi carry 5 cartons of gold chain, he go balance me Friday', thu);
+  assert.equal(b.buyer, 'Chidi');
+  assert.equal(b.credit, true);
+  assert.deepEqual(parseVoice(b.rest).words, ['cartons', 'gold', 'chain']);
+
+  const c = readSale('sold three bags to Mama Ngozi for ninety thousand on credit', thu);
+  assert.equal(c.buyer, 'Mama Ngozi');
+  assert.equal(c.credit, true);
+  assert.equal(c.due, null);
+  const pc = parseVoice(c.rest);
+  assert.equal(pc.qty, 3); assert.equal(pc.naira, 90000); assert.deepEqual(pc.words, ['bags']);
+
+  const d = readSale('Emeka buy 2 cartons, e go pay next week', thu);
+  assert.equal(d.buyer, 'Emeka'); assert.equal(d.credit, true); assert.equal(d.due, '2026-11-19');
+  assert.deepEqual(parseVoice(d.rest).words, ['cartons']);
+  assert.equal(readSale('Tunde collect ten bags, he owes me, he go pay tomorrow', thu).due, '2026-11-13');
+  const e = readSale('Bisi carry 4 wrappers, she go pay in 3 days', thu);
+  assert.equal(e.due, '2026-11-15'); assert.equal(parseVoice(e.rest).qty, 4);
+  assert.equal(readSale('Bisi carry 4 wrappers, she go pay month end', thu).due, '2026-11-30');
+  assert.equal(readSale('Bisi carry 4 wrappers, she go pay Thursday', thu).due, '2026-11-19');
+});
+
+test('a paid sale stays a paid sale', () => {
+  const a = readSale('sold three gold hoops for nine thousand', '2026-11-12');
+  assert.equal(a.buyer, null); assert.equal(a.credit, false);
+  assert.deepEqual(parseVoice(a.rest), parseVoice('sold three gold hoops for nine thousand'));
+  const b = readSale('Chidi buy 2 cartons lace for 40k', '2026-11-12');
+  assert.equal(b.buyer, 'Chidi'); assert.equal(b.credit, false);
+  assert.equal(parseVoice(b.rest).naira, 40000);
+  assert.equal(readSale('I sold two', '2026-11-12').buyer, null);
+  assert.equal(readSale('twenty turquoise don land', '2026-11-12').buyer, null);
+  assert.equal(readSale('e remain four black bags', '2026-11-12').credit, false);
+});
+
+test('finds the buyer the store already knows', () => {
+  const buyers = [{ name: 'Chidi Okafor', phone: '08031234567' }, { name: 'Mama Ngozi', phone: '08051234567' }, { name: 'Chinedu Eze', phone: '0809' }];
+  assert.equal(matchBuyer('Chidi', buyers)?.phone, '08031234567');
+  assert.equal(matchBuyer('mama ngozi', buyers)?.phone, '08051234567');
+  assert.equal(matchBuyer('Chidi Okafor', buyers)?.name, 'Chidi Okafor');
+  assert.equal(matchBuyer('Emeka', buyers), null);
 });

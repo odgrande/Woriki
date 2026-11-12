@@ -49,7 +49,7 @@ export function Stock() {
       <PageHead title="Stock" sub="One count for website, WhatsApp and stall. Tap an item to record a sale or new stock, or say it.">
         {rows.length > 0 && !voice && <button type="button" onClick={() => setVoice(true)} className="btn btn-dark flex items-center gap-2"><Mic className="w-4 h-4" /> Speak to record</button>}
       </PageHead>
-      {voice && current && rows.length > 0 && <VoiceStock storeId={current.id} rows={rows} onSave={(v, k, n, amount) => record(v, k, n, amount)} onClose={() => setVoice(false)} />}
+      {voice && current && rows.length > 0 && <VoiceStock storeId={current.id} rows={rows} onSave={(v, k, n, amount) => record(v, k, n, amount)} onChanged={reload} onClose={() => setVoice(false)} />}
       {error && <p className="px-5 lg:px-8 text-signal text-sm">{error}</p>}
       {current && rows.length > 0 && <RunningOut merchantId={current.id} store={current.name} refreshKey={data} />}
       {data && rows.length === 0 && (
