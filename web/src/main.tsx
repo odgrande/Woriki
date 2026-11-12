@@ -19,6 +19,7 @@ import Landing from './pages/Landing';
 import CookieNotice from './components/CookieNotice';
 import AuthReturn from './components/AuthReturn';
 import PageViews from './components/PageViews';
+import SeoMeta from './components/SeoMeta';
 import InviteJoin from './components/InviteJoin';
 import { SiteThemeRoot } from './components/ThemeToggle';
 import TesterKit from './components/TesterKit';
@@ -140,6 +141,7 @@ siteLangReady().finally(() => createRoot(document.getElementById('root')!).rende
       <HashScroll />
       <AuthReturn />
       <PageViews />
+      <SeoMeta />
       <InviteJoin />
       <div className="noise" aria-hidden />
       <RouteBoundary>

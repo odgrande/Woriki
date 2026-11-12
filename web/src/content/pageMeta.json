@@ -1,0 +1,94 @@
+{
+  "/": {
+    "title": "Woriki · Stock, debts and orders for wholesalers, by voice and photo",
+    "description": "Speak a sale, snap the waybill, see who owes you. Woriki keeps a wholesaler's stock, credit and orders across WhatsApp, the shop and a website. Free forever."
+  },
+  "/start": {
+    "title": "Open your store free · Woriki",
+    "description": "Open your Woriki store in minutes: your products, your WhatsApp number and the town you send from. Free forever, no card needed, and money goes straight to you."
+  },
+  "/pricing": {
+    "title": "Pricing · Woriki",
+    "description": "Woriki is free forever for one store. Pro is ₦15,000 a month, or ₦12,000 a month paid yearly, for your own web address, staff and bulk tools. No fees on your sales."
+  },
+  "/features": {
+    "title": "Every feature, A to Z · Woriki",
+    "description": "Everything Woriki does, from bank alert matching and credit sales to bus park delivery, invoices and snap the waybill, and which features are free or on Pro."
+  },
+  "/switch": {
+    "title": "Switch to Woriki · Move your shop in an afternoon",
+    "description": "Bring your products from Shopify, WooCommerce, a spreadsheet, a WhatsApp price list or your phone photos, all at once, without typing them again."
+  },
+  "/market": {
+    "title": "Woriki Market · Find stores you can trust",
+    "description": "Find wholesalers and shops by market and by goods, ranked by real paid orders, with reviews from real buyers only."
+  },
+  "/download": {
+    "title": "Download the Woriki app",
+    "description": "Install Woriki on Android, iPhone or your computer in one tap from the browser. It is free, takes almost no space and keeps working on a weak network."
+  },
+  "/track": {
+    "title": "Track your order · Woriki",
+    "description": "Type your order number (it starts with WRK-) and the last 4 digits of your phone number to see where your order is: paid, packed, sent or delivered."
+  },
+  "/about": {
+    "title": "About Woriki · Why we built it",
+    "description": "Woriki was built in Lagos for the traders of Balogun, Idumota and Trade Fair: one stock count, credit that is tracked, and money that goes straight to the seller."
+  },
+  "/founders": {
+    "title": "The founder · Woriki",
+    "description": "Who built Woriki, and the problems wholesalers kept naming that it was made to solve."
+  },
+  "/faq": {
+    "title": "Questions and answers · Woriki",
+    "description": "Clear answers with worked examples: wholesale and retail prices, selling on credit, getting paid into your own account, bus park delivery and what Pro adds."
+  },
+  "/docs": {
+    "title": "Guides · Woriki",
+    "description": "Step-by-step guides for every screen: your store, speaking a sale, bank alerts, credit, snap the waybill, couriers, bus parks, staff and alerts."
+  },
+  "/updates": {
+    "title": "What's new · Woriki",
+    "description": "Every change to Woriki, newest first, with the version and the date. Follow it by RSS."
+  },
+  "/contact": {
+    "title": "Contact Woriki",
+    "description": "Talk to the Woriki team by email at support@woriki.app. Read the questions and answers first: most answers are already there, with examples."
+  },
+  "/partner": {
+    "title": "Become a partner · Woriki",
+    "description": "Market associations, couriers, banks, trainers, agencies and suppliers: work with Woriki to serve the traders you already know."
+  },
+  "/affiliate": {
+    "title": "Woriki Affiliate · Earn 20% for 12 months",
+    "description": "Bring stores to Woriki and earn 20% of their Pro payments for 12 months, sent to your bank each month."
+  },
+  "/security": {
+    "title": "Security · Woriki",
+    "description": "How Woriki keeps your store, your buyers and your money safe: sign-in protection, an email for every new sign-in, and checked bank accounts."
+  },
+  "/status": {
+    "title": "Woriki status",
+    "description": "Live status of Woriki: the website, stores, checkout and emails, checked every 15 minutes."
+  },
+  "/terms": {
+    "title": "Terms of use · Woriki",
+    "description": "The terms for using Woriki, for sellers and for buyers."
+  },
+  "/privacy": {
+    "title": "Privacy · Woriki",
+    "description": "What Woriki keeps about sellers and buyers, why, for how long, and how to see or delete it."
+  },
+  "/cookies": {
+    "title": "Cookies · Woriki",
+    "description": "The few cookies and storage Woriki uses to keep you signed in and your cart, and what each one does."
+  },
+  "/shipping": {
+    "title": "Shipping and delivery · Woriki",
+    "description": "How delivery works for orders placed through Woriki stores: couriers, bus parks, pickup and tracking."
+  },
+  "/refunds": {
+    "title": "Refunds · Woriki",
+    "description": "How refunds work for orders placed through Woriki stores, and who to contact."
+  }
+}
