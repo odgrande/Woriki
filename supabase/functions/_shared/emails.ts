@@ -115,7 +115,7 @@ const PRO_LIST = `<ul style="margin:0;padding-left:18px">${[
   'Your own web address (shop.yourname.com)',
   'An Instagram and Facebook shop that follows your stock',
   'No product limit, unlimited bundles and invoices, and every social account',
-  'Low-stock alerts, and speak to record stock in Nigerian English or Pidgin',
+  'Low-stock alerts by email and on your phone',
   'Up to 5 shops and pickup points, and you plus 2 staff with the permissions you choose',
   'Bulk tools, ready-made ad images and QR cards, and no Woriki line',
 ].map((x) => `<li>${x}</li>`).join('')}</ul>`;
@@ -661,7 +661,7 @@ export function render(kind: string, d: EmailData, site: string, demoFor?: strin
           'The Instagram and Facebook shop and low-stock alerts stop (the 7pm sales email carries on)',
           (d.locations ?? 0) > 1 ? `Your ${esc(d.locations)} shops: Free shows one` : 'One shop location on Free',
           'Staff can still look but can no longer change anything; Free is you alone',
-          'Bulk tools, ad images, QR cards and speak to record stock lock, and the Woriki line comes back',
+          'Bulk tools, ad images and QR cards lock, and the Woriki line comes back',
         ].map((x) => `<li>${x}</li>`).join('')}</ul>`,
         'Continue with Pro before then and nothing changes: ₦15,000 a month, or ₦12,000 a month paid yearly.',
       ], cta: { label: 'Keep Pro', url: `${site}/app/grow#upgrade` } });
