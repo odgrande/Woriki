@@ -4,7 +4,13 @@
 (function () {
   var h = location.hostname, p = location.pathname, d = document.documentElement;
   // The home page photo starts loading at once, on the home page only.
-  if (p === '/') { var l = document.createElement('link'); l.rel = 'preload'; l.as = 'image'; l.href = '/img/hero-trader.webp'; document.head.appendChild(l); }
+  // The same AVIF file, at the same size, that the page picks (browsers without AVIF skip this).
+  if (p === '/') {
+    var l = document.createElement('link'); l.rel = 'preload'; l.as = 'image'; l.type = 'image/avif'; l.fetchPriority = 'high';
+    l.setAttribute('imagesrcset', '/img/hero-trader-480.avif 480w, /img/hero-trader-800.avif 800w, /img/hero-trader.avif 1100w');
+    l.setAttribute('imagesizes', '(min-width: 1024px) 43vw, 60vw');
+    document.head.appendChild(l);
+  }
   var ours = /(^|\.)woriki\.app$/.test(h) || /\.pages\.dev$/.test(h) || h === 'localhost' || h === '127.0.0.1';
   if (!ours || /^\/s\//.test(p) || /^\/app\/print/.test(p)) return;
   d.classList.add('boot');

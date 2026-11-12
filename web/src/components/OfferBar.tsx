@@ -17,8 +17,16 @@ export function loadOffer(): Promise<LaunchOffer | null> {
     : Promise.resolve(null);
   return cache;
 }
+// The offer written into the page when the site was built: the bar draws at once, and the
+// live numbers replace it a moment later (an offer that ended since is never shown).
+const built = (): LaunchOffer | null => {
+  try {
+    const o = JSON.parse(document.getElementById('woriki-offer')?.textContent || 'null') as LaunchOffer | null;
+    return o && Date.parse(o.ends) > Date.now() ? o : null;
+  } catch { return null; }
+};
 export function useOffer(): LaunchOffer | null {
-  const [o, setO] = useState<LaunchOffer | null>(null);
+  const [o, setO] = useState<LaunchOffer | null>(built);
   useEffect(() => { let live = true; loadOffer().then((v) => { if (live) setO(v); }); return () => { live = false; }; }, []);
   return o;
 }
