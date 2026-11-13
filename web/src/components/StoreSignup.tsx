@@ -8,8 +8,8 @@ import { useSiteLang } from '../lib/siteLang';
 type FormState = { kind: 'idle' } | { kind: 'sending' } | { kind: 'email' } | { kind: 'code'; email: string } | { kind: 'error'; message: string; back?: 'details' | 'email' };
 
 /**
- * The home page's sign-up, end to end: business details (we also get an
- * email so someone can call to help), then the merchant's email and a code,
+ * The home page's sign-up, end to end: business details (kept so Woriki can see
+ * who is joining), then the merchant's email and a code,
  * then straight into store set-up with the details filled in.
  */
 export default function StoreSignup() {
@@ -38,7 +38,7 @@ export default function StoreSignup() {
     const { error } = await supabase.from('early_access').insert({ business_name: business, phone, sells: String(data.get('sells') ?? '').trim() || null, market: market || null });
     if (error) {
       setState({ kind: 'error', message: error.message.includes('too_many_requests')
-        ? 'We already have your request. We will call you soon; you can also start free now.'
+        ? 'We already have your details. Carry on with your email to open your store.'
         : error.message.includes('bad_phone') ? 'Enter a phone number like 0803 123 4567.'
         : 'That did not go through. Check your connection and try again.' });
       return;

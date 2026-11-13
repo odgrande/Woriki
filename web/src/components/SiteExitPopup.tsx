@@ -7,7 +7,7 @@ import { useExitIntent } from '../lib/exitIntent';
 import { useSiteLang } from '../lib/siteLang';
 
 // "Before you go" on Woriki's public pages (/start has its own). Two honest choices:
-// open a store now, or leave a number and we set it up with you. No countdowns.
+// open a store now, or start the sign-up right here. No countdowns.
 const SKIP = /^\/(login|me|unsubscribe|test|track|t|report|join|terms|privacy|cookies|shipping|refunds)(\/|$)/;
 
 export default function SiteExitPopup() {
@@ -36,7 +36,7 @@ export default function SiteExitPopup() {
         </div>
         <div className="bg-black text-concrete p-6 grid gap-4 content-start relative">
           <button onClick={() => setOpen(false)} aria-label={t('Close')} className="absolute top-3 right-3 p-1 opacity-70 hover:opacity-100"><X className="w-5 h-5" /></button>
-          <h2 className="text-xl font-extrabold uppercase tracking-tight pr-8">{t('Rather we set it up with you?')}</h2>
+          <h2 className="text-xl font-extrabold uppercase tracking-tight pr-8">{t('Or start right here')}</h2>
           <StoreSignup />
           <button onClick={() => setOpen(false)} className="justify-self-start font-tech text-[10px] uppercase underline opacity-70">{t('No thanks, keep reading')}</button>
         </div>

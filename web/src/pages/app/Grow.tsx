@@ -56,11 +56,11 @@ function Section({ icon, title, sub, pro, children }: { icon: ReactNode; title: 
 function Listing({ owner }: { owner: boolean }) {
   const { current, reload } = useMerchant();
   const [listed, setListed] = useState(false);
-  // Woriki Market lists verified stores only (identity checked by the payment provider or by Woriki).
+  // Woriki Market lists a store once Woriki has reviewed and approved it, or once it is verified.
   const [verified, setVerified] = useState(true);
   useEffect(() => {
     if (!current || !supabase) return;
-    supabase.rpc('store_verified', { p_merchant: current.id }).then(({ data }) => setVerified(data === true));
+    supabase.rpc('market_eligible', { p_merchant: current.id }).then(({ data, error }) => setVerified(error ? true : data === true));
   }, [current?.id]); // eslint-disable-line react-hooks/exhaustive-deps -- only when the store changes, not on every refresh
   const [kind, setKind] = useState<Kind>('both');
   const [category, setCategory] = useState('');
@@ -91,7 +91,7 @@ function Listing({ owner }: { owner: boolean }) {
           <input type="checkbox" disabled={!owner || (!verified && !listed)} checked={listed} onChange={(e) => setListed(e.target.checked)} className="mt-1 w-5 h-5 accent-[#FF3300]" />
           <span><span className="font-bold block">Show my store on Woriki Market</span>
             <span className="text-sm opacity-70">Buyers see your name, logo, market, what you sell and how many paid orders you have had. Never your phone number or stock.</span>
-            {!verified && <span className="block text-sm font-semibold text-signal mt-1">Market lists verified stores only. Verify your identity in <a href="/app/payouts" className="underline">Verify &amp; get paid</a>. Until payouts open, email <a href="mailto:support@woriki.app" className="underline">support@woriki.app</a> and Woriki will check your details and verify you.</span>}</span>
+            {!verified && <span className="block text-sm font-semibold text-signal mt-1">Woriki looks at every new store, usually within a day of it opening. Once it has, you can show your store here. Questions? Email <a href="mailto:support@woriki.app" className="underline">support@woriki.app</a>.</span>}</span>
         </label>
         <div className="grid sm:grid-cols-2 gap-4">
           <label className="grid gap-1"><span className="label text-[10px]">I sell as</span>

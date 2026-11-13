@@ -33,7 +33,7 @@ const boxes: [string, string, boolean?][] = [
   ['Messages with buyers', 'Talk to buyers inside Woriki, with scam warnings that keep them safe.'],
   ['Bundles and sets', 'Sell a starter pack or a set at one price, from the stock you already have.'],
   ['Receipts, invoices and packing slips', 'Invoices sent on WhatsApp; receipts and slips printed for the counter or the carton.'],
-  ['Woriki Market', 'Get found by buyers searching your market and city. Verified stores only.'],
+  ['Woriki Market', 'Get found by buyers searching your market and city. Every store is checked by Woriki first.'],
   ['Your own address and Instagram shop', 'shop.yourname.com, and your products on Instagram and Facebook following your stock.', true],
 ];
 
@@ -63,7 +63,7 @@ const waybill = [
 export default function Landing() {
   const { t } = useSiteLang();
   const root = useRef<HTMLDivElement>(null);
-  useEffect(() => { document.title = 'Woriki · Stock, orders and delivery for wholesalers'; }, []);
+  useEffect(() => { document.title = 'Woriki · Stock, debts and orders for wholesalers, by voice and photo'; }, []);
   // The page as an experience (lib/homeMotion): loads after the first paint, never for people who turn motion off.
   useEffect(() => {
     const el = root.current;
@@ -115,8 +115,7 @@ export default function Landing() {
           </div>
           <div className="p-6 lg:p-14 flex flex-col justify-between gap-10">
             <p className="text-lg leading-relaxed max-w-md opacity-80">
-              {t('Tell us your business, confirm your email with a code, and your store is live in minutes. Free forever, no card, and your money goes straight to you.')}{' '}
-              {t('We will also call you to help you set up, if you want.')}
+              {t('Tell us your business, confirm your email with a code, and your store is live in minutes. Free forever, no card, and your money goes straight to you.')}
             </p>
             <dl className="grid grid-cols-2 gap-6 font-tech text-xs uppercase">
               <div><dt className="opacity-50 mb-1">{t('Based in')}</dt><dd className="font-sans font-bold text-sm">{t('Lagos, Nigeria')}</dd></div>
@@ -162,7 +161,7 @@ function Hero() {
         <RevealText key={tr('Wholesale.')} className="text-[13vw] sm:text-[10vw] lg:text-[6.6vw] font-extrabold uppercase tracking-tightest leading-[0.86]" stagger={0.09}>
           {tr('Wholesale.')}<br />{tr('Retail.')}<br /><span className="text-signal">{tr('One store.')}</span>
         </RevealText>
-        <p data-reveal="up" className="text-xl lg:text-2xl font-medium leading-snug max-w-md">{tr('Speak a sale. Snap the waybill. See who owes you.')}</p>
+        <p data-reveal="up" className="text-xl lg:text-2xl font-medium leading-snug max-w-md">{tr('Every carton counted, every debtor remembered, every payment found. You just talk and snap.')}</p>
         <div className="flex flex-wrap items-center gap-3">
           <Link to={START_URL} className="flex items-center gap-3 bg-signal text-white px-7 py-4 font-bold uppercase hover:bg-black">{tr('Start free')} <ArrowRight className="w-4 h-4" /></Link>
           <Link to="/switch" className="border-beam px-6 py-[14px] label hover:bg-black hover:text-white">{tr('Switch to Woriki')}</Link>
@@ -376,7 +375,7 @@ function Waybill() {
 }
 
 
-type MarketStore = { slug: string; name: string; logo_path: string | null; market: string | null; city: string | null; tagline: string | null; is_example: boolean };
+type MarketStore = { slug: string; name: string; logo_path: string | null; market: string | null; city: string | null; tagline: string | null; is_example: boolean; verified?: boolean };
 const MIN_STORES = 3; // fewer than this and the section shows the idea, not a thin list
 
 /** Woriki Market: real, verified, listed stores, loaded only when the section comes near. */
@@ -411,7 +410,7 @@ function MarketSection() {
           <p className="label text-signal">{t('Woriki Market')}</p>
           <h2 id="market-title" className="text-4xl lg:text-6xl font-extrabold uppercase tracking-tightest leading-[0.9]">{t('Buyers find you here too.')}</h2>
           <p className="leading-relaxed opacity-90">
-            {t('One place where buyers look for stores by market and city: Balogun, Trade Fair, Onitsha and more. Only verified stores are listed, and the top lists are ranked by real orders, never by who paid.')}
+            {t('One place where buyers look for stores by market and city: Balogun, Trade Fair, Onitsha and more. Woriki checks every store before it is listed, and the top lists are ranked by real orders, never by who paid.')}
           </p>
           <div className="flex flex-wrap gap-3">
             <Link to="/market" className="flex items-center gap-3 bg-signal text-white px-6 py-3.5 font-bold uppercase hover:bg-white hover:text-black">{t('Browse the Market')} <ArrowRight className="w-4 h-4" /></Link>
@@ -430,7 +429,7 @@ function MarketSection() {
                   </span>
                   <div className="min-w-0">
                     <p className="font-extrabold uppercase tracking-tight leading-tight [overflow-wrap:anywhere]">{s.name}</p>
-                    <p className="font-tech text-[10px] uppercase opacity-70 flex items-center gap-1"><BadgeCheck className="w-3 h-3 text-emerald-600" /> {t('Verified')}{s.market || s.city ? <><MapPin className="w-3 h-3 ml-1" /> {[s.market, s.city].filter(Boolean).join(', ')}</> : null}</p>
+                    <p className="font-tech text-[10px] uppercase opacity-70 flex items-center gap-1">{s.verified && <><BadgeCheck className="w-3 h-3 text-emerald-600" /> {t('Verified')}</>}{s.market || s.city ? <><MapPin className="w-3 h-3 ml-1" /> {[s.market, s.city].filter(Boolean).join(', ')}</> : null}</p>
                   </div>
                 </div>
                 {s.tagline && <p className="text-sm opacity-80 line-clamp-2">{s.tagline}</p>}

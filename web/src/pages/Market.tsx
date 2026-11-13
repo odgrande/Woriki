@@ -201,7 +201,7 @@ export default function Market() {
               <li><b>{t('Throne')}</b>: {t('one crown spot per market each week, won by the highest bid from a verified store with real deliveries. It is an advert and always says “Sponsored”.')}</li>
               <li><b>{t('Spotlight')}</b>: {t('free, never paid for. Each week it goes to the store that grew the most.')}</li>
               <li><b>{t('Featured')}</b> {t('spots are paid adverts, always labelled.')}</li>
-              <li><b>{t('Verified')}</b>: {t("only stores whose owner's identity has been checked are listed here.")}</li>
+              <li><b>{t('Verified')}</b>: {t('every store here has been checked by Woriki; the Verified badge means the owner’s identity was checked too.')}</li>
             </ul>
             <Link to="/faq" className="label text-[11px] underline justify-self-start">{t('How Woriki works')}</Link>
           </div>

@@ -1,5 +1,3 @@
-import { NeedsAuthenticator } from '../../components/Authenticator';
-import { useStrength } from '../../lib/security';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Check, ChevronDown, Copy, Download, Flag, MessageCircle, Package, Printer, Trash2, Truck, X, MessagesSquare } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
@@ -423,7 +421,6 @@ function OrderRow({ o, onChange, picked, onPick, shipping, flag, check, onFlagge
                     <li>• When you confirm, the pieces come off your stock and the buyer is told it is paid.</li>
                     <li>• With automatic booking on, the courier is booked 15 minutes later. Until then you can undo.</li>
                   </ul>
-                  <PaymentStepUp />
                   {err && <p className="text-sm text-signal font-bold">{err}</p>}
                   <div className="flex gap-2 justify-end">
                     <button onClick={() => setConfirming(false)} className="btn h-14">Not yet</button>
@@ -704,8 +701,3 @@ export function Wholesalers() {
   );
 }
 
-/** In the Payment received dialog: the authenticator code (owners and staff alike). */
-function PaymentStepUp() {
-  const { s, refresh } = useStrength();
-  return <NeedsAuthenticator s={s} refresh={refresh} what="Confirming a payment" />;
-}

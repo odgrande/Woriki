@@ -54,7 +54,7 @@ const F: [string, string, Plan, Record<string, number>?][] = [
   ['One stock count', 'Website, WhatsApp and stall sales all come off the same number.', 'free'],
   ['Own web address', 'shop.yourname.com, with your store on it.', 'pro'],
   ['Phone alerts', 'A pop-up on your phone the moment an order comes in, even with Woriki closed. Pro adds low stock, wholesaler requests, buyer replies, staff phones, and alerts for your buyers on their orders.', 'both'],
-  ['Two-step sign-in', "An authenticator app on the owner’s phone guards the money: setting up payments, the bank account, withdrawals, confirming payments, where buyers pay and adding staff all need its code. Set it up when you are ready.", 'free'],
+  ['Two-step sign-in', "An authenticator app on the owner’s phone guards the money: setting up card payments, the bank account, withdrawals, where buyers pay and adding staff all need its code. Set it up when you are ready.", 'free'],
   ['Sign-in alerts', 'An email for every new sign-in, your recent sign-ins in Settings, and sign out everywhere else in one tap.', 'free'],
   ['Undo a fake payment', 'Confirm a WhatsApp payment only after checking your bank app; tricked anyway? Undo it, the stock comes back, and the courier waits 15 minutes before booking.', 'free'],
   ['Pieces held while buyers pay', 'Nobody can buy what another buyer is paying for; unpaid holds go back on sale by themselves.', 'free'],

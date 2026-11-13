@@ -53,7 +53,7 @@ const automatic = [
 const questions = [
   { q: 'Do I need Pro?', a: 'No. Free is free forever and runs your store end to end: your website, one stock count, wholesale prices, checkout, couriers and tracking, with unlimited orders. Free has fair limits, listed on the Pricing page (for example {n} products on sale). When your store reaches one, we tell you there and then and Pro is there if you want it. Nothing you built is ever deleted.' },
   { q: 'Does Woriki hold my money?', a: 'Never. Card and transfer payments go into your own account at Bachs, our payment provider working with licensed banks, and you withdraw to your bank. Until your payment account is active, buyers send their order to your WhatsApp and pay you directly. Woriki only records the order, holds the pieces and tracks the delivery.' },
-  { q: 'Is it hard to set up?', a: 'If you can post on WhatsApp, you can do it. Add a few products from your phone and share your link. Or leave your number below and we set it up with you.' },
+  { q: 'Is it hard to set up?', a: 'If you can post on WhatsApp, you can do it. Add a few products from your phone and share your link. The guides show every step.' },
   { q: 'Can my staff use it?', a: 'Yes, on Pro: you plus 2 staff, and you tick what each one may do, like recording stall sales (even without data) or handling orders. Only you see the money and the settings. Enterprise has as many staff as you need.' },
   { q: 'Who books the courier?', a: 'Your choice. Let Woriki book it the moment an order is paid, book it yourself with one tap, or send it your own way and type the waybill. Either way the buyer gets a tracking page.' },
   { q: 'Is a card needed?', a: 'No card to start, ever. If you choose Pro, you pay on the payment provider’s secure page by card or transfer, and it never renews by itself.' },
@@ -68,7 +68,7 @@ export default function StartStore() {
   const left = offer ? (offer.left <= 5 ? t('Only {n} left', { n: offer.left }) : t('Limited places')) : '';
   const [ask, setAsk] = useState(false);
   const [faq, setFaq] = useState<number | null>(0);
-  useEffect(() => { document.title = 'Stock, orders and delivery for wholesalers · Woriki'; }, []);
+  useEffect(() => { document.title = 'Stock, credit and payments for wholesalers · Woriki'; }, []);
 
   // "Before you go": when the visitor is about to leave (lib/exitIntent, once per visit, shared with the rest of the site).
   useExitIntent(() => setAsk(true));
@@ -97,7 +97,7 @@ export default function StartStore() {
           <div className="px-5 sm:px-10 py-10 lg:py-16 grid content-center gap-7 max-w-3xl min-w-0">
             <p className="label text-signal">{t('Stock · orders · delivery · for wholesalers')}</p>
             <h1 className="text-[13vw] sm:text-7xl lg:text-[5.6vw] font-extrabold uppercase tracking-tightest leading-[0.86] [text-wrap:balance]">
-              {t('Stock. Orders. Delivery.')} <span className="text-signal">{t('One place.')}</span>
+              {t('Stock. Credit. Payments.')} <span className="text-signal">{t('One place.')}</span>
             </h1>
             <p className="text-lg leading-relaxed max-w-xl">{t('Free forever. Your money goes straight to you.')}</p>
             <div className="grid gap-2 justify-items-start">
@@ -263,9 +263,9 @@ export default function StartStore() {
             <div className="flex flex-wrap items-center gap-4">{cta()}{open && offer && <span className="font-tech text-[11px] uppercase">{t('Offer: {left}', { left })}</span>}</div>
           </div>
           <div className="bg-black text-concrete px-5 sm:px-10 py-10 grid gap-4 content-start" id="signup">
-            <p className="label text-signal">{t('We set it up with you')}</p>
-            <h2 className="text-2xl lg:text-3xl font-extrabold uppercase tracking-tight leading-[0.95]">{t('Rather we help you set it up?')}</h2>
-            <p className="opacity-80 max-w-lg">{t('Leave your WhatsApp number and what you sell. We call you, set up your store together, then you confirm your email and it is open.')}</p>
+            <p className="label text-signal">{t('Open it now')}</p>
+            <h2 className="text-2xl lg:text-3xl font-extrabold uppercase tracking-tight leading-[0.95]">{t('Start right here.')}</h2>
+            <p className="opacity-80 max-w-lg">{t('Your business name and WhatsApp number, then your email and a code. Your store opens straight away, and the guides show every step.')}</p>
             <StoreSignup />
             <p className="font-tech text-[10px] uppercase opacity-60">{t('By continuing you agree to these:')} <Link to="/terms" className="underline">{t('Terms')}</Link> · <Link to="/privacy" className="underline">{t('Privacy policy')}</Link></p>
           </div>
@@ -293,15 +293,15 @@ export default function StartStore() {
             className="w-full max-w-2xl max-h-[92vh] overflow-y-auto grid md:grid-cols-[1fr_1.2fr] border-2 border-black shadow-[8px_8px_0_#000]">
             <div className="bg-signal text-white p-6 grid gap-3 content-start">
               <p className="label text-[10px]">{t('Before you go')}</p>
-              <p className="text-3xl font-extrabold uppercase tracking-tightest leading-[0.9]">{t('We set up your store for you.')}</p>
+              <p className="text-3xl font-extrabold uppercase tracking-tightest leading-[0.9]">{t('Your store, open in minutes.')}</p>
               <ul className="grid gap-2 text-sm">
-                {['Free forever, no card', 'We add your first products with you', 'Your money goes straight to you'].map((x) => <li key={x} className="flex gap-2"><Check className="w-4 h-4 shrink-0 mt-0.5" />{t(x)}</li>)}
+                {['Free forever, no card', 'Add products from a price list or your photos', 'Your money goes straight to you'].map((x) => <li key={x} className="flex gap-2"><Check className="w-4 h-4 shrink-0 mt-0.5" />{t(x)}</li>)}
               </ul>
               {open && offer && <p className="font-tech text-[10px] uppercase border-t-2 border-white/40 pt-3">{t('{p}% off Pro · {left}', { p: offer.percent, left })}</p>}
             </div>
             <div className="bg-black text-concrete p-6 grid gap-4 content-start relative">
               <button onClick={() => setAsk(false)} aria-label={t('Close')} className="absolute top-3 right-3 p-1 opacity-70 hover:opacity-100"><X className="w-5 h-5" /></button>
-              <h2 id="pop-title" className="text-xl font-extrabold uppercase tracking-tight pr-8">{t('Where should we call you?')}</h2>
+              <h2 id="pop-title" className="text-xl font-extrabold uppercase tracking-tight pr-8">{t('Start here, in a few minutes')}</h2>
               <StoreSignup />
               <button onClick={() => setAsk(false)} className="justify-self-start font-tech text-[10px] uppercase underline opacity-70">{t('No thanks, keep reading')}</button>
               <Link to="/contact" onClick={() => setAsk(false)} className="justify-self-start font-tech text-[10px] uppercase flex items-center gap-2 opacity-70 hover:opacity-100"><MessageCircle className="w-3.5 h-3.5" /> {t('Or ask us a question')}</Link>

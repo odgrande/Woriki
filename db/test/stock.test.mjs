@@ -2029,13 +2029,20 @@ test('Free vs Pro: 15 products, 1 featured, 1 bundle, 1 social, no staff on Free
   assert.ok(await admin.query(`select 1 from notifications where merchant_id = $1 and kind = 'daily_summary'`, [m.id]).then((r) => r.rows.length === 1));
 });
 
-test('Woriki Market: only verified stores are listed; Woriki can verify a store itself (logged, undoable)', async () => {
+test('Woriki Market: approved or verified stores are listed; the badge is for verified ones; Woriki can verify a store itself (logged, undoable)', async () => {
   const boss = await makeAdmin('boss-verify@example.com');
   const { owner, m } = await ownedStore('verify-shop');
   await fillStore(m.id, 3);
-  await admin.query(`update merchants set verified_at = null where id = $1`, [m.id]);
+  await admin.query(`update merchants set verified_at = null, approval = 'pending' where id = $1`, [m.id]);
   const inMarket = () => anon((c) => c.query('select slug, verified, wholesale_only from public.market_directory()')).then((r) => r.rows.find((x) => x.slug === 'verify-shop'));
+  // Open but not reviewed yet: not on Market.
   await assert.rejects(user(owner, (c) => c.query('update merchants set listed = true where id = $1', [m.id])), /verify_to_list/);
+  // Reviewed and approved by Woriki, paid by direct transfer (no Bachs): listed, without the Verified badge.
+  await admin.query(`update merchants set approval = 'approved' where id = $1`, [m.id]);
+  await user(owner, (c) => c.query('update merchants set listed = true where id = $1', [m.id]));
+  assert.deepEqual(await inMarket(), { slug: 'verify-shop', verified: false, wholesale_only: false });
+  await admin.query(`update merchants set approval = 'pending', listed = false where id = $1`, [m.id]);
+  assert.equal(await inMarket(), undefined);
   assert.equal((await anon((c) => q1(c, `select verified from public.storefront_merchant('verify-shop')`))).verified, false);
   // Woriki checks the papers and verifies it.
   await assert.rejects(user(owner, (c) => c.query('select public.admin_set_verified($1, true)', [m.id])), /admin_only/);
@@ -3476,14 +3483,15 @@ test('undo payment: never for an invoice sale, never while a courier is being bo
   await assertLedgerBalanced();
 });
 
-test('authenticator required: Payment received needs it; a new one is alerted; 72 hours before pay-to details change (not on joining day)', async () => {
+test('authenticator: Payment received works without it (13 Nov); a new one is alerted; 72 hours before pay-to details change (not on joining day)', async () => {
   const s = await ownedStore('authreq-shop');
   const { variants: [v] } = await makeProduct(s.m.id, { variants: [{ sku: 'AR-1', stock: 5 }] });
   await fillStore(s.m.id);
   const o = await anon((c) => checkout(c, 'authreq-shop', 'Ada Obi', nextPhone(), [{ variant_id: v.id, quantity: 1 }]));
   await service((c) => c.query('select public.make_direct_order($1)', [o.order_reference]));
   const { id } = await order(o.order_reference);
-  await assert.rejects(user(s.owner, (c) => c.query('select public.confirm_direct_payment($1)', [id])), /needs_authenticator/);
+  await user(s.owner, (c) => c.query('select public.confirm_direct_payment($1)', [id]));
+  assert.equal((await order(o.order_reference)).status, 'paid', 'Payment received with the email code alone');
 
   // Joining day: the seller sets it up and can still fix their pay-to details.
   await user(s.owner, (c) => c.query(`update merchants set pay_note = 'GTBank 0123456789' where id = $1`, [s.m.id]));
@@ -3520,10 +3528,12 @@ test('strong sessions: no authenticator yet, the store works but money and pay-t
   assert.equal(await user(s.owner, (c) => q1(c, 'select count(*)::int n from merchants where id = $1', [s.m.id])).then((r) => r.n), 1);
   // ...but where buyers pay can never be set with an email code alone after the first day,
   await assert.rejects(user(s.owner, (c) => c.query(`update merchants set pay_note = 'Opay 9999999999, Thief' where id = $1`, [s.m.id])), /needs_authenticator/);
-  // and money still needs the authenticator code, always.
+  // while recording money that came in works with the email code (it moves nothing out).
   const { rows: [cu] } = await admin.query(`insert into customers (merchant_id, name, phone) values ($1, 'Buyer', $2) returning id`, [s.m.id, nextPhone()]);
   const { rows: [od] } = await admin.query(`insert into orders (merchant_id, customer_id, channel, status, subtotal_kobo, pay_route) values ($1, $2, 'whatsapp', 'pending_payment', 100000, 'direct') returning id`, [s.m.id, cu.id]);
-  await assert.rejects(user(s.owner, (c) => c.query('select public.confirm_direct_payment($1)', [od.id])), /needs_authenticator/);
+  await user(s.owner, (c) => c.query('select public.confirm_direct_payment($1)', [od.id]));
+  // Withdrawing still needs the code.
+  await assert.rejects(user(s.owner, (c) => c.query(`select public.payout_withdraw_begin($1, 100000)`, [s.m.id])), /needs_authenticator/);
   // Once the owner sets up an authenticator, an email code alone sees and changes nothing.
   await admin.query(`insert into auth.mfa_factors (user_id, status, created_at) values ($1, 'verified', now() - interval '10 days')`, [s.owner]);
   await user(s.owner, (c) => c.query('update product_variants set retail_price_kobo = 1 where id = $1', [v.id]));
@@ -4138,4 +4148,16 @@ test('one-handed stall: name-only credit, waybill on a credit sale, buyer on a p
   await admin.query(`update merchants set approval = 'declined' where id = $1`, [s.m.id]);
   assert.equal(await service((c) => q1(c, 'select public.store_ready($1) r', [s.m.id])).then((r) => r.r), false);
   assert.equal(await service((c) => q1(c, 'select public.store_closed_reason($1) r', [s.m.id])).then((r) => r.r), 'coming_soon');
+});
+
+test('a debtor paying is recorded without the authenticator code; withdrawing still needs it', async () => {
+  const s = await ownedStore('debt-easy');
+  const { variants: [v] } = await makeProduct(s.m.id, { variants: [{ sku: 'DE-1', stock: 10, retail: 500000, wholesale: 300000 }] });
+  await fillStore(s.m.id);
+  await admin.query(`update auth.users set created_at = now() - interval '30 days' where id = $1`, [s.owner]);
+  const inv = await user(s.owner, (c) => q1(c, 'select * from public.save_invoice($1, null, $2::jsonb)', [s.m.id, JSON.stringify({ credit: true, buyer_name: 'Bisi', lines: [{ variant_id: v.id, description: 'Lace', quantity: 2, unit_price_kobo: 300000 }] })]));
+  await user(s.owner, (c) => c.query('select public.send_invoice($1)', [inv.id]));
+  await user(s.owner, (c) => c.query(`select public.record_invoice_payment($1, 600000, 'transfer')`, [inv.id]));
+  assert.equal(await admin.query('select status from invoices where id = $1', [inv.id]).then((r) => r.rows[0].status), 'paid');
+  await assert.rejects(user(s.owner, (c) => c.query('select public.payout_withdraw_begin($1, 100000)', [s.m.id])), /needs_authenticator/);
 });

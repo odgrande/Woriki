@@ -48,7 +48,7 @@ export default function Featured({ owner }: { owner: boolean }) {
       </div>
       {st.until && <p className="border-2 border-signal bg-paper px-4 py-3 font-tech text-[11px] uppercase">Featured until {longDate(st.until)}{owner ? ' · buy more weeks to add on' : ''}</p>}
       {!ready ? (
-        <p className="text-sm">List your store on Woriki Market above first. Only verified stores can be listed.</p>
+        <p className="text-sm">List your store on Woriki Market above first. Woriki lists a store once it has reviewed it.</p>
       ) : st.full ? (
         <p className="text-sm">Every Featured spot is taken right now. Woriki keeps the number small so each one is seen. Check back soon.</p>
       ) : owner ? (

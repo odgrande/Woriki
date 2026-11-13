@@ -80,7 +80,7 @@ function ProtectReminder() {
   if (hidden) return null;
   return (
     <div role="note" className="px-5 py-3 bg-paper border-b-2 border-ink flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-      <p className="flex-1 min-w-[240px]"><b>Protect your store (2 minutes).</b> <span className="opacity-80">Set up the authenticator app before money moves: getting paid, your bank account, withdrawals, Payment received and staff all need it.</span></p>
+      <p className="flex-1 min-w-[240px]"><b>Protect your store (2 minutes).</b> <span className="opacity-80">Set up the authenticator app before money leaves: card payments, your bank account, withdrawals and staff need it. Recording money that came in does not.</span></p>
       <Link to="/app/settings#security" className="bg-ink text-concrete px-4 py-2 label text-[10px] hover:bg-signal">Set it up</Link>
       <button type="button" onClick={() => { try { localStorage.setItem(KEY, String(Date.now() + 3 * 86400_000)); } catch { /* fine */ } setHidden(true); }} className="label text-[10px] underline opacity-70 hover:opacity-100">Later</button>
     </div>
