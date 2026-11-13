@@ -110,6 +110,8 @@ function Strong({ sessionKey: key, userId }: { sessionKey: string; userId: strin
 
 function Shell() {
   const { merchants, current, choose } = useMerchant();
+  // Every hook stays above the early returns below (React needs the same hooks on every render).
+  const { t, lang } = useAppT();
   const { s: strong } = useStrength();
   const [theme, toggleTheme] = useTheme();
   const location = useLocation();
@@ -161,7 +163,6 @@ function Shell() {
     ? { dot: 'bg-signal', text: pending ? `Offline · ${pending} saved on this phone` : 'Offline · changes save on this phone' }
     : pending ? { dot: 'bg-amber-400 animate-pulse', text: `Sending ${pending} change${pending > 1 ? 's' : ''}…` } : { dot: 'bg-emerald-500', text: 'Online · stock is up to date' };
 
-  const { t, lang } = useAppT();
   // Staff see only the pages the owner lets them use.
   const allowed = (i: Item) => !i.perm || can(current, i.perm);
   const navList = (items: Item[]) => items.filter(allowed).map(({ to, label, icon: Icon, end }) => (
