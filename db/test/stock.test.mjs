@@ -976,8 +976,8 @@ test('a store stays hidden from buyers and Market until it is finished: 3 produc
   await user(owner, (c) => c.query(`update merchants set city = '  ' where id = $1`, [m.id]));
   assert.equal((await head()).ready, false, 'a blank city does not count');
   await user(owner, (c) => c.query(`update merchants set city = 'Lagos' where id = $1`, [m.id]));
-  // Finished, but a new store waits for Woriki's approval: buyers see "coming soon".
-  assert.deepEqual([(await head()).ready, await anon((c) => c.query(`select closed from public.storefront_merchant('ready-shop')`)).then((r) => r.rows[0].closed)], [false, 'coming_soon']);
+  // Finished: a new store opens at once (since 13 Nov) and waits in Woriki's Approvals list for review.
+  assert.deepEqual([(await head()).ready, await anon((c) => c.query(`select closed from public.storefront_merchant('ready-shop')`)).then((r) => r.rows[0].closed)], [true, null]);
   await admin.query(`update merchants set approval = 'approved', verified_at = now() where id = $1`, [m.id]);
   assert.equal((await head()).ready, true);
   assert.equal(await cat(anon), 3);
@@ -1858,9 +1858,9 @@ test('going live: a new store waits for approval, the Live switch closes it as m
   const { variants: [v] } = await makeProduct(m.id, { variants: [{ sku: 'LV-1', stock: 9 }] });
   await fillStore(m.id);
   const head = () => anon((c) => q1(c, `select ready, closed, mode_note, approval from public.storefront_merchant('live-shop')`));
-  // Finished but new: buyers see "coming soon", nothing about a review; checkout is closed.
-  assert.deepEqual(await head(), { ready: false, closed: 'coming_soon', mode_note: null, approval: null });
-  assert.equal(await service((c) => q1(c, `select public.allow_checkout('live-shop', null, 'web') g`)).then((r) => r.g), 'store_not_open');
+  // Finished and pending: open to buyers at once; Woriki reviews it afterwards (since 13 Nov).
+  assert.deepEqual(await head(), { ready: true, closed: null, mode_note: null, approval: null });
+  assert.equal(await service((c) => q1(c, `select public.allow_checkout('live-shop', null, 'web') g`)).then((r) => r.g), 'direct'); // open: buyers order and pay the store directly
   assert.equal(await user(owner, (c) => q1(c, `select approval from public.storefront_merchant('live-shop')`)).then((r) => r.approval), 'pending');
   // The owner cannot approve their own store.
   await assert.rejects(user(owner, (c) => c.query(`update merchants set approval = 'approved' where id = $1`, [m.id])), /permission denied/);
@@ -1873,10 +1873,10 @@ test('going live: a new store waits for approval, the Live switch closes it as m
   assert.equal(await asAdmin(boss, (c) => q1(c, `select public.admin_set_approval(array[$1]::uuid[], 'approved') n`, [m.id])).then((r) => r.n), 1);
   assert.deepEqual(await head(), { ready: true, closed: null, mode_note: null, approval: null });
   assert.equal(await admin.query(`select count(*)::int n from notifications where merchant_id = $1 and kind = 'store_approved'`, [m.id]).then((r) => r.rows[0].n), 1);
-  // Undo puts it back to pending.
+  // Undo puts it back to pending: still open, back in the review list.
   const audit = await admin.query(`select id from admin_audit where target_id = $1 order by id desc limit 1`, [String(m.id)]).then((r) => r.rows[0].id);
   await asAdmin(boss, (c) => c.query('select public.admin_undo($1)', [audit]));
-  assert.equal((await head()).closed, 'coming_soon');
+  assert.equal((await head()).closed, null);
   await asAdmin(boss, (c) => c.query(`select public.admin_set_approval(array[$1]::uuid[], 'approved')`, [m.id]));
   // The Live switch: each mode closes the store with its own page and note.
   for (const mode of ['maintenance', 'coming_soon', 'restocking']) {
@@ -3605,7 +3605,6 @@ test('automation pack: credit sales (who owes me), profit, running out, reorder 
   const save = (p, id = null) => user(s.owner, (c) => q1(c, 'select * from public.save_invoice($1, $2, $3::jsonb)', [s.m.id, id, JSON.stringify(p)]));
   const credit = { credit: true, buyer_name: 'Mama Bisi', buyer_phone: '0803 444 5555', buyer_email: 'bisi@example.com', due_date: '2026-01-10',
     lines: [{ variant_id: v.id, description: 'Gold earrings', quantity: 6, unit_price_kobo: 300000 }] };
-  await assert.rejects(save({ ...credit, buyer_phone: null }), /phone_required/);
   // Free: 10 invoices a month, but credit sales are not counted.
   await admin.query(`insert into invoices (merchant_id, seq, number, buyer_name) select $1, g, 'INV-' || g, 'Old' from generate_series(1001, 1010) g`, [s.m.id]);
   await assert.rejects(save({ ...credit, credit: false }), /invoice_limit/);
@@ -4082,4 +4081,61 @@ test('snap the waybill: a photo sends the order and shows on the tracking page',
   assert.equal(sent.driver_phone, '08031234567');
   assert.equal(sent.courier, 'GUO');
   assert.equal(sent.waybill_number, null);
+});
+
+test('one-handed stall: name-only credit, waybill on a credit sale, buyer on a paid sale, open when finished, today so far', async () => {
+  const s = await ownedStore('stall-shop');
+  const { variants: [v] } = await makeProduct(s.m.id, { variants: [{ sku: 'STALL-1', stock: 50, retail: 500000, wholesale: 300000 }] });
+  await fillStore(s.m.id);
+  const save = (p) => user(s.owner, (c) => q1(c, 'select * from public.save_invoice($1, null, $2::jsonb)', [s.m.id, JSON.stringify(p)]));
+
+  // A credit sale with the buyer's name only; the number comes later and reaches every unpaid invoice of theirs.
+  const inv = await save({ credit: true, buyer_name: 'Mama Ngozi', due_date: '2026-01-10', lines: [{ variant_id: v.id, description: 'Lace', quantity: 2, unit_price_kobo: 300000 }] });
+  await user(s.owner, (c) => c.query('select public.send_invoice($1)', [inv.id]));
+  assert.equal((await variant(v.id)).stock_on_hand, 48);
+  let owes = await user(s.owner, (c) => c.query('select * from public.who_owes_me($1)', [s.m.id])).then((r) => r.rows);
+  assert.deepEqual(owes.map((x) => [x.buyer, x.phone]), [['Mama Ngozi', null]]);
+  await assert.rejects(user(s.owner, (c) => c.query(`select public.set_debtor_phone($1, 'Mama Ngozi', '123')`, [s.m.id])), /bad_phone/);
+  assert.equal(await user(s.owner, (c) => q1(c, `select public.set_debtor_phone($1, 'mama ngozi', '0805 111 2222') n`, [s.m.id])).then((r) => r.n), 1);
+  owes = await user(s.owner, (c) => c.query('select * from public.who_owes_me($1)', [s.m.id])).then((r) => r.rows);
+  assert.equal(owes[0].phone, '08051112222');
+  const stranger = await newUser('stall-stranger@example.com');
+  await assert.rejects(user(stranger, (c) => c.query(`select public.set_debtor_phone($1, 'Mama Ngozi', '08051112222')`, [s.m.id])), /forbidden/);
+
+  // Snap the waybill on that credit sale: only in the store's own folder; the buyer's invoice page shows it.
+  const other = await ownedStore('stall-other');
+  await assert.rejects(user(s.owner, (c) => c.query(`select public.invoice_goods_sent($1, 'GUO', null, $2, null)`, [inv.id, `${other.m.id}/x.webp`])), /bad_photo/);
+  await assert.rejects(user(other.owner, (c) => c.query(`select public.invoice_goods_sent($1, 'GUO', null, $2, null)`, [inv.id, `${other.m.id}/x.webp`])), /not_found/);
+  const sent = await user(s.owner, (c) => q1(c, `select public.invoice_goods_sent($1, 'GUO', 'GUO-77', $2, '0803 999 0000') r`, [inv.id, `${s.m.id}/w.webp`])).then((r) => r.r);
+  assert.ok(sent.link.includes('/i/'));
+  const pub = await anon((c) => q1(c, 'select public.invoice_public($1) p', [inv.token])).then((r) => r.p);
+  assert.deepEqual([pub.goods.courier, pub.goods.waybill, pub.goods.photo_path, pub.goods.driver_phone], ['GUO', 'GUO-77', `${s.m.id}/w.webp`, '08039990000']);
+
+  // A paid stall sale keeps the buyer's name, and links their record when the number is known.
+  await user(s.owner, (c) => c.query(`select public.record_stock_movement($1, -3, 'sale', 'shop', $2, null, 900000, 'Mama Ngozi', '0805 111 2222')`, [v.id, randomUUID()]));
+  const mv = await admin.query(`select buyer_name, customer_id from stock_movements where variant_id = $1 and amount_kobo = 900000`, [v.id]).then((r) => r.rows[0]);
+  assert.equal(mv.buyer_name, 'Mama Ngozi');
+  assert.ok(mv.customer_id);
+  // Staff permissions still apply to recording stock.
+  const helper = await newUser('stall-helper@example.com');
+  await admin.query(`insert into merchant_members (merchant_id, user_id, role, permissions) values ($1, $2, 'staff', array['orders'])`, [s.m.id, helper]);
+  await admin.query("update merchants set plan = 'pro', pro_until = now() + interval '30 days' where id = $1", [s.m.id]);
+  await assert.rejects(user(helper, (c) => c.query(`select public.record_stock_movement($1, -1, 'sale', 'shop', $2, null, 100000)`, [v.id, randomUUID()])));
+
+  // Today so far: the owner sees money in, credit given, who owes, and who sold what; staff see only themselves.
+  const t = await user(s.owner, (c) => q1(c, 'select public.today_summary($1) t', [s.m.id])).then((r) => r.t);
+  assert.equal(Number(t.received_kobo), 900000);
+  assert.equal(Number(t.credit_kobo), 600000);
+  assert.equal(Number(t.owed_kobo), 600000);
+  assert.equal(t.late, 1);
+  assert.equal(t.people[0].name, 'You');
+  const ts = await user(helper, (c) => q1(c, 'select public.today_summary($1) t', [s.m.id])).then((r) => r.t);
+  assert.deepEqual([ts.owner, ts.people.length], [false, 0]);
+
+  // Open when finished: a pending store sells at once; declining closes it.
+  await admin.query(`update merchants set approval = 'pending' where id = $1`, [s.m.id]);
+  assert.equal(await service((c) => q1(c, 'select public.store_ready($1) r', [s.m.id])).then((r) => r.r), true);
+  await admin.query(`update merchants set approval = 'declined' where id = $1`, [s.m.id]);
+  assert.equal(await service((c) => q1(c, 'select public.store_ready($1) r', [s.m.id])).then((r) => r.r), false);
+  assert.equal(await service((c) => q1(c, 'select public.store_closed_reason($1) r', [s.m.id])).then((r) => r.r), 'coming_soon');
 });

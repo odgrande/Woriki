@@ -13,6 +13,7 @@ import { headlineFor, stepsFor, when } from '../../lib/tracking';
 import TrackForm from '../../components/TrackForm';
 import { useT } from '../../lib/i18n';
 import { waLink } from '../../lib/whatsapp';
+import { payExact } from '../../lib/payAlert';
 import { mmss, useSecondsLeft } from '../../components/Countdown';
 import { OrderPhoneAlerts } from '../../components/PhoneAlerts';
 import { ReviewBox } from '../../components/BuyerReviews';
@@ -116,6 +117,11 @@ function TrackView({ t, updated }: { t: Tracking; updated: Date | null }) {
 
         {t.direct && t.status === 'pending_payment' && (
           <div className="border-2 border-black p-4 mb-6 grid gap-3">
+            {/* The amount to transfer, with the order's small tag, so the store's bank alert points straight at it. */}
+            <div className="bg-black text-white p-4 grid gap-1">
+              <span className="text-2xl sm:text-3xl font-extrabold tabular-nums">{tr('Pay exactly {amount}', { amount: naira(payExact(Number(t.total_kobo ?? t.subtotal_kobo), t.reference)) })}</span>
+              <span className="text-xs opacity-80">{tr('Add any delivery fee {store} tells you. The last naira help {store} find your payment fast.', { store: t.merchant })}</span>
+            </div>
             <p className="text-sm">{tr('{store} confirms your order and the delivery on WhatsApp and tells you how to pay them. Your pieces are held until {time}. You pay the store directly: Woriki does not take or hold this payment, and this page moves on when the store confirms it.', { store: t.merchant, time: t.hold_expires_at ? new Date(t.hold_expires_at).toLocaleString('en-NG', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '' })}</p>
             {t.merchant_whatsapp && <a href={waLink(t.merchant_whatsapp, tr('Hello {store}, about my order {ref}.', { store: t.merchant, ref: t.reference }))} target="_blank" rel="noreferrer" className="justify-self-start bg-[#25D366] text-black border-2 border-black px-5 h-11 font-bold uppercase text-sm flex items-center gap-2 hover:bg-black hover:text-white"><MessageCircle className="w-4 h-4" /> {tr('Message {store} on WhatsApp', { store: t.merchant })}</a>}
           </div>

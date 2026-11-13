@@ -56,6 +56,11 @@ export function readAlert(text: string): Alert {
     const score = /(amt|amount|received|credit(ed)?|deposit|cr)\s*[:.-]?\s*(of\s*)?$/i.test(before) ? 2 : 1;
     if (score > best) { best = score; amountKobo = value; }
   }
+  // Typed by the trader from an app notification they cannot copy: "150014", "150,014", "₦150,014.00".
+  if (amountKobo === null) {
+    const bare = /^(?:ngn|n|₦)?\s*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)$/i.exec(t);
+    if (bare) return { amountKobo: toKobo(bare[1]) || null, credit: true, from: null };
+  }
   const fromM = /\b(?:from|frm|sender|by)\s*[:.-]?\s*([A-Za-z][A-Za-z .'-]{2,60}?)(?=\s*(?:[,;|/]|\.(?:\s|$)|\bref\b|\bdesc\b|\bon\b|\bavail|\bbal\b|\bacct\b|\bdate\b|\bvia\b|\bto\b|\bnarration\b|\d|$))/i.exec(t);
   const descM = /\b(?:desc|narration|remark)\s*[:.-]?\s*(?:trf|transfer|nip|frm|from)?\s*(?:from\s*)?[:/-]?\s*([A-Za-z][A-Za-z .'-]{2,60}?)(?=\s*(?:[,;|/]|\bref\b|\bavail|\bbal\b|\bto\b|\d|$))/i.exec(t);
   const raw = (fromM?.[1] ?? descM?.[1] ?? '').trim();

@@ -35,7 +35,7 @@ export default function Checkout() {
   const direct = head?.pays_online === false;
   const testing = isTestMode(usePublicSettings());
   // A WhatsApp order Woriki saved: its number, tracking link and the message for the store.
-  const [placed, setPlaced] = useState<{ ref: string; track: string; until: string; wa: string } | null>(null);
+  const [placed, setPlaced] = useState<{ ref: string; track: string; until: string; wa: string; exact: number } | null>(null);
   const session = useBuyerSession();
   const { t } = useT();
   const pickups = (head?.locations ?? []).filter((l) => l.pickup);
@@ -108,6 +108,10 @@ export default function Checkout() {
         <p className="label text-[var(--accent)]">{t('Order {ref} saved', { ref: placed.ref })}</p>
         <h1 className="text-4xl sm:text-5xl font-extrabold uppercase tracking-tightest leading-[0.9]">{t('Now send it on WhatsApp')}</h1>
         <p className="opacity-80">{t('Your pieces are held for you until {time}. Send the order to {store}: they confirm the delivery and tell you how to pay them. You pay the store directly; Woriki does not take or hold this payment.', { time: placed.until, store: head?.name ?? '' })}</p>
+        <div className="bg-black text-white p-4 grid gap-1">
+          <span className="text-2xl sm:text-3xl font-extrabold tabular-nums">{t('Pay exactly {amount}', { amount: naira(placed.exact) })}</span>
+          <span className="text-xs opacity-80">{t('Add any delivery fee {store} tells you. The last naira help {store} find your payment fast.', { store: head?.name ?? '' })}</span>
+        </div>
         <a href={placed.wa} target="_blank" rel="noreferrer" className="bg-[#25D366] text-black border-2 border-black h-14 font-bold uppercase text-base flex items-center justify-center gap-3 hover:bg-black hover:text-white"><MessageCircle className="w-5 h-5" /> {t('Send order on WhatsApp')}</a>
         <a href={placed.track} className="border-2 border-black h-12 font-bold uppercase text-sm grid place-items-center hover:bg-black hover:text-white">{t('Track your order')}</a>
         <p className="font-tech text-[10px] uppercase opacity-60">{t('The tracking page moves on by itself when the store confirms your payment, packs and sends it.')}</p>
@@ -187,7 +191,7 @@ export default function Checkout() {
       const token = String(res.tracking_url ?? '').split('/t/')[1];
       if (token) rememberHeld(slug, token);
       clearCart();
-      setPlaced({ ref: res.order_reference, track: String(res.tracking_url ?? ''), until, wa: waLink(res.whatsapp_phone ?? head?.whatsapp_phone ?? '', text) });
+      setPlaced({ ref: res.order_reference, track: String(res.tracking_url ?? ''), until, wa: waLink(res.whatsapp_phone ?? head?.whatsapp_phone ?? '', text), exact: payExact(Number(res.subtotal_kobo ?? total) + paidFee, res.order_reference) });
       setState({ kind: 'idle' });
       window.scrollTo(0, 0);
       return;

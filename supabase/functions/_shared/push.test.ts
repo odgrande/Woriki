@@ -70,3 +70,12 @@ test('alerts say the same as the emails, and only for order events', () => {
   assert.equal(pushMessage('seller_birthday', {}, site), null);
   assert.equal(pushMessage('payout_code', { code: '123456' }, site), null, 'codes never go to a lock screen');
 });
+
+test('the 7pm summary pops up on the owner phone with late payers, and stays quiet on a quiet day', () => {
+  const site = 'https://woriki.app';
+  const m = pushMessage('daily_summary', { sales_kobo: 45_000_00, orders: 3, overdue: 2, owed_kobo: 180_000_00 }, site)!;
+  assert.equal(m.title, 'Today: ₦45,000 sold');
+  assert.match(m.body, /2 buyers late paying you \(₦180,000 owed\)/);
+  assert.equal(m.url, `${site}/app#today`);
+  assert.equal(pushMessage('daily_summary', { sales_kobo: 0, orders: 0, overdue: 0, owed_kobo: 0 }, site), null);
+});

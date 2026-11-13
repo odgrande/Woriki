@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { MessageCircle, Printer } from 'lucide-react';
+import { MessageCircle, Phone, Printer, Truck } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { nairaExact } from '../lib/money';
 import { waLink } from '../lib/whatsapp';
@@ -12,6 +12,8 @@ type Pub = {
   lines: { description: string; quantity: number; unit_price_kobo: number }[];
   subtotal_kobo: number; discount_kobo: number; vat_percent: number; vat_kobo: number; delivery_kobo: number; total_kobo: number; paid_kobo: number; due_kobo: number;
   pay_note: string | null; notes: string | null; paid_at: string | null; woriki_line: boolean;
+  /** Goods given on credit and sent: the waybill photo the store took, who carries it, the driver's number. */
+  goods?: { at: string; courier: string | null; waybill: string | null; photo_path: string | null; driver_phone: string | null } | null;
 };
 const day = (d: string) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-NG', { day: 'numeric', month: 'long', year: 'numeric' });
 const STAMP: Record<string, string> = { paid: 'Paid', overdue: 'Overdue', part_paid: 'Part-paid', cancelled: 'Cancelled' };
@@ -81,6 +83,21 @@ export default function InvoicePage() {
         {(i.pay_note && i.state !== 'paid' && i.state !== 'cancelled') && (
           <section className="border-2 border-ink p-4 grid gap-1"><p className="label text-[10px]">How to pay</p><p className="whitespace-pre-wrap">{i.pay_note}</p>
             <p className="text-xs opacity-70">You pay {i.store.name} directly. Woriki does not take or hold this payment.</p></section>
+        )}
+        {i.goods && (
+          <section className="border-2 border-ink p-4 grid gap-3 print:hidden" aria-label="Your goods are on the way">
+            <p className="font-extrabold uppercase flex items-center gap-2"><Truck className="w-5 h-5" aria-hidden /> Your goods are on the way</p>
+            <p className="text-sm">Sent {new Date(i.goods.at).toLocaleDateString('en-NG', { weekday: 'long', day: 'numeric', month: 'long' })}{i.goods.courier ? ` with ${i.goods.courier}` : ''}{i.goods.waybill ? ` · waybill ${i.goods.waybill}` : ''}.</p>
+            {i.goods.driver_phone && (
+              <a href={`tel:${i.goods.driver_phone}`} className="flex items-center justify-between gap-3 border-2 border-ink px-3 h-12 hover:bg-ink hover:text-concrete">
+                <span className="flex items-center gap-2 font-bold"><Phone className="w-4 h-4" aria-hidden /> Call the driver</span><b className="tabular-nums">{i.goods.driver_phone}</b>
+              </a>
+            )}
+            {i.goods.photo_path && supabase && (() => {
+              const url = supabase.storage.from('waybills').getPublicUrl(i.goods.photo_path).data.publicUrl;
+              return <a href={url} target="_blank" rel="noreferrer" className="grid gap-1"><img src={url} alt="Waybill photo" loading="lazy" className="w-full max-h-80 object-contain bg-ink border-2 border-ink" /><span className="font-tech text-[10px] uppercase opacity-60">Waybill photo · tap to open</span></a>;
+            })()}
+          </section>
         )}
         {i.notes && <p className="text-sm whitespace-pre-wrap opacity-80">{i.notes}</p>}
         {i.woriki_line && <p className="font-tech text-[10px] uppercase opacity-50 text-center">Invoice made with <Link to="/" className="underline">Woriki</Link></p>}

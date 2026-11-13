@@ -5,13 +5,9 @@ import { LogoC } from '../../components/Logo';
 import { supabase } from '../../lib/supabase';
 import { friendlyError, signOut } from '../../lib/auth';
 import { useMerchant, type Merchant } from '../../lib/merchant';
-import { type Kind } from '../../lib/directory';
-import CategoryPicker from '../../components/CategoryPicker';
 import { Photos, PriceList } from './Switch';
 import ProductForm, { blankVariant } from './ProductForm';
 import { clearInvite, readInvite } from '../../lib/invite';
-import { NewsTick, saveNews } from '../../components/NewsConsent';
-import BirthdayPicker from '../../components/BirthdayPicker';
 import { clearAffiliate, readAffiliate } from '../../lib/affiliate';
 
 // Opening a store, as easy as ABC: A, tell us about the store; B, bring in
@@ -72,13 +68,7 @@ function Opening({ reload }: { reload: () => Promise<void> }) {
   );
 }
 
-const KIND_CHOICES: [Kind, string, string][] = [
-  ['both', 'Wholesale and retail', 'Bulk prices for resellers, normal prices for everyone else.'],
-  ['wholesale', 'Wholesale only', 'You sell in bulk to shops and resellers.'],
-  ['retail', 'Retail only', 'You sell single pieces to buyers.'],
-];
-
-function StoreStep({ onDone }: { onDone: (merchantId: string) => void }) {
+export function StoreStep({ onDone }: { onDone: (merchantId: string) => void }) {
   const { merchants, reload } = useMerchant();
   // Details typed on the home page's sign-up come along, so nothing is typed twice.
   const pre = (() => { try { return JSON.parse(sessionStorage.getItem('woriki-signup') ?? '{}') as { business?: string; market?: string; phone?: string; sells?: string; city?: string }; } catch { return {}; } })();
@@ -86,28 +76,23 @@ function StoreStep({ onDone }: { onDone: (merchantId: string) => void }) {
   const invite = (() => { try { return sessionStorage.getItem('woriki-seller-invite'); } catch { return null; } })();
   const [name, setName] = useState(pre.business ?? '');
   const [slug, setSlug] = useState('');
-  const [slugEdited, setSlugEdited] = useState(false);
-  const [market, setMarket] = useState(pre.market ?? '');
+  // Typed on the home page's sign-up, if they did; otherwise added later in Settings.
+  const market = pre.market ?? '';
   const [whatsapp, setWhatsapp] = useState(pre.phone ?? '');
   const [city, setCity] = useState(pre.city ?? '');
-  const [kind, setKind] = useState<Kind>('both');
-  const [category, setCategory] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [agreed, setAgreed] = useState(false);
-  const [news, setNews] = useState(false);
-  const [bday, setBday] = useState({ day: '', month: '' });
   const [error, setError] = useState<string | null>(null);
   const timer = useRef<number>();
 
   // Suggest a free store link as they type the name, until they edit it themselves.
   useEffect(() => {
-    if (slugEdited || !supabase || name.trim().length < 3) return;
+    if (!supabase || name.trim().length < 3) return;
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(async () => {
       const { data } = await supabase!.rpc('suggest_slug', { p_name: name });
       if (typeof data === 'string') setSlug(data);
     }, 350);
-  }, [name, slugEdited]);
+  }, [name]);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -116,12 +101,18 @@ function StoreStep({ onDone }: { onDone: (merchantId: string) => void }) {
     if (name.trim().length < 2) { setError('Enter your business name.'); return; }
     if (!/^\+?\d{10,15}$/.test(wa)) { setError('Enter your WhatsApp number, like 0803 123 4567. Buyers and couriers use it.'); return; }
     if (city.trim().length < 2) { setError('Enter the town or city you send orders from.'); return; }
-    if (!agreed) { setError('Tick the box to agree to the seller terms first.'); return; }
     setBusy(true); setError(null);
+    // The store link is made from the name in the background.
+    let link = slug;
+    if (!link) {
+      const { data: suggested } = await supabase.rpc('suggest_slug', { p_name: name });
+      link = typeof suggested === 'string' ? suggested : '';
+    }
+    if (!link) { setBusy(false); setError('Check your business name: use letters or numbers.'); return; }
     // Already made on an earlier tap whose answer was lost (a dropped network): carry on with it.
-    const made = merchants?.find((m) => m.slug === slug);
+    const made = merchants?.find((m) => m.slug === link);
     if (made) { setBusy(false); onDone(made.id); return; }
-    const { data, error } = await supabase.rpc('create_merchant', { p_name: name, p_slug: slug, p_whatsapp: wa, p_market: market || null, p_referral: readInvite() });
+    const { data, error } = await supabase.rpc('create_merchant', { p_name: name, p_slug: link, p_whatsapp: wa, p_market: market || null, p_referral: readInvite() });
     if (error) {
       // The store may have been made even though the answer did not arrive: look before saying no.
       await reload();
@@ -134,10 +125,9 @@ function StoreStep({ onDone }: { onDone: (merchantId: string) => void }) {
     clearInvite();
     const aff = readAffiliate();
     if (aff) { await supabase.rpc('attach_affiliate', { p_merchant: (data as { id: string }).id, p_code: aff }); clearAffiliate(); }
-    if (news) await saveNews(supabase, true, 'seller_signup');
-    if (bday.day && bday.month) await supabase.rpc('set_my_birthday', { p_day: Number(bday.day), p_month: Number(bday.month) });
     const id = (data as { id: string }).id;
-    await supabase.from('merchants').update({ city: city.trim(), kind, category }).eq('id', id);
+    // Wholesale and retail until the owner says otherwise (Settings); what they sell is picked in Market & Pro.
+    await supabase.from('merchants').update({ city: city.trim(), kind: 'both' }).eq('id', id);
     if (invite) {
       await supabase.rpc('accept_seller_invite', { p_code: invite, p_merchant: id });
       try { sessionStorage.removeItem('woriki-seller-invite'); } catch { /* fine */ }
@@ -158,32 +148,6 @@ function StoreStep({ onDone }: { onDone: (merchantId: string) => void }) {
       <label className="grid gap-1"><span className="label text-[10px]">Business name</span>
         <input id="s-name" required minLength={2} maxLength={80} value={name} onChange={(e) => setName(e.target.value)} placeholder="Ada's Bead House" className={input} />
       </label>
-      <label className="grid gap-1"><span className="label text-[10px]">Your store link (we suggest one)</span>
-        <div className="flex border-beam bg-paper">
-          <span className="px-3 py-3 font-tech text-xs opacity-60 border-r-2 border-ink whitespace-nowrap">woriki.app/s/</span>
-          <input id="s-slug" required value={slug} onChange={(e) => { setSlugEdited(true); setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '')); }}
-            placeholder="adas-bead-house" className="px-3 py-3 font-tech text-sm w-full min-w-0 bg-paper" />
-        </div>
-      </label>
-
-      <fieldset className="grid gap-2">
-        <legend className="label text-[10px] mb-2">Who do you sell to?</legend>
-        <div className="grid sm:grid-cols-3 gap-0.5 bg-ink border-2 border-ink" role="radiogroup">
-          {KIND_CHOICES.map(([k, title, body]) => (
-            <button key={k} type="button" role="radio" aria-checked={kind === k} onClick={() => setKind(k)}
-              className={`text-left p-4 grid gap-1 ${kind === k ? 'bg-ink text-concrete' : 'bg-concrete hover:bg-paper'}`}>
-              <span className="font-extrabold uppercase text-sm">{title}</span>
-              <span className="text-xs opacity-75">{body}</span>
-            </button>
-          ))}
-        </div>
-      </fieldset>
-
-      <fieldset className="grid gap-2">
-        <legend className="label text-[10px] mb-2">What do you sell? <span className="opacity-50">(up to two, or Other to type it)</span></legend>
-        <CategoryPicker value={category} onChange={setCategory} />
-      </fieldset>
-
       <div className="grid sm:grid-cols-2 gap-4">
         <label className="grid gap-1"><span className="label text-[10px]">WhatsApp number</span>
           <input id="s-wa" required inputMode="tel" autoComplete="tel" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="0803 123 4567" className={input} />
@@ -192,21 +156,12 @@ function StoreStep({ onDone }: { onDone: (merchantId: string) => void }) {
           <input id="s-city" required maxLength={60} list="s-cities" value={city} onChange={(e) => setCity(e.target.value)} placeholder="Lagos Island" className={input} />
           <datalist id="s-cities">{['Lagos Island', 'Ikeja', 'Lekki', 'Yaba', 'Surulere', 'Abuja', 'Ibadan', 'Port Harcourt', 'Kano', 'Onitsha', 'Aba', 'Enugu', 'Benin City', 'Abeokuta'].map((c) => <option key={c} value={c} />)}</datalist>
         </label>
-        <label className="grid gap-1 sm:col-span-2"><span className="label text-[10px]">Market (optional)</span>
-          <input id="s-market" maxLength={80} value={market} onChange={(e) => setMarket(e.target.value)} placeholder="Balogun" className={input} />
-        </label>
       </div>
-      <div className="grid gap-1"><span className="label text-[10px]">Your birthday (optional) · we send you a birthday greeting</span>
-        <BirthdayPicker day={bday.day} month={bday.month} onChange={(day, month) => setBday({ day, month })} className={input} />
-      </div>
-      <label className="flex items-start gap-3 border-2 border-ink p-3 cursor-pointer">
-        <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-0.5 w-5 h-5 shrink-0 accent-[#FF3300]" />
-        <span className="text-sm leading-snug">I agree to Woriki’s <a href="/terms" target="_blank" className="underline">terms of use</a>, <a href="/privacy" target="_blank" className="underline">privacy policy</a> and <a href="/refunds" target="_blank" className="underline">refunds & returns</a> rules, and to describe my goods honestly and deliver what buyers pay for.</span>
-      </label>
-      <NewsTick checked={news} onChange={setNews} className="px-3 -mt-3" />
+      <p className="text-sm opacity-80">Woriki makes your store link from your business name. Who you sell to, your market and the rest are in Settings, for when you have a minute.</p>
       {error && <p role="alert" className="font-tech text-xs text-signal">{error}</p>}
-      <button disabled={busy} className="justify-self-start bg-signal text-white px-8 py-4 font-bold uppercase hover:bg-ink hover:text-concrete disabled:opacity-60">
-        {busy ? 'Creating…' : 'Next: B · add products'}
+      <p className="text-xs opacity-75 -mb-3">By tapping below you agree to Woriki’s <a href="/terms" target="_blank" className="underline">terms of use</a>, <a href="/privacy" target="_blank" className="underline">privacy policy</a> and <a href="/refunds" target="_blank" className="underline">refunds & returns</a> rules, and to describe your goods honestly and deliver what buyers pay for.</p>
+      <button disabled={busy} className="w-full sm:w-auto sm:justify-self-start h-14 bg-signal text-white px-8 font-bold uppercase hover:bg-ink hover:text-concrete disabled:opacity-60">
+        {busy ? 'Creating…' : 'Agree and open my store'}
       </button>
     </form>
   );
@@ -279,7 +234,7 @@ function GoLiveStep({ merchant, onDone }: { merchant: Merchant; onDone: () => vo
       <ol className="border-beam bg-paper divide-y-2 divide-ink/10">
         {[
           ['Your store link is ready', url],
-          ['Woriki checks every new store', 'Usually within a day. We email you the moment you are approved, and buyers can shop straight away.'],
+          ['Your store opens at once', 'As soon as it has 3 products, your WhatsApp number and your town. Woriki also looks at every new store and emails you if anything needs fixing.'],
           ['Share it now', 'Buyers who open the link before then see “coming soon”, so nobody lands on an empty page.'],
         ].map(([h, b], i) => (
           <li key={h} className="p-4 grid grid-cols-[auto_1fr] gap-3">

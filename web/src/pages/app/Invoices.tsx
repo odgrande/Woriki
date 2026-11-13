@@ -10,6 +10,8 @@ import { has } from '../../lib/plan';
 import { PageHead } from './AppLayout';
 import { useProducts } from './data';
 import { owedMessage, type Owed } from './MoneyAndStock';
+import { useAppT } from '../../lib/appLang';
+import AddNumber from '../../components/AddNumber';
 
 // Invoices: made here, sent as a link (and PDF) on WhatsApp or email, paid to
 // the store directly. Paid in full, the product lines come off stock and the
@@ -47,7 +49,7 @@ function errorText(m: string) {
     invoice_limit: 'Free stores make 10 invoices a month. Pro has no limit, and reminds late payers by itself.',
     lines_required: 'Add at least one line.', buyer_required: 'Type who the invoice is for.', bad_phone: 'Check the phone number.',
     bad_email: 'Check the email address.', discount_too_big: 'The discount is more than the items.', invoice_locked: 'Money is recorded on this invoice, or the goods were given on credit, so it cannot be changed.',
-    phone_required: 'A credit sale needs the buyer’s WhatsApp number: reminders and their buyer record go by it.',
+    phone_required: 'Add the buyer’s WhatsApp number.',
     nothing_to_pay: 'The invoice total is ₦0.', bad_amount: 'That is more than is still due.', line_description_required: 'Every line needs a description.',
   };
   const k = Object.keys(map).find((x) => m.includes(x));
@@ -112,23 +114,29 @@ export default function Invoices() {
   );
 }
 
-/** Who owes you, by buyer: the most overdue first, with a one-tap WhatsApp reminder. */
+/** Who owes you, by buyer: the most overdue first, with a one-tap WhatsApp reminder (a number box first for buyers saved by name). */
 function WhoOwes({ merchantId, store }: { merchantId: string; store: string }) {
+  const { t } = useAppT();
   const [owed, setOwed] = useState<Owed[] | null>(null);
   useEffect(() => {
     supabase?.rpc('who_owes_me', { p_merchant: merchantId }).then(({ data }) => setOwed((data ?? []) as Owed[]));
   }, [merchantId]);
   if (!owed || owed.length === 0) return <div id="owed" className="scroll-mt-24" />;
+  const origin = window.location.origin;
   return (
     <section id="owed" className="p-5 lg:px-8 border-beam-b grid gap-3 scroll-mt-24">
-      <h2 className="label text-[11px]">Who owes you · {owed.length} buyer{owed.length === 1 ? '' : 's'}</h2>
+      <h2 className="label text-[11px]">{t('Who owes you · {n}', { n: owed.length })}</h2>
       <ul className="grid sm:grid-cols-2 xl:grid-cols-3 gap-2">
         {owed.map((o) => (
-          <li key={o.token} className="border-2 border-ink bg-paper p-3 grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 items-center">
-            <span className="font-bold truncate">{o.buyer}</span>
-            <span className="font-extrabold tabular-nums">{nairaExact(Number(o.owed_kobo))}</span>
-            <span className={`font-tech text-[10px] uppercase ${o.days_overdue > 0 ? 'text-signal' : 'opacity-60'}`}>{o.days_overdue > 0 ? `${o.days_overdue} day${o.days_overdue === 1 ? '' : 's'} late` : o.oldest_due ? `Due ${day(o.oldest_due)}` : 'No due date'}{o.credit_invoices ? ' · credit' : ''}</span>
-            {o.phone ? <a href={waLink(o.phone, owedMessage(o, store, window.location.origin))} target="_blank" rel="noreferrer" className="justify-self-end label text-[10px] flex items-center gap-1 hover:text-signal"><MessageCircle className="w-3.5 h-3.5" aria-hidden /> Remind</a> : <span />}
+          <li key={o.token} className="border-2 border-ink bg-paper p-3 grid gap-2">
+            <span className="flex items-baseline justify-between gap-3 min-w-0">
+              <span className="font-bold truncate">{o.buyer}</span>
+              <span className="font-extrabold tabular-nums shrink-0">{nairaExact(Number(o.owed_kobo))}</span>
+            </span>
+            <span className={`font-tech text-[10px] uppercase ${o.days_overdue > 0 ? 'text-signal' : 'opacity-60'}`}>{o.days_overdue > 0 ? t('{n} days late', { n: o.days_overdue }) : o.oldest_due ? t('Due {day}', { day: day(o.oldest_due) }) : t('No due date')}{o.credit_invoices ? ` · ${t('on credit')}` : ''}</span>
+            {o.phone
+              ? <a href={waLink(o.phone, owedMessage(o, store, origin))} target="_blank" rel="noreferrer" className="h-11 flex items-center justify-center gap-2 bg-signal text-white label text-[11px] hover:bg-ink"><MessageCircle className="w-4 h-4" aria-hidden /> {t('Remind')}</a>
+              : <AddNumber merchantId={merchantId} name={o.buyer} label={t('Remind')} link={(ph) => waLink(ph, owedMessage({ ...o, phone: ph }, store, origin))} />}
           </li>
         ))}
       </ul>

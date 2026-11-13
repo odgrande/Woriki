@@ -96,6 +96,15 @@ export function pushMessage(kind: string, d: EmailData, site: string): PushMessa
       return null;
     case 'push_test':
       return { title: 'Woriki alerts are on', body: 'This phone will pop up like this the moment an order comes in.', url: `${site}/app/settings`, tag: 'push-test' };
+    // 7pm, to the owner (free): today's sales, and who is late paying, with a tap to remind them.
+    case 'daily_summary': {
+      const late = Number(d.overdue ?? 0), owed = Number(d.owed_kobo ?? 0), sold = Number(d.sales_kobo ?? 0);
+      if (!sold && !late && !Number(d.orders ?? 0)) return null;   // a quiet day: no pop-up, like the email
+      const body = late > 0
+        ? `${late} buyer${late === 1 ? '' : 's'} late paying you (${naira(owed)} owed). Tap to remind them.`
+        : owed > 0 ? `Buyers owe you ${naira(owed)}. Tap to see today.` : 'Tap to see who sold what today.';
+      return { title: `Today: ${naira(sold)} sold`, body, url: `${site}/app#today`, tag: 'daily-summary' };
+    }
     case 'store_message':
       return { title: `${d.buyer_name ?? 'A buyer'} replied`, body: (d.preview ?? '').slice(0, 140), url: `${site}/app/messages`, tag: 'messages' };
     default:

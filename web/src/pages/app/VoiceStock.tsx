@@ -5,6 +5,8 @@ import { supabase } from '../../lib/supabase';
 import { useMerchant } from '../../lib/merchant';
 import { naira } from '../../lib/money';
 import { savedWaLang, saveWaLang, waLink, WA_LANGS, type WaLang } from '../../lib/whatsapp';
+import { useAppT } from '../../lib/appLang';
+import AddNumber from '../../components/AddNumber';
 
 // The phone's own speech recognition (no cost to the seller). Not in the
 // standard DOM types yet, so only the parts we use are described here.
@@ -21,6 +23,8 @@ const Recognition = (): RecCtor | null => {
 };
 
 type Buyer = { name: string; phone: string };
+/** Who bought a paid sale: their name, and their number when Woriki knows it (links their buyer record). */
+export type SaleBuyer = { name: string; phone: string | null } | null;
 export type VoiceRow = { id: string; product: string; label: string; stock_on_hand: number; retail_price_kobo: number };
 const MOVES: [VoiceMove, string][] = [['sale', 'Sold'], ['restock', 'Arrived'], ['count', 'Counted']];
 const NO_MIC = 'Woriki can’t hear you yet. Tap the icon beside woriki.app in the address bar, open Permissions (or Site settings), set Microphone to Allow, then tap Speak again. Or type it below.';
@@ -43,13 +47,14 @@ function saveLearned(store: string, l: Learned) {
 }
 
 /**
- * Speak to record: "sold three gold earrings for nine thousand", or a sale on
- * credit, "Chidi carry 5 cartons lace, him go pay Friday". Keeps listening
+ * Speak to record: "sold three gold earrings for nine thousand", "Chidi buy 2 cartons for 40k",
+ * or a sale on credit, "Chidi carry 5 cartons lace, him go pay Friday". Keeps listening
  * through pauses until the seller taps Done (or a minute passes), shows what it
  * heard and what it understood, and saves nothing until the seller taps Save.
  */
-export function VoiceStock<T extends VoiceRow>({ storeId, rows, onSave, onChanged, onClose }: { storeId: string; rows: T[]; onSave: (row: T, kind: VoiceMove, n: number, amountKobo: number | null) => Promise<void>; onChanged?: () => void; onClose: () => void }) {
+export function VoiceStock<T extends VoiceRow>({ storeId, rows, onSave, onChanged, onClose }: { storeId: string; rows: T[]; onSave: (row: T, kind: VoiceMove, n: number, amountKobo: number | null, buyer: SaleBuyer) => Promise<void>; onChanged?: () => void; onClose: () => void }) {
   const { current } = useMerchant();
+  const { t } = useAppT();
   const Ctor = useMemo(Recognition, []);
   const rec = useRef<Rec | null>(null);
   const wanted = useRef(false);
@@ -86,7 +91,7 @@ export function VoiceStock<T extends VoiceRow>({ storeId, rows, onSave, onChange
       const guesses = Array.from({ length: most }, (_, k) => parts.map((p) => p[k] ?? p[0]).join(' ').trim()).filter(Boolean);
       const best = pickReading(guesses, rows, learned);
       if (best) { setHeard(best); setLine(best); }
-      else if (!gotSpeech && !failed) setErr(MIC_ERRORS['no-speech']);
+      else if (!gotSpeech && !failed) setErr(t(MIC_ERRORS['no-speech']));
     };
 
     const run = () => {
@@ -115,7 +120,7 @@ export function VoiceStock<T extends VoiceRow>({ storeId, rows, onSave, onChange
       r.onerror = (e) => {
         if (e.error === 'no-speech' || e.error === 'aborted') return; // a pause, or the seller stopped
         wanted.current = false; failed = true;
-        setErr(MIC_ERRORS[e.error] ?? 'Speech stopped. Tap Speak to try again, or type it below.');
+        setErr(t(MIC_ERRORS[e.error] ?? 'Speech stopped. Tap Speak to try again, or type it below.'));
       };
       // Phones stop listening on their own after a pause; start again until the seller taps Done.
       r.onend = () => {
@@ -127,35 +132,35 @@ export function VoiceStock<T extends VoiceRow>({ storeId, rows, onSave, onChange
       r.start();
     };
 
-    try { run(); setListening(true); } catch { wanted.current = false; setErr('Speech could not start. Type it below instead.'); }
+    try { run(); setListening(true); } catch { wanted.current = false; setErr(t('Speech could not start. Type it below instead.')); }
   }
 
   const submitTyped = (e: FormEvent) => { e.preventDefault(); if (typed.trim()) { setHeard(typed.trim()); setLine(typed.trim()); } };
 
   return (
-    <section aria-label="Speak to record" className="border-beam-b bg-paper px-5 lg:px-8 py-5 grid gap-4">
+    <section aria-label={t('Speak sale')} className="border-beam-b bg-paper px-5 lg:px-8 py-5 grid gap-4">
       <div className="flex flex-wrap items-center gap-3">
         {Ctor && (
           <button type="button" onClick={listen} aria-pressed={listening}
             className={`h-14 px-5 flex items-center gap-3 border-2 border-ink font-bold uppercase ${listening ? 'bg-signal border-signal text-white' : 'bg-ink text-concrete hover:bg-signal hover:border-signal'}`}>
             {listening ? <span className="w-3 h-3 bg-white rounded-full animate-pulse" aria-hidden /> : <Mic className="w-5 h-5" />}
-            {listening ? 'Listening… tap when done' : 'Tap and speak'}
+            {listening ? t('Listening… tap when done') : t('Tap and speak')}
           </button>
         )}
-        <button type="button" onClick={onClose} className="btn ml-auto">Close</button>
-        <p className="text-sm opacity-80 w-full max-w-[60ch]">Say it the way you talk: <i>“sold three gold earrings for nine thousand”</i>, <i>“Chidi carry 5 cartons lace, him go pay Friday”</i>, <i>“twenty turquoise don land”</i>. Take your time; it keeps listening until you tap.</p>
+        <button type="button" onClick={onClose} className="btn ml-auto">{t('Close')}</button>
+        <p className="text-sm opacity-80 w-full max-w-[60ch]">{t('Say it the way you talk:')} <i>“sold three gold earrings for nine thousand”</i>, <i>“Chidi carry 5 cartons lace, him go pay Friday”</i>, <i>“twenty turquoise don land”</i>. {t('Take your time; it keeps listening until you tap.')}</p>
       </div>
-      {!Ctor && <p className="text-sm">This browser can’t listen. Chrome on Android listens; on any phone you can type the same words here.</p>}
+      {!Ctor && <p className="text-sm">{t('This browser can’t listen. Chrome on Android listens; on any phone you can type the same words here.')}</p>}
       <form onSubmit={submitTyped} className="flex gap-2 max-w-xl">
-        <input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Or type it: Chidi carry 3 cartons, pay Friday" aria-label="Type what happened" className="field" />
-        <button className="btn whitespace-nowrap shrink-0">Read it</button>
+        <input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={t('Or type it: Chidi carry 3 cartons, pay Friday')} aria-label={t('Type what happened')} className="field" />
+        <button className="btn whitespace-nowrap shrink-0">{t('Read it')}</button>
       </form>
-      {heard && <p className="font-tech text-xs uppercase" aria-live="polite"><span className="opacity-60">Heard: </span>“{heard}”</p>}
+      {heard && <p className="font-tech text-xs uppercase" aria-live="polite"><span className="opacity-60">{t('Heard:')} </span>“{heard}”</p>}
       {err && <p role="alert" className="text-sm text-signal">{err}</p>}
       {line && !listening && (
         <Confirm key={line} line={line} rows={rows} learned={learned} buyers={buyers} store={{ id: storeId, name: current?.name ?? 'your store' }}
-          onSave={async (row, kind, n, amount, words) => {
-            await onSave(row, kind, n, amount);
+          onSave={async (row, kind, n, amount, words, buyer) => {
+            await onSave(row, kind, n, amount, buyer);
             // Remember how this seller says this item, so next time it is picked straight away.
             remember(words, row);
             setLine(null); setHeard(''); setTyped('');
@@ -174,7 +179,7 @@ const dayName = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString
 const shortDay = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-NG', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
 /** 325000 shows as 325,000: big wholesale sums are easier to check. */
 const grouped = (digits: string) => (digits === '' ? '' : Number(digits).toLocaleString('en-NG'));
-const phoneOk =(p: string) => /^\+?\d{10,15}$/.test(p.replace(/[\s().-]/g, ''));
+const phoneOk = (p: string) => /^\+?\d{10,15}$/.test(p.replace(/[\s().-]/g, ''));
 
 type Contacts = { select: (props: string[], opts: { multiple: boolean }) => Promise<{ name?: string[]; tel?: string[] }[]> };
 const contactPicker = (): Contacts | null => (navigator as unknown as { contacts?: Contacts }).contacts ?? null;
@@ -192,9 +197,10 @@ type Done = { buyer: string; phone: string; qty: number; item: string; owed: num
 /** What Woriki understood, every part changeable, saved only on Save. */
 function Confirm<T extends VoiceRow>({ line, rows, learned, buyers, store, onSave, onCredit, onCancel }: {
   line: string; rows: T[]; learned: Learned; buyers: Buyer[]; store: { id: string; name: string };
-  onSave: (row: T, kind: VoiceMove, n: number, amountKobo: number | null, words: string[]) => Promise<void>;
+  onSave: (row: T, kind: VoiceMove, n: number, amountKobo: number | null, words: string[], buyer: SaleBuyer) => Promise<void>;
   onCredit: (words: string[], row: T) => void; onCancel: () => void;
 }) {
+  const { t } = useAppT();
   const today = useMemo(lagosToday, []);
   const sale = useMemo(() => readSale(line, today), [line, today]);
   const p = useMemo(() => parseVoice(sale.rest), [sale]);
@@ -211,6 +217,8 @@ function Confirm<T extends VoiceRow>({ line, rows, learned, buyers, store, onSav
   const [due, setDue] = useState(sale.due ?? addDays(today, 7));
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  // Selling more than was counted: asked once, then saved (the item shows "recount").
+  const [over, setOver] = useState(false);
   const [done, setDone] = useState<Done | null>(null);
   const [lang, setLang] = useState<WaLang>(savedWaLang);
   const row = rows.find((r) => r.id === id);
@@ -240,59 +248,66 @@ function Confirm<T extends VoiceRow>({ line, rows, learned, buyers, store, onSav
     e.preventDefault();
     setErr(null);
     const n = Number(qty);
-    if (!kind) { setErr('Pick what happened: sold, arrived or counted.'); return; }
-    if (!row) { setErr('Pick the item.'); return; }
-    if (qty === '' || !Number.isInteger(n) || n < 0 || (kind !== 'count' && n === 0)) { setErr('Enter how many pieces.'); return; }
-    if (kind === 'sale' && n > Math.max(row.stock_on_hand, 0)) { setErr(`Only ${Math.max(row.stock_on_hand, 0)} on hand for this item. Check the item and the number.`); return; }
+    if (!kind) { setErr(t('Pick what happened: sold, arrived or counted.')); return; }
+    if (!row) { setErr(t('Pick the item.')); return; }
+    if (qty === '' || !Number.isInteger(n) || n < 0 || (kind !== 'count' && n === 0)) { setErr(t('Enter how many pieces.')); return; }
+    // More than was counted (a new item starts at 0): the sale still counts; the trader recounts later.
+    if (kind === 'sale' && n > Math.max(row.stock_on_hand, 0) && !over) { setOver(true); return; }
+    if (later && kind === 'sale' && phone.trim() && !phoneOk(phone)) { setErr(t('Check the number, like 0803 123 4567.')); return; }
     if (kind !== 'sale' || !later) {
       setBusy(true);
-      await onSave(row, kind, n, kind === 'sale' ? amount * 100 : null, p.words);
+      const who: SaleBuyer = kind === 'sale' && buyer.trim() ? { name: buyer.trim(), phone: phoneOk(phone) ? phone.trim() : null } : null;
+      await onSave(row, kind, n, kind === 'sale' ? amount * 100 : null, p.words, who);
       setBusy(false);
       return;
     }
     // On credit: an invoice marked "goods given now". Sending it takes the stock off and puts the buyer in Who owes me.
-    if (!buyer.trim()) { setErr('Who took the goods? Type or say their name.'); return; }
-    if (!phoneOk(phone)) { setErr('Add the buyer’s WhatsApp number, so Woriki can keep their record and remind them.'); return; }
-    if (!(amount > 0)) { setErr('How much does the buyer owe?'); return; }
-    if (!due || due < today) { setErr('Pick the day they will pay.'); return; }
-    if (!navigator.onLine) { setErr('A sale on credit needs internet. Paid sales still save without it.'); return; }
+    if (!buyer.trim()) { setErr(t('Who took the goods? Type or say their name.')); return; }
+    if (!(amount > 0)) { setErr(t('How much does the buyer owe?')); return; }
+    if (!due || due < today) { setErr(t('Pick the day they will pay.')); return; }
+    if (!navigator.onLine) { setErr(t('A sale on credit needs internet. Paid sales still save without it.')); return; }
     setBusy(true);
     const total = Math.round(amount * 100);
     const unit = Math.ceil(total / n);
     const item = `${row.product}${row.label && row.label !== 'Default' ? ` · ${row.label}` : ''}`;
     const { data: inv, error } = await supabase!.rpc('save_invoice', { p_merchant: store.id, p_id: null, p: {
-      buyer_name: buyer.trim(), buyer_phone: phone.trim(), issue_date: today, due_date: due,
+      buyer_name: buyer.trim(), buyer_phone: phone.trim() || null, issue_date: today, due_date: due,
       discount_kobo: unit * n - total, delivery_kobo: 0, vat_percent: 0, take_stock: true, credit: true,
       lines: [{ variant_id: row.id, description: item, quantity: n, unit_price_kobo: unit }],
     } });
-    if (error) { setBusy(false); setErr(creditError(error.message)); return; }
+    if (error) { setBusy(false); setErr(t(creditError(error.message))); return; }
     const { data: sent, error: e2 } = await supabase!.rpc('send_invoice', { p_id: (inv as { id: string }).id });
     setBusy(false);
-    if (e2) { setErr(`Saved as invoice ${(inv as { number: string }).number}, but the stock did not come off yet. Open Invoices and tap Send.`); return; }
+    if (e2) { setErr(t('Saved as invoice {number}, but the stock did not come off yet. Open Invoices and tap Send.', { number: (inv as { number: string }).number })); return; }
     setDone({ buyer: buyer.trim(), phone: phone.trim(), qty: n, item, owed: total, due, link: (sent as { link: string }).link, left: row.stock_on_hand - n });
     onCredit(p.words, row);
   }
 
   if (done) {
+    const first = done.buyer.split(/\s+/)[0];
     const text = creditMessage(lang, { ...done, store: store.name });
     return (
       <div className="border-2 border-ink bg-concrete grid max-w-2xl" role="status">
-        <div className="bg-ink text-concrete px-4 py-3 label text-[11px]">Saved · on credit</div>
+        <div className="bg-ink text-concrete px-4 py-3 label text-[11px]">{t('Saved · on credit')}</div>
         <div className="p-4 grid gap-3">
-          <p className="text-2xl font-extrabold uppercase tracking-tight leading-tight">{done.buyer} owes {naira(done.owed)}</p>
-          <p className="text-sm">To pay by <b>{dayName(done.due)}</b>. {done.qty} × {done.item} came off your stock ({done.left} left). {done.buyer.split(/\s+/)[0]} is on Who owes me until they pay.</p>
-          <a href={waLink(done.phone, text)} target="_blank" rel="noreferrer"
-            className="h-14 px-5 flex items-center justify-center gap-3 bg-signal text-white font-bold uppercase hover:bg-ink">
-            <MessageCircle className="w-5 h-5" aria-hidden /> Send {done.buyer.split(/\s+/)[0]} the invoice on WhatsApp
-          </a>
+          <p className="text-2xl font-extrabold uppercase tracking-tight leading-tight">{t('{name} owes {amount}', { name: done.buyer, amount: naira(done.owed) })}</p>
+          <p className="text-sm">{t('To pay by {day}. {qty} × {item} came off your stock ({left} left). {name} is on Who owes me until they pay.', { day: dayName(done.due), qty: done.qty, item: done.item, left: done.left, name: first })}</p>
+          {done.phone ? (
+            <a href={waLink(done.phone, text)} target="_blank" rel="noreferrer"
+              className="h-14 px-5 flex items-center justify-center gap-3 bg-signal text-white font-bold uppercase hover:bg-ink">
+              <MessageCircle className="w-5 h-5" aria-hidden /> {t('Send {name} the invoice on WhatsApp', { name: first })}
+            </a>
+          ) : (
+            <AddNumber merchantId={store.id} name={done.buyer} link={(ph) => waLink(ph, text)} label={t('Send {name} the invoice on WhatsApp', { name: first })} />
+          )}
           <div className="flex flex-wrap items-center gap-2 text-sm">
-            <span className="muted">Message in</span>
+            <span className="muted">{t('Message in')}</span>
             {WA_LANGS.map((l) => (
               <button key={l.v} type="button" onClick={() => { setLang(l.v); saveWaLang(l.v); }} aria-pressed={lang === l.v}
                 className={`px-3 h-9 border-2 border-ink label text-[10px] ${lang === l.v ? 'bg-ink text-concrete' : 'hover:bg-paper'}`}>{l.label}</button>
             ))}
           </div>
-          <button type="button" onClick={onCancel} className="btn justify-self-start">Record another sale</button>
+          <button type="button" onClick={onCancel} className="btn justify-self-start">{t('Record another sale')}</button>
         </div>
       </div>
     );
@@ -300,70 +315,81 @@ function Confirm<T extends VoiceRow>({ line, rows, learned, buyers, store, onSav
 
   const big = 'h-12 px-3 flex-1 label text-[11px] border-2 border-ink';
   return (
-    <form onSubmit={save} className="border-2 border-ink bg-concrete p-4 grid gap-4 max-w-2xl" aria-label="Check and save">
-      <p className="label text-[11px]">Check, then save</p>
-      <div className="flex border-2 border-ink bg-paper -m-0.5" role="radiogroup" aria-label="What happened">
+    <form onSubmit={save} className="border-2 border-ink bg-concrete p-4 grid gap-4 max-w-2xl" aria-label={t('Check, then save')}>
+      <p className="label text-[11px]">{t('Check, then save')}</p>
+      <div className="flex border-2 border-ink bg-paper -m-0.5" role="radiogroup" aria-label={t('What happened')}>
         {MOVES.map(([k, l]) => (
-          <button type="button" key={k} role="radio" aria-checked={kind === k} onClick={() => setKind(k)}
-            className={`h-12 flex-1 label text-[11px] ${kind === k ? 'bg-ink text-concrete' : 'hover:bg-concrete'}`}>{l}</button>
+          <button type="button" key={k} role="radio" aria-checked={kind === k} onClick={() => { setKind(k); setOver(false); }}
+            className={`h-12 flex-1 label text-[11px] ${kind === k ? 'bg-ink text-concrete' : 'hover:bg-concrete'}`}>{t(l)}</button>
         ))}
       </div>
       <label className="grid gap-1">
-        <span className="muted">Item{matches.length === 0 ? ': none matched what was said, pick it (Woriki remembers your words next time)' : ''}</span>
-        <select value={id} onChange={(e) => setId(e.target.value)} className="field h-12">
-          <option value="">Pick the item</option>
-          {matches.length > 0 && <optgroup label="Best match">{matches.map((r) => <option key={r.id} value={r.id}>{r.product} · {r.label} ({r.stock_on_hand} on hand)</option>)}</optgroup>}
-          <optgroup label={matches.length ? 'Other items' : 'All items'}>{others.map((r) => <option key={r.id} value={r.id}>{r.product} · {r.label}</option>)}</optgroup>
+        <span className="muted">{matches.length === 0 ? t('Item: none matched what was said, pick it (Woriki remembers your words next time)') : t('Item')}</span>
+        <select value={id} onChange={(e) => { setId(e.target.value); setOver(false); }} className="field h-12">
+          <option value="">{t('Pick the item')}</option>
+          {matches.length > 0 && <optgroup label={t('Best match')}>{matches.map((r) => <option key={r.id} value={r.id}>{r.product} · {r.label} ({t('{n} on hand', { n: r.stock_on_hand })})</option>)}</optgroup>}
+          <optgroup label={matches.length ? t('Other items') : t('All items')}>{others.map((r) => <option key={r.id} value={r.id}>{r.product} · {r.label}</option>)}</optgroup>
         </select>
       </label>
       <div className="grid grid-cols-2 gap-3">
-        <label className="grid gap-1"><span className="muted">{kind === 'count' ? 'Pieces counted' : 'Pieces'}</span>
-          <input inputMode="numeric" value={qty} onChange={(e) => setQty(e.target.value.replace(/\D/g, ''))} aria-label="Pieces" placeholder="0" className="field h-12 text-center text-lg font-bold" /></label>
+        <label className="grid gap-1"><span className="muted">{kind === 'count' ? t('Pieces counted') : t('Pieces')}</span>
+          <input inputMode="numeric" value={qty} onChange={(e) => { setQty(e.target.value.replace(/\D/g, '')); setOver(false); }} aria-label={t('Pieces')} placeholder="0" className="field h-12 text-center text-lg font-bold" /></label>
         {kind === 'sale' && (
-          <label className="grid gap-1"><span className="muted">{later ? 'They owe ₦' : 'Money received ₦'}</span>
-            <input inputMode="numeric" value={grouped(paid ?? String(suggested))} onChange={(e) => setPaid(e.target.value.replace(/\D/g, ''))} aria-label={later ? 'Amount owed, naira' : 'Money received, naira'} className="field h-12 text-right text-lg font-bold tabular-nums" /></label>
+          <label className="grid gap-1"><span className="muted">{later ? t('They owe ₦') : t('Money received ₦')}</span>
+            <input inputMode="numeric" value={grouped(paid ?? String(suggested))} onChange={(e) => setPaid(e.target.value.replace(/\D/g, ''))} aria-label={later ? t('They owe ₦') : t('Money received ₦')} className="field h-12 text-right text-lg font-bold tabular-nums" /></label>
         )}
       </div>
       {kind === 'sale' && (
-        <div className="grid grid-cols-2 gap-0" role="radiogroup" aria-label="Paid now or later">
-          <button type="button" role="radio" aria-checked={!later} onClick={() => setLater(false)} className={`${big} ${!later ? 'bg-ink text-concrete' : 'hover:bg-paper'}`}>Paid now</button>
-          <button type="button" role="radio" aria-checked={later} onClick={() => setLater(true)} className={`${big} -ml-0.5 ${later ? 'bg-signal border-signal text-white' : 'hover:bg-paper'}`}>Will pay later</button>
+        <div className="grid grid-cols-2 gap-0" role="radiogroup" aria-label={t('Paid now or later')}>
+          <button type="button" role="radio" aria-checked={!later} onClick={() => setLater(false)} className={`${big} ${!later ? 'bg-ink text-concrete' : 'hover:bg-paper'}`}>{t('Paid now')}</button>
+          <button type="button" role="radio" aria-checked={later} onClick={() => setLater(true)} className={`${big} -ml-0.5 ${later ? 'bg-signal border-signal text-white' : 'hover:bg-paper'}`}>{t('Will pay later')}</button>
         </div>
       )}
-      {kind === 'sale' && later && (
+      {kind === 'sale' && (
         <fieldset className="grid gap-3 border-2 border-ink p-3">
-          <legend className="label text-[10px] px-1">Who owes you</legend>
-          <input value={buyer} onChange={(e) => changeBuyer(e.target.value)} list="woriki-buyers" maxLength={120} placeholder="Buyer’s name" aria-label="Buyer’s name" className="field h-12" />
+          <legend className="label text-[10px] px-1">{later ? t('Who owes you') : t('Who bought (optional)')}</legend>
+          <input value={buyer} onChange={(e) => changeBuyer(e.target.value)} list="woriki-buyers" maxLength={120} placeholder={t('Buyer’s name')} aria-label={t('Buyer’s name')} className="field h-12" />
           <datalist id="woriki-buyers">{buyers.slice(0, 300).map((b) => <option key={b.phone} value={b.name}>{b.phone}</option>)}</datalist>
-          <div className="flex gap-2">
-            <input value={phone} onChange={(e) => setPhone(e.target.value)} type="tel" inputMode="tel" autoComplete="tel" placeholder="WhatsApp number, e.g. 0803 123 4567" aria-label="Buyer’s WhatsApp number" className="field h-12 min-w-0" />
-            {picker && <button type="button" onClick={pickContact} className="btn h-12 shrink-0 flex items-center gap-2" aria-label="Pick from your contacts"><BookUser className="w-5 h-5" aria-hidden /><span className="hidden sm:inline">Contacts</span></button>}
-          </div>
-          {known && known.name === buyer && known.phone === phone && <p className="text-xs opacity-70">Your buyer {known.name}, number from your records.</p>}
-          <div className="grid gap-1">
-            <span className="muted">Will pay by</span>
-            <div className="flex flex-wrap gap-2">
-              {chips.map((d) => (
-                <button key={d} type="button" onClick={() => setDue(d)} aria-pressed={due === d}
-                  className={`h-11 px-3 border-2 border-ink label text-[10px] ${due === d ? 'bg-ink text-concrete' : 'hover:bg-paper'}`}>
-                  {d === addDays(today, 1) ? 'Tomorrow' : shortDay(d)}
-                </button>
-              ))}
-              <input type="date" value={due} min={today} onChange={(e) => setDue(e.target.value)} aria-label="Pay day" className="field h-11 w-auto" />
-            </div>
-          </div>
+          {later && (
+            <>
+              <div className="flex gap-2">
+                <input value={phone} onChange={(e) => setPhone(e.target.value)} type="tel" inputMode="tel" autoComplete="tel" placeholder={t('WhatsApp number (you can add it later)')} aria-label={t('Buyer’s WhatsApp number')} className="field h-12 min-w-0" />
+                {picker && <button type="button" onClick={pickContact} className="btn h-12 shrink-0 flex items-center gap-2" aria-label={t('Pick from your contacts')}><BookUser className="w-5 h-5" aria-hidden /></button>}
+              </div>
+              {known && known.name === buyer && known.phone === phone && <p className="text-xs opacity-70">{t('Your buyer {name}, number from your records.', { name: known.name })}</p>}
+              <div className="grid gap-1">
+                <span className="muted">{t('Will pay by')}</span>
+                <div className="flex flex-wrap gap-2">
+                  {chips.map((d) => (
+                    <button key={d} type="button" onClick={() => setDue(d)} aria-pressed={due === d}
+                      className={`h-11 px-3 border-2 border-ink label text-[10px] ${due === d ? 'bg-ink text-concrete' : 'hover:bg-paper'}`}>
+                      {d === addDays(today, 1) ? t('Tomorrow') : shortDay(d)}
+                    </button>
+                  ))}
+                  <input type="date" value={due} min={today} onChange={(e) => setDue(e.target.value)} aria-label={t('Pay day')} className="field h-11 w-auto" />
+                </div>
+              </div>
+            </>
+          )}
         </fieldset>
       )}
       {row && kind && qty !== '' && (
         <p className="text-sm">
-          {kind === 'sale' ? `${row.stock_on_hand} on hand becomes ${row.stock_on_hand - Number(qty)}.` : kind === 'restock' ? `${row.stock_on_hand} on hand becomes ${row.stock_on_hand + Number(qty)}.` : `The count is set to ${qty} (was ${row.stock_on_hand}).`}
-          {kind === 'sale' && later && buyer.trim() && amount > 0 ? ` ${buyer.trim()} owes you ${naira(amount * 100)}.` : ''}
+          {kind === 'sale' ? t('{from} on hand becomes {to}.', { from: row.stock_on_hand, to: row.stock_on_hand - Number(qty) })
+            : kind === 'restock' ? t('{from} on hand becomes {to}.', { from: row.stock_on_hand, to: row.stock_on_hand + Number(qty) })
+            : t('The count is set to {n} (was {was}).', { n: qty, was: row.stock_on_hand })}
+          {kind === 'sale' && later && buyer.trim() && amount > 0 ? ` ${t('{name} owes you {amount}.', { name: buyer.trim(), amount: naira(amount * 100) })}` : ''}
+        </p>
+      )}
+      {over && row && (
+        <p role="alert" className="text-sm border-l-4 border-signal pl-3">
+          {t('Woriki has only {n} counted for this item. Tap Save anyway to record the sale; count your stock when you can.', { n: Math.max(row.stock_on_hand, 0) })}
         </p>
       )}
       {err && <p role="alert" className="text-sm text-signal">{err}</p>}
       <div className="grid grid-cols-[1fr_auto] gap-2">
-        <button disabled={busy} className="h-14 bg-ink text-concrete font-bold uppercase hover:bg-signal disabled:opacity-60">{busy ? 'Saving…' : 'Save'}</button>
-        <button type="button" onClick={onCancel} className="btn h-14">Not right</button>
+        <button disabled={busy} className="h-14 bg-ink text-concrete font-bold uppercase hover:bg-signal disabled:opacity-60">{busy ? t('Saving…') : over ? t('Save anyway') : t('Save')}</button>
+        <button type="button" onClick={onCancel} className="btn h-14">{t('Not right')}</button>
       </div>
     </form>
   );

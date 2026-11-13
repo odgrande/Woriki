@@ -47,7 +47,8 @@ export function useSetup(current: Merchant | null) {
     { label: 'A social account (Instagram, TikTok…)', done: s.socials, to: '/app/settings' },
     { label: 'Your shop or pickup point', done: s.location, to: '/app/settings' },
     // Card payments (Bachs identity check) are optional now, in Advanced: not a step every shop must finish.
-    { label: current.approval === 'declined' ? 'Approved by Woriki (not yet: see why above)' : 'Approved by Woriki', done: (current.approval ?? 'approved') === 'approved', to: null },
+    // A finished store opens at once; Woriki reviews it afterwards. Only a declined store is closed.
+    { label: current.approval === 'declined' ? 'Not approved by Woriki (see why above)' : 'Open to buyers', done: current.approval !== 'declined', to: null },
   ];
   const finished = items.filter((i) => i.need).every((i) => i.done);
   return { items, finished, percent: Math.round((items.filter((i) => i.done).length / items.length) * 100) };
@@ -118,8 +119,8 @@ export function GoingLiveStrip() {
   if (current.approval === 'pending') {
     return (
       <div className="border-beam-b bg-ink text-concrete px-5 lg:px-8 py-3 flex flex-wrap items-center gap-x-4 gap-y-1">
-        <span className="font-extrabold uppercase flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-full bg-[#F5B800]" aria-hidden /> Waiting for Woriki approval</span>
-        <span className="text-sm opacity-80 flex-1 min-w-[220px]">Your store is finished. Woriki checks every new store, usually within a day, and emails you. Keep going meanwhile: design, delivery, payouts.</span>
+        <span className="font-extrabold uppercase flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-full bg-emerald-500" aria-hidden /> Your store is open</span>
+        <span className="text-sm opacity-80 flex-1 min-w-[220px]">Buyers can see your store and order now: share your link. Woriki also looks at every new store, and emails you if anything needs fixing.</span>
       </div>
     );
   }

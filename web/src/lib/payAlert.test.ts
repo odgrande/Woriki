@@ -48,3 +48,11 @@ test('finds the order or invoice the money is for', () => {
   assert.equal(matchPayment(10_000_000, orders, invoices, 'MAMA NGOZI STORES')[0].how, 'part');
   assert.deepEqual(matchPayment(1_234_500, orders, invoices), []);
 });
+
+test('an amount typed by the trader (app alerts cannot be copied)', () => {
+  assert.deepEqual(readAlert('150014'), { amountKobo: 15_001_400, credit: true, from: null });
+  assert.equal(readAlert(' 150,014 ').amountKobo, 15_001_400);
+  assert.equal(readAlert('₦150,014.50').amountKobo, 15_001_450);
+  assert.equal(readAlert('0').amountKobo, null);
+  assert.equal(readAlert('hello 150014').amountKobo, null);
+});

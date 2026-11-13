@@ -11,6 +11,7 @@ import { STATES } from '../store/ui';
 import { Completion, LiveSwitch } from './GoingLive';
 import DeleteStore from './DeleteStore';
 import { NewsSetting } from '../../components/NewsConsent';
+import BankDetails from '../../components/BankDetails';
 import { SellerPhoneAlerts } from '../../components/PhoneAlerts';
 import { NeedsAuthenticator, SignInSecurity } from '../../components/Authenticator';
 import { useStrength } from '../../lib/security';
@@ -155,8 +156,8 @@ export default function Settings() {
         <fieldset className="grid gap-3 border-beam bg-paper p-4">
           <legend className="label text-[10px] px-1">WhatsApp orders paid to you directly</legend>
           <p className="text-sm opacity-75">Until your own payment account is active, buyers send their order to your WhatsApp and pay you directly. Woriki never takes or holds that money; it saves the order, holds the pieces and tracks it.</p>
-          <label className="grid gap-1"><span className="label text-[10px]">How buyers pay you · added to your WhatsApp reply</span>
-            <textarea disabled={!owner} value={payNote} onChange={(e) => setPayNote(e.target.value)} maxLength={300} rows={2} placeholder="e.g. Transfer to GTBank 0123456789, Ada Beads Ltd" className={input} /></label>
+          <div className="grid gap-1"><span className="label text-[10px]">Where buyers pay you · added to your WhatsApp messages and invoices</span>
+            <BankDetails disabled={!owner} value={payNote} onChange={setPayNote} input={input} /></div>
           <label className="grid gap-1 max-w-xs"><span className="label text-[10px]">Hold their pieces for</span>
             <select disabled={!owner} value={directHold} onChange={(e) => setDirectHold(e.target.value)} className={input}>
               {[6, 12, 24, 48, 72].map((h) => <option key={h} value={h}>{h} hours</option>)}

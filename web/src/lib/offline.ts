@@ -12,6 +12,8 @@ export type PendingMove = {
   note: string | null;
   /** Stall sales: the money received, in kobo. */
   amount_kobo?: number | null;
+  /** A paid sale's buyer, and their number when known (links their buyer record). */
+  buyer?: string | null; buyer_phone?: string | null;
   label: string; // shown in the queue while waiting
   at: string;
 };
@@ -44,6 +46,8 @@ export async function flush(merchantId: string): Promise<{ sent: number; rejecte
       const { error } = await supabase.rpc('record_stock_movement', {
         p_variant_id: move.variant_id, p_delta: move.delta, p_reason: move.reason,
         p_channel: 'shop', p_client_op_id: move.client_op_id, p_note: move.note, p_amount_kobo: move.amount_kobo ?? null,
+        // Sent only with a buyer, so a sale without one never depends on the newer database.
+        ...(move.buyer ? { p_buyer: move.buyer, p_buyer_phone: move.buyer_phone ?? null } : {}),
       });
       if (error && !error.code) break; // network: keep it and try later
       if (error) rejected++; else sent++;

@@ -13,9 +13,14 @@ import { PageHead } from './AppLayout';
 import { useCustomers, useOrders, useProducts, useStallSales } from './data';
 import { Completion } from './GoingLive';
 import HomeButtons from './HomeButtons';
+import OwesToday from './OwesToday';
+import TodaySoFar from './TodaySoFar';
+import { useAppT } from '../../lib/appLang';
+import AppLangPicker from '../../components/AppLangPicker';
 
 export default function Today() {
   const { current } = useMerchant();
+  const { t } = useAppT();
   const products = useProducts(current?.id);
   const orders = useOrders(current?.id);
   const customers = useCustomers(current?.id);
@@ -44,10 +49,10 @@ export default function Today() {
   if (products.data && products.data.length === 0) {
     return (
       <>
-        <PageHead title="Today" />
+        <PageHead title={t('Today')} guide="home-buttons" />
         <div className="p-5 lg:p-8 max-w-xl grid gap-4">
-          <p className="text-2xl font-extrabold uppercase tracking-tight">Add your first product to start selling.</p>
-          <Link to={'/app/products/new'} className="btn btn-accent justify-self-start"><Plus className="w-4 h-4" /> Add a product</Link>
+          <p className="text-2xl font-extrabold uppercase tracking-tight">{t('Add your first product to start selling.')}</p>
+          <Link to={'/app/products/new'} className="btn btn-accent justify-self-start"><Plus className="w-4 h-4" /> {t('Add a product')}</Link>
         </div>
       </>
     );
@@ -56,28 +61,30 @@ export default function Today() {
   const thisMonth = all.filter((o) => PAID.includes(o.status) && new Date(o.created_at).getMonth() === new Date().getMonth() && new Date(o.created_at).getFullYear() === new Date().getFullYear()).length;
   return (
     <>
-      <PageHead title="Today" sub={`${naira(today)} paid today`} />
+      <PageHead title={t('Today')} guide="home-buttons" sub={t('{amount} paid today', { amount: naira(today) })}><AppLangPicker /></PageHead>
       <HomeButtons toSend={toSend} low={low} />
       {awaitingDirect > 0 && (
         <Link to="/app/alert" className="flex items-center justify-between gap-3 px-5 lg:px-8 py-4 bg-paper border-beam-b hover:bg-ink hover:text-concrete min-h-[56px]">
-          <span className="grid"><span className="font-extrabold uppercase">Money don enter? Check bank alert</span><span className="font-tech text-[11px] uppercase opacity-70">{awaitingDirect} order{awaitingDirect === 1 ? '' : 's'} waiting for your payment</span></span>
+          <span className="grid"><span className="font-extrabold uppercase">{t('Money don enter? Check bank alert')}</span><span className="font-tech text-[11px] uppercase opacity-70">{awaitingDirect === 1 ? t('1 order waiting for your payment') : t('{n} orders waiting for your payment', { n: awaitingDirect })}</span></span>
           <ArrowUpRight className="w-5 h-5 shrink-0" aria-hidden />
         </Link>
       )}
       {requests > 0 && (
         <Link to="/app/wholesalers" className="flex items-center justify-between gap-3 px-5 lg:px-8 py-4 bg-ink text-concrete border-beam-b hover:bg-signal hover:text-white min-h-[56px]">
-          <span className="font-extrabold uppercase">{requests} wholesaler request{requests === 1 ? '' : 's'} waiting</span>
+          <span className="font-extrabold uppercase">{requests === 1 ? t('1 wholesaler request waiting') : t('{n} wholesaler requests waiting', { n: requests })}</span>
           <ArrowUpRight className="w-5 h-5 shrink-0" aria-hidden />
         </Link>
       )}
+      {current && <OwesToday merchant={current} />}
+      {current && <TodaySoFar merchant={current} refreshKey={orders.data} />}
       <Completion compact />
-      {current && <MoneyAndStock merchant={current} />}
       {/* Everything else, for the days the owner wants the full picture. */}
       <details className="group/more border-beam-b">
         <summary className="px-5 lg:px-8 py-4 min-h-[56px] cursor-pointer select-none flex items-center justify-between gap-3 hover:bg-paper">
-          <span className="label text-[11px]">More numbers · sales, buyers, top sellers</span>
-          <span className="label text-[10px] group-open/more:hidden">Open</span><span className="label text-[10px] hidden group-open/more:inline">Close</span>
+          <span className="label text-[11px]">{t('More numbers · profit, sales, buyers, top sellers')}</span>
+          <span className="label text-[10px] group-open/more:hidden">{t('Open')}</span><span className="label text-[10px] hidden group-open/more:inline">{t('Close')}</span>
         </summary>
+      {current && <MoneyAndStock merchant={current} />}
       {/* Beamed cells, like the rest of Woriki: one 2px grid, no floating cards. */}
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-0.5 bg-ink border-beam-t border-beam-b">
         <Stat label="Orders to pack" value={toPack} to="/app/orders" hot={toPack > 0} />

@@ -23,6 +23,8 @@ import { AuthenticatorGate } from '../../components/Authenticator';
 import { recordSignIn, useStrength } from '../../lib/security';
 import { resyncSellerAlerts } from '../../lib/push';
 import InstallApp from '../../components/InstallApp';
+import AppLangPicker from '../../components/AppLangPicker';
+import { useAppT } from '../../lib/appLang';
 
 type Restrictions = { user: { status: string; reason: string | null; until: string | null } | null; stores: { id: string; name: string; status: string; reason: string | null }[] };
 
@@ -159,12 +161,13 @@ function Shell() {
     ? { dot: 'bg-signal', text: pending ? `Offline · ${pending} saved on this phone` : 'Offline · changes save on this phone' }
     : pending ? { dot: 'bg-amber-400 animate-pulse', text: `Sending ${pending} change${pending > 1 ? 's' : ''}…` } : { dot: 'bg-emerald-500', text: 'Online · stock is up to date' };
 
+  const { t, lang } = useAppT();
   // Staff see only the pages the owner lets them use.
   const allowed = (i: Item) => !i.perm || can(current, i.perm);
   const navList = (items: Item[]) => items.filter(allowed).map(({ to, label, icon: Icon, end }) => (
     <NavLink key={to} to={to} end={end} data-tour={to}
       className={({ isActive }) => `flex items-center gap-3 px-5 py-3.5 border-b-2 border-ink label text-[11px] ${isActive ? 'bg-ink text-concrete' : 'hover:bg-paper'}`}>
-      <Icon className="w-4 h-4" /> {label}
+      <Icon className="w-4 h-4" /> {t(label)}
       {to === '/app/messages' && unread > 0 && <span className="ml-auto bg-signal text-white min-w-6 h-6 px-1.5 grid place-items-center text-[10px] tabular-nums" aria-label={`${unread} unread`}>{unread}</span>}
     </NavLink>
   ));
@@ -191,6 +194,7 @@ function Shell() {
       <p className="px-5 pt-5 pb-2 label text-[10px] opacity-50 border-b-2 border-ink">Advanced · optional</p>
       <nav aria-label="Advanced">{navList(advanced)}</nav>
       <div className="mt-auto border-t-2 border-ink label text-[11px]">
+        <AppLangPicker className="px-5 py-2.5 border-b-2 border-ink normal-case" />
         {current && <a href={`/s/${current.slug}`} target="_blank" rel="noreferrer" className="flex items-center gap-3 px-5 py-3.5 border-b-2 border-ink hover:bg-paper"><ExternalLink className="w-4 h-4" /> View my store</a>}
         <button onClick={() => { setDrawer(false); setTour(true); }} className="w-full flex items-center gap-3 px-5 py-3.5 border-b-2 border-ink hover:bg-paper text-left"><Compass className="w-4 h-4" /> Take the tour</button>
         <button onClick={toggleTheme} className="w-full flex items-center gap-3 px-5 py-3.5 border-b-2 border-ink hover:bg-paper text-left">
@@ -202,7 +206,7 @@ function Shell() {
   );
 
   return (
-    <div data-theme={theme} className="min-h-screen bg-concrete text-rebar lg:grid lg:grid-cols-[248px_1fr]">
+    <div data-theme={theme} data-applang={lang} className="min-h-screen bg-concrete text-rebar lg:grid lg:grid-cols-[248px_1fr]">
       <IdleSignOut minutes={60} />
       <aside className="hidden lg:block sticky top-0 h-screen border-r-2 border-ink overflow-y-auto">{sidebar}</aside>
 
@@ -256,10 +260,10 @@ function Shell() {
         {tabs.filter(allowed).map(({ to, label, icon: Icon, end }) => (
           <NavLink key={to} to={to} end={end} data-tour={to}
             className={({ isActive }) => `flex flex-col items-center justify-center gap-1 font-tech text-[9px] uppercase ${isActive ? 'bg-ink text-concrete' : ''}`}>
-            <Icon className="w-5 h-5" /> {label}
+            <Icon className="w-5 h-5" /> {t(label)}
           </NavLink>
         ))}
-        <button onClick={() => setDrawer(true)} className="flex flex-col items-center justify-center gap-1 font-tech text-[9px] uppercase"><MenuIcon className="w-5 h-5" /> More</button>
+        <button onClick={() => setDrawer(true)} className="flex flex-col items-center justify-center gap-1 font-tech text-[9px] uppercase"><MenuIcon className="w-5 h-5" /> {t('More')}</button>
       </nav>
     </div>
   );
@@ -344,7 +348,7 @@ function FinishStore() {
   return (
     <div className="border-beam-b bg-signal text-white px-5 lg:px-8 py-3 grid gap-2">
       <p className="font-extrabold uppercase">Finish your store to start selling · {left.length} {left.length === 1 ? 'step' : 'steps'} left</p>
-      <p className="text-sm -mt-1 opacity-90">Buyers and Woriki Market see your store, and it takes payments, once these are done and Woriki has approved it (usually within a day).</p>
+      <p className="text-sm -mt-1 opacity-90">Your store opens to buyers as soon as these are done. Share your link straight away.</p>
       <ul className="grid sm:flex sm:flex-wrap gap-2">
         {left.map((s) => (
           <li key={s.label} className="flex items-center justify-between gap-3 bg-black/15 px-3 py-2 sm:min-w-[240px]">

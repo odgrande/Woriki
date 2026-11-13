@@ -47,6 +47,12 @@
   .no-scrollbar::-webkit-scrollbar { display: none; }
   .tag   { @apply font-tech text-xs uppercase border border-current px-2 py-1 inline-block; }
 
+  /* Dashboard in Yorùbá, Hausa or Igbo: Space Mono has none of their letters (ẹ, ọ, ṣ, ɓ, ƙ, ụ…), so the mono
+     labels, buttons and fields use Inter there, and stay readable. */
+  [data-applang="yo"] :is(.font-tech, .label, .btn, .field, .muted, .tag),
+  [data-applang="ha"] :is(.font-tech, .label, .btn, .field, .muted, .tag),
+  [data-applang="ig"] :is(.font-tech, .label, .btn, .field, .muted, .tag) { font-family: Inter, system-ui, sans-serif; letter-spacing: 0.02em; }
+
   /* Mono at rest, colour on hover: the template's photo treatment. */
   .mono-img { filter: grayscale(100%) contrast(110%); transition: filter .1s linear, transform .5s ease; }
   .group:hover .mono-img, .mono-img:hover { filter: grayscale(0%) contrast(100%); }

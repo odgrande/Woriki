@@ -260,7 +260,6 @@ function OrderRow({ o, onChange, picked, onPick, shipping, flag, check, onFlagge
   // after seeing the money in their own bank app, and can undo for 15 minutes before a courier is booked.
   // Opened from the Bank alert page (?pay=<order id>): the money check opens by itself.
   const [confirming, setConfirming] = useState(() => direct && new URLSearchParams(window.location.search).get('pay') === o.id);
-  const [sawMoney, setSawMoney] = useState(false);
   const [undoing, setUndoing] = useState(false);
   const [undoWhy, setUndoWhy] = useState('');
   const [courierCancelled, setCourierCancelled] = useState(false);
@@ -273,7 +272,7 @@ function OrderRow({ o, onChange, picked, onPick, shipping, flag, check, onFlagge
       setNote(r?.scheduled
         ? `Payment recorded and the pieces taken off stock. The courier is booked at ${new Date(r.scheduled).toLocaleTimeString('en-NG', { hour: '2-digit', minute: '2-digit' })}: if the money is not really in your account, tap Undo before then.`
         : 'Payment recorded and the pieces taken off stock. If the money is not really in your account, use Undo in this order’s menu.');
-      setConfirming(false); setSawMoney(false);
+      setConfirming(false);
       if (o.customers?.phone) setNudge('paid');
       onChange();
     } catch (x) { setErr((x as Error).message); setOpen(true); }
@@ -425,11 +424,11 @@ function OrderRow({ o, onChange, picked, onPick, shipping, flag, check, onFlagge
                     <li>• With automatic booking on, the courier is booked 15 minutes later. Until then you can undo.</li>
                   </ul>
                   <PaymentStepUp />
-                  <label className="flex gap-2 items-start text-sm font-semibold"><input type="checkbox" checked={sawMoney} onChange={(e) => setSawMoney(e.target.checked)} className="w-4 h-4 mt-0.5 accent-[#FF3300]" /> I see the money in my own bank app.</label>
                   {err && <p className="text-sm text-signal font-bold">{err}</p>}
                   <div className="flex gap-2 justify-end">
-                    <button onClick={() => { setConfirming(false); setSawMoney(false); }} className="btn">Not yet</button>
-                    <button disabled={busy || !sawMoney} onClick={received} className="btn btn-accent">{busy ? 'Saving…' : 'Payment received'}</button>
+                    <button onClick={() => setConfirming(false)} className="btn h-14">Not yet</button>
+                    {/* One tap: pressing it says the money is in the seller's own bank app (the tick box is gone). */}
+                    <button disabled={busy} onClick={received} className="btn btn-accent h-14 flex-1">{busy ? 'Saving…' : `I see ${naira(exact)} · Payment received`}</button>
                   </div>
                 </div>
               </div>

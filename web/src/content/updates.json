@@ -1,5 +1,11 @@
 [
   {
+    "id": "one-handed-stall",
+    "date": "2026-11-13",
+    "title": "Run your stall with one hand",
+    "summary": "Woriki now speaks Pidgin, Yorùbá, Hausa and Igbo on your daily screens. Today shows the buyers to remind (one tap each on your own WhatsApp) and Today so far, with who on your team sold what; at 7pm it pops up on your phone. Sell on credit with just the buyer’s name, snap the waybill for goods given on credit too, type the amount from an OPay or Moniepoint alert, and confirm a payment in one tap. A new store opens to buyers as soon as it has 3 products, and setting up asks only three things."
+  },
+  {
     "id": "snap-waybill",
     "date": "2026-11-12",
     "title": "Snap the waybill",
