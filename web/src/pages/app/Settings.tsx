@@ -79,7 +79,7 @@ export default function Settings() {
     if (!Number.isInteger(h) || h < 5 || h > 120) { setMsg('Hold time must be between 5 and 120 minutes.'); return; }
     setBusy('Saving…'); setMsg(null);
     const { error } = await supabase.from('merchants').update({
-      name: name.trim(), market: market.trim() || null, whatsapp_phone: whatsapp.replace(/[\s()-]/g, '') || null, city: city.trim() || null, kind,
+      market: market.trim() || null, whatsapp_phone: whatsapp.replace(/[\s()-]/g, '') || null, city: city.trim() || null, kind,
       qty_unlocks_wholesale: qtyUnlocks, hold_minutes: h,
       pay_note: payNote.trim() || null, direct_hold_hours: Number(directHold) || 24,
       socials: Object.fromEntries(Object.entries(socials).map(([k, v]) => [k, cleanHandle(v ?? '')]).filter(([, v]) => v)),
@@ -107,7 +107,11 @@ export default function Settings() {
             <p className="text-sm opacity-70">Square works best. It shows at the top of your store page and on product links.</p>
           </div>
         </div>
-        <label className="grid gap-1"><span className="label text-[10px]">Store name</span><input disabled={!owner} value={name} onChange={(e) => setName(e.target.value)} className={input} /></label>
+        <div className="grid gap-1"><span className="label text-[10px]">Store name</span>
+          <input disabled value={name} readOnly aria-label="Store name" className={`${input} opacity-60 cursor-not-allowed`} />
+          {/* Fixed once the store is made: buyers, invoices and bank checks go by it. Woriki changes it on request. */}
+          <span className="text-xs opacity-75">To change your store name, <a className="underline font-bold" href={`mailto:support@woriki.app?subject=${encodeURIComponent(`Change my store name: ${current.name}`)}&body=${encodeURIComponent(`Store link: woriki.app/s/${current.slug}\nNew name: \nWhy: `)}`}>email Woriki</a>. We check it and change it for you, usually within a working day.</span>
+        </div>
         <div className="grid sm:grid-cols-3 gap-4">
           <label className="grid gap-1"><span className="label text-[10px]">Market</span><input disabled={!owner} value={market} onChange={(e) => setMarket(e.target.value)} placeholder="Balogun" className={input} /></label>
           <label className="grid gap-1"><span className="label text-[10px]">WhatsApp number</span><input disabled={!owner} inputMode="tel" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="+2348031234567" className={input} /></label>

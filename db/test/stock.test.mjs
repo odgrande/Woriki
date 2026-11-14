@@ -4332,3 +4332,17 @@ test('bank name from the bank (migration 100): a name that fits goes live on the
     await admin.query("delete from platform_settings where key = 'payments_live'");
   }
 });
+
+test('store name is fixed once the store is made; only Woriki renames it, logged and undoable', async () => {
+  const boss = await makeAdmin('boss-rename@example.com');
+  const s = await ownedStore('rename-shop');
+  await assert.rejects(strong(s.owner, (c) => c.query(`update merchants set name = 'Something Else' where id = $1`, [s.m.id])), /name_locked/);
+  // Saving the same name with other settings is fine.
+  await user(s.owner, (c) => c.query(`update merchants set name = name, tagline = 'Lace and Ankara' where id = $1`, [s.m.id]));
+  await assert.rejects(strong(s.owner, (c) => c.query(`select public.admin_set_store($1, '{"name":"Mine"}'::jsonb, 'x')`, [s.m.id])));
+  await assert.rejects(strong(boss, (c) => c.query(`select public.admin_set_store($1, '{"name":"x"}'::jsonb, 'typo')`, [s.m.id])), /bad_name/);
+  await strong(boss, (c) => c.query(`select public.admin_set_store($1, '{"name":"Ada Beads House"}'::jsonb, 'Owner emailed: typo')`, [s.m.id]));
+  assert.equal(await admin.query('select name from merchants where id = $1', [s.m.id]).then((r) => r.rows[0].name), 'Ada Beads House');
+  // Still locked for the owner afterwards.
+  await assert.rejects(user(s.owner, (c) => c.query(`update merchants set name = 'Back' where id = $1`, [s.m.id])), /name_locked/);
+});

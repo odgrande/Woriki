@@ -82,6 +82,7 @@ export function StoreDetail({ id, onClose }: { id: string; onClose: () => void }
   const [flash, say] = useFlash();
   const [proUntil, setProUntil] = useState('');
   const [featured, setFeatured] = useState('');
+  const [rename, setRename] = useState('');
   const [msg, setMsg] = useState({ title: '', body: '', level: 'info', ack: false });
   const s = d.data?.store as (StoreRow & { delivery_mode: string; whatsapp_phone: string | null; tagline: string | null; status_changed_at: string | null; verified_at: string | null; payments: Record<string, string> | null; delete_after: string | null; deleted_at: string | null; delete_reason: string | null; delete_note: string | null; custom_domain?: string | null; domain_status?: string }) | undefined;
   const counts = (d.data?.counts ?? {}) as Record<string, number>;
@@ -106,6 +107,11 @@ export function StoreDetail({ id, onClose }: { id: string; onClose: () => void }
         {s.listed && <Pill v="info">on market</Pill>}
       </div>
       {s.status !== 'active' && s.status_reason && <p className="text-sm border-l-4 border-signal pl-3">Reason given: {s.status_reason}</p>}
+      {/* Sellers cannot rename their store: they email, Woriki checks and renames it here. */}
+      <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); const v = rename.trim(); if (v.length >= 2 && v !== s.name) change({ name: v }, `Rename to "${v}"`, { body: 'Only when the owner asked for it by email. Buyers, invoices and bank checks will show the new name.' }); }}>
+        <input value={rename} onChange={(e) => setRename(e.target.value)} maxLength={80} placeholder="New store name (owner asked by email)" aria-label="New store name" className="field flex-1 min-w-[200px]" />
+        <button className="btn" disabled={rename.trim().length < 2 || rename.trim() === s.name}>Rename</button>
+      </form>
       <div className="flex flex-wrap gap-2">
         <a href={`/s/${s.slug}`} target="_blank" rel="noreferrer" className="btn"><ExternalLink className="w-4 h-4" /> View store</a>
         <button className="btn btn-dark" onClick={async () => { await api.enterStore(id); actAsStore(id); nav('/app'); }}>
