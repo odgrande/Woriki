@@ -87,7 +87,8 @@ export default function Orders() {
   }, [f.q, current]);
   const found = useMemo(() => filterOrders(all, f), [all, f]);
   // A search looks through every tab; the tab counts show where the matches are.
-  const list = found.filter((o) => filters.find((x) => x.key === tab)!.match(o));
+  // The Credit tab lists credit sales (invoices), not orders.
+  const list = tab === 'credit' ? [] : found.filter((o) => filters.find((x) => x.key === tab)!.match(o));
   const [page, more] = usePage(list, tab + JSON.stringify(f));
   useEffect(() => { setPicked(new Set()); }, [tab, f]);
 
