@@ -156,7 +156,7 @@ export default function Settings() {
         </fieldset>
         <fieldset id="pay-to" className="grid gap-3 border-beam bg-paper p-4 scroll-mt-24">
           <legend className="label text-[10px] px-1">Where buyers pay you</legend>
-          <p className="text-sm opacity-75">Until your own payment account is active, buyers send their order to your WhatsApp and pay you directly. Woriki never takes or holds that money; it saves the order, holds the pieces and tracks it.</p>
+          <p className="text-sm opacity-75">Buyers pay you directly by bank transfer, into this account. It shows on every invoice, WhatsApp order and tracking page. Woriki never takes or holds your money.</p>
           <div className="grid gap-1"><span className="label text-[10px]">Where buyers pay you · added to your WhatsApp messages and invoices</span>
             <BankDetails disabled={!owner} value={payNote} onChange={setPayNote} input={input} />
             {current.pay_note_pending
