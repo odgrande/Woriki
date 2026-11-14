@@ -29,7 +29,7 @@ export default function PayDetailsGate({ children, what }: { children: ReactNode
     setBusy(true); setErr(null);
     const { error } = await supabase!.from('merchants').update({ pay_note: line }).eq('id', current!.id);
     setBusy(false);
-    if (error) { setErr(t('Could not save. Try again.')); return; }
+    if (error) { setErr(error.message.includes('bank_check') ? t('Check the account with the bank first, then confirm it.') : t('Could not save. Try again.')); return; }
     await reload();
   }
   return (
@@ -38,7 +38,7 @@ export default function PayDetailsGate({ children, what }: { children: ReactNode
       <p className="text-sm">{what ?? t('Buyers pay you by bank transfer, so every invoice and order message carries your bank details. Add them once.')}</p>
       {owner ? (
         <>
-          <BankDetails value={line} onChange={setLine} input="field" />
+          <BankDetails value={line} onChange={setLine} input="field" merchantId={current.id} />
           {err && <p role="alert" className="text-sm text-signal font-bold">{err}</p>}
           <button type="button" disabled={busy} onClick={save} className="h-14 bg-ink text-concrete font-bold uppercase hover:bg-signal disabled:opacity-60">{busy ? t('Saving…') : t('Save bank details')}</button>
         </>

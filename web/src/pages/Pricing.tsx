@@ -51,7 +51,7 @@ export default function Pricing() {
             </div>
             <ul className="grid gap-2 text-sm">
               {li(t('Every product on sale, no limit, and unlimited orders'))}
-              {li(t('{b} bundle, {f} featured product, WhatsApp + {s} social account', { b: FREE_LIMITS.bundles, f: FREE_LIMITS.featured, s: FREE_LIMITS.socials }))}
+              {li(t('{b} bundles, {f} featured product, WhatsApp + {s} social account', { b: FREE_LIMITS.bundles, f: FREE_LIMITS.featured, s: FREE_LIMITS.socials }))}
               {li(t('You and {n} shop location', { n: FREE_LIMITS.locations }))}
               {li(t('Message buyers: {n} new conversations a month, replies always free', { n: FREE_LIMITS.conversations }))}
               {li('Snap the waybill: the buyer sees the photo and the driver’s number')}

@@ -27,7 +27,10 @@ export default function BankChecks() {
             </div>
             <p className="text-sm"><span className="muted">Now:</span> {r.pay_note ?? <i>none yet</i>}</p>
             <p className="text-sm font-bold"><span className="muted font-normal">Asked for:</span> {r.pay_note_pending}</p>
-            <p className="text-xs muted">Owner {r.owner_email ?? '—'} · {r.orders_90d} orders in 90 days</p>
+            {r.pending_check?.checked
+              ? <p className={`text-sm font-bold ${r.pending_check.matched ? '' : 'text-signal'}`}>Bank says: {r.pending_check.account_name} · {r.pending_check.matched ? 'matches the store' : 'does NOT match the store name: ask the owner why'}</p>
+              : <p className="text-sm text-signal font-bold">Not checked with the bank (typed by the seller): confirm with the owner before approving.</p>}
+            <p className="text-xs muted">Owner {r.owner_email ?? '—'} · {r.orders_90d} orders in 90 days{r.first_day ? ' · new store (first day)' : ''}</p>
             <div className="flex flex-wrap gap-1.5">
               <button onClick={() => setAsk({ r, approve: true })} className="btn btn-dark py-1.5 px-2.5 text-[10px]">Approve</button>
               <button onClick={() => setAsk({ r, approve: false })} className="btn py-1.5 px-2.5 text-[10px]">Decline</button>

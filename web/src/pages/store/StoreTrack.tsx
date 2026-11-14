@@ -25,7 +25,7 @@ export type Tracking = ReceiptData & {
   merchant_slug: string; merchant_area: string | null; status: string; customer_first_name: string;
   hold_expires_at: string | null; payment_url: string | null;
   /** Paid to the store directly (agreed on WhatsApp); merchant_whatsapp is set only then. */ direct?: boolean; merchant_whatsapp?: string | null;
-  /** While it waits for a direct payment: the store's bank details, and when the buyer said they paid. */ pay_note?: string | null; buyer_says_paid_at?: string | null;
+  /** While it waits for a direct payment: the store's bank details, and when the buyer said they paid. */ pay_note?: string | null; pay_checked?: boolean; buyer_says_paid_at?: string | null;
   /** park: sent by bus to a motor park (park, the bus company the buyer likes). */
   delivery: { method: 'delivery' | 'pickup' | 'park'; city?: string; state?: string; pickup?: string; courier?: string; park?: string; company?: string } | null;
   /** Woriki Delivery: what the buyer paid for the courier, and goods + delivery. */
@@ -121,7 +121,7 @@ function TrackView({ t, updated }: { t: Tracking; updated: Date | null }) {
 
         {t.direct && t.status === 'pending_payment' && (
           <div className="border-2 border-black p-4 mb-6 grid gap-3">
-            <PayBox kind="order" token={t.tracking_token ?? ""} store={t.merchant} whatsapp={t.merchant_whatsapp ?? null} payNote={t.pay_note ?? null}
+            <PayBox kind="order" token={t.tracking_token ?? ""} store={t.merchant} whatsapp={t.merchant_whatsapp ?? null} payNote={t.pay_note ?? null} checked={t.pay_checked}
               amountKobo={Number(t.total_kobo ?? t.subtotal_kobo)} reference={t.reference} buyer={t.customer_first_name} saidAt={t.buyer_says_paid_at} tr={tr} />
             <p className="text-xs opacity-80">{tr('Add any delivery fee {store} tells you.', { store: t.merchant })}</p>
             <p className="text-sm">{tr('{store} confirms your order and the delivery on WhatsApp and tells you how to pay them. Your pieces are held until {time}. You pay the store directly: Woriki does not take or hold this payment, and this page moves on when the store confirms it.', { store: t.merchant, time: t.hold_expires_at ? new Date(t.hold_expires_at).toLocaleString('en-NG', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '' })}</p>

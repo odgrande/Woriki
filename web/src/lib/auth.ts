@@ -92,7 +92,7 @@ export function friendlyError(message: string | undefined): string {
     free_product_limit: 'This product could not go on sale. Reload the page and try again.',
     free_featured_limit: 'Free has 1 featured product. Unfeature the other one, or go Pro for up to 8.',
     featured_limit: 'You can feature up to 8 products. Unfeature one first.',
-    free_bundle_limit: 'Free has 1 bundle on sale. Switch the other off, or go Pro for unlimited bundles.',
+    free_bundle_limit: 'Free has 3 bundles on sale. Switch one off, or go Pro for unlimited bundles.',
     free_one_social: 'Free shows your WhatsApp and one social account. Go Pro to add the others.',
     pro_only_staff: 'Staff accounts come with Pro (you plus 2 staff). Try Pro free for 30 days in Market & Pro.',
     staff_limit: 'Pro has you plus 2 staff. Remove one, or talk to us about Enterprise for more.',

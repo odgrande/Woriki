@@ -7,7 +7,7 @@ export type Plan = 'free' | 'pro' | 'enterprise';
 // Plan limits, enforced by the database (migrations 35, 98) and announced on
 // /pricing. Products and orders are never limited: a wholesaler's whole catalogue
 // is free. Over a limit nothing is deleted: extra items are switched off and stay saved.
-export const FREE_LIMITS = { staff: 0, locations: 1, socials: 1, bundles: 1, featured: 1, conversations: 20, invoices: 10 };
+export const FREE_LIMITS = { staff: 0, locations: 1, socials: 1, bundles: 3, featured: 1, conversations: 20, invoices: 10 };
 export const PRO_LIMITS = { staff: 2, locations: 5, featured: 8 };
 
 /** What the owner can let each staff member do (Pro and Enterprise). Money, payouts, plan, design and settings stay with the owner. */

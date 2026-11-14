@@ -12,7 +12,7 @@ type Pub = {
   buyer: { name: string; business: string | null; address: string | null };
   lines: { description: string; quantity: number; unit_price_kobo: number }[];
   subtotal_kobo: number; discount_kobo: number; vat_percent: number; vat_kobo: number; delivery_kobo: number; total_kobo: number; paid_kobo: number; due_kobo: number;
-  pay_note: string | null; notes: string | null; paid_at: string | null; woriki_line: boolean; buyer_says_paid_at?: string | null;
+  pay_note: string | null; notes: string | null; paid_at: string | null; woriki_line: boolean; buyer_says_paid_at?: string | null; pay_checked?: boolean;
   /** Goods given on credit and sent: the waybill photo the store took, who carries it, the driver's number. */
   goods?: { at: string; courier: string | null; waybill: string | null; photo_path: string | null; driver_phone: string | null; note?: string | null } | null;
 };
@@ -43,7 +43,7 @@ export default function InvoicePage() {
       </div>
       {i.due_kobo > 0 && i.state !== 'paid' && i.state !== 'cancelled' && (
         <div className="max-w-3xl mx-auto px-4 mt-4">
-          <PayBox kind="invoice" token={token} store={i.store.name} whatsapp={i.store.whatsapp} payNote={i.pay_note} amountKobo={i.due_kobo}
+          <PayBox kind="invoice" token={token} store={i.store.name} whatsapp={i.store.whatsapp} payNote={i.pay_note} checked={i.pay_checked} amountKobo={i.due_kobo}
             reference={i.number} buyer={i.buyer.business || i.buyer.name} saidAt={i.buyer_says_paid_at} />
         </div>
       )}

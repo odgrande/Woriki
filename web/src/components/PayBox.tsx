@@ -14,8 +14,8 @@ const plain: Tr = (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => String(v?.[k] ?? '
  * tells the store (an alert, and a ready WhatsApp message from the buyer's own phone).
  * Saying it never marks anything paid: the store checks its own bank app first.
  */
-export default function PayBox({ kind, token, store, whatsapp, payNote, amountKobo, reference, buyer, saidAt, tr = plain }: {
-  kind: 'order' | 'invoice'; token: string; store: string; whatsapp: string | null; payNote: string | null;
+export default function PayBox({ kind, token, store, whatsapp, payNote, checked, amountKobo, reference, buyer, saidAt, tr = plain }: {
+  kind: 'order' | 'invoice'; token: string; store: string; whatsapp: string | null; payNote: string | null; checked?: boolean;
   amountKobo: number; reference: string; buyer?: string | null; saidAt?: string | null; tr?: Tr;
 }) {
   const bank = splitBank(payNote);
@@ -48,7 +48,7 @@ export default function PayBox({ kind, token, store, whatsapp, payNote, amountKo
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
               <dt className="opacity-70">{tr('Bank')}</dt><dd className="font-bold">{bank.bank}</dd>
               <dt className="opacity-70">{tr('Account number')}</dt><dd className="font-extrabold text-xl tabular-nums tracking-wider">{bank.number}</dd>
-              <dt className="opacity-70">{tr('Account name')}</dt><dd className="font-bold">{bank.name}</dd>
+              <dt className="opacity-70">{tr('Account name')}</dt><dd className="font-bold">{bank.name}{checked && <span className="block font-tech text-[10px] uppercase opacity-70">{tr('Checked with the bank')}</span>}</dd>
             </dl>
           ) : <p className="whitespace-pre-wrap font-bold">{payNote}</p>}
           {number && (

@@ -164,7 +164,7 @@ export function StoreStep({ onDone }: { onDone: (merchantId: string) => void }) 
       <fieldset className="grid gap-3 border-2 border-ink p-4">
         <legend className="label text-[10px] px-1">Where buyers pay you</legend>
         <p className="text-sm opacity-80">Buyers pay you directly by bank transfer. Your bank details go on every invoice and order message. Woriki never holds your money.</p>
-        <BankDetails value={pay} onChange={setPay} input={input} />
+        <BankDetails value={pay} onChange={setPay} input={input} businessName={name} />
       </fieldset>
       <p className="text-sm opacity-80">Woriki makes your store link from your business name. Who you sell to, your market and the rest are in Settings, for when you have a minute.</p>
       {error && <p role="alert" className="font-tech text-xs text-signal">{error}</p>}

@@ -320,6 +320,8 @@ export const APP_ROWS: Row[] = [
   ['Buyers pay you by bank transfer, so every invoice and order message carries your bank details. Add them once.', 'Buyers dey pay you by bank transfer, so every invoice and order message go carry your bank details. Add am once.', 'Àwọn olùrà ń san owó fún ọ nípa fífi owó ránṣẹ́ sí báńkì, nítorí náà gbogbo ìwé-owó àti ìfiránṣẹ́ àṣẹ ní àlàyé báńkì rẹ. Fi wọ́n kún lẹ́ẹ̀kan.', 'Masu saye suna biyanka ta tura kuɗi a banki, don haka kowane takardar kuɗi da saƙon oda yana ɗauke da bayanan bankinka. Ƙara su sau ɗaya.', 'Ndị na-azụ na-akwụ gị site na mbufe ego n’ụlọ akụ, ya mere akwụkwọ ụgwọ na ozi ọda ọ bụla na-ebu nkọwa ụlọ akụ gị. Tinye ha otu ugboro.'],
   ['Save bank details', 'Save bank details', 'Fi àlàyé báńkì pamọ́', 'Ajiye bayanan banki', 'Chekwaa nkọwa ụlọ akụ'],
   ['Ask the store owner to add the bank details in Settings.', 'Tell the store owner make e add the bank details for Settings.', 'Sọ fún ẹni tó ni ṣọ́ọ̀bù láti fi àlàyé báńkì kún un nínú Ètò.', 'Ka nemi mai shago ya ƙara bayanan banki a Saituna.', 'Gwa onye nwe ụlọ ahịa ka o tinye nkọwa ụlọ akụ na Ntọala.'],
+  // 15 Nov 2026: bank lookup.
+  ['Check the account with the bank first, then confirm it.', 'Check the account with the bank first, then confirm am.', 'Ṣàyẹ̀wò àkáǹtì náà pẹ̀lú báńkì kọ́kọ́, lẹ́yìn náà jẹ́rìí rẹ̀.', 'Ka fara duba asusun da banki, sannan ka tabbatar.', 'Buru ụzọ lelee akaụntụ ahụ na ụlọ akụ, mesịa kwado ya.'],
 ];
 
 const build = (i: 1 | 2 | 3 | 4) => Object.fromEntries(APP_ROWS.map((r) => [r[0], r[i]]));

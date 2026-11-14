@@ -158,7 +158,7 @@ export default function Settings() {
           <legend className="label text-[10px] px-1">Where buyers pay you</legend>
           <p className="text-sm opacity-75">Buyers pay you directly by bank transfer, into this account. It shows on every invoice, WhatsApp order and tracking page. Woriki never takes or holds your money.</p>
           <div className="grid gap-1"><span className="label text-[10px]">Where buyers pay you · added to your WhatsApp messages and invoices</span>
-            <BankDetails disabled={!owner} value={payNote} onChange={setPayNote} input={input} />
+            <BankDetails disabled={!owner} value={payNote} onChange={setPayNote} input={input} merchantId={current.id} />
             {current.pay_note_pending
               ? <p className="text-sm border-l-4 border-signal pl-3 mt-2"><b>Waiting for Woriki to check your new details:</b> {current.pay_note_pending}. Buyers keep seeing the old ones until then (usually within a working day).</p>
               : current.pay_note && <p className="text-xs opacity-70 mt-2">Changing them needs your authenticator code, and Woriki checks the change before buyers see it. This keeps buyers’ money safe if someone gets into your account.</p>}

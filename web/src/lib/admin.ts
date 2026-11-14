@@ -267,4 +267,5 @@ export const when = (iso: string | null | undefined) => {
 };
 
 /** Bank details waiting for Woriki (migration 99). */
-export type PayChangeRow = { id: string; name: string; slug: string; pay_note: string | null; pay_note_pending: string; pay_note_pending_at: string; owner_email: string | null; orders_90d: number };
+export type PayChangeRow = { id: string; name: string; slug: string; pay_note: string | null; pay_note_pending: string; pay_note_pending_at: string; owner_email: string | null; orders_90d: number;
+  pending_check: { checked: boolean; account_name: string; matched: boolean } | null; first_day: boolean };

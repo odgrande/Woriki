@@ -55,7 +55,7 @@ const advanced: Item[] = soon('cards') ? [] : [
   { to: '/app/payouts', label: 'Card payments', icon: Banknote },
 ];
 // Built, held back for launch (lib/flags): shown as plain labels so sellers know they are coming.
-const COMING = ['Card payments', 'Courier booking', 'Bundles', 'Business charts', 'Woriki Market'];
+const COMING = ['Card payments', 'Courier booking', 'Business charts', 'Woriki Market'];
 // Every dashboard page, fetched quietly once the dashboard is open, so a tap on the bottom bar opens at once.
 const prefetch = () => Promise.all([import('./Today'), import('./Orders'), import('./Stock'), import('./Products'), import('./Invoices'), import('./SendGoods'),
   import('./BankAlert'), import('./Settings'), import('./WhatsAppOrder'), import('./Grow'), import('./Messages')]).catch(() => undefined);

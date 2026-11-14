@@ -1,5 +1,8 @@
 // POST /functions/v1/payout-bank
-//   { action: 'banks' }                                         -> Nigerian banks (name + code)
+//   { action: 'banks' }                                         -> Nigerian banks (name + code), and whether names are real (live key)
+//   { action: 'pay_to', bank_code, account_number, merchant_id?, business_name? }
+//                                                               -> where buyers pay: the bank's name for the account, recorded so the
+//                                                                  seller's page can save exactly that line (migration 100)
 //   { action: 'resolve', merchant_id, bank_code, account_number, business_name? }
 //                                                               -> the account name the bank holds, and whether it fits the store
 //   { action: 'save', merchant_id, bank_code, account_number, business_name?, business_number? }
@@ -75,7 +78,24 @@ Deno.serve(async (req) => {
 
   if (input.action === 'banks') {
     const list = await getBanks();
-    return list.length ? json(req, 200, { banks: list }) : json(req, 502, { error: 'Could not load the list of banks. Try again in a minute.' });
+    return list.length ? json(req, 200, { banks: list, live: KEY.startsWith('sk_live_') }) : json(req, 502, { error: 'Could not load the list of banks. Try again in a minute.' });
+  }
+
+  // Where buyers pay: the bank says whose account it is. Works before the store exists (setting up).
+  if (input.action === 'pay_to') {
+    const number = str('account_number').replace(/\D/g, '');
+    if (!/^[0-9]{10}$/.test(number)) return json(req, 400, { error: 'Account numbers have 10 digits.', code: 'bad_account_number' });
+    const bank = (await getBanks()).find((b) => b.code === str('bank_code'));
+    if (!bank) return json(req, 400, { error: 'Choose your bank from the list.', code: 'bad_bank' });
+    const merchant = str('merchant_id') || null;
+    const { data: may, error: mayError } = await admin.rpc('pay_check_allowed', { p_user: user.id, p_merchant: merchant });
+    if (mayError) return json(req, 403, { error: 'Only the store owner can set where buyers pay.', code: 'owner_only' });
+    if (!may) return json(req, 429, { error: 'Too many bank checks. Try again in an hour.', code: 'too_many_lookups' });
+    const found = await lookup(bank.code, number);
+    if ('error' in found) return json(req, found.status, { error: found.error, code: 'bank_lookup_failed' });
+    const { data, error } = await admin.rpc('record_pay_check', { p_user: user.id, p_merchant: merchant, p_bank: bank.name, p_number: number, p_account_name: found.name, p_business_name: str('business_name') || null });
+    if (error) return json(req, 500, { error: 'Could not check the account. Try again.' });
+    return json(req, 200, data);
   }
 
   const merchantId = str('merchant_id');

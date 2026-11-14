@@ -1998,9 +1998,9 @@ test('Free vs Pro: no product limit, 1 featured, 1 bundle, 1 social, no staff on
   // Featured: one on Free.
   await asOwner((c) => c.query('update products set featured = true where id = $1', [ids[1]]));
   await assert.rejects(asOwner((c) => c.query('update products set featured = true where id = $1', [ids[2]])), /free_featured_limit/);
-  // Bundles: one active on Free.
-  await asOwner((c) => c.query(`insert into bundles (merchant_id, name, price_kobo) values ($1, 'One', 1000)`, [m.id]));
-  await assert.rejects(asOwner((c) => c.query(`insert into bundles (merchant_id, name, price_kobo) values ($1, 'Two', 1000)`, [m.id])), /free_bundle_limit/);
+  // Bundles: three active on Free (15 Nov 2026).
+  for (const n of ['One', 'Two', 'Three']) await asOwner((c) => c.query(`insert into bundles (merchant_id, name, price_kobo) values ($1, $2, 1000)`, [m.id, n]));
+  await assert.rejects(asOwner((c) => c.query(`insert into bundles (merchant_id, name, price_kobo) values ($1, 'Four', 1000)`, [m.id])), /free_bundle_limit/);
   await asOwner((c) => c.query(`insert into bundles (merchant_id, name, price_kobo, is_active) values ($1, 'Two (off)', 1000, false)`, [m.id]));
   // Socials: WhatsApp + one.
   await asOwner((c) => c.query(`update merchants set socials = '{"instagram":"ada"}' where id = $1`, [m.id]));
@@ -2018,12 +2018,12 @@ test('Free vs Pro: no product limit, 1 featured, 1 bundle, 1 social, no staff on
   for (let i = 0; i < 2; i++) await asOwner((c) => c.query(`select public.invite_staff($1, $2)`, [m.id, `staff${i}@example.com`]));
   await assert.rejects(asOwner((c) => c.query(`select public.invite_staff($1, 'staff3@example.com')`, [m.id])), /staff_limit/);
 
-  // Pro ends: every product stays on sale, 1 featured, 1 bundle; socials kept but 1 shown; a notice explains.
+  // Pro ends: every product stays on sale, 1 featured, 3 bundles; socials kept but 1 shown; a notice explains.
   await admin.query(`update merchants set plan = 'free' where id = $1`, [m.id]);
   const counts = await admin.query(`select count(*) filter (where is_active)::int on_sale, count(*)::int saved, count(*) filter (where featured)::int featured from products where merchant_id = $1 and archived_at is null`, [m.id]).then((r) => r.rows[0]);
   assert.deepEqual(counts, { on_sale: counts.saved, saved: counts.saved, featured: 1 });
   assert.ok(counts.saved > 15);
-  assert.equal(await admin.query(`select count(*)::int n from bundles where merchant_id = $1 and is_active`, [m.id]).then((r) => r.rows[0].n), 1);
+  assert.equal(await admin.query(`select count(*)::int n from bundles where merchant_id = $1 and is_active`, [m.id]).then((r) => r.rows[0].n), 3);
   const shown = await anon((c) => q1(c, `select socials from public.storefront_merchant('plan-shop')`)).then((r) => r.socials);
   assert.deepEqual(shown, { instagram: 'ada' });
   assert.ok(await admin.query(`select 1 from announcements where merchant_id = $1 and title like 'Back on Free%'`, [m.id]).then((r) => r.rows.length === 1));
@@ -4283,4 +4283,52 @@ test('phone test fixes (migration 98): no product limit on Free, details editabl
   // 3. Card checkout waits: no store pays online until Woriki opens it.
   await admin.query("delete from platform_settings where key = 'card_checkout_open'");
   assert.equal(await admin.query("select public.store_pays_online('m98-shop') r").then((r) => r.rows[0].r), false);
+});
+
+test('bank name from the bank (migration 100): a name that fits goes live on the first day, any other waits for Woriki; on the live key every account must be looked up', async () => {
+  const boss = await makeAdmin('boss-banklookup@example.com');
+  const s = await ownedStore('lookup-shop');   // store name "Shop lookup-shop"
+  const row = () => admin.query('select pay_note, pay_note_pending, pay_note_check, pay_note_pending_check from merchants where id = $1', [s.m.id]).then((r) => r.rows[0]);
+  const look = (merchant, name, business = null) => service((c) => q1(c, 'select public.record_pay_check($1, $2, $3, $4, $5, $6) r', [s.owner, merchant, 'GTBank', '0123456789', name, business])).then((r) => r.r);
+  // Only the checking server records lookups; a seller cannot fake one.
+  await assert.rejects(user(s.owner, (c) => c.query(`select public.record_pay_check($1, $2, 'GTBank', '0123456789', 'Shop lookup-shop', null)`, [s.owner, s.m.id])), /permission denied|forbidden/);
+  await assert.rejects(user(s.owner, (c) => c.query('select * from pay_checks')), /permission denied/);
+
+  // The bank's name fits the store: live at once on the first day, marked checked.
+  const ok = await look(s.m.id, 'SHOP LOOKUP-SHOP');
+  assert.equal(ok.matched, true);
+  await user(s.owner, (c) => c.query('update merchants set pay_note = $2 where id = $1', [s.m.id, ok.line]));
+  let r = await row();
+  assert.deepEqual([r.pay_note, r.pay_note_pending, r.pay_note_check.checked, r.pay_note_check.matched], [ok.line, null, true, true]);
+  const inv = await user(s.owner, (c) => q1(c, 'select * from public.save_invoice($1, null, $2::jsonb)', [s.m.id, JSON.stringify({ buyer_name: 'Bisi', lines: [{ description: 'Lace', quantity: 1, unit_price_kobo: 100000 }] })]));
+  await user(s.owner, (c) => c.query('select public.send_invoice($1)', [inv.id]));
+  const tok = await admin.query('select token from invoices where id = $1', [inv.id]).then((x) => x.rows[0].token);
+  assert.equal(await anon((c) => q1(c, 'select public.invoice_public($1) p', [tok])).then((x) => x.p.pay_checked), true);
+
+  // Someone else's name, even on the first day: waits for Woriki, flagged; buyers keep the checked account.
+  const other = await look(s.m.id, 'JOHN DOE');
+  assert.equal(other.matched, false);
+  await user(s.owner, (c) => c.query('update merchants set pay_note = $2 where id = $1', [s.m.id, other.line]));
+  r = await row();
+  assert.deepEqual([r.pay_note, r.pay_note_pending, r.pay_note_pending_check.matched], [ok.line, other.line, false]);
+  const waiting = await strong(boss, (c) => c.query('select * from public.admin_pay_changes()')).then((x) => x.rows.find((y) => y.id === s.m.id));
+  assert.deepEqual([waiting.pending_check.account_name, waiting.first_day], ['JOHN DOE', true]);
+  await strong(boss, (c) => c.query('select public.admin_review_pay_change($1, true, null)', [s.m.id]));
+  r = await row();
+  assert.deepEqual([r.pay_note, r.pay_note_check.account_name, r.pay_note_pending_check], [other.line, 'JOHN DOE', null]);
+
+  // On the live key: a line that was never looked up with the bank is refused.
+  await admin.query("insert into platform_settings (key, value) values ('payments_live', 'true'::jsonb) on conflict (key) do update set value = excluded.value");
+  try {
+    await assert.rejects(user(s.owner, (c) => c.query(`update merchants set pay_note = 'GTBank · 0123456789 · Typed Name' where id = $1`, [s.m.id])), /bank_check_needed/);
+    // A lookup made while setting up a store (no store yet) works for that person's new store.
+    const fresh = await newUser('lookup-new-owner@example.com');
+    const m2 = await user(fresh, (c) => q1(c, `select * from public.create_merchant('Ada Beads', 'ada-beads-lookup')`));
+    const pre = await service((c) => q1(c, `select public.record_pay_check($1, null, 'Zenith', '1111111111', 'ADA BEADS', 'Ada Beads') r`, [fresh])).then((x) => x.r);
+    assert.equal(pre.matched, true);
+    await user(fresh, (c) => c.query('update merchants set pay_note = $2 where id = $1', [m2.id, pre.line]));
+    assert.equal(await admin.query('select pay_note from merchants where id = $1', [m2.id]).then((x) => x.rows[0].pay_note), pre.line);
+  } finally {
+    await admin.query("delete from platform_settings where key = 'payments_live'");
+  }
 });

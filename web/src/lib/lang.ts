@@ -8,6 +8,7 @@ export { LANGS, type Lang } from './langs.ts';
 type Dict = Record<string, string>;
 
 const yo: Dict = {
+  'Checked with the bank': 'Báńkì ti jẹ́rìí rẹ̀', 
   'Amount to pay: {amount}': 'Iye tí o máa san: {amount}', 'Add any delivery fee {store} tells you.': 'Fi owó ìfiránṣẹ́ tí {store} bá sọ fún ọ kún un.', 'For buyers in other states. Bus fee to {state}: {fee}, paid with your order.': 'Fún àwọn olùrà ní ìpínlẹ̀ míràn. Owó ọkọ̀ sí {state}: {fee}, tí o san pẹ̀lú àṣẹ rẹ.', 'Amount to pay': 'Iye tí o máa san', 'Pay {store} directly. Woriki does not take or hold this payment.': 'San owó fún {store} tààrà. Woriki kò gba owó yìí, kò sì mú un dání.', 'How to pay': 'Bí o ṣe máa sanwó', 'Bank': 'Báńkì', 'Account number': 'Nọ́mbà àkáǹtì', 'Account name': 'Orúkọ àkáǹtì', 'Copy account number': 'Ṣe ẹ̀dà nọ́mbà àkáǹtì', '{store} sends their account details on WhatsApp.': '{store} á fi àlàyé àkáǹtì wọn ránṣẹ́ lórí WhatsApp.', 'I have paid · tell {store}': 'Mo ti sanwó · sọ fún {store}', '{store} has been told. They confirm once they see the money in their bank app.': 'A ti sọ fún {store}. Wọn á jẹ́rìí ní kété tí wọ́n bá rí owó náà nínú ìṣàfilọ́lẹ̀ báńkì wọn.', 'Hello {store}, I have paid {amount} for {ref}{who}. Please check your bank app and confirm.': 'Ẹ n lẹ {store}, mo ti san {amount} fún {ref}{who}. Ẹ jọ̀ọ́ ẹ ṣàyẹ̀wò ìṣàfilọ́lẹ̀ báńkì yín kí ẹ sì jẹ́rìí.',
   'Shop': 'Ọjà', 'About': 'Nípa wa', 'Visit us': 'Ṣàbẹ̀wò', 'Track order': 'Tọpa ọjà', 'Wholesale': 'Ọjà olópòó', 'My account': 'Àkọọ́lẹ̀ mi',
   'Cart': 'Agbọ̀n', 'Menu': 'Àkójọ', 'Wholesale prices on': 'Iye olópòó wà', 'Language': 'Èdè',
@@ -204,6 +205,7 @@ const yo: Dict = {
 };
 
 const ha: Dict = {
+  'Checked with the bank': 'Banki ya tabbatar', 
   'Amount to pay: {amount}': 'Adadin da za a biya: {amount}', 'Add any delivery fee {store} tells you.': 'Ƙara kuɗin isarwa da {store} ya gaya maka.', 'For buyers in other states. Bus fee to {state}: {fee}, paid with your order.': 'Don masu saye a wasu jihohi. Kuɗin mota zuwa {state}: {fee}, a biya tare da odarka.', 'Amount to pay': 'Adadin da za a biya', 'Pay {store} directly. Woriki does not take or hold this payment.': 'Biya {store} kai tsaye. Woriki ba ya karɓa ko riƙe wannan kuɗi.', 'How to pay': 'Yadda za a biya', 'Bank': 'Banki', 'Account number': 'Lambar asusu', 'Account name': 'Sunan asusu', 'Copy account number': 'Kwafi lambar asusu', '{store} sends their account details on WhatsApp.': '{store} zai aiko da bayanan asusunsa a WhatsApp.', 'I have paid · tell {store}': 'Na biya · gaya wa {store}', '{store} has been told. They confirm once they see the money in their bank app.': 'An gaya wa {store}. Za su tabbatar da zarar sun ga kuɗin a manhajar bankinsu.', 'Hello {store}, I have paid {amount} for {ref}{who}. Please check your bank app and confirm.': 'Sannu {store}, na biya {amount} don {ref}{who}. Don Allah ka duba manhajar bankinka ka tabbatar.',
   'Shop': 'Kasuwa', 'About': 'Game da mu', 'Visit us': 'Ziyarce mu', 'Track order': 'Bibiyar oda', 'Wholesale': 'Sari', 'My account': 'Asusuna',
   'Cart': 'Kwando', 'Menu': 'Menu', 'Wholesale prices on': 'Farashin sari a kunne', 'Language': 'Harshe',
@@ -400,6 +402,7 @@ const ha: Dict = {
 };
 
 const ig: Dict = {
+  'Checked with the bank': 'Ụlọ akụ kwadoro ya', 
   'Amount to pay: {amount}': 'Ego ị ga-akwụ: {amount}', 'Add any delivery fee {store} tells you.': 'Tinye ụgwọ mbuga ọ bụla {store} gwara gị.', 'For buyers in other states. Bus fee to {state}: {fee}, paid with your order.': 'Maka ndị na-azụ n’steeti ndị ọzọ. Ụgwọ ụgbọ ala gaa {state}: {fee}, a kwụ ya na ọda gị.', 'Amount to pay': 'Ego ị ga-akwụ', 'Pay {store} directly. Woriki does not take or hold this payment.': 'Kwụọ {store} ozugbo. Woriki anaghị anara ma ọ bụ ejide ego a.', 'How to pay': 'Otu esi akwụ ụgwọ', 'Bank': 'Ụlọ akụ', 'Account number': 'Nọmba akaụntụ', 'Account name': 'Aha akaụntụ', 'Copy account number': 'Detuo nọmba akaụntụ', '{store} sends their account details on WhatsApp.': '{store} ga-eziga nkọwa akaụntụ ha na WhatsApp.', 'I have paid · tell {store}': 'Akwụọla m · gwa {store}', '{store} has been told. They confirm once they see the money in their bank app.': 'A gwala {store}. Ha ga-akwado ozugbo ha hụrụ ego ahụ n’app ụlọ akụ ha.', 'Hello {store}, I have paid {amount} for {ref}{who}. Please check your bank app and confirm.': 'Ndewo {store}, akwụọla m {amount} maka {ref}{who}. Biko lelee app ụlọ akụ gị ma kwado.',
   'Shop': 'Ahịa', 'About': 'Maka anyị', 'Visit us': 'Bịa leta anyị', 'Track order': 'Soro ọda', 'Wholesale': 'Ahịa ukwu', 'My account': 'Akaụntụ m',
   'Cart': 'Nkata', 'Menu': 'Menu', 'Wholesale prices on': 'Ọnụahịa ukwu na-arụ ọrụ', 'Language': 'Asụsụ',
