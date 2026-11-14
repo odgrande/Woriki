@@ -409,7 +409,7 @@ function MarketSection() {
         <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/45 to-transparent" aria-hidden />
         <div data-x="rise" className="relative p-6 lg:p-14 max-w-xl text-white grid gap-5 content-end min-h-[460px] lg:min-h-[520px]">
           <p className="label text-signal">{t('Free forever')}</p>
-          <h2 id="market-title" className="text-4xl lg:text-6xl font-extrabold uppercase tracking-tightest leading-[0.9]">{t('Run your entire stall by voice and photo, free forever.')}</h2>
+          <h2 id="market-title" className="text-4xl lg:text-6xl font-extrabold uppercase tracking-tightest leading-[0.9]">{t('Run your stall by voice.')}</h2>
           <p className="leading-relaxed opacity-90">
             {t('Count every carton, track who owes you, and send waybill proof on WhatsApp in seconds. No typing, no fees on your sales.')}
           </p>

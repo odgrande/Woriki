@@ -1742,6 +1742,8 @@ const ROWS: [string, string, string, string][] = [
   ['When money comes into your own bank account, paste the alert in Bank alert (or on Android, share the SMS to Woriki) and Woriki shows the order or credit sale it is for. One tap opens the usual Payment received check. No new bank account and no fees.', 'Nígbà tí owó bá wọ àkáǹtì báńkì rẹ, lẹ̀ àlàyé náà sínú Àlàyé báńkì (tàbí lórí Android, pín SMS náà sí Woriki), Woriki á fi àṣẹ tàbí títà àwìn tó jẹ́ tirẹ̀ hàn. Ìtẹ̀ kan á ṣí àyẹ̀wò Owó ti dé. Kò sí àkáǹtì báńkì tuntun, kò sì sí owó-ìtanràn.', 'Idan kuɗi ya shigo asusun bankinka, liƙa sanarwar a Sanarwar banki (ko a Android, raba SMS ɗin zuwa Woriki) Woriki zai nuna odar ko cinikin bashin da yake nasa. Taɓawa ɗaya tana buɗe binciken An karɓi kuɗi. Babu sabon asusun banki kuma babu caji.', 'Mgbe ego batara n’akaụntụ ụlọ akụ gị, mado ozi ahụ na Ozi ụlọ akụ (ma ọ bụ na Android, kesaa SMS ahụ na Woriki) Woriki ga-egosi ọda ma ọ bụ ahịa ụgwọ ọ bụ maka ya. Otu mpịa na-emepe nlele A natara ego. Enweghị akaụntụ ụlọ akụ ọhụrụ, enweghịkwa ụgwọ.'],
   // 14 Nov 2026: reviews without Market.
   ['Only a buyer with a delivered order can review, once: stars show on your store.', 'Olùrà tí ọjà rẹ̀ ti dé nìkan ló lè sọ èrò rẹ̀, lẹ́ẹ̀kan: ìràwọ̀ á hàn lórí ṣọ́ọ̀bù rẹ.', 'Mai saye da aka kai masa oda kawai zai iya yin sharhi, sau ɗaya: taurari suna bayyana a shagonka.', 'Naanị onye zụrụ ahịa e bugara ọda ya nwere ike ikwu uche ya, otu ugboro: kpakpando na-egosi n’ụlọ ahịa gị.'],
+  // 14 Nov 2026: shorter banner heading.
+  ['Run your stall by voice.', 'Ṣe ṣọ́ọ̀bù rẹ pẹ̀lú ohùn.', 'Gudanar da rumfarka da murya.', 'Jiri olu na-elekọta ụlọ ahịa gị.'],
 ];
 
 const build = (i: 1 | 2 | 3) => Object.fromEntries(ROWS.map((r) => [r[0], r[i]]));
