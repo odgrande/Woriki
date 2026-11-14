@@ -1,5 +1,11 @@
 [
   {
+    "id": "phone-test-fixes",
+    "date": "2026-11-14",
+    "title": "Your whole catalogue free, and easier every day",
+    "summary": "Free now has no product limit: put your whole catalogue on Woriki. Buyers pay the agreed price, nothing added, and their invoice or tracking page shows your bank details with Copy account number and an I have paid button that alerts you. Speak sale understands more Nigerian ways of saying it (“ankra”, “half carton”, “90k”, “balance me next tomorrow”) and shows big chips you tap to fix. Credit sales have their own tab on Orders, their details stay editable, and Snap waybill takes a vehicle note and can be undone. Bus fees can differ by zone. Pro is now about growing: staff with a record of who sold what, more shops, your own web address and a daily 7pm report."
+  },
+  {
     "id": "one-handed-stall",
     "date": "2026-11-13",
     "title": "Run your stall with one hand",
@@ -9,13 +15,13 @@
     "id": "snap-waybill",
     "date": "2026-11-12",
     "title": "Snap the waybill",
-    "summary": "Goods don go? Tap Snap waybill on Today, pick the order and take a photo of the paper waybill (or the bus and its plate). The order is marked sent, and the buyer’s tracking page shows the photo, who carries it and a Call the driver button. One more tap tells the buyer on your own WhatsApp. Works with GIG, GIGM, GUO, ABC, your own rider or any bus: no courier account needed."
+    "summary": "Goods sent? Tap Snap waybill on Today, pick the order and take a photo of the paper waybill (or the bus and its plate). The order is marked sent, and the buyer’s tracking page shows the photo, who carries it and a Call the driver button. One more tap tells the buyer on your own WhatsApp. Works with GIG, GIGM, GUO, ABC, your own rider or any bus: no courier account needed."
   },
   {
     "id": "bank-alert",
     "date": "2026-11-12",
     "title": "Bank alert: Woriki finds who paid",
-    "summary": "Orders paid straight into your own bank account now ask for an exact amount, like ₦150,014 instead of ₦150,000: the last naira are the order’s own tag. When the alert comes, paste it in Bank alert (or on Android, share the SMS to Woriki) and Woriki shows the order or credit invoice it is for. One tap opens the usual Payment received check. No new bank account and no fees."
+    "summary": "When money comes into your own bank account, paste the alert in Bank alert (or on Android, share the SMS to Woriki) and Woriki shows the order or credit sale it is for. One tap opens the usual Payment received check. No new bank account and no fees."
   },
   {
     "id": "speak-credit",

@@ -41,7 +41,7 @@ export default function Featured({ owner }: { owner: boolean }) {
 
   const ready = st.verified && st.listed;
   return (
-    <section id="featured" className="p-5 lg:p-8 max-w-3xl grid gap-4 border-beam-b scroll-mt-20">
+    <section id="featured" className="p-5 lg:p-8 grid gap-4 border-beam-b scroll-mt-20">
       <div>
         <h2 className="text-xl font-extrabold uppercase tracking-tight flex items-center gap-2"><Star className="w-5 h-5 text-signal" /> Featured on Market</h2>
         <p className="text-sm opacity-70 max-w-[62ch]">Show first on Woriki Market, in every place and search you appear in, with a “Featured” label. {naira(st.week_kobo)} a week. Featured is an advert; your place in the Top lists still comes from real sales.</p>

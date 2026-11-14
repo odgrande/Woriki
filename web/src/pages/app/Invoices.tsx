@@ -25,6 +25,7 @@ export type Invoice = {
   subtotal_kobo: number; vat_kobo: number; total_kobo: number; paid_kobo: number; notes: string | null; pay_note: string | null;
   take_stock: boolean; order_id: string | null; sent_at: string | null; seen_at: string | null; paid_at: string | null; created_at: string;
   /** Goods given now, paid later (Who owes me): stock came off when it was sent. */ credit?: boolean; stock_taken_at?: string | null;
+  /** The buyer tapped "I have paid" on their invoice page (the store still checks its bank app). */ buyer_says_paid_at?: string | null;
   invoice_lines?: { id: string; variant_id: string | null; description: string; quantity: number; unit_price_kobo: number; position: number }[];
   invoice_payments?: { id: string; amount_kobo: number; method: string; note: string | null; received_on: string; created_at: string }[];
 };
@@ -48,7 +49,7 @@ function errorText(m: string) {
   const map: Record<string, string> = {
     invoice_limit: 'Free stores make 10 invoices a month. Pro has no limit, and reminds late payers by itself.',
     lines_required: 'Add at least one line.', buyer_required: 'Type who the invoice is for.', bad_phone: 'Check the phone number.',
-    bad_email: 'Check the email address.', discount_too_big: 'The discount is more than the items.', invoice_locked: 'Money is recorded on this invoice, or the goods were given on credit, so it cannot be changed.',
+    bad_email: 'Check the email address.', discount_too_big: 'The discount is more than the items.', invoice_locked: 'This invoice is cancelled, so it cannot be changed.', bad_date: 'The pay day cannot be before the invoice date.',
     phone_required: 'Add the buyer’s WhatsApp number.',
     nothing_to_pay: 'The invoice total is ₦0.', bad_amount: 'That is more than is still due.', line_description_required: 'Every line needs a description.',
   };
@@ -159,6 +160,7 @@ export function InvoiceEdit() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(!id);
+  const [locked, setLocked] = useState(false);
 
   useEffect(() => { if (!id && current) setF((x) => ({ ...x, pay_note: current.pay_note ?? '' })); }, [id, current]);
   useEffect(() => {
@@ -169,6 +171,7 @@ export function InvoiceEdit() {
       setF({ buyer_name: i.buyer_name, buyer_business: i.buyer_business ?? '', buyer_phone: i.buyer_phone ?? '', buyer_email: i.buyer_email ?? '', buyer_address: i.buyer_address ?? '',
         issue_date: i.issue_date, due_date: i.due_date ?? '', discount: i.discount_kobo ? koboToInput(i.discount_kobo) : '', delivery: i.delivery_kobo ? koboToInput(i.delivery_kobo) : '',
         vat: Number(i.vat_percent) > 0, vatRate: Number(i.vat_percent) > 0 ? String(Number(i.vat_percent)) : '7.5', notes: i.notes ?? '', pay_note: i.pay_note ?? '', take_stock: i.take_stock, credit: !!i.credit });
+      setLocked(i.paid_kobo > 0 || Boolean(i.stock_taken_at) || i.status === 'paid');
       setLines([...(i.invoice_lines ?? [])].sort((a, b) => a.position - b.position).map((l) => ({ variant_id: l.variant_id ?? '', description: l.description, quantity: String(l.quantity), price: koboToInput(l.unit_price_kobo) })));
       setLoaded(true);
     });
@@ -186,6 +189,16 @@ export function InvoiceEdit() {
   async function save(e: FormEvent) {
     e.preventDefault();
     if (!supabase || !current) return;
+    if (locked && id) {
+      setBusy(true); setErr(null);
+      const { error } = await supabase.rpc('update_invoice_details', { p_id: id, p: {
+        buyer_name: f.buyer_name, buyer_business: f.buyer_business, buyer_phone: f.buyer_phone, buyer_email: f.buyer_email, buyer_address: f.buyer_address,
+        due_date: f.due_date, notes: f.notes, pay_note: f.pay_note } });
+      setBusy(false);
+      if (error) { setErr(errorText(error.message)); return; }
+      navigate(`/app/invoices/${id}`, { replace: true });
+      return;
+    }
     if (lines.some((l) => !l.description.trim() || !(Number(l.quantity) > 0) || Number.isNaN(k(l.price)))) { setErr('Every line needs a description, a quantity and a price.'); return; }
     setBusy(true); setErr(null);
     const { data, error } = await supabase.rpc('save_invoice', { p_merchant: current.id, p_id: id ?? null, p: {
@@ -204,8 +217,9 @@ export function InvoiceEdit() {
   const input = 'field';
   return (
     <>
-      <PageHead title={id ? 'Edit invoice' : 'New invoice'} back={id ? `/app/invoices/${id}` : '/app/invoices'} />
-      <form onSubmit={save} className="p-5 lg:p-8 grid gap-8 max-w-4xl" noValidate>
+      <PageHead title={locked ? 'Edit details' : id ? 'Edit invoice' : 'New invoice'} back={id ? `/app/invoices/${id}` : '/app/invoices'} />
+      <form onSubmit={save} className="p-5 lg:p-8 grid gap-8" noValidate>
+        {locked && <p className="border-l-4 border-ink pl-3 text-sm">The goods have left your stock or money is recorded, so the items and amounts stay as they are. You can change the buyer’s details, the pay day, how to pay and the note.</p>}
         <section className="grid gap-3">
           <p className="label text-[10px]">Bill to</p>
           <div className="grid sm:grid-cols-2 gap-3">
@@ -221,10 +235,19 @@ export function InvoiceEdit() {
           </div>
         </section>
 
+        {locked ? (
+          <section className="grid gap-1">
+            <p className="label text-[10px]">Items · fixed</p>
+            {lines.map((l, i) => <p key={i} className="text-sm">{l.quantity} × {l.description} @ ₦{l.price}</p>)}
+            <p className="font-bold">Total {nairaExact(total)}</p>
+          </section>
+        ) : <>
         <section className="grid gap-2">
           <p className="label text-[10px]">Items</p>
           {lines.map((l, i) => (
-            <div key={i} className="grid grid-cols-[1fr_auto] sm:grid-cols-[minmax(0,1.6fr)_80px_130px_auto] gap-2 items-start border-beam sm:border-0 p-2 sm:p-0">
+            <div key={i} className="grid grid-cols-2 sm:grid-cols-[minmax(0,1.6fr)_80px_130px_auto] gap-2 items-start border-beam sm:border-0 p-2 sm:p-0">
+              <div className="col-span-2 flex items-center justify-between sm:hidden"><span className="label text-[10px]">Line {i + 1}</span>
+                {lines.length > 1 && <button type="button" onClick={() => setLines(lines.filter((_, j) => j !== i))} className="label text-[10px] text-signal flex items-center gap-1 px-2 py-1 border-2 border-signal"><Trash2 className="w-3.5 h-3.5" /> Remove line</button>}</div>
               <div className="grid gap-1 col-span-2 sm:col-span-1 min-w-0">
                 <select value={l.variant_id} aria-label={`Product ${i + 1}`} onChange={(e) => {
                   const v = variants.find((x) => x.id === e.target.value);
@@ -242,7 +265,7 @@ export function InvoiceEdit() {
               </div>
               <input value={l.quantity} onChange={(e) => setLine(i, { quantity: e.target.value.replace(/\D/g, '') })} inputMode="numeric" aria-label={`Quantity ${i + 1}`} placeholder="Qty" className={input} />
               <input value={l.price} onChange={(e) => setLine(i, { price: e.target.value })} inputMode="decimal" aria-label={`Price ${i + 1}`} placeholder="Price each, ₦" className={input} />
-              <button type="button" disabled={lines.length === 1} onClick={() => setLines(lines.filter((_, j) => j !== i))} aria-label={`Remove line ${i + 1}`} className="h-[46px] px-3 border-beam disabled:opacity-30 justify-self-end"><Trash2 className="w-4 h-4" /></button>
+              <button type="button" disabled={lines.length === 1} onClick={() => setLines(lines.filter((_, j) => j !== i))} aria-label={`Remove line ${i + 1}`} className="hidden sm:block h-[46px] px-3 border-beam disabled:opacity-30 justify-self-end"><Trash2 className="w-4 h-4" /></button>
             </div>
           ))}
           <button type="button" onClick={() => setLines([...lines, { ...blankLine }])} className="justify-self-start border-beam px-4 py-2 label flex items-center gap-2 hover:bg-ink hover:text-concrete"><Plus className="w-4 h-4" /> Add a line</button>
@@ -267,17 +290,20 @@ export function InvoiceEdit() {
             <div className="flex justify-between border-t-2 border-ink pt-2 mt-1 text-lg font-bold"><dt>Total</dt><dd className="tabular-nums">{nairaExact(total)}</dd></div>
           </dl>
         </section>
+        </>}
 
         <section className="grid gap-3">
           <label className="grid gap-1"><span className="label text-[10px]">How to pay you · shown on the invoice</span>
-            <textarea value={f.pay_note} onChange={set('pay_note')} maxLength={300} rows={2} placeholder="e.g. Transfer to GTBank 0123456789, Ada Beads Ltd" className={input} /></label>
+            <textarea value={f.pay_note} onChange={set('pay_note')} maxLength={300} rows={2} placeholder="e.g. GTBank · 0123456789 · Ada Beads Ltd" className={input} /></label>
+          {current.pay_note && f.pay_note !== current.pay_note && <button type="button" onClick={() => setF({ ...f, pay_note: current.pay_note ?? '' })} className="btn justify-self-start">Use my saved bank details</button>}
+          {!current.pay_note && <Link to="/app/settings#pay-to" className="text-sm underline">Save your bank details once in Settings, and every invoice shows them</Link>}
           <label className="grid gap-1"><span className="label text-[10px]">Note for the buyer (optional)</span>
             <textarea value={f.notes} onChange={set('notes')} maxLength={1000} rows={2} placeholder="e.g. Thank you for your business. Goods leave our shop once paid." className={input} /></label>
         </section>
 
         {err && <p role="alert" className="text-sm font-bold text-signal">{err}</p>}
         <div className="flex flex-wrap gap-2">
-          <button disabled={busy} className="bg-signal text-white px-8 py-3.5 font-bold uppercase hover:bg-ink disabled:opacity-60">{busy ? 'Saving…' : 'Save invoice'}</button>
+          <button disabled={busy} className="bg-signal text-white px-8 py-3.5 font-bold uppercase hover:bg-ink disabled:opacity-60">{busy ? 'Saving…' : locked ? 'Save details' : 'Save invoice'}</button>
           <Link to={id ? `/app/invoices/${id}` : '/app/invoices'} className="border-beam px-6 py-3.5 label">Cancel</Link>
         </div>
       </form>
@@ -329,10 +355,13 @@ export function InvoiceView() {
       <PageHead title={i.number} sub={`${i.buyer_business || i.buyer_name} · ${nairaExact(i.total_kobo)}`} back="/app/invoices">
         <div className="flex flex-wrap items-center gap-2"><Status s={s} />
           {i.status !== 'draft' && <a href={link(i)} target="_blank" rel="noreferrer" className="btn py-2 px-3 text-[10px]"><ExternalLink className="w-3.5 h-3.5" /> Buyer’s page and PDF</a>}
-          {i.paid_kobo === 0 && !['paid', 'cancelled'].includes(i.status) && <Link to={`/app/invoices/${i.id}/edit`} className="btn py-2 px-3 text-[10px]">Edit</Link>}
+          {i.status !== 'cancelled' && <Link to={`/app/invoices/${i.id}/edit`} className="btn py-2 px-3 text-[10px]">{i.paid_kobo > 0 || i.stock_taken_at || i.status === 'paid' ? 'Edit details' : 'Edit'}</Link>}
         </div>
       </PageHead>
-      <div className="p-5 lg:p-8 grid lg:grid-cols-[1.4fr_1fr] gap-6 max-w-6xl">
+      {i.buyer_says_paid_at && i.status === 'sent' && (
+        <p role="note" className="mx-5 lg:mx-8 mt-4 bg-signal text-white px-4 py-3 text-sm font-bold">{i.buyer_name} says they have paid ({new Date(i.buyer_says_paid_at).toLocaleString('en-NG', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}). Check your own bank app; record it below only when you see the money.</p>
+      )}
+      <div className="p-5 lg:p-8 grid lg:grid-cols-[1.4fr_1fr] gap-6">
         <section className="border-beam bg-white grid content-start">
           <ul className="divide-y-2 divide-ink/10">
             {[...(i.invoice_lines ?? [])].sort((a, b) => a.position - b.position).map((l) => (
@@ -392,12 +421,33 @@ export function InvoiceView() {
             </div>
           )}
           {i.order_id && <Link to="/app/orders" className="border-beam bg-ink text-concrete p-4 text-sm">Now a paid order: pack it and send it from Orders.</Link>}
-          {i.paid_kobo === 0 && !['paid', 'cancelled'].includes(i.status) && (
-            <button onClick={async () => { const { error } = await supabase!.rpc('cancel_invoice', { p_id: i.id }); if (error) setMsg(errorText(error.message)); else load(); }} className="justify-self-start label text-[10px] underline text-signal">Cancel this invoice</button>
-          )}
           {msg && <p role="status" className="text-sm font-bold">{msg}</p>}
+          {i.paid_kobo === 0 && !['paid', 'cancelled'].includes(i.status) && <CancelInvoice i={i} onDone={load} onError={(m) => setMsg(errorText(m))} />}
         </aside>
       </div>
     </>
+  );
+}
+
+/** Cancelling sits on its own at the bottom, and asks first: it cannot be tapped by mistake next to Save or Record. */
+function CancelInvoice({ i, onDone, onError }: { i: Invoice; onDone: () => void; onError: (m: string) => void }) {
+  const [ask, setAsk] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const back = i.credit && i.stock_taken_at;
+  return (
+    <div className="mt-8 border-t-2 border-dashed border-ink pt-4 grid gap-2">
+      {!ask ? (
+        <button type="button" onClick={() => setAsk(true)} className="justify-self-start border-2 border-signal text-signal px-4 h-11 label text-[10px] flex items-center gap-2"><Trash2 className="w-4 h-4" /> Cancel this invoice</button>
+      ) : (
+        <div role="alertdialog" aria-label={`Cancel ${i.number}`} className="border-2 border-signal p-4 grid gap-3">
+          <p className="text-sm"><b>Cancel {i.number}?</b> The buyer’s link will say it is cancelled.{back ? ' The goods go back into your stock.' : ''} This cannot be undone.</p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => setAsk(false)} className="btn h-12">Keep it</button>
+            <button type="button" disabled={busy} onClick={async () => { setBusy(true); const { error } = await supabase!.rpc('cancel_invoice', { p_id: i.id }); setBusy(false); if (error) onError(error.message); else { setAsk(false); onDone(); } }}
+              className="btn btn-accent h-12">{busy ? 'Cancelling…' : 'Yes, cancel it'}</button>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }

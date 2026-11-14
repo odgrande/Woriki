@@ -83,6 +83,8 @@ export function pushMessage(kind: string, d: EmailData, site: string): PushMessa
       const way = d.status === 'dispatched' && d.waybill ? ` Waybill ${d.waybill}${d.courier ? ` · ${d.courier}` : ''}.` : '';
       return { title: step, body: `${o.reference} from ${d.store?.name ?? 'the store'}.${way}`, url: `${site}/t/${o.tracking_token}`, tag: `track-${o.reference}` };
     }
+    case 'buyer_says_paid':
+      return { title: `${d.buyer_name ?? 'A buyer'} says they paid ${naira(Number(d.amount_kobo ?? 0))}`, body: `${d.reference ?? ''}: check your bank app before you confirm.`, url: `${site}/app/alert`, tag: `paid-${d.reference ?? ''}` };
     case 'low_stock':
       return { title: `Running low: ${d.product ?? 'a product'}`, body: `${d.label ? `${d.label}: ` : ''}${d.left ?? 0} left across your website, WhatsApp and stall.`, url: `${site}/app/stock`, tag: `stock-${d.sku ?? d.product ?? ''}` };
     case 'wholesale_request':

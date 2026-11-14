@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { soon } from '../../lib/flags';
+import { ADDONS, type AddonId } from '../../lib/plan';
 import { Bell, Check, Copy, Gift, Globe, Instagram, Lock, MapPin, Store as StoreIcon } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useMerchant, type Alerts } from '../../lib/merchant';
@@ -21,18 +23,17 @@ export default function Grow() {
   const pro = current.plan === 'pro';
   return (
     <>
-      <PageHead title="Market & Pro" sub="Get found by new buyers, invite other sellers, and the tools for stores that are growing.">
+      <PageHead title="Market & Pro" sub="Pro for growing wholesalers, invite other sellers, and what is coming next.">
         <span className={`label text-[10px] border-2 px-2 py-1 ${pro ? 'border-signal text-signal' : 'border-ink'}`}>{pro ? 'Pro plan' : 'Free plan'}</span>
       </PageHead>
       {!pro && !current.enterprise && <Upgrade key="upgrade" owner={owner} />}
-      <Listing owner={owner} />
-      <Featured owner={owner} />
-      <Throne owner={owner} />
+      {soon('market') ? <MarketSoon /> : <><Listing owner={owner} /><Featured owner={owner} /><Throne owner={owner} /></>}
       {(pro || current.enterprise) && <Upgrade key="upgrade" owner={owner} />}
       <Invite owner={owner} />
       <Domain owner={owner} pro={pro} />
       <Catalogue pro={pro} />
       <AlertsForm owner={owner} pro={pro} />
+      <AddOns />
     </>
   );
 }
@@ -41,7 +42,7 @@ const input = 'border-beam bg-paper px-4 py-3 font-tech text-sm w-full disabled:
 
 function Section({ icon, title, sub, pro, children }: { icon: ReactNode; title: string; sub: string; pro?: boolean; children: ReactNode }) {
   return (
-    <section className="p-5 lg:p-8 max-w-3xl grid gap-4 border-beam-b">
+    <section className="p-5 lg:p-8 grid gap-4 border-beam-b">
       <div>
         <h2 className="text-xl font-extrabold uppercase tracking-tight flex items-center gap-2">{icon} {title}
           {pro !== undefined && <span className={`label text-[9px] border-2 px-1.5 py-0.5 ${pro ? 'border-signal text-signal' : 'border-ink'}`}>{pro ? 'Pro' : <><Lock className="w-3 h-3 inline -mt-0.5" /> Pro</>}</span>}
@@ -293,12 +294,12 @@ function Upgrade({ owner }: { owner: boolean }) {
   }
 
   return (
-    <section id="upgrade" className="mx-5 lg:mx-8 mt-8 max-w-3xl border-beam bg-ink text-concrete p-5 lg:p-6 grid gap-4 scroll-mt-24">
+    <section id="upgrade" className="mx-5 lg:mx-8 mt-8 border-beam bg-ink text-concrete p-5 lg:p-6 grid gap-4 scroll-mt-24">
       <div className="flex flex-wrap items-baseline justify-between gap-3">
         <p className="label text-signal">Woriki Pro</p>
         {pro && <p className="font-tech text-[10px] uppercase opacity-80">{current.enterprise ? 'Enterprise' : until ? `Active until ${until.toLocaleDateString('en-NG', { day: 'numeric', month: 'long', year: 'numeric' })}` : 'Active'}</p>}
       </div>
-      <p className="text-sm opacity-90">No product limit, you plus 2 staff, phone alerts for low stock, wholesaler requests and buyer replies, phone alerts for your buyers on their orders, speak to record stock, bulk order tools, ad images and QR cards, an Instagram and Facebook shop, 5 shops, your own address and no Woriki line. New-order phone alerts and courier booking are free on every plan.</p>
+      <p className="text-sm opacity-90"><b>For growing wholesalers:</b> staff accounts with a record of who sold what, up to 5 shops, your own web address, and your business report every evening at 7pm. Also: you plus 2 staff, phone alerts for low stock, wholesaler requests and buyer replies, phone alerts for your buyers on their orders, speak to record stock, bulk order tools, ad images and QR cards, an Instagram and Facebook shop, 5 shops, your own address and no Woriki line. New-order phone alerts and courier booking are free on every plan.</p>
       {trial && until && <p className="border-2 border-signal px-4 py-3 font-tech text-[11px] uppercase">Pro trial · ends {until.toLocaleString('en-NG', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} · then back to Free by itself, unless you pay below</p>}
       {canTrial && (
         <div className="grid gap-2 border-2 border-signal p-4">
@@ -382,7 +383,7 @@ function Invite({ owner }: { owner: boolean }) {
     try { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 1600); } catch { /* the link is on screen to copy by hand */ }
   }
   return (
-    <section id="invite" className="p-5 lg:p-8 max-w-3xl grid gap-5 border-beam-b scroll-mt-20">
+    <section id="invite" className="p-5 lg:p-8 grid gap-5 border-beam-b scroll-mt-20">
       <div>
         <h2 className="text-xl font-extrabold uppercase tracking-tight flex items-center gap-2"><Gift className="w-5 h-5" /> Invite sellers, earn Pro</h2>
         <p className="text-sm opacity-70 max-w-[62ch]">Share your link with other sellers. They open a free store and get <b>20% off</b> their first Pro payment. When they pay for Pro, you get <b>a free month of Pro</b>. Up to 12 free months a year.</p>
@@ -403,6 +404,52 @@ function Invite({ owner }: { owner: boolean }) {
           <li key={t} className="border-beam p-4 grid gap-2 content-start"><span className="label text-[10px] text-signal">Step {i + 1}</span>{t}</li>
         ))}
       </ol>
+    </section>
+  );
+}
+
+/** Woriki Market waits until there are enough active stores (lib/flags). Store links work as always. */
+function MarketSoon() {
+  return (
+    <section className="p-5 lg:p-8 grid gap-2 border-beam-b">
+      <p className="label text-signal">Coming soon</p>
+      <h2 className="text-xl font-extrabold uppercase tracking-tight">Woriki Market</h2>
+      <p className="text-sm opacity-80">One place where buyers find stores by market and city. It opens once many stores are selling on Woriki. Until then, share your own store link on WhatsApp, Status and Instagram: it works everywhere.</p>
+    </section>
+  );
+}
+
+/** Add-ons coming later, next to Pro. A tap tells Woriki which to build first; no payment is taken. */
+function AddOns() {
+  const { current } = useMerchant();
+  const [want, setWant] = useState<Set<string>>(new Set());
+  useEffect(() => {
+    if (!current || !supabase) return;
+    supabase.from('addon_interest').select('addon').eq('merchant_id', current.id).then(({ data }) => setWant(new Set(((data ?? []) as { addon: string }[]).map((r) => r.addon))));
+  }, [current]);
+  if (!current) return null;
+  async function ask(id: AddonId) {
+    setWant((w) => new Set([...w, id]));
+    await supabase!.rpc('want_addon', { p_merchant: current!.id, p_addon: id });
+  }
+  return (
+    <section className="p-5 lg:p-8 grid gap-4 border-beam-t">
+      <div>
+        <p className="label text-signal">Coming soon</p>
+        <h2 className="text-xl font-extrabold uppercase tracking-tight">Add-ons</h2>
+        <p className="text-sm opacity-70">Extras you will be able to add, on any plan. Tap the ones you want and Woriki builds those first.</p>
+      </div>
+      <ul className="grid sm:grid-cols-2 xl:grid-cols-4 gap-0.5 bg-ink border-beam">
+        {ADDONS.filter((a) => a.id !== 'market_boost' || !soon('market')).map((a) => (
+          <li key={a.id} className="bg-concrete p-4 grid gap-2 content-start">
+            <p className="font-extrabold uppercase tracking-tight">{a.name}</p>
+            <p className="text-sm opacity-80">{a.what}</p>
+            {want.has(a.id)
+              ? <p className="font-tech text-[10px] uppercase text-signal">Noted · we tell you when it is ready</p>
+              : <button type="button" onClick={() => ask(a.id)} className="btn justify-self-start">Tell me when it is ready</button>}
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

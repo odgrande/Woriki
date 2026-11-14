@@ -3,6 +3,7 @@ import { protectImages } from './lib/protectImages';
 import HashScroll from './components/HashScroll';
 import { StrictMode, Suspense } from 'react';
 import { lazyPage } from './lib/lazy';
+import { soon } from './lib/flags';
 import { RouteBoundary } from './components/ErrorBoundary';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Navigate, Route, Routes, useParams } from 'react-router-dom';
@@ -150,7 +151,7 @@ siteLangReady().finally(() => createRoot(document.getElementById('root')!).rende
         {ownHost
           ? <Route path="/" element={<Landing />} />
           : <Route path="/" element={<DomainStore />}>{storePages}</Route>}
-        <Route path="/market" element={<Market />} />
+        <Route path="/market" element={soon('market') ? <Navigate to="/" replace /> : <Market />} />
         <Route path="/app" element={<AppLayout />}>
           <Route index element={<Today />} />
           <Route path="start" element={<Start />} />
@@ -164,7 +165,7 @@ siteLangReady().finally(() => createRoot(document.getElementById('root')!).rende
           <Route path="invoices/:id" element={<InvoiceView />} />
           <Route path="invoices/:id/edit" element={<InvoiceEdit />} />
           <Route path="products" element={<Products />} />
-          <Route path="bundles" element={<Bundles />} />
+          <Route path="bundles" element={soon('bundles') ? <Navigate to="/app/products" replace /> : <Bundles />} />
           <Route path="products/new" element={<ProductEdit />} />
           <Route path="products/:id" element={<ProductEdit />} />
           <Route path="wholesalers" element={<Wholesalers />} />

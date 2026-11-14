@@ -172,7 +172,7 @@ export function SignInSecurity() {
   }
 
   return (
-    <section id="security" className="p-5 lg:p-8 max-w-2xl grid gap-5 border-beam-t scroll-mt-24">
+    <section id="security" className="p-5 lg:p-8 grid gap-5 border-beam-t scroll-mt-24">
       <div>
         <h2 className="text-xl font-extrabold uppercase tracking-tight flex items-center gap-2"><ShieldCheck className="w-5 h-5" /> Sign-in security</h2>
         <p className="text-sm opacity-70">Just for you, not your whole team. Keeps your money and your store safe even if someone gets into your email.</p>

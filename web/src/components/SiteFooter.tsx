@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { soon } from '../lib/flags';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { Wordmark } from './Logo';
@@ -16,7 +17,7 @@ const groups: { title: string; links: { label: string; to: string }[] }[] = [
       { label: 'Why Woriki', to: '/start' },
       { label: 'Switch to Woriki', to: '/switch' },
       { label: 'Pricing', to: '/pricing' },
-      { label: 'Woriki Market', to: '/market' },
+      ...(soon('market') ? [] : [{ label: 'Woriki Market', to: '/market' }]),
       { label: 'Security', to: '/security' },
       { label: 'Download the app', to: '/download' },
       { label: 'Invite a seller, earn Pro', to: '/app/grow#invite' },

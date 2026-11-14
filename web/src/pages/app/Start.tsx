@@ -59,7 +59,7 @@ function Opening({ reload }: { reload: () => Promise<void> }) {
     return () => window.clearTimeout(id);
   }, [tries, reload]);
   return (
-    <div role="status" className="grid gap-4 max-w-xl">
+    <div role="status" className="grid gap-4">
       <p className="label text-signal">Your store is made</p>
       <h1 className="text-3xl lg:text-4xl font-extrabold uppercase tracking-tightest leading-[0.95]">Opening your store…</h1>
       <p className="opacity-75">{tries < 3 ? 'One moment.' : 'This is taking longer than usual: the network may be slow. Your store is saved, nothing is lost.'}</p>
@@ -138,7 +138,7 @@ export function StoreStep({ onDone }: { onDone: (merchantId: string) => void }) 
 
   const input = 'border-beam bg-paper px-4 py-3 font-tech text-sm w-full';
   return (
-    <form onSubmit={submit} className="grid gap-6 max-w-2xl" noValidate>
+    <form onSubmit={submit} className="grid gap-6" noValidate>
       <div>
         <p className="label text-signal mb-2">Step A of 3 · about 1 minute</p>
         <h1 className="text-4xl lg:text-5xl font-extrabold uppercase tracking-tightest leading-[0.9] mb-3">Tell us about your store.</h1>
@@ -226,7 +226,7 @@ function GoLiveStep({ merchant, onDone }: { merchant: Merchant; onDone: () => vo
   const [copied, setCopied] = useState(false);
   const message = `Shop ${merchant.name} on Woriki: see what's in stock, pick your colours and pay by card or transfer. ${url}`;
   return (
-    <div className="grid gap-6 max-w-2xl">
+    <div className="grid gap-6">
       <div>
         <p className="label text-signal mb-2">Step C of 3 · almost done</p>
         <h1 className="text-4xl lg:text-5xl font-extrabold uppercase tracking-tightest leading-[0.9]">Your store is set up.</h1>

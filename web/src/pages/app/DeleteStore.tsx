@@ -79,7 +79,7 @@ export default function DeleteStore() {
   const waiting = st.open_orders + st.refunds_due;
   const held = st.held_kobo ?? 0;
   return (
-    <section id="delete" className="p-5 lg:p-8 max-w-3xl grid gap-4 scroll-mt-20">
+    <section id="delete" className="p-5 lg:p-8 grid gap-4 scroll-mt-20">
       <h2 className="text-xl font-extrabold uppercase tracking-tight flex items-center gap-2 text-signal"><Trash2 className="w-5 h-5" /> Delete this store</h2>
       <StepUp what="Deleting the store" />
       {st.delete_after ? (

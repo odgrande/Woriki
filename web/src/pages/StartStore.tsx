@@ -17,7 +17,6 @@ import People from '../components/People';
 import HowItWorksFilm from '../components/HowItWorksFilm';
 import WorikiFilm from '../components/WorikiFilm';
 import { COMPANY } from '../lib/company';
-import { FREE_LIMITS } from '../lib/plan';
 import Shape from '../components/Shape';
 import type { ShapeName } from '../lib/shapes';
 import { useSiteLang } from '../lib/siteLang';
@@ -51,7 +50,7 @@ const automatic = [
 ];
 
 const questions = [
-  { q: 'Do I need Pro?', a: 'No. Free is free forever and runs your store end to end: your website, one stock count, wholesale prices, checkout, couriers and tracking, with unlimited orders. Free has fair limits, listed on the Pricing page (for example {n} products on sale). When your store reaches one, we tell you there and then and Pro is there if you want it. Nothing you built is ever deleted.' },
+  { q: 'Do I need Pro?', a: 'No. Free is free forever and runs your store end to end: your website, one stock count, wholesale prices, credit sales, bank-alert matching and tracking, with unlimited products and orders. Free has fair limits, listed on the Pricing page (for example 20 new conversations with buyers a month; products are never limited). When your store reaches one, we tell you there and then and Pro is there if you want it. Nothing you built is ever deleted.' },
   { q: 'Does Woriki hold my money?', a: 'Never. Card and transfer payments go into your own account at Bachs, our payment provider working with licensed banks, and you withdraw to your bank. Until your payment account is active, buyers send their order to your WhatsApp and pay you directly. Woriki only records the order, holds the pieces and tracks the delivery.' },
   { q: 'Is it hard to set up?', a: 'If you can post on WhatsApp, you can do it. Add a few products from your phone and share your link. The guides show every step.' },
   { q: 'Can my staff use it?', a: 'Yes, on Pro: you plus 2 staff, and you tick what each one may do, like recording stall sales (even without data) or handling orders. Only you see the money and the settings. Enterprise has as many staff as you need.' },
@@ -249,7 +248,7 @@ export default function StartStore() {
                 <button onClick={() => setFaq(faq === i ? null : i)} aria-expanded={faq === i} className="w-full flex items-center justify-between gap-4 text-left px-5 py-4 font-bold uppercase text-sm">
                   {t(x.q)} <ChevronDown className={`w-4 h-4 shrink-0 transition-transform ${faq === i ? 'rotate-180' : ''}`} />
                 </button>
-                {faq === i && <p className="px-5 pb-5 text-sm leading-relaxed opacity-85">{t(x.a, { n: FREE_LIMITS.products })}</p>}
+                {faq === i && <p className="px-5 pb-5 text-sm leading-relaxed opacity-85">{t(x.a)}</p>}
               </li>
             ))}
           </ul>

@@ -107,10 +107,10 @@ export default function Tester() {
                   <span className="text-sm opacity-75">Sign up as a seller, add products, share your link.</span>
                   <span className="label text-[11px] flex items-center gap-2 mt-1">Start <ArrowRight className="w-4 h-4" /></span>
                 </Link>
-                <Link to="/market" className="group bg-concrete p-6 grid gap-2 hover:bg-black hover:text-white">
+                <Link to="/track" className="group bg-concrete p-6 grid gap-2 hover:bg-black hover:text-white">
                   <ShoppingBag className="w-7 h-7 text-signal" aria-hidden />
                   <span className="text-xl font-extrabold uppercase">Shop as a buyer</span>
-                  <span className="text-sm opacity-75">Find a store on Woriki Market, add to cart, follow an order.</span>
+                  <span className="text-sm opacity-75">Open a store link a seller sent you, add to cart, follow an order.</span>
                   <span className="label text-[11px] flex items-center gap-2 mt-1">Browse <ArrowRight className="w-4 h-4" /></span>
                 </Link>
               </section>

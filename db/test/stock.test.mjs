@@ -119,6 +119,8 @@ before(async () => {
     await admin.query(readFileSync(new URL(f, dir), 'utf8'));
   }
 
+  // Card checkout waits behind Coming soon (migration 98); the card-payment tests run with it open.
+  await admin.query("insert into platform_settings (key, value) values ('card_checkout_open', 'true'::jsonb) on conflict (key) do update set value = excluded.value");
   const apiUrl = new URL(url);
   apiUrl.username = 'authenticator';
   apiUrl.password = 'authenticator';
@@ -1982,17 +1984,15 @@ test('bundles: one price for a set, stock comes off each piece, the buyer pays e
   await assertLedgerBalanced();
 });
 
-test('Free vs Pro: 15 products, 1 featured, 1 bundle, 1 social, no staff on Free; nothing is deleted when Pro ends', async () => {
+test('Free vs Pro: no product limit, 1 featured, 1 bundle, 1 social, no staff on Free; nothing is deleted when Pro ends', async () => {
   const { owner, m } = await ownedStore('plan-shop');
   const asOwner = (fn) => strong(owner, fn);
   const add = (n) => asOwner((c) => c.query(`insert into products (merchant_id, name) values ($1, $2) returning id`, [m.id, `P${n}`])).then((r) => r.rows[0].id);
   const ids = [];
-  for (let i = 0; i < 15; i++) ids.push(await add(i));
-  await assert.rejects(add(16), /free_product_limit/);
-  // Hiding one makes room; archiving does too.
+  // Products: no limit on Free (14 Nov 2026), so the whole catalogue goes on sale.
+  for (let i = 0; i < 17; i++) ids.push(await add(i));
   await asOwner((c) => c.query('update products set is_active = false where id = $1', [ids[0]]));
-  ids.push(await add(16));
-  await assert.rejects(asOwner((c) => c.query('update products set is_active = true where id = $1', [ids[0]])), /free_product_limit/);
+  await asOwner((c) => c.query('update products set is_active = true where id = $1', [ids[0]]));
   // Featured: one on Free.
   await asOwner((c) => c.query('update products set featured = true where id = $1', [ids[1]]));
   await assert.rejects(asOwner((c) => c.query('update products set featured = true where id = $1', [ids[2]])), /free_featured_limit/);
@@ -2016,17 +2016,18 @@ test('Free vs Pro: 15 products, 1 featured, 1 bundle, 1 social, no staff on Free
   for (let i = 0; i < 2; i++) await asOwner((c) => c.query(`select public.invite_staff($1, $2)`, [m.id, `staff${i}@example.com`]));
   await assert.rejects(asOwner((c) => c.query(`select public.invite_staff($1, 'staff3@example.com')`, [m.id])), /staff_limit/);
 
-  // Pro ends: 15 stay on sale (featured kept first), 1 featured, 1 bundle; socials kept but 1 shown; a notice explains.
+  // Pro ends: every product stays on sale, 1 featured, 1 bundle; socials kept but 1 shown; a notice explains.
   await admin.query(`update merchants set plan = 'free' where id = $1`, [m.id]);
   const counts = await admin.query(`select count(*) filter (where is_active)::int on_sale, count(*)::int saved, count(*) filter (where featured)::int featured from products where merchant_id = $1 and archived_at is null`, [m.id]).then((r) => r.rows[0]);
-  assert.deepEqual(counts, { on_sale: 15, saved: 21, featured: 1 });
+  assert.deepEqual(counts, { on_sale: counts.saved, saved: counts.saved, featured: 1 });
+  assert.ok(counts.saved > 15);
   assert.equal(await admin.query(`select count(*)::int n from bundles where merchant_id = $1 and is_active`, [m.id]).then((r) => r.rows[0].n), 1);
   const shown = await anon((c) => q1(c, `select socials from public.storefront_merchant('plan-shop')`)).then((r) => r.socials);
   assert.deepEqual(shown, { instagram: 'ada' });
   assert.ok(await admin.query(`select 1 from announcements where merchant_id = $1 and title like 'Back on Free%'`, [m.id]).then((r) => r.rows.length === 1));
-  // The 7pm sales email is for every plan now.
+  // The 7pm business report is Pro (14 Nov 2026): none for a Free store.
   await service((c) => c.query('select public.enqueue_daily_summaries()'));
-  assert.ok(await admin.query(`select 1 from notifications where merchant_id = $1 and kind = 'daily_summary'`, [m.id]).then((r) => r.rows.length === 1));
+  assert.ok(await admin.query(`select 1 from notifications where merchant_id = $1 and kind = 'daily_summary'`, [m.id]).then((r) => r.rows.length === 0));
 });
 
 test('Woriki Market: approved or verified stores are listed; the badge is for verified ones; Woriki can verify a store itself (logged, undoable)', async () => {
@@ -2912,7 +2913,7 @@ test('whatsapp orders paid to the store: saved and held, the store confirms or d
   const a = await place(3);
   assert.equal(a.row.pay_route, 'direct');
   const hours = (new Date(a.row.hold_expires_at) - Date.now()) / 36e5;
-  assert.ok(hours > 23.9 && hours <= 24, `held ${hours}h`);
+  assert.ok(hours > 23.9 && hours <= 24.01, `held ${hours}h`);   // a little room for the database clock
   assert.equal(a.info.whatsapp_phone, '08030000000');
   const stock = () => admin.query('select stock_on_hand, stock_reserved from product_variants where id = $1', [v.id]).then((r) => r.rows[0]);
   assert.deepEqual(await stock(), { stock_on_hand: 10, stock_reserved: 3 });
@@ -3677,7 +3678,8 @@ test('automation pack: credit sales (who owes me), profit, running out, reorder 
   const due = await user(s.owner, (c) => c.query('select * from public.reorder_due($1)', [s.m.id])).then((r) => r.rows);
   assert.deepEqual(due.map((x) => [x.name, x.every_days, x.days_since]), [['Iya Femi', 10, 15]]);
 
-  // The 7pm email carries profit, money owed and what is running out.
+  // The 7pm report (Pro) carries profit, money owed and what is running out.
+  await admin.query(`update merchants set plan = 'pro', pro_until = now() + interval '30 days' where id = $1`, [s.m.id]);
   await service((c) => c.query('select public.enqueue_daily_summaries()'));
   const daily = await admin.query(`select data from notifications where kind = 'daily_summary' and merchant_id = $1`, [s.m.id]).then((r) => r.rows[0].data);
   assert.equal(daily.profit_kobo, 850000);
@@ -3826,7 +3828,7 @@ test('store courier at checkout: the buyer pays exactly the courier price, to th
   await admin.query(`insert into merchant_shipping (merchant_id, api_key, sender_address_code, sender) values ($1, 'sb_sandbox_x', 7, '{"address":"Balogun"}')`, [s.m.id]);
   assert.equal(await service((c) => q1(c, `select public.allow_delivery_quote('own-courier-shop', 'ip9') as id`)).then((r) => r.id), s.m.id);
   const opts = await anon((c) => q1(c, `select public.store_delivery_options('own-courier-shop') as o`)).then((r) => r.o);
-  assert.deepEqual(opts, { courier_prices: true, park: true, park_fee_kobo: 0 });
+  assert.deepEqual(opts, { courier_prices: true, park: true, park_fee_kobo: 0, park_zones: [] });
 
   // The owner's rules: buyers pay at checkout, and the most Woriki books alone (₦10,000 to start).
   const st = await user(s.owner, (c) => q1(c, 'select * from public.shipping_status($1)', [s.m.id]));
@@ -4160,4 +4162,78 @@ test('a debtor paying is recorded without the authenticator code; withdrawing st
   await user(s.owner, (c) => c.query(`select public.record_invoice_payment($1, 600000, 'transfer')`, [inv.id]));
   assert.equal(await admin.query('select status from invoices where id = $1', [inv.id]).then((r) => r.rows[0].status), 'paid');
   await assert.rejects(user(s.owner, (c) => c.query('select public.payout_withdraw_begin($1, 100000)', [s.m.id])), /needs_authenticator/);
+});
+
+test('phone test fixes (migration 98): no product limit on Free, details editable after credit, "I have paid", undo sent, bus fee by zone', async () => {
+  const s = await ownedStore('m98-shop');
+  const { variants: [v] } = await makeProduct(s.m.id, { variants: [{ sku: 'M98-1', stock: 50, retail: 500000, wholesale: 300000 }] });
+  await fillStore(s.m.id);
+  await admin.query(`update merchants set plan = 'free', pay_note = 'GTBank · 0123456789 · Ada Beads' where id = $1`, [s.m.id]);
+
+  // 1. Free: more than 15 products on sale.
+  for (let i = 0; i < 18; i++) await makeProduct(s.m.id, { variants: [{ sku: `M98-P${i}`, stock: 1 }] });
+  assert.ok(await admin.query('select count(*)::int n from products where merchant_id = $1 and is_active', [s.m.id]).then((r) => r.rows[0].n) > 15);
+  await user(s.owner, (c) => c.query('update products set is_active = true where merchant_id = $1', [s.m.id]));
+
+  // 4. A credit sale: the goods left, the details still change; items stay; the page shows where to pay.
+  const inv = await user(s.owner, (c) => q1(c, 'select * from public.save_invoice($1, null, $2::jsonb)', [s.m.id, JSON.stringify({ credit: true, buyer_name: 'Bisi', lines: [{ variant_id: v.id, description: 'Lace', quantity: 2, unit_price_kobo: 300000 }] })]));
+  await user(s.owner, (c) => c.query('select public.send_invoice($1)', [inv.id]));
+  await admin.query('update invoices set pay_note = null where id = $1', [inv.id]);
+  await assert.rejects(user(s.owner, (c) => c.query('select public.save_invoice($1, $2, $3::jsonb)', [s.m.id, inv.id, JSON.stringify({ buyer_name: 'Bisi', lines: [{ description: 'x', quantity: 1, unit_price_kobo: 1 }] })])), /invoice_locked/);
+  const ed = await user(s.owner, (c) => q1(c, 'select * from public.update_invoice_details($1, $2::jsonb)', [inv.id, JSON.stringify({ buyer_phone: '0803 111 2222', notes: 'Thanks', due_date: '2099-01-01' })]));
+  assert.deepEqual([ed.buyer_phone, ed.notes, Number(ed.total_kobo)], ['08031112222', 'Thanks', 600000]);
+  await assert.rejects(user(s.owner, (c) => c.query('select public.update_invoice_details($1, $2::jsonb)', [inv.id, '{"buyer_phone":"12"}'])), /bad_phone/);
+  const pub = await anon((c) => q1(c, 'select public.invoice_public($1) p', [inv.token])).then((r) => r.p);
+  assert.equal(pub.pay_note, 'GTBank · 0123456789 · Ada Beads');
+
+  // 5. "I have paid": the store is told once per 10 minutes; nothing is marked paid.
+  assert.equal(await anon((c) => q1(c, 'select public.buyer_says_paid($1, $2) r', ['invoice', inv.token])).then((r) => r.r), 'ok');
+  assert.equal(await anon((c) => q1(c, 'select public.buyer_says_paid($1, $2) r', ['invoice', inv.token])).then((r) => r.r), 'already');
+  assert.equal(await admin.query(`select count(*)::int n from notifications where kind = 'buyer_says_paid' and merchant_id = $1`, [s.m.id]).then((r) => r.rows[0].n), 1);
+  assert.equal(await admin.query('select paid_kobo from invoices where id = $1', [inv.id]).then((r) => Number(r.rows[0].paid_kobo)), 0);
+  assert.equal(await anon((c) => q1(c, 'select public.buyer_says_paid($1, $2) r', ['invoice', 'nope'])).then((r) => r.r), 'not_waiting');
+
+  const o = await anon((c) => checkout(c, 'm98-shop', 'Chidi', nextPhone(), [{ variant_id: v.id, quantity: 1 }]));
+  await service((c) => c.query('select public.make_direct_order($1)', [o.order_reference]));
+  const ord = await order(o.order_reference);
+  const tr = await anon((c) => q1(c, 'select public.order_tracking($1) t', [ord.tracking_token])).then((r) => r.t);
+  assert.equal(tr.pay_note, 'GTBank · 0123456789 · Ada Beads');
+  assert.equal(await anon((c) => q1(c, 'select public.buyer_says_paid($1, $2) r', ['order', ord.tracking_token])).then((r) => r.r), 'ok');
+  assert.ok((await order(o.order_reference)).buyer_says_paid_at);
+
+  // 6. Sent with a photo and a note, then undone: back to paid, the photo off the buyer's page.
+  await user(s.owner, (c) => c.query('select public.confirm_direct_payment($1)', [ord.id]));
+  const path = `${s.m.id}/w.webp`;
+  await user(s.owner, (c) => c.query('select public.send_with_photo($1, $2, null, $3, $4, $5)', [ord.id, 'Own rider', path, '08031234567', 'White Sienna, ABC-123']));
+  const sent = await admin.query(`select data from notifications where dedupe_key = 'order:' || $1 || ':dispatched'`, [ord.id]).then((r) => r.rows[0].data);
+  assert.deepEqual([sent.note, sent.driver_phone], ['White Sienna, ABC-123', '08031234567']);
+  assert.equal(await user(s.owner, (c) => q1(c, 'select public.undo_sent($1) r', [ord.id])).then((r) => r.r), 'paid');
+  assert.equal((await order(o.order_reference)).status, 'paid');
+  assert.equal(await admin.query(`select count(*)::int n from order_events where order_id = $1 and status = 'dispatched'`, [ord.id]).then((r) => r.rows[0].n), 0);
+  await assert.rejects(user(s.owner, (c) => c.query('select public.undo_sent($1)', [ord.id])), /invalid_status_change/);
+  // Credit goods: sent and undone the same way.
+  await user(s.owner, (c) => c.query('select public.invoice_goods_sent($1, null, null, $2, null, $3)', [inv.id, path, 'Bus at Jibowu']));
+  assert.equal(await admin.query('select goods_note from invoices where id = $1', [inv.id]).then((r) => r.rows[0].goods_note), 'Bus at Jibowu');
+  await user(s.owner, (c) => c.query('select public.invoice_goods_unsent($1)', [inv.id]));
+  assert.equal(await admin.query('select goods_sent_at from invoices where id = $1', [inv.id]).then((r) => r.rows[0].goods_sent_at), null);
+  // God mode is for Woriki admins only.
+  await assert.rejects(user(s.owner, (c) => c.query(`select public.admin_set_order_status($1, 'delivered', 'test')`, [ord.id])));
+
+  // 7. Bus fee by zone: the buyer's state picks the fee; elsewhere the store's one fee.
+  await admin.query(`update merchants set park_sending = true, park_fee_kobo = 200000, park_zones = $2 where id = $1`,
+    [s.m.id, JSON.stringify([{ name: 'South-East', states: ['Anambra', 'Enugu'], fee_kobo: 500000 }])]);
+  assert.equal(await anon((c) => q1(c, `select public.park_fee_for($1, 'anambra') f`, [s.m.id])).then((r) => Number(r.f)), 500000);
+  assert.equal(await anon((c) => q1(c, `select public.park_fee_for($1, 'Kano') f`, [s.m.id])).then((r) => Number(r.f)), 200000);
+  await assert.rejects(admin.query(`update merchants set park_zones = '[{"name":"x","states":[],"fee_kobo":1}]' where id = $1`, [s.m.id]), /park_zones_ok/);
+  const p2 = await anon((c) => checkout(c, 'm98-shop', 'Emeka', nextPhone(), [{ variant_id: v.id, quantity: 1 }]));
+  await service((c) => c.query(`select public.set_order_delivery($1, $2::jsonb)`, [p2.order_reference, JSON.stringify({ method: 'park', park: 'Upper Iweka', city: 'Onitsha', state: 'Anambra' })]));
+  assert.equal(Number((await order(p2.order_reference)).delivery_fee_kobo), 500000);
+
+  // 8. Add-ons: a member says which they want.
+  await user(s.owner, (c) => c.query(`select public.want_addon($1, 'debt_reminders')`, [s.m.id]));
+  await assert.rejects(user(s.owner, (c) => c.query(`select public.want_addon($1, 'nope')`, [s.m.id])), /check/);
+
+  // 3. Card checkout waits: no store pays online until Woriki opens it.
+  await admin.query("delete from platform_settings where key = 'card_checkout_open'");
+  assert.equal(await admin.query("select public.store_pays_online('m98-shop') r").then((r) => r.rows[0].r), false);
 });

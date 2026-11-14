@@ -5,6 +5,8 @@ type Item = { name: string; label: string; quantity: number; unit_price_kobo: nu
 type SoldBundle = { bundle_id: string | null; name: string; price_kobo: number; quantity: number };
 export type EmailData = {
   status?: string; courier?: string | null; waybill?: string | null;
+  /** Snap waybill: the driver's number (the note is note below). */ driver_phone?: string | null; photo?: boolean;
+  /** "I have paid" from the buyer: an order or a credit invoice. */ invoice_id?: string;
   /** A WhatsApp order the buyer pays to the store directly, and how long its pieces are held. */ direct?: boolean; hold_until?: string;
   store?: { name: string; slug: string } | null;
   customer?: { name: string; business: string | null; phone: string } | null;
@@ -495,6 +497,7 @@ export function render(kind: string, d: EmailData, site: string, demoFor?: strin
           `<b>${esc(d.customer?.name)}</b> (${esc(d.customer?.phone)}) sent order <b>${esc(d.order.reference)}</b> and is messaging you on WhatsApp. The pieces are held for them${until ? ` until <b>${esc(until)}</b>` : ''}.`,
           'Agree the delivery with them and tell them how to pay you. When the money is in your account, open the order and tap <b>Payment received</b>: the pieces come off your stock and the buyer’s tracking page moves on. Not able to take it? Tap Decline and the pieces go back on sale.',
           'The buyer pays you directly. Woriki never takes or holds this money.',
+          '<b>Confirm the money is in your own bank app before you mark it sent.</b> A screenshot, an SMS the buyer forwards or an “I have paid” message is not proof.',
         ], table: itemsTable(d.order.items, d.order.subtotal_kobo, 0, null), cta: { label: 'Open orders', url: `${site}/app/orders` } });
         break;
       }
@@ -510,6 +513,10 @@ export function render(kind: string, d: EmailData, site: string, demoFor?: strin
       subject = `${step.title} · ${d.order.reference} from ${store}`;
       const lines = [`Hi ${esc(first(d.customer?.name))}, ${step.line}`];
       if (d.status === 'dispatched' && d.waybill) lines.push(`Waybill: <b>${esc(d.waybill)}</b>${d.courier ? ` · ${esc(d.courier)}` : ''}.`);
+      else if (d.status === 'dispatched' && d.courier) lines.push(`Sent with <b>${esc(d.courier)}</b>.`);
+      if (d.status === 'dispatched' && d.note) lines.push(esc(d.note));
+      if (d.status === 'dispatched' && d.driver_phone) lines.push(`Driver’s number: <b>${esc(d.driver_phone)}</b>.`);
+      if (d.status === 'dispatched' && d.photo) lines.push('The store took a photo of the waybill: it is on your tracking page.');
       // Every order is on the buyer's email, so it is on their account, guest or not.
       if (d.status === 'paid' && d.store?.slug) {
         lines.push(`This order is saved to your account at ${esc(store)}. To see it, follow it and order again in one tap, <a href="${site}/s/${esc(d.store.slug)}/account" style="color:#1A1A1A">sign in with this email</a>. No password needed.`);
@@ -517,6 +524,30 @@ export function render(kind: string, d: EmailData, site: string, demoFor?: strin
       html = layout({ kicker: `${store} · ${d.order.reference}`, title: step.title, demoFor, lines,
         table: d.status === 'paid' ? itemsTable(d.order.items, d.order.subtotal_kobo, d.order.delivery_fee_kobo, d.order.courier, d.order.bundles) : undefined,
         cta: { label: 'Track my order', url: track } });
+      break;
+    }
+    case 'buyer_says_paid': {
+      if (!d.reference) return null;
+      const who = esc(d.buyer_name || 'Your buyer');
+      const amount = naira(Number(d.amount_kobo ?? 0));
+      subject = `${d.buyer_name || 'A buyer'} says they paid ${amount} · ${d.reference}`;
+      html = layout({ kicker: `${store} · payment to check`, title: `${amount}: check your bank app`, demoFor, lines: [
+        `${who} tapped <b>I have paid</b> for <b>${esc(d.reference)}</b>.`,
+        'Open your own bank app and look for the money. Only when you see it, mark it received in Woriki: Payment received on the order, or Money received on the credit sale. Use the Bank alert page to find it in one tap.',
+        'If the money is not there, do not send anything. Fraudsters send fake “I have paid” messages and screenshots.',
+      ], cta: { label: d.invoice_id ? 'Open the credit sale' : 'Open orders', url: d.invoice_id ? `${site}/app/invoices/${d.invoice_id}` : `${site}/app/orders` } });
+      break;
+    }
+    case 'goods_sent': {
+      if (!d.number || !d.link?.startsWith('https://')) return null;
+      const from = d.store_name ?? 'your supplier';
+      subject = `Your goods from ${from} are on the way`;
+      const lines = [`Hi ${esc(first(d.buyer))}, ${esc(from)} has sent your goods (${esc(d.number)})${d.courier ? ` with <b>${esc(d.courier)}</b>` : ''}.`];
+      if (d.waybill) lines.push(`Waybill: <b>${esc(d.waybill)}</b>.`);
+      if (d.note) lines.push(esc(d.note));
+      if (d.driver_phone) lines.push(`Driver’s number: <b>${esc(d.driver_phone)}</b>.`);
+      lines.push('A photo of the waybill and how to pay are on your invoice page.');
+      html = layout({ kicker: `${from} · ${d.number}`, title: 'On the way', demoFor, lines, cta: { label: 'See the waybill photo', url: d.link } });
       break;
     }
     case 'wholesale_request':

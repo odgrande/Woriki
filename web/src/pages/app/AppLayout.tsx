@@ -1,5 +1,5 @@
 import IdleSignOut from '../../components/IdleSignOut';
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { ArrowRightLeft, BellRing, Camera, Compass,
   ArrowLeft, Banknote, Boxes, Layers, ClipboardList, ExternalLink, LayoutGrid, LogOut, Menu as MenuIcon, MessageCircle, Moon, Package, Palette,
@@ -25,6 +25,7 @@ import { resyncSellerAlerts } from '../../lib/push';
 import InstallApp from '../../components/InstallApp';
 import AppLangPicker from '../../components/AppLangPicker';
 import { useAppT } from '../../lib/appLang';
+import { soon } from '../../lib/flags';
 
 type Restrictions = { user: { status: string; reason: string | null; until: string | null } | null; stores: { id: string; name: string; status: string; reason: string | null }[] };
 
@@ -33,12 +34,11 @@ type Item = { to: string; label: string; icon: typeof LayoutGrid; end?: boolean;
 const daily: Item[] = [
   { to: '/app', label: 'Today', icon: LayoutGrid, end: true },
   { to: '/app/orders', label: 'Orders', icon: ClipboardList, perm: 'orders' },
-  { to: '/app/alert', label: 'Bank alert', icon: BellRing, perm: 'orders' },
   { to: '/app/send', label: 'Snap waybill', icon: Camera, perm: 'orders' },
   { to: '/app/messages', label: 'Messages', icon: MessagesSquare, perm: 'buyers' },
   { to: '/app/stock', label: 'Stock', icon: Boxes, perm: 'stock' },
   { to: '/app/products', label: 'Products', icon: Package, perm: 'products' },
-  { to: '/app/bundles', label: 'Bundles', icon: Layers, perm: 'products' },
+  ...(soon('bundles') ? [] : [{ to: '/app/bundles', label: 'Bundles', icon: Layers, perm: 'products' as StaffPerm }]),
   { to: '/app/wholesalers', label: 'Wholesalers', icon: Users, perm: 'buyers' },
   { to: '/app/whatsapp', label: 'WhatsApp order', icon: MessageCircle, perm: 'orders' },
   { to: '/app/invoices', label: 'Invoices', icon: FileText, perm: 'invoices' },
@@ -51,9 +51,14 @@ const setup: Item[] = [
   { to: '/app/settings', label: 'Settings', icon: Settings },
 ];
 // Optional extras most shops never need: card payments through Bachs (courier booking is in Settings, Advanced).
-const advanced: Item[] = [
+const advanced: Item[] = soon('cards') ? [] : [
   { to: '/app/payouts', label: 'Card payments', icon: Banknote },
 ];
+// Built, held back for launch (lib/flags): shown as plain labels so sellers know they are coming.
+const COMING = ['Card payments', 'Courier booking', 'Bundles', 'Business charts', 'Woriki Market'];
+// Every dashboard page, fetched quietly once the dashboard is open, so a tap on the bottom bar opens at once.
+const prefetch = () => Promise.all([import('./Today'), import('./Orders'), import('./Stock'), import('./Products'), import('./Invoices'), import('./SendGoods'),
+  import('./BankAlert'), import('./Settings'), import('./WhatsAppOrder'), import('./Grow'), import('./Messages')]).catch(() => undefined);
 // Phone bottom bar: the four used most.
 const tabs = daily.filter((i) => ['/app', '/app/orders', '/app/stock', '/app/products'].includes(i.to));
 
@@ -118,8 +123,15 @@ function Shell() {
   const online = useOnline();
   const pending = usePending(current?.id);
   const [drawer, setDrawer] = useState(false);
+  // The tab just tapped lights up at once, while its page opens (slow networks used to look frozen).
+  const [going, setGoing] = useState<string | null>(null);
 
-  useEffect(() => { setDrawer(false); }, [location.pathname]);
+  useEffect(() => { setDrawer(false); setGoing(null); }, [location.pathname]);
+  useEffect(() => {
+    const w = window as unknown as { requestIdleCallback?: (f: () => void) => number };
+    const id = window.setTimeout(() => (w.requestIdleCallback ?? ((f: () => void) => f()))(() => { prefetch(); }), 2500);
+    return () => window.clearTimeout(id);
+  }, []);
   // Conversations with an unread buyer reply: the number on Messages.
   const [unread, setUnread] = useState(0);
   useEffect(() => {
@@ -173,7 +185,7 @@ function Shell() {
     </NavLink>
   ));
 
-  const page = [...daily, ...setup, ...advanced].filter((i) => i.perm && (location.pathname === i.to || location.pathname.startsWith(i.to + '/')))[0];
+  const page = [...daily, ...setup, ...advanced, { to: '/app/alert', label: 'Bank alert', icon: BellRing, perm: 'orders' as StaffPerm }].filter((i) => i.perm && (location.pathname === i.to || location.pathname.startsWith(i.to + '/')))[0];
   const blocked = page && !allowed(page) ? (current?.plan === 'pro' || current?.enterprise ? 'perm' : 'plan') : null;
 
   const sidebar = (
@@ -192,8 +204,10 @@ function Shell() {
       <nav aria-label="Dashboard">{navList(daily)}</nav>
       <p className="px-5 pt-5 pb-2 label text-[10px] opacity-50 border-b-2 border-ink">Your store</p>
       <nav aria-label="Store set-up">{navList(setup)}</nav>
-      <p className="px-5 pt-5 pb-2 label text-[10px] opacity-50 border-b-2 border-ink">Advanced · optional</p>
-      <nav aria-label="Advanced">{navList(advanced)}</nav>
+      {advanced.length > 0 && <><p className="px-5 pt-5 pb-2 label text-[10px] opacity-50 border-b-2 border-ink">Advanced · optional</p>
+      <nav aria-label="Advanced">{navList(advanced)}</nav></>}
+      <p className="px-5 pt-5 pb-2 label text-[10px] opacity-50 border-b-2 border-ink">{t('Coming soon')}</p>
+      <ul aria-label={t('Coming soon')} className="label text-[10px] opacity-50">{COMING.map((c) => <li key={c} className="px-5 py-2 border-b-2 border-ink">{t(c)}</li>)}</ul>
       <div className="mt-auto border-t-2 border-ink label text-[11px]">
         <AppLangPicker className="px-5 py-2.5 border-b-2 border-ink normal-case" />
         {current && <a href={`/s/${current.slug}`} target="_blank" rel="noreferrer" className="flex items-center gap-3 px-5 py-3.5 border-b-2 border-ink hover:bg-paper"><ExternalLink className="w-4 h-4" /> View my store</a>}
@@ -225,7 +239,7 @@ function Shell() {
         </div>
       )}
 
-      <main className="min-w-0 flex flex-col pb-16 lg:pb-0">
+      <main className="min-w-0 flex flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">
         {/* Whether the shop phone is in sync, and the store's link. */}
         <div className={`px-5 py-2 label text-[10px] flex flex-wrap items-center justify-between gap-x-4 gap-y-1 ${online ? 'bg-ink text-concrete' : 'bg-signal text-white'}`}>
           <span className="flex items-center gap-2"><span className={`w-1.5 h-1.5 ${sync.dot}`} aria-hidden />{sync.text}</span>
@@ -254,17 +268,19 @@ function Shell() {
         <GoingLiveStrip />
         {!current?.adminView && <Announcements />}
         <Tour open={tour} onClose={() => setTour(false)} />
-        <div className="flex-1">{blocked ? <NotAllowed owner={blocked} /> : <Outlet />}</div>
+        {going && <div className="h-1 bg-signal animate-pulse" role="progressbar" aria-label={t('Opening…')} />}
+        {/* Only the page area waits while a page opens: the bars stay and keep answering taps. */}
+        <div className="flex-1"><Suspense fallback={<p className="p-8 font-tech text-xs uppercase">{t('Opening…')}</p>}>{blocked ? <NotAllowed owner={blocked} /> : <Outlet />}</Suspense></div>
       </main>
 
-      <nav aria-label="Main" className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-concrete border-t-2 border-ink grid grid-cols-5 h-16">
+      <nav aria-label="Main" className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-concrete border-t-2 border-ink grid grid-cols-5 h-[calc(4rem+env(safe-area-inset-bottom))] pb-[env(safe-area-inset-bottom)] touch-manipulation select-none">
         {tabs.filter(allowed).map(({ to, label, icon: Icon, end }) => (
-          <NavLink key={to} to={to} end={end} data-tour={to}
-            className={({ isActive }) => `flex flex-col items-center justify-center gap-1 font-tech text-[9px] uppercase ${isActive ? 'bg-ink text-concrete' : ''}`}>
+          <NavLink key={to} to={to} end={end} data-tour={to} onClick={() => { if (location.pathname !== to) setGoing(to); }}
+            className={({ isActive }) => `flex flex-col items-center justify-center gap-1 font-tech text-[9px] uppercase active:bg-paper ${(going ? going === to : isActive) ? 'bg-ink text-concrete' : ''}`}>
             <Icon className="w-5 h-5" /> {t(label)}
           </NavLink>
         ))}
-        <button onClick={() => setDrawer(true)} className="flex flex-col items-center justify-center gap-1 font-tech text-[9px] uppercase"><MenuIcon className="w-5 h-5" /> {t('More')}</button>
+        <button type="button" onClick={() => setDrawer(true)} className="flex flex-col items-center justify-center gap-1 font-tech text-[9px] uppercase active:bg-paper"><MenuIcon className="w-5 h-5" /> {t('More')}</button>
       </nav>
     </div>
   );

@@ -42,7 +42,7 @@ const terms: Section[] = [
     'Affiliates must describe Woriki honestly (it never holds a seller’s money; Free is free; Pro is optional), must not send spam, must not pretend to be Woriki or work for Woriki, and must not offer money or gifts for sign-ups. Woriki may pause or end an affiliate who breaks these rules and hold what is owed while it looks into it. These terms may change with 30 days’ notice by email.',
   ] },
   { h: 'Plans: Free and Pro', p: [
-    'Free is free: a store with limits shown on the Pricing page (for example 15 products on sale and 20 new conversations with buyers a month). Orders are never limited.',
+    'Free is free: a store with limits shown on the Pricing page (for example 20 new conversations with buyers a month; products are never limited). Orders are never limited.',
     'Pro costs the price on the Pricing page, paid for a month or a year at a time through our payment provider. It does not renew by itself: we email before it ends, and paying early adds to the end date. Pro payments are not refunded once the period has started, except where the law requires.',
     'Try Pro free for 30 days: no card is needed and the store goes back to Free by itself. Each store can try it once.',
     'When Pro ends, nothing is deleted: anything Free does not include (products over the limit, extra bundles, featured spots, staff) is switched off and stays saved, ready if the store goes Pro again.',

@@ -95,9 +95,9 @@ export default function Payouts() {
   return (
     <>
       <PageHead title="Verify & get paid" sub={v.verified ? 'Your money, your balance, your bank account.' : 'Get the verified badge, then get paid straight to your own account.'} />
-      {owner && <div className="px-5 lg:px-8 pt-5 max-w-3xl"><NeedsAuthenticator s={strong} refresh={refreshStrong} what="Withdrawals and bank changes" /></div>}
-      <div className="px-5 lg:px-8 pt-5 max-w-3xl"><FraudWarning /></div>
-      <div className="p-5 lg:p-8 max-w-3xl grid gap-6">
+      {owner && <div className="px-5 lg:px-8 pt-5"><NeedsAuthenticator s={strong} refresh={refreshStrong} what="Withdrawals and bank changes" /></div>}
+      <div className="px-5 lg:px-8 pt-5"><FraudWarning /></div>
+      <div className="p-5 lg:p-8 grid gap-6">
         {v.verified ? (
           <div className="border-beam bg-paper p-5 flex flex-wrap items-center gap-4">
             <span className="w-14 h-14 bg-emerald-600 text-white grid place-items-center shrink-0"><BadgeCheck className="w-8 h-8" /></span>

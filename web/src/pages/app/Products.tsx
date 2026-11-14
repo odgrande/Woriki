@@ -14,7 +14,7 @@ import { useProducts, type ProductRowDb } from './data';
 import { filterProducts, stockState, type ProductFilters } from '../../lib/listFilter';
 import { FilterBar, Menu, NoMatch, Pick, useFilters, usePage } from './Filters';
 import Promote from './Promote';
-import { has, FREE_LIMITS } from '../../lib/plan';
+import { has } from '../../lib/plan';
 import ProductForm, { blankVariant, draftFromProduct, photoUrl, saveProduct, validate, type ProductDraft } from './ProductForm';
 
 export const productUrl = (slug: string, productId: string) => `${window.location.origin}/s/${slug}/p/${productId}`;
@@ -122,8 +122,8 @@ export default function Products() {
       </PageHead>
       {!has(current.plan, 'custom_domain') && (
         <div className="px-5 lg:px-8 py-3 border-beam-b flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-          <span className="font-bold">{list.filter((p) => p.is_active).length} of {FREE_LIMITS.products} on sale (Free)</span>
-          <span className="opacity-70">Hidden products do not count. Pro has no limit.</span>
+          <span className="font-bold">{list.filter((p) => p.is_active).length} on sale · Free has no product limit</span>
+          <span className="opacity-70">Pro adds staff, more shops, your own web address and a daily report.</span>
           <Link to="/app/grow#upgrade" className="underline ml-auto">Go Pro</Link>
         </div>
       )}
@@ -136,7 +136,7 @@ export default function Products() {
       {panel === 'import' && <ImportPanel merchant={current} onDone={() => { setPanel(null); reload(); }} />}
       {error && <p className="p-5 text-signal text-sm">{error}</p>}
       {data && list.length === 0 && !panel && (
-        <div className="p-5 lg:p-10 grid gap-3 max-w-xl">
+        <div className="p-5 lg:p-10 grid gap-3">
           <p className="text-xl font-bold">No products yet</p>
           <p className="opacity-70">Add them one by one, or import your catalogue from a spreadsheet, Shopify or WooCommerce.</p>
         </div>
@@ -250,7 +250,7 @@ export function ProductEdit() {
           : <button onClick={() => setConfirm(true)} className="btn"><Trash2 className="w-4 h-4" /> Delete product</button>)}
       </PageHead>
       {err && <p role="alert" className="px-5 pt-4 text-sm text-signal">{err}</p>}
-      <div className="px-5 lg:px-8 pt-2 pb-8 max-w-6xl">
+      <div className="px-5 lg:px-8 pt-2 pb-8">
         <ProductForm key={id} merchant={current} initial={initial} onSaved={() => navigate('/app/products')} />
       </div>
     </>

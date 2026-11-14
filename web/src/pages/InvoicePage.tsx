@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import PayBox from '../components/PayBox';
 import { Link, useParams } from 'react-router-dom';
 import { MessageCircle, Phone, Printer, Truck } from 'lucide-react';
 import { supabase } from '../lib/supabase';
@@ -11,9 +12,9 @@ type Pub = {
   buyer: { name: string; business: string | null; address: string | null };
   lines: { description: string; quantity: number; unit_price_kobo: number }[];
   subtotal_kobo: number; discount_kobo: number; vat_percent: number; vat_kobo: number; delivery_kobo: number; total_kobo: number; paid_kobo: number; due_kobo: number;
-  pay_note: string | null; notes: string | null; paid_at: string | null; woriki_line: boolean;
+  pay_note: string | null; notes: string | null; paid_at: string | null; woriki_line: boolean; buyer_says_paid_at?: string | null;
   /** Goods given on credit and sent: the waybill photo the store took, who carries it, the driver's number. */
-  goods?: { at: string; courier: string | null; waybill: string | null; photo_path: string | null; driver_phone: string | null } | null;
+  goods?: { at: string; courier: string | null; waybill: string | null; photo_path: string | null; driver_phone: string | null; note?: string | null } | null;
 };
 const day = (d: string) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-NG', { day: 'numeric', month: 'long', year: 'numeric' });
 const STAMP: Record<string, string> = { paid: 'Paid', overdue: 'Overdue', part_paid: 'Part-paid', cancelled: 'Cancelled' };
@@ -40,6 +41,12 @@ export default function InvoicePage() {
         <button onClick={() => window.print()} className="bg-ink text-concrete px-5 py-3 label text-[11px] flex items-center gap-2 hover:bg-signal"><Printer className="w-4 h-4" /> Print or save as PDF</button>
         {i.store.whatsapp && <a href={waLink(i.store.whatsapp, `Hello ${i.store.name}, about invoice ${i.number}.`)} target="_blank" rel="noreferrer" className="bg-[#25D366] text-black border-2 border-ink px-5 py-3 label text-[11px] flex items-center gap-2"><MessageCircle className="w-4 h-4" /> Message the store</a>}
       </div>
+      {i.due_kobo > 0 && i.state !== 'paid' && i.state !== 'cancelled' && (
+        <div className="max-w-3xl mx-auto px-4 mt-4">
+          <PayBox kind="invoice" token={token} store={i.store.name} whatsapp={i.store.whatsapp} payNote={i.pay_note} amountKobo={i.due_kobo}
+            reference={i.number} buyer={i.buyer.business || i.buyer.name} saidAt={i.buyer_says_paid_at} />
+        </div>
+      )}
       <article className="max-w-3xl mx-auto bg-white border-2 border-ink my-6 print:my-0 print:border-0 p-6 sm:p-10 grid gap-8 relative">
         {STAMP[i.state] && <span className={`absolute top-6 right-6 rotate-[-6deg] border-4 px-3 py-1 font-extrabold uppercase text-xl ${i.state === 'paid' ? 'border-emerald-700 text-emerald-700' : 'border-signal text-signal'}`}>{STAMP[i.state]}</span>}
         <header className="grid sm:grid-cols-2 gap-6">
@@ -81,13 +88,14 @@ export default function InvoicePage() {
           {i.paid_kobo > 0 && i.due_kobo > 0 && <div className="flex justify-between font-bold"><dt>Still due</dt><dd className="tabular-nums">{nairaExact(i.due_kobo)}</dd></div>}
         </dl>
         {(i.pay_note && i.state !== 'paid' && i.state !== 'cancelled') && (
-          <section className="border-2 border-ink p-4 grid gap-1"><p className="label text-[10px]">How to pay</p><p className="whitespace-pre-wrap">{i.pay_note}</p>
+          <section className="border-2 border-ink p-4 grid gap-1 print:grid"><p className="label text-[10px]">How to pay</p><p className="whitespace-pre-wrap">{i.pay_note}</p>
             <p className="text-xs opacity-70">You pay {i.store.name} directly. Woriki does not take or hold this payment.</p></section>
         )}
         {i.goods && (
           <section className="border-2 border-ink p-4 grid gap-3 print:hidden" aria-label="Your goods are on the way">
             <p className="font-extrabold uppercase flex items-center gap-2"><Truck className="w-5 h-5" aria-hidden /> Your goods are on the way</p>
             <p className="text-sm">Sent {new Date(i.goods.at).toLocaleDateString('en-NG', { weekday: 'long', day: 'numeric', month: 'long' })}{i.goods.courier ? ` with ${i.goods.courier}` : ''}{i.goods.waybill ? ` · waybill ${i.goods.waybill}` : ''}.</p>
+            {i.goods.note && <p className="text-sm font-bold">{i.goods.note}</p>}
             {i.goods.driver_phone && (
               <a href={`tel:${i.goods.driver_phone}`} className="flex items-center justify-between gap-3 border-2 border-ink px-3 h-12 hover:bg-ink hover:text-concrete">
                 <span className="flex items-center gap-2 font-bold"><Phone className="w-4 h-4" aria-hidden /> Call the driver</span><b className="tabular-nums">{i.goods.driver_phone}</b>

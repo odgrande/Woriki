@@ -90,7 +90,7 @@ export default function Throne({ owner }: { owner: boolean }) {
     ...(e.clean === false ? [[false, 'No fraud review open with Woriki'] as [boolean, string]] : []),
   ];
   return (
-    <section id="throne" className="p-5 lg:p-8 max-w-3xl grid gap-4 border-beam-b scroll-mt-20">
+    <section id="throne" className="p-5 lg:p-8 grid gap-4 border-beam-b scroll-mt-20">
       <div>
         <h2 className="text-xl font-extrabold uppercase tracking-tight flex items-center gap-2"><Crown className="w-5 h-5 text-signal" /> The Throne</h2>
         <p className="text-sm opacity-70 max-w-[62ch]">One crown spot per market, at the very top of Woriki Market for a whole week, labelled “Sponsored”. Stores bid for next week; the highest bid when bidding closes on Sunday at 8pm wins. You pay only if you win.</p>

@@ -128,7 +128,7 @@ export const DOCS: Section[] = [
         where: 'Dashboard → WhatsApp order, then Orders',
         steps: [
           'In WhatsApp order, pick the items and the buyer. The pieces are held for them.',
-          'Send the message Woriki writes: the order, the total, how to pay you, and the exact amount to pay, like ₦150,014. The last few naira are the order’s own tag.',
+          'Send the message Woriki writes: the order, the total, your bank details and the tracking link. The buyer pays the agreed total, nothing added. Their tracking page shows your bank details with Copy account number and an I have paid button.',
           'When the money shows in your own bank app, open the order and tap Payment received, or share the bank alert to Woriki (Bank alert) and it finds the order for you.',
           'From there it moves like any order: packed, sent, delivered.',
         ],
@@ -136,15 +136,44 @@ export const DOCS: Section[] = [
       },
       {
         id: 'bank-alert', title: 'Bank alert: find who paid', intro: 'Money came into your own bank account. Woriki finds the order it is for, so you never read statements or guess between two buyers who both owe ₦150,000.',
-        where: 'Dashboard → Bank alert (or Money don enter? on Today)',
+        where: 'Today → Check bank alert (also inside every unpaid order)',
         steps: [
-          'Every order paid to you directly asks the buyer to pay an exact amount, like ₦150,014 instead of ₦150,000. The ₦14 is that order’s own tag.',
+          'Buyers pay the agreed price, nothing added. If they write their WRK- number or phone in the transfer, Woriki uses it.',
           'When the alert comes, open Bank alert and tap Paste bank alert (copy the SMS first), or on Android share the SMS straight to Woriki once the app is installed. An alert from OPay, Moniepoint or PalmPay cannot be copied: type the amount in the big ₦ box instead.',
-          'Woriki reads the amount and who sent it, and shows the order or credit invoice it fits. Tap Yes, this one.',
+          'Woriki reads the amount, who sent it and any WRK- number or phone, and shows every order and credit sale it fits as a big button with the buyer’s name. Tap the buyer who paid. Everyone still waiting to pay is listed below too.',
           'The payment check opens for that order: one tap on “I see ₦… · Payment received” and the stock comes off and the buyer is told. For an invoice, the amount is filled in for you to record.',
         ],
         tip: 'Use only alerts from your own bank SMS or bank app. Woriki never marks money received by itself: you always confirm.',
-        example: 'Chidi and Tunde both owe ₦150,000. The alert says ₦150,014 from CHIDI OKAFOR. Woriki shows Chidi’s order WRK-7Q4K2 first; one tap and it is paid.',
+        example: 'Chidi and Tunde both owe ₦150,000. The alert says ₦150,000 from CHIDI OKAFOR. Woriki shows both, Chidi first because the name matches; you tap Chidi and it is paid.',
+      },
+      {
+        id: 'i-have-paid', title: 'When a buyer says “I have paid”', intro: 'Buyers see your bank details on their invoice or tracking page, with Copy account number and an I have paid button.',
+        where: 'Orders (Buyer says paid) and Credit · unpaid',
+        steps: [
+          'Save your bank details once in Settings → Where buyers pay you. Every invoice and every WhatsApp order shows them, even ones made by voice.',
+          'When the buyer taps I have paid, you get an alert and an email, and the order or credit sale is marked “Buyer says paid”. Their WhatsApp opens with a message to you too.',
+          'Open your own bank app. Only when you see the money, tap Payment received (order) or Money received (credit sale).',
+        ],
+        tip: 'I have paid is not proof. Fraudsters send fake messages and screenshots: check your bank app every time.',
+      },
+      {
+        id: 'credit-on-orders', title: 'Credit sales on Orders', intro: 'Goods given now and paid later have their own tab on Orders, so nothing disappears.',
+        where: 'Orders → Credit · unpaid',
+        steps: [
+          'Every unpaid credit sale is listed with what is owed and the pay day; late ones are red.',
+          'Remind sends a WhatsApp message with your bank details from your own phone. Snap waybill sends the goods. Money received records what came in.',
+          'Need to change the buyer’s number, the pay day, the note or your bank details? Open the sale and tap Edit details. The items and amounts stay as recorded.',
+        ],
+      },
+      {
+        id: 'bus-zones', title: 'Bus fees by where the buyer is', intro: 'A bus to Onitsha does not cost what a bus to Ibadan costs. Set a fee for each zone of states.',
+        where: 'Settings → Bus parks',
+        steps: [
+          'Tap Set fees by zone. Woriki starts you with Lagos & South-West, South-East, South-South and North.',
+          'Type each zone’s fee, rename zones, move states between them, or add your own zone for a state or city.',
+          'Everywhere else uses the one fee below. A fee of 0 means the buyer pays at the park.',
+        ],
+        example: 'South-East ₦6,000, North ₦9,000, everywhere else ₦4,000. A buyer in Anambra sees ₦6,000 at checkout.',
       },
       {
         id: 'undo-payment', title: 'Undo a payment you confirmed by mistake', intro: 'Tapped Payment received but the money never came? Undo it before anything leaves your shop.',
@@ -238,8 +267,8 @@ export const DOCS: Section[] = [
         steps: [
           'Tap Snap waybill. Paid orders waiting to leave your shop are listed, oldest first, and so are goods given on credit (marked “on credit”).',
           'Tap the order, then Snap the waybill: take a photo of the paper waybill, or of the bus and its plate number.',
-          'Tap who carries it (GIG, GIGM, GUO, ABC, your rider…) and, if you like, the driver’s number and the waybill number. Both are optional.',
-          'Tap Goods don go. The buyer’s page shows the photo and a Call the driver button: the tracking page for an order, the invoice page for goods on credit. One more tap tells the buyer on your own WhatsApp.',
+          'Tap who carries it (GIG, GIGM, GUO, ABC, Bus park driver, Own rider…). For a bus park driver or your own rider you can add the driver’s number; for anyone, a note like “White Sienna bus, plate ABC-123, driver Musa”, and the waybill number. All optional.',
+          'Tap Mark as sent. The buyer’s page shows the photo, your note and a Call the driver button: the tracking page for an order, the invoice page for goods on credit. A buyer with an email is emailed too. One more tap tells the buyer on your own WhatsApp, or shares the photo itself. Sent by mistake? Tap Undo (within 48 hours).',
         ],
         tip: 'The photo is shrunk on your phone first, so it uploads fast on a weak network.',
         example: 'Tunde in Ado-Ekiti ordered 6 cartons. You load them on a GIGM bus at Jibowu, snap the waybill and add the driver’s number. Tunde sees the photo on his tracking page and calls the driver himself, not you.',

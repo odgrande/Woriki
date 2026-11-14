@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { soon } from '../lib/flags';
 import { ArrowRight, BadgeCheck, Camera, MapPin, Mic, Store, Wallet } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import SiteHeader, { START_URL } from '../components/SiteHeader';
@@ -25,21 +26,20 @@ import { afterBoot, reducedMotion } from '../lib/reveal';
 const boxes: [string, string, boolean?][] = [
   ['One stock count', 'Website, WhatsApp and shop-floor sales come off the same number, even offline. Never sell what you do not have.'],
   ['Wholesale and retail prices', 'Approve a reseller once. They see wholesale prices on every order; everyone else sees retail.'],
-  ['Runs by itself', 'Pieces held while buyers pay, couriers booked when an order is paid, your phone alerted the second an order comes in, buyers told every step.'],
+  ['Runs by itself', 'Pieces held while buyers pay, your phone alerted the second an order comes in, buyers told every step.'],
   ['Upload in minutes', 'Photos and a price. Every colour and size from one grid, or import your price list.'],
-  ['Paid straight to you', 'Card and transfer into your own payment account, or paid to you directly on WhatsApp. Woriki never holds your money.'],
-  ["Couriers and bus parks", "Buyers in other states see courier prices at checkout and pay them with the goods, or pick the bus park they collect from. The waybill and tracking link go to your buyer."],
+  ['Paid straight to you', 'Buyers pay the agreed price into your own bank account. No fees on your sales, and Woriki never holds your money.'],
+  ['Bus parks and riders', 'Buyers in other states pick the bus park they collect from and see the bus fee for their state. Snap the waybill and they see it.'],
   ['WhatsApp updates, English or Pidgin', 'One tap tells your buyer it is packed, sent or delivered.'],
   ['Messages with buyers', 'Talk to buyers inside Woriki, with scam warnings that keep them safe.'],
-  ['Bundles and sets', 'Sell a starter pack or a set at one price, from the stock you already have.'],
   ['Receipts, invoices and packing slips', 'Invoices sent on WhatsApp; receipts and slips printed for the counter or the carton.'],
-  ['Woriki Market', 'Get found by buyers searching your market and city. Every store is checked by Woriki first.'],
+  ['Credit book', 'Who owes you, how much and by when, with one-tap WhatsApp reminders and an invoice that shows your bank details.'],
   ['Your own address and Instagram shop', 'shop.yourname.com, and your products on Instagram and Facebook following your stock.', true],
 ];
 
 const steps = [
   { icon: Mic, img: 'step-share', title: 'Speak the sale', body: 'Say “Chidi carry 5 cartons, him go pay Friday”. Woriki takes the cartons off your stock and puts Chidi on Who owes me.' },
-  { icon: Wallet, img: 'step-photo', title: 'Get paid, matched', body: 'Buyers pay your own bank account an exact amount, like ₦150,014. Share the bank alert and Woriki shows who paid.' },
+  { icon: Wallet, img: 'step-photo', title: 'Get paid, matched', body: 'Buyers pay the agreed price into your own bank account. Share the bank alert and tap the buyer who paid.' },
   { icon: Camera, img: 'step-deliver', title: 'Snap the waybill', body: 'One photo of the waybill and the order is sent. Your buyer sees it and the driver’s number, so they stop calling.' },
 ];
 
@@ -391,6 +391,7 @@ function MarketSection() {
       io.disconnect();
       const { supabase } = await import('../lib/supabase');
       if (!supabase) return;
+      if (soon('market')) return;
       const { data } = await supabase.rpc('market_directory');
       const real = ((data as MarketStore[] | null) ?? []).filter((s) => !s.is_example).slice(0, 4);
       setStores(real.map((s) => ({ ...s, logo: !s.logo_path ? null : s.logo_path.startsWith('/') || s.logo_path.startsWith('http') ? s.logo_path : supabase.storage.from('products').getPublicUrl(s.logo_path).data.publicUrl })));
@@ -398,7 +399,7 @@ function MarketSection() {
     io.observe(el);
     return () => io.disconnect();
   }, []);
-  const show = stores && stores.length >= MIN_STORES;
+  const show = !soon('market') && stores && stores.length >= MIN_STORES;
 
   return (
     <section ref={ref} id="market" className="border-beam-b scroll-mt-20" aria-labelledby="market-title">
@@ -407,14 +408,13 @@ function MarketSection() {
           data-x="zoom" className="mono-img absolute inset-0 w-full h-full object-cover object-[35%_30%]" />
         <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/45 to-transparent" aria-hidden />
         <div data-x="rise" className="relative p-6 lg:p-14 max-w-xl text-white grid gap-5 content-end min-h-[460px] lg:min-h-[520px]">
-          <p className="label text-signal">{t('Woriki Market')}</p>
-          <h2 id="market-title" className="text-4xl lg:text-6xl font-extrabold uppercase tracking-tightest leading-[0.9]">{t('Buyers find you here too.')}</h2>
+          <p className="label text-signal">{t('Free forever')}</p>
+          <h2 id="market-title" className="text-4xl lg:text-6xl font-extrabold uppercase tracking-tightest leading-[0.9]">{t('Run your entire stall by voice and photo, free forever.')}</h2>
           <p className="leading-relaxed opacity-90">
-            {t('One place where buyers look for stores by market and city: Balogun, Trade Fair, Onitsha and more. Woriki checks every store before it is listed, and the top lists are ranked by real orders, never by who paid.')}
+            {t('Count every carton, track who owes you, and send waybill proof on WhatsApp in seconds. No typing, no fees on your sales.')}
           </p>
           <div className="flex flex-wrap gap-3">
-            <Link to="/market" className="flex items-center gap-3 bg-signal text-white px-6 py-3.5 font-bold uppercase hover:bg-white hover:text-black">{t('Browse the Market')} <ArrowRight className="w-4 h-4" /></Link>
-            <Link to={START_URL} className="border-2 border-white px-5 py-[12px] label hover:bg-white hover:text-black">{t('List my store')}</Link>
+            <Link to="/start" className="flex items-center gap-3 bg-signal text-white px-6 py-3.5 font-bold uppercase hover:bg-white hover:text-black">{t('Open your free store')} <ArrowRight className="w-4 h-4" /></Link>
           </div>
         </div>
       </div>

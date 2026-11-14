@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { soon } from '../../lib/flags';
 import { Link } from 'react-router-dom';
 import { ImagePlus } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
@@ -93,8 +94,8 @@ export default function Settings() {
   return (
     <>
       <PageHead title="Store settings" sub={owner ? 'What buyers see, and how your wholesale prices work.' : 'Only the store owner can change these.'} />
-      <div className="p-5 lg:p-8 pb-0 lg:pb-0 max-w-3xl grid gap-8"><Completion /><LiveSwitch /></div>
-      <form onSubmit={save} className="p-5 lg:p-8 max-w-2xl grid gap-6">
+      <div className="p-5 lg:p-8 pb-0 lg:pb-0 grid gap-8"><Completion /><LiveSwitch /></div>
+      <form onSubmit={save} className="p-5 lg:p-8 grid gap-6">
         <div className="flex items-center gap-5">
           <label className={`relative w-24 h-24 border-beam bg-paper grid place-items-center overflow-hidden ${owner ? 'cursor-pointer' : ''}`}>
             {logoSrc ? <img src={logoSrc} alt="Store logo" className="absolute inset-0 w-full h-full object-cover" /> : <ImagePlus className="w-6 h-6 opacity-60" />}
@@ -153,8 +154,8 @@ export default function Settings() {
             {bdayMsg && <span className="font-tech text-xs">{bdayMsg}</span>}
           </div>
         </fieldset>
-        <fieldset className="grid gap-3 border-beam bg-paper p-4">
-          <legend className="label text-[10px] px-1">WhatsApp orders paid to you directly</legend>
+        <fieldset id="pay-to" className="grid gap-3 border-beam bg-paper p-4 scroll-mt-24">
+          <legend className="label text-[10px] px-1">Where buyers pay you</legend>
           <p className="text-sm opacity-75">Until your own payment account is active, buyers send their order to your WhatsApp and pay you directly. Woriki never takes or holds that money; it saves the order, holds the pieces and tracks it.</p>
           <div className="grid gap-1"><span className="label text-[10px]">Where buyers pay you · added to your WhatsApp messages and invoices</span>
             <BankDetails disabled={!owner} value={payNote} onChange={setPayNote} input={input} /></div>
@@ -172,16 +173,23 @@ export default function Settings() {
       <Team merchantId={current.id} owner={owner} store={current.name} pro={has(current.plan, 'custom_domain') || current.enterprise} enterprise={current.enterprise} />
       <SignInSecurity />
       {supabase && session && <SellerPhoneAlerts client={supabase} userId={session.user.id} pro={has(current.plan, 'custom_domain') || current.enterprise} />}
-      <section className="p-5 lg:p-8 max-w-2xl grid gap-4 border-beam-t">
+      <section className="p-5 lg:p-8 grid gap-4 border-beam-t">
         <div>
           <h2 className="text-xl font-extrabold uppercase tracking-tight">Emails to you</h2>
           <p className="text-sm opacity-70">Just for you ({session?.user.email ?? 'this account'}), not your whole team.</p>
         </div>
         <NewsSetting client={supabase} source="seller_settings" />
       </section>
-      <Advanced>
-        <Delivery merchantId={current.id} owner={owner} name={current.name} whatsapp={current.whatsapp_phone} />
-      </Advanced>
+      {soon('couriers') && soon('cards') ? (
+        <section id="advanced" className="p-5 lg:p-8 grid gap-2 border-beam-t">
+          <h2 className="text-xl font-extrabold uppercase tracking-tight">Coming soon</h2>
+          <p className="text-sm opacity-70">Card payments and courier booking are on their way. Today buyers pay into your own bank account, and goods go with the bus, courier or rider you already use.</p>
+        </section>
+      ) : (
+        <Advanced>
+          <Delivery merchantId={current.id} owner={owner} name={current.name} whatsapp={current.whatsapp_phone} />
+        </Advanced>
+      )}
       <DeleteStore />
     </>
   );
@@ -205,7 +213,7 @@ function Advanced({ children }: { children: ReactNode }) {
         <span className="label text-[10px] shrink-0">{open ? 'Close' : 'Open'}</span>
       </summary>
       <div id="delivery">{children}</div>
-      <section className="p-5 lg:p-8 max-w-2xl grid gap-3 border-beam-t">
+      <section className="p-5 lg:p-8 grid gap-3 border-beam-t">
         <h2 className="text-xl font-extrabold uppercase tracking-tight">Card payments</h2>
         <p className="text-sm opacity-70">Buyers can already pay by transfer straight into your own bank account, on WhatsApp orders and invoices. Want them to pay by card on your store too? Open a payment account with Bachs, Woriki's payment provider, working with licensed banks.</p>
         <Link to="/app/payouts" className="btn justify-self-start">Set up card payments</Link>
@@ -247,7 +255,7 @@ function Locations({ merchantId, owner, pro }: { merchantId: string; owner: bool
   const field = 'border-beam bg-paper px-3 py-2.5 font-tech text-sm w-full';
   const full = !pro && list.length >= 1;
   return (
-    <section className="p-5 lg:p-8 max-w-2xl grid gap-4 border-beam-t">
+    <section className="p-5 lg:p-8 grid gap-4 border-beam-t">
       <div>
         <h2 className="text-xl font-extrabold uppercase tracking-tight">Shops & pickup points</h2>
         <p className="text-sm opacity-70">Where buyers can find you or collect orders. Shown on your store with a map link. Free: one location. Pro: up to 5. Enterprise: up to 50.</p>
@@ -343,7 +351,7 @@ function Team({ merchantId, owner, store, pro, enterprise }: { merchantId: strin
   const full = !enterprise && staffCount >= PRO_LIMITS.staff;
 
   return (
-    <section className="p-5 lg:p-8 max-w-2xl grid gap-4 border-beam-t">
+    <section className="p-5 lg:p-8 grid gap-4 border-beam-t">
       <div className="grid gap-1">
         <h2 className="text-xl font-extrabold uppercase tracking-tight">Team</h2>
         <p className="text-sm opacity-70">Free is you alone. Pro is you plus {PRO_LIMITS.staff} staff; Enterprise has as many as you need. Tick what each person may do. Money, payouts, your plan, design and store settings always stay with you.</p>
@@ -528,7 +536,7 @@ function Delivery({ merchantId, owner, name, whatsapp }: { merchantId: string; o
 
   const field = 'field';
   return (
-    <section className="p-5 lg:p-8 max-w-2xl grid gap-4 border-beam-t">
+    <section className="p-5 lg:p-8 grid gap-4 border-beam-t">
       <div>
         <h2 className="text-xl font-extrabold uppercase tracking-tight">Delivery</h2>
         <p className="text-sm opacity-70">Book couriers from your orders and let them update the order and the buyer's tracking map by themselves. No more typing waybills.</p>
@@ -590,50 +598,92 @@ function Delivery({ merchantId, owner, name, whatsapp }: { merchantId: string; o
 
 /**
  * Bus parks: wholesale buyers in other states often collect from a motor park.
- * The buyer names the park; the seller puts the goods on a bus and types the
- * waybill. The bus fee is paid at the park, or charged at checkout.
+ * The buyer names the park; the seller puts the goods on a bus and snaps the
+ * waybill. The bus fee can differ by where the buyer is: zones of states, each
+ * with its own fee, and one fee for everywhere else. Empty means the buyer pays at the park.
  */
+type Zone = { name: string; states: string[]; fee_kobo: number };
+const ZONE_STARTERS: Zone[] = [
+  { name: 'Lagos & South-West', states: ['Lagos', 'Ogun', 'Oyo', 'Osun', 'Ondo', 'Ekiti'], fee_kobo: 0 },
+  { name: 'South-East', states: ['Abia', 'Anambra', 'Ebonyi', 'Enugu', 'Imo'], fee_kobo: 0 },
+  { name: 'South-South', states: ['Akwa Ibom', 'Bayelsa', 'Cross River', 'Delta', 'Edo', 'Rivers'], fee_kobo: 0 },
+  { name: 'North', states: ['Abuja (FCT)', 'Adamawa', 'Bauchi', 'Benue', 'Borno', 'Gombe', 'Jigawa', 'Kaduna', 'Kano', 'Katsina', 'Kebbi', 'Kogi', 'Kwara', 'Nasarawa', 'Niger', 'Plateau', 'Sokoto', 'Taraba', 'Yobe', 'Zamfara'], fee_kobo: 0 },
+];
 function BusParks({ merchantId, owner }: { merchantId: string; owner: boolean }) {
   const [on, setOn] = useState(true);
   const [fee, setFee] = useState('');
+  const [zones, setZones] = useState<Zone[]>([]);
+  const [openZone, setOpenZone] = useState<number | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
-    supabase?.from('merchants').select('park_sending, park_fee_kobo').eq('id', merchantId).maybeSingle().then(({ data }) => {
-      const row = data as { park_sending?: boolean; park_fee_kobo?: number } | null;
+    supabase?.from('merchants').select('park_sending, park_fee_kobo, park_zones').eq('id', merchantId).maybeSingle().then(({ data }) => {
+      const row = data as { park_sending?: boolean; park_fee_kobo?: number; park_zones?: Zone[] } | null;
       if (!row) return;
       setOn(row.park_sending !== false);
       setFee(row.park_fee_kobo ? String(Math.round(row.park_fee_kobo / 100)) : '');
+      setZones(Array.isArray(row.park_zones) ? row.park_zones : []);
     });
   }, [merchantId]);
-  async function save(nextOn: boolean, nextFee: string) {
+  async function save(nextOn: boolean, nextFee: string, nextZones: Zone[]) {
     const n = nextFee.trim() === '' ? 0 : Number(nextFee);
     if (!Number.isFinite(n) || n < 0 || n > 100_000) { setMsg('Type the bus fee in naira, up to ₦100,000, or leave it empty.'); return; }
+    if (nextZones.some((z) => z.fee_kobo > 10_000_000 || !z.name.trim() || z.states.length === 0)) { setMsg('Each zone needs a name, at least one state, and a fee up to ₦100,000.'); return; }
     setBusy(true); setMsg(null);
-    const { data, error } = await supabase!.from('merchants').update({ park_sending: nextOn, park_fee_kobo: Math.round(n) * 100 }).eq('id', merchantId).select('id');
+    const { data, error } = await supabase!.from('merchants').update({ park_sending: nextOn, park_fee_kobo: Math.round(n) * 100, park_zones: nextZones }).eq('id', merchantId).select('id');
     setBusy(false);
     // No row changed means this account may not change it (only the owner can).
-    setMsg(error ? 'Could not save. Try again.' : !data?.length ? 'Not saved. Only the store owner can change this, while the store is open for business.' : nextOn ? 'Saved. Buyers can choose a bus park at checkout.' : 'Saved. Bus parks are off at checkout.');
+    setMsg(error ? 'Could not save. Try again.' : !data?.length ? 'Not saved. Only the store owner can change this, while the store is open for business.' : nextOn ? 'Saved. Buyers see the bus fee for their state at checkout.' : 'Saved. Bus parks are off at checkout.');
   }
+  const setZone = (i: number, patch: Partial<Zone>) => setZones(zones.map((z, j) => (j === i ? { ...z, ...patch } : z)));
+  const taken = (i: number) => new Set(zones.flatMap((z, j) => (j === i ? [] : z.states)));
   return (
-    <section className="p-5 lg:p-8 max-w-2xl grid gap-4 border-beam-t">
+    <section className="p-5 lg:p-8 grid gap-4 border-beam-t">
       <div>
         <h2 className="text-xl font-extrabold uppercase tracking-tight">Bus parks</h2>
-        <p className="text-sm opacity-70">For buyers in other states who collect from a motor park, like a trader in Ado-Ekiti buying from your Lagos shop. They name the park and the bus company they like; you put the goods on the bus and type the waybill when you mark it sent. They get every step, up to "Ready at the park".</p>
+        <p className="text-sm opacity-70">For buyers in other states who collect from a motor park, like a trader in Ado-Ekiti buying from your Lagos shop. They name the park and the bus company they like; you put the goods on the bus and snap the waybill. They get every step, up to "Ready at the park".</p>
       </div>
       <label className="flex items-start gap-3 border-2 border-ink p-3">
-        <input type="checkbox" disabled={!owner || busy} checked={on} className="mt-0.5 w-5 h-5 accent-[#FF3300]" onChange={(e) => { setOn(e.target.checked); save(e.target.checked, fee); }} />
+        <input type="checkbox" disabled={!owner || busy} checked={on} className="mt-0.5 w-5 h-5 accent-[#FF3300]" onChange={(e) => { setOn(e.target.checked); save(e.target.checked, fee, zones); }} />
         <span><b className="block">Offer "Send to a bus park" at checkout</b><span className="opacity-70 text-sm">Next to delivery and pickup.</span></span>
       </label>
       {on && (
-        <form onSubmit={(e) => { e.preventDefault(); save(on, fee); }} className="border-2 border-ink p-3 grid gap-2">
-          <b>Bus fee charged at checkout</b>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="font-bold">₦</span>
-            <input disabled={!owner || busy} inputMode="numeric" value={fee} onChange={(e) => setFee(e.target.value.replace(/[^\d]/g, ''))} placeholder="0" aria-label="Bus fee in naira" className="field max-w-[10rem]" />
-            {owner && <button disabled={busy} className="btn">Save</button>}
+        <form onSubmit={(e) => { e.preventDefault(); save(on, fee, zones); }} className="border-2 border-ink p-3 grid gap-4">
+          <div className="grid gap-1">
+            <b>Bus fee by where the buyer is</b>
+            <span className="text-xs opacity-70">The buyer picks their state at checkout and sees the fee for it, added to their order and paid to you. A fee left at 0 means they pay at the park.</span>
           </div>
-          <span className="text-xs opacity-70">Leave it empty and the buyer pays the bus fee when they collect at the park. Set an amount and it is added to their order, paid to you.</span>
+          {zones.length === 0 && owner && (
+            <button type="button" onClick={() => { setZones(ZONE_STARTERS); setOpenZone(0); }} className="btn justify-self-start">Set fees by zone (Lagos, South-East, North…)</button>
+          )}
+          <ul className="grid lg:grid-cols-2 gap-3">
+            {zones.map((z, i) => (
+              <li key={i} className="border-2 border-ink bg-paper p-3 grid gap-2">
+                <div className="grid grid-cols-[minmax(0,1fr)_8rem] gap-2">
+                  <input disabled={!owner} value={z.name} maxLength={40} onChange={(e) => setZone(i, { name: e.target.value })} aria-label="Zone name" className="field h-12 font-bold min-w-0" />
+                  <span className="flex items-center border-beam bg-concrete"><span className="px-2 font-bold">₦</span>
+                    <input disabled={!owner} inputMode="numeric" value={z.fee_kobo ? String(z.fee_kobo / 100) : ''} placeholder="0" onChange={(e) => setZone(i, { fee_kobo: Number(e.target.value.replace(/\D/g, '') || 0) * 100 })} aria-label={`Bus fee for ${z.name}`} className="h-12 w-full min-w-0 bg-transparent outline-none font-bold tabular-nums" /></span>
+                </div>
+                <button type="button" onClick={() => setOpenZone(openZone === i ? null : i)} className="text-left text-sm underline">{z.states.length} states: {z.states.slice(0, 4).join(', ')}{z.states.length > 4 ? '…' : ''} · {openZone === i ? 'done' : 'change'}</button>
+                {openZone === i && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {STATES.filter((st) => !taken(i).has(st)).map((st) => (
+                      <button key={st} type="button" disabled={!owner} aria-pressed={z.states.includes(st)} onClick={() => setZone(i, { states: z.states.includes(st) ? z.states.filter((x) => x !== st) : [...z.states, st] })}
+                        className={`h-9 px-2 border-2 border-ink text-xs ${z.states.includes(st) ? 'bg-ink text-concrete' : 'bg-concrete'}`}>{st}</button>
+                    ))}
+                  </div>
+                )}
+                {owner && <button type="button" onClick={() => setZones(zones.filter((_, j) => j !== i))} className="justify-self-end label text-[10px] text-signal underline">Remove zone</button>}
+              </li>
+            ))}
+          </ul>
+          {owner && zones.length > 0 && zones.length < 12 && <button type="button" onClick={() => { setZones([...zones, { name: 'My zone', states: [], fee_kobo: 0 }]); setOpenZone(zones.length); }} className="btn justify-self-start">Add a zone (a state or city of your own)</button>}
+          <label className="grid gap-1">
+            <span className="text-sm font-bold">{zones.length ? 'Everywhere else' : 'Bus fee for every state'}</span>
+            <span className="flex flex-wrap items-center gap-2"><span className="font-bold">₦</span>
+              <input disabled={!owner || busy} inputMode="numeric" value={fee} onChange={(e) => setFee(e.target.value.replace(/[^\d]/g, ''))} placeholder="0" aria-label="Bus fee in naira" className="field max-w-[10rem]" /></span>
+          </label>
+          {owner && <button disabled={busy} className="btn btn-dark justify-self-start">{busy ? 'Saving…' : 'Save bus fees'}</button>}
         </form>
       )}
       {msg && <p role="status" className="font-tech text-xs">{msg}</p>}

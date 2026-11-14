@@ -44,7 +44,7 @@ export default function Bundles() {
       <PageHead title="Bundles" sub="Sell a set of your items at one price, like “Starter set: 2 necklaces + 1 bracelet”. Buyers add it in one tap; stock comes off each piece.">
         {!editing && <button onClick={() => setEditing('new')} className="btn btn-accent"><Plus className="w-4 h-4" /> New bundle</button>}
       </PageHead>
-      <div className="p-5 lg:p-8 grid gap-6 max-w-5xl">
+      <div className="p-5 lg:p-8 grid gap-6">
         {current.plan !== 'pro' && !current.enterprise && <p className="text-sm opacity-75">Free has 1 bundle on sale at a time. <a href="/app/grow#upgrade" className="underline">Pro</a> has no limit.</p>}
         {note && <p role="alert" className="bg-signal text-white px-4 py-3 text-sm">{note}</p>}
         {editing && <BundleForm key={editing === 'new' ? 'new' : editing.id} merchantId={current.id} start={editing === 'new' ? null : editing}

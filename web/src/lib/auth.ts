@@ -89,7 +89,7 @@ export function friendlyError(message: string | undefined): string {
     bidding_closed: 'Bidding for next week closed on Sunday at 8pm. Bidding for the week after opens on Monday.',
     throne_closed: 'The Throne is paused by Woriki for now.',
     verify_to_list: 'Woriki Market lists verified stores only. Verify your identity in Verify & get paid, or email support@woriki.app and Woriki will verify you.',
-    free_product_limit: 'Free has 15 products on sale. Hide one you sell less, or go Pro for no limit.',
+    free_product_limit: 'This product could not go on sale. Reload the page and try again.',
     free_featured_limit: 'Free has 1 featured product. Unfeature the other one, or go Pro for up to 8.',
     featured_limit: 'You can feature up to 8 products. Unfeature one first.',
     free_bundle_limit: 'Free has 1 bundle on sale. Switch the other off, or go Pro for unlimited bundles.',

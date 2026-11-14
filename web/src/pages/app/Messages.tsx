@@ -102,7 +102,7 @@ export default function Messages() {
         )}
       </PageHead>
       {threads && threads.length === 0 && !pane ? (
-        <div className="p-5 lg:p-8 max-w-xl grid gap-2">
+        <div className="p-5 lg:p-8 grid gap-2">
           <MessagesSquare className="w-8 h-8 opacity-40" />
           <p className="font-bold">No messages yet.</p>
           <p className="text-sm opacity-70">Open an order, tap ⋯ and choose “Message buyer”. Buyers who paid with an email get it.</p>

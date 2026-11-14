@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Check, ChevronDown, Copy, Download, Flag, MessageCircle, Package, Printer, Trash2, Truck, X, MessagesSquare } from 'lucide-react';
+import { BellRing, Camera, Check, ChevronDown, Copy, Download, Flag, MessageCircle, Package, Printer, Trash2, Truck, Undo2, X, MessagesSquare } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useMerchant } from '../../lib/merchant';
 import { friendlyError } from '../../lib/auth';
@@ -7,13 +7,14 @@ import { naira } from '../../lib/money';
 import { toCsv } from '../../lib/importers';
 import { has } from '../../lib/plan';
 import { Link } from 'react-router-dom';
+import { nairaExact } from '../../lib/money';
+import { waLink as wa } from '../../lib/whatsapp';
 import { PageHead } from './AppLayout';
 import { findOrders, ORDER_LIMIT, useCustomers, useOrders, type OrderRowDb } from './data';
 import { filterCustomers, filterOrders, type OrderFilters } from '../../lib/listFilter';
 import { FilterBar, Menu, NoMatch, Pick, useFilters, usePage } from './Filters';
 import { orderUpdate, saveWaLang, savedWaLang, waLink, WA_LANGS, type WaLang } from '../../lib/whatsapp';
 import { TestChip } from '../../components/TestMode';
-import { payExact, payTag } from '../../lib/payAlert';
 
 const steps = [
   { key: 'paid', label: 'Paid' },
@@ -42,7 +43,8 @@ const where = (o: OrderRowDb) => o.delivery?.method === 'pickup' ? `Pickup · ${
 export default function Orders() {
   const { current } = useMerchant();
   const { data, error, reload } = useOrders(current?.id);
-  const [tab, setTab] = useState('todo');
+  const [tab, setTab] = useState(() => new URLSearchParams(window.location.search).get('tab') === 'credit' ? 'credit' : 'todo');
+  const credit = useCredit(current?.id);
   const [f, setF, clearF, filtered] = useFilters<OrderFilters>({ q: '', channel: '', since: '', sort: '' });
   const [older, setOlder] = useState<OrderRowDb[]>([]);
   const [picked, setPicked] = useState<Set<string>>(new Set());
@@ -141,7 +143,6 @@ export default function Orders() {
   return (
     <>
       <PageHead title="Orders" sub="Every step shows on the buyer's tracking link. Tick orders to pack, print or export many at once.">
-        <Link to="/app/alert" className="btn btn-dark">Bank alert</Link>
         <button onClick={exportCsv} disabled={list.length === 0} className="btn"><Download className="w-4 h-4" /> Export</button>
       </PageHead>
       <div className="flex overflow-x-auto no-scrollbar border-b-2 border-ink" role="tablist">
@@ -154,6 +155,10 @@ export default function Orders() {
             </button>
           );
         })}
+        <button role="tab" aria-selected={tab === 'credit'} onClick={() => setTab('credit')}
+          className={`px-5 py-3 border-r-2 border-ink label text-[10px] whitespace-nowrap ${tab === 'credit' ? 'bg-signal text-white' : 'hover:bg-paper'}`}>
+          Credit · unpaid <span className="tabular-nums opacity-70 ml-0.5">{credit.rows?.length ?? 0}</span>
+        </button>
       </div>
       {error && <p className="px-5 lg:px-8 text-signal text-sm">{error}</p>}
       {all.length > 0 && (
@@ -163,7 +168,7 @@ export default function Orders() {
           <Pick label="Sort" value={f.sort} onChange={(sort) => setF({ sort })} options={[['', 'Newest'], ['old', 'Oldest'], ['big', 'Biggest']]} />
         </FilterBar>
       )}
-      {page.length > 0 && (
+      {tab !== 'credit' && page.length > 0 && (
         <div className="px-5 lg:px-8 py-2.5 border-b-2 border-ink flex flex-wrap items-center gap-3 bg-slab">
           <label className="flex items-center gap-2 label text-[10px]">
             <input type="checkbox" checked={allOnPage} onChange={() => setPicked(allOnPage ? new Set() : new Set(page.map((o) => o.id)))} className="w-4 h-4 accent-[#FF3300]" />
@@ -182,8 +187,9 @@ export default function Orders() {
           {bulk && <span role="status" className="muted">{bulk}</span>}
         </div>
       )}
-      {data && list.length === 0 && (filtered ? <NoMatch onClear={clearF} /> : <p className="px-5 lg:px-8 py-6 muted">Nothing here.</p>)}
-      {page.length > 0 && (
+      {tab === 'credit' && <CreditList rows={credit.rows} onChange={credit.reload} />}
+      {tab !== 'credit' && data && list.length === 0 && (filtered ? <NoMatch onClear={clearF} /> : <Empty tab={tab} credit={credit.rows?.length ?? 0} onCredit={() => setTab('credit')} />)}
+      {tab !== 'credit' && page.length > 0 && (
         <ul className="divide-y-2 divide-ink border-b-2 border-ink">
           {page.map((o) => <OrderRow key={o.id} o={o} onChange={reload} picked={picked.has(o.id)} onPick={() => toggle(o.id)} shipping={shipping} flag={flags[o.id]} check={checks[o.id]} onFlagged={loadFlags}
             twins={o.status === 'pending_payment' && o.customers?.phone ? (unpaidByPhone.get(o.customers.phone) ?? 1) - 1 : 0} />)}
@@ -230,9 +236,19 @@ function OrderRow({ o, onChange, picked, onPick, shipping, flag, check, onFlagge
   const place = where(o);
   // A WhatsApp order the buyer pays to the store: confirm the money, or decline.
   const direct = waitingForStore(o);
-  // What the buyer pays: the total plus the order's small tag, so the store's bank alert points straight at this order.
+  // What the buyer pays: the agreed total, nothing added.
   const due = Number(o.subtotal_kobo) + Number(o.delivery_fee_kobo ?? 0);
-  const exact = payExact(due, o.reference);
+  // "Sent" tapped by mistake: undo within 48 hours, for goods the store sends itself.
+  const sentAt = o.status === 'dispatched' ? [...o.order_events].reverse().find((e) => e.status === 'dispatched')?.created_at : undefined;
+  const canUndoSent = o.status === 'dispatched' && !o.courier_order_id && (!sentAt || Date.now() - Date.parse(sentAt) < 48 * 3600_000);
+  async function undoSent() {
+    if (!supabase || busy) return;
+    setBusy(true); setErr(null);
+    const { error } = await supabase.rpc('undo_sent', { p_order_id: o.id });
+    setBusy(false);
+    if (error) { setErr(error.message.includes('too_late') ? 'Sent more than 48 hours ago, so it stays sent. Ask Woriki if this is wrong.' : error.message.includes('courier_booked') ? 'A courier is booked, so its own updates move this order.' : friendlyError(error.message)); setOpen(true); }
+    else { setNote('Undone. It is back to waiting to be sent, and the waybill photo is off the buyer’s page.'); onChange(); }
+  }
   const [declining, setDeclining] = useState(false);
   const [declineWhy, setDeclineWhy] = useState('');
   const [note, setNote] = useState<string | null>(null);
@@ -332,7 +348,7 @@ function OrderRow({ o, onChange, picked, onPick, shipping, flag, check, onFlagge
     { name: current?.name ?? '', slug: current?.slug ?? '' }, window.location.origin, lang);
   const first = (o.customers?.name ?? '').trim().split(/\s+/)[0] || 'the buyer';
   // The store's reply to a WhatsApp order: the total, how to pay, and the tracking link.
-  const payMsg = `Hi ${first === 'the buyer' ? '' : first}, thank you for your order ${o.reference} from ${current?.name ?? ''}: ${naira(due)}.\n\nPlease pay exactly ${naira(exact)} (the extra ${naira(payTag(o.reference))} helps us find your payment fast).\n${current?.pay_note ? `Pay to: ${current.pay_note}` : 'We will send our account details here.'}\n\nTrack your order: ${trackUrl}`;
+  const payMsg = `Hi ${first === 'the buyer' ? '' : first}, thank you for your order ${o.reference} from ${current?.name ?? ''}: ${naira(due)}.\n\nAmount to pay: ${naira(due)}.\n${current?.pay_note ? `Pay to: ${current.pay_note}` : 'We will send our account details here.'}\n\nTrack your order: ${trackUrl}`;
   return (
     <li className={picked ? 'bg-paper' : ''}>
       <div className="grid grid-cols-[auto_1fr_auto] lg:grid-cols-[auto_1.2fr_1fr_auto] gap-x-3 lg:gap-x-4 gap-y-2 items-center px-5 lg:px-8 py-4">
@@ -364,7 +380,10 @@ function OrderRow({ o, onChange, picked, onPick, shipping, flag, check, onFlagge
             <a href={waLink(o.customers.phone, `Hello ${(o.buyer_name || o.customers.name || '').split(/\s+/)[0]}, this is ${current?.name ?? 'the store'}. Your order ${o.reference} is still waiting for payment${o.hold_expires_at ? `, and we keep the items for you until ${when(o.hold_expires_at)}` : ''}. Pay or see how here: ${window.location.origin}/t/${o.tracking_token}`)}
               target="_blank" rel="noreferrer" className="btn py-1.5 px-3 whitespace-nowrap"><MessageCircle className="w-3.5 h-3.5" /> Remind</a>
           )}
+          {direct && o.buyer_says_paid_at && <span className="font-tech text-[10px] uppercase bg-signal text-white px-2 py-1 whitespace-nowrap" title="The buyer tapped I have paid. Check your bank app before you confirm.">Buyer says paid · {when(o.buyer_says_paid_at)}</span>}
+          {direct && <Link to="/app/alert" className="btn py-1.5 px-3 whitespace-nowrap"><BellRing className="w-3.5 h-3.5" /> Check bank alert</Link>}
           {direct && <button disabled={busy} onClick={() => { setErr(null); setConfirming(true); }} className="btn btn-accent py-1.5 px-3 whitespace-nowrap"><Check className="w-3.5 h-3.5" /> {busy ? 'Saving…' : 'Payment received'}</button>}
+          {canUndoSent && <button disabled={busy} onClick={undoSent} className="btn py-1.5 px-3 whitespace-nowrap" title="Tapped Sent by mistake? It goes back to waiting to be sent."><Undo2 className="w-3.5 h-3.5" /> Undo sent</button>}
           {paidDirect && bookingAt && <button disabled={busy} onClick={() => { setErr(null); setUndoing(true); }} className="btn py-1.5 px-3 whitespace-nowrap border-signal text-signal" title="The courier is booked at this time">Courier at {new Date(bookingAt).toLocaleTimeString('en-NG', { hour: '2-digit', minute: '2-digit' })} · Undo</button>}
           {canBook && <button disabled={busy} onClick={getRates} className="btn btn-accent py-1.5 px-3 whitespace-nowrap"><Truck className="w-3.5 h-3.5" /> Book courier</button>}
           {retryWoriki && <button disabled={busy} onClick={async () => { setBusy(true); setErr(null); try { await call({ action: 'auto', order_id: o.id }); onChange(); } catch (x) { setErr((x as Error).message); setOpen(true); } setBusy(false); }} className="btn btn-accent py-1.5 px-3 whitespace-nowrap"><Truck className="w-3.5 h-3.5" /> Book the paid courier</button>}
@@ -416,7 +435,7 @@ function OrderRow({ o, onChange, picked, onPick, shipping, flag, check, onFlagge
               <div role="alertdialog" aria-modal="true" onClick={(e) => e.stopPropagation()} className="w-full max-w-sm bg-concrete text-rebar border-2 border-ink shadow-[6px_6px_0_#000] grid">
                 <p className="px-5 py-3 label text-[11px] bg-ink text-concrete">Check the money first · {o.reference}</p>
                 <div className="p-5 grid gap-4">
-                  <p className="text-sm"><b>Open your own bank app</b> and look for <b>{naira(exact)}</b> from {first} (or {naira(due)} if they did not add the {naira(payTag(o.reference))} tag). A screenshot, a “transfer successful” message or an SMS the buyer forwards is <b>not</b> proof: fraudsters fake them.</p>
+                  <p className="text-sm"><b>Open your own bank app</b> and look for <b>{naira(due)}</b> from {first}. A screenshot, a “transfer successful” message or an SMS the buyer forwards is <b>not</b> proof: fraudsters fake them.</p>
                   <ul className="text-xs grid gap-1 opacity-80">
                     <li>• When you confirm, the pieces come off your stock and the buyer is told it is paid.</li>
                     <li>• With automatic booking on, the courier is booked 15 minutes later. Until then you can undo.</li>
@@ -425,7 +444,7 @@ function OrderRow({ o, onChange, picked, onPick, shipping, flag, check, onFlagge
                   <div className="flex gap-2 justify-end">
                     <button onClick={() => setConfirming(false)} className="btn h-14">Not yet</button>
                     {/* One tap: pressing it says the money is in the seller's own bank app (the tick box is gone). */}
-                    <button disabled={busy} onClick={received} className="btn btn-accent h-14 flex-1">{busy ? 'Saving…' : `I see ${naira(exact)} · Payment received`}</button>
+                    <button disabled={busy} onClick={received} className="btn btn-accent h-14 flex-1">{busy ? 'Saving…' : `I see ${naira(due)} · Payment received`}</button>
                   </div>
                 </div>
               </div>
@@ -509,7 +528,7 @@ function OrderRow({ o, onChange, picked, onPick, shipping, flag, check, onFlagge
             </ul>
           )}
           {rates && (
-            <div className="grid gap-2 max-w-2xl">
+            <div className="grid gap-2">
               <p className="label text-[10px]">Choose a courier · price you pay from your Shipbubble wallet</p>
               {rates.list.length === 0 && <p className="muted">No courier can take this route today.</p>}
               <ul className="border-2 border-ink divide-y-2 divide-ink bg-paper">
@@ -527,7 +546,10 @@ function OrderRow({ o, onChange, picked, onPick, shipping, flag, check, onFlagge
             </div>
           )}
           {nextStep === 'dispatched' && !o.courier_order_id && (open || !canBook) && !rates && (
-            <div className="grid sm:grid-cols-[1fr_1fr_auto] gap-2 max-w-2xl">
+            <p className="text-xs flex flex-wrap items-center gap-2"><Link to="/app/send" className="btn btn-dark py-1.5 px-3"><Camera className="w-3.5 h-3.5" /> Snap the waybill instead</Link>{o.pay_route === 'direct' && <span className="font-bold">Confirm the money is in your bank app before you mark it sent.</span>}</p>
+          )}
+          {nextStep === 'dispatched' && !o.courier_order_id && (open || !canBook) && !rates && (
+            <div className="grid sm:grid-cols-[1fr_1fr_auto] gap-2">
               <input value={courier} onChange={(e) => setCourier(e.target.value)} placeholder="Courier or park (GIG, Ojota…)" aria-label="Courier" className="field" />
               <input value={waybill} onChange={(e) => setWaybill(e.target.value)} placeholder="Waybill number" aria-label="Waybill number" className="field" />
               {canBook && <button disabled={busy} onClick={advance} className="btn btn-dark">Mark sent</button>}
@@ -701,3 +723,84 @@ export function Wholesalers() {
   );
 }
 
+
+type CreditRow = { id: string; number: string; buyer_name: string; buyer_phone: string | null; total_kobo: number; paid_kobo: number; due_date: string | null;
+  goods_sent_at: string | null; created_at: string; buyer_says_paid_at: string | null; token: string };
+/** Unpaid credit sales (goods given, money later), for the Credit tab. */
+function useCredit(merchantId: string | undefined) {
+  const [rows, setRows] = useState<CreditRow[] | null>(null);
+  const reload = useCallback(() => {
+    if (!merchantId || !supabase) return;
+    supabase.from('invoices').select('id, number, buyer_name, buyer_phone, total_kobo, paid_kobo, due_date, goods_sent_at, created_at, buyer_says_paid_at, token')
+      .eq('merchant_id', merchantId).eq('credit', true).eq('status', 'sent').order('due_date', { ascending: true, nullsFirst: false }).limit(500)
+      .then(({ data, error }) => setRows(error ? [] : (data ?? []) as CreditRow[]));
+  }, [merchantId]);
+  useEffect(reload, [reload]);
+  return { rows, reload };
+}
+const today = () => new Date(Date.now() + 36e5).toISOString().slice(0, 10);
+const shortDate = (d: string) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-NG', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+
+function CreditList({ rows, onChange: _onChange }: { rows: CreditRow[] | null; onChange: () => void }) {
+  const { current } = useMerchant();
+  if (!rows) return <p className="px-5 lg:px-8 py-6 muted">Loading…</p>;
+  if (rows.length === 0) return (
+    <div className="px-5 lg:px-8 py-8 grid gap-3">
+      <p className="text-2xl font-extrabold uppercase tracking-tight">Nobody owes you</p>
+      <p className="opacity-80">Goods given now and paid later show here until the buyer pays. Say it: “Chidi carry 5 cartons, him go pay Friday”.</p>
+      <Link to="/app/stock?voice=1" className="btn btn-dark justify-self-start">Speak a sale</Link>
+    </div>
+  );
+  const origin = window.location.origin;
+  return (
+    <ul className="divide-y-2 divide-ink border-b-2 border-ink">
+      {rows.map((i) => {
+        const owed = Number(i.total_kobo) - Number(i.paid_kobo);
+        const late = i.due_date && i.due_date < today();
+        const first = i.buyer_name.trim().split(/\s+/)[0];
+        const msg = `Hello ${first}, this is ${current?.name ?? 'the store'}. A reminder: ${nairaExact(owed)} for ${i.number}${i.due_date ? `, due ${shortDate(i.due_date)}` : ''}.${current?.pay_note ? `\nPay to: ${current.pay_note}` : ''}\nSee it here: ${origin}/i/${i.token}`;
+        return (
+          <li key={i.id} className="px-5 lg:px-8 py-4 grid grid-cols-[1fr_auto] lg:grid-cols-[1.2fr_1fr_auto] gap-x-4 gap-y-2 items-center">
+            <Link to={`/app/invoices/${i.id}`} className="min-w-0">
+              <span className="flex items-center gap-2 min-w-0"><span className="font-semibold truncate">{i.buyer_name}</span>
+                <span className="font-tech text-[9px] uppercase border-2 border-signal text-signal px-1.5 shrink-0">On credit</span>
+                {i.buyer_says_paid_at && <span className="font-tech text-[9px] uppercase bg-signal text-white px-1.5 shrink-0">Says paid</span>}</span>
+              <span className="block font-tech text-[10px] uppercase opacity-60 truncate">{i.number} · {i.goods_sent_at ? 'goods sent' : 'goods not sent yet'}{i.due_date ? ` · pay by ${shortDate(i.due_date)}` : ''}</span>
+            </Link>
+            <div className="text-right lg:text-left">
+              <p className={`font-extrabold text-lg tracking-tight tabular-nums ${late ? 'text-signal' : ''}`}>{nairaExact(owed)}</p>
+              <p className="font-tech text-[10px] uppercase opacity-60">{late ? 'Late' : 'Owed'}</p>
+            </div>
+            <div className="col-span-2 lg:col-span-1 flex flex-wrap gap-2 lg:justify-end">
+              {i.buyer_phone && <a href={wa(i.buyer_phone, msg)} target="_blank" rel="noreferrer" className="btn py-1.5 px-3 whitespace-nowrap"><MessageCircle className="w-3.5 h-3.5" /> Remind</a>}
+              {!i.goods_sent_at && <Link to="/app/send" className="btn py-1.5 px-3 whitespace-nowrap"><Camera className="w-3.5 h-3.5" /> Snap waybill</Link>}
+              <Link to={`/app/invoices/${i.id}`} className="btn btn-dark py-1.5 px-3 whitespace-nowrap"><Check className="w-3.5 h-3.5" /> Money received</Link>
+            </div>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** Never just "Nothing here": what each tab is for, and where to go instead. */
+function Empty({ tab, credit, onCredit }: { tab: string; credit: number; onCredit: () => void }) {
+  const text: Record<string, [string, string]> = {
+    todo: ['Nothing to pack or send', 'Paid orders and WhatsApp orders waiting for you show here. Sold at the stall? Speak the sale on Stock.'],
+    waiting: ['No unpaid orders', 'Orders a buyer started on your store but has not paid yet show here.'],
+    done: ['Nothing delivered yet', 'Orders show here once they reach the buyer.'],
+    problems: ['No refunds or cancelled orders', 'Good news.'],
+  };
+  const [h, b] = text[tab] ?? ['Nothing here yet', ''];
+  return (
+    <div className="px-5 lg:px-8 py-8 grid gap-3">
+      <p className="text-2xl font-extrabold uppercase tracking-tight">{h}</p>
+      <p className="opacity-80">{b}</p>
+      <div className="flex flex-wrap gap-2">
+        {credit > 0 && <button type="button" onClick={onCredit} className="btn btn-accent">Credit · {credit} unpaid</button>}
+        <Link to="/app/send" className="btn"><Camera className="w-4 h-4" /> Snap waybill</Link>
+        <Link to="/app/stock?voice=1" className="btn">Speak a sale</Link>
+      </div>
+    </div>
+  );
+}

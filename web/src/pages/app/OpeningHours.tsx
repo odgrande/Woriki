@@ -36,7 +36,7 @@ export default function OpeningHours({ merchantId, owner }: { merchantId: string
   const toggle = (d: number) => setH({ ...h, days: h.days.includes(d) ? h.days.filter((x) => x !== d) : [...h.days, d].sort() });
   const field = 'border-2 border-ink bg-paper px-3 py-2 font-tech text-sm';
   return (
-    <section id="hours" className="p-5 lg:p-8 max-w-2xl grid gap-4 border-beam-t scroll-mt-24">
+    <section id="hours" className="p-5 lg:p-8 grid gap-4 border-beam-t scroll-mt-24">
       <div>
         <h2 className="text-xl font-extrabold uppercase tracking-tight flex items-center gap-2"><Clock className="w-5 h-5" aria-hidden /> Opening hours</h2>
         <p className="text-sm opacity-70">Lagos time. Buyers see “Open now” or “Closed · opens 8:00am” on Woriki Market and your store. They can still order when you are closed; you pack when you open.</p>

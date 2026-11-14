@@ -13,7 +13,7 @@ import { headlineFor, stepsFor, when } from '../../lib/tracking';
 import TrackForm from '../../components/TrackForm';
 import { useT } from '../../lib/i18n';
 import { waLink } from '../../lib/whatsapp';
-import { payExact } from '../../lib/payAlert';
+import PayBox from '../../components/PayBox';
 import { mmss, useSecondsLeft } from '../../components/Countdown';
 import { OrderPhoneAlerts } from '../../components/PhoneAlerts';
 import { ReviewBox } from '../../components/BuyerReviews';
@@ -25,6 +25,7 @@ export type Tracking = ReceiptData & {
   merchant_slug: string; merchant_area: string | null; status: string; customer_first_name: string;
   hold_expires_at: string | null; payment_url: string | null;
   /** Paid to the store directly (agreed on WhatsApp); merchant_whatsapp is set only then. */ direct?: boolean; merchant_whatsapp?: string | null;
+  /** While it waits for a direct payment: the store's bank details, and when the buyer said they paid. */ pay_note?: string | null; buyer_says_paid_at?: string | null;
   /** park: sent by bus to a motor park (park, the bus company the buyer likes). */
   delivery: { method: 'delivery' | 'pickup' | 'park'; city?: string; state?: string; pickup?: string; courier?: string; park?: string; company?: string } | null;
   /** Woriki Delivery: what the buyer paid for the courier, and goods + delivery. */
@@ -54,7 +55,10 @@ export function TrackByToken() {
     load();
     // Live: a payment or courier update shows up on its own.
     const id = window.setInterval(() => { if (document.visibilityState === 'visible') load(); }, 20_000);
-    return () => { stop = true; window.clearInterval(id); };
+    // Back on the page (from WhatsApp or the bank app): the newest step at once.
+    const back = () => { if (document.visibilityState === 'visible') load(); };
+    document.addEventListener('visibilitychange', back);
+    return () => { stop = true; window.clearInterval(id); document.removeEventListener('visibilitychange', back); };
   }, [token]);
   if (t === undefined) return <Plain title="Finding your order…" body="One moment." />;
   if (t === null) return <Plain title="Order not found" body="Check the link from your message or email." />;
@@ -117,11 +121,9 @@ function TrackView({ t, updated }: { t: Tracking; updated: Date | null }) {
 
         {t.direct && t.status === 'pending_payment' && (
           <div className="border-2 border-black p-4 mb-6 grid gap-3">
-            {/* The amount to transfer, with the order's small tag, so the store's bank alert points straight at it. */}
-            <div className="bg-black text-white p-4 grid gap-1">
-              <span className="text-2xl sm:text-3xl font-extrabold tabular-nums">{tr('Pay exactly {amount}', { amount: naira(payExact(Number(t.total_kobo ?? t.subtotal_kobo), t.reference)) })}</span>
-              <span className="text-xs opacity-80">{tr('Add any delivery fee {store} tells you. The last naira help {store} find your payment fast.', { store: t.merchant })}</span>
-            </div>
+            <PayBox kind="order" token={t.tracking_token ?? ""} store={t.merchant} whatsapp={t.merchant_whatsapp ?? null} payNote={t.pay_note ?? null}
+              amountKobo={Number(t.total_kobo ?? t.subtotal_kobo)} reference={t.reference} buyer={t.customer_first_name} saidAt={t.buyer_says_paid_at} tr={tr} />
+            <p className="text-xs opacity-80">{tr('Add any delivery fee {store} tells you.', { store: t.merchant })}</p>
             <p className="text-sm">{tr('{store} confirms your order and the delivery on WhatsApp and tells you how to pay them. Your pieces are held until {time}. You pay the store directly: Woriki does not take or hold this payment, and this page moves on when the store confirms it.', { store: t.merchant, time: t.hold_expires_at ? new Date(t.hold_expires_at).toLocaleString('en-NG', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '' })}</p>
             {t.merchant_whatsapp && <a href={waLink(t.merchant_whatsapp, tr('Hello {store}, about my order {ref}.', { store: t.merchant, ref: t.reference }))} target="_blank" rel="noreferrer" className="justify-self-start bg-[#25D366] text-black border-2 border-black px-5 h-11 font-bold uppercase text-sm flex items-center gap-2 hover:bg-black hover:text-white"><MessageCircle className="w-4 h-4" /> {tr('Message {store} on WhatsApp', { store: t.merchant })}</a>}
           </div>

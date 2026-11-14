@@ -35,9 +35,9 @@ export default function Switch() {
   return (
     <>
       <PageHead title="Switch to Woriki" sub="Bring your products in, then tell your buyers. Nothing is saved until you check it." />
-      {done && <p role="status" className="mx-5 lg:mx-8 mt-6 max-w-4xl border-beam bg-paper px-4 py-3 font-tech text-xs uppercase flex items-center gap-2"><Check className="w-4 h-4 text-signal" /> {done} <Link to="/app/products" className="underline ml-auto">See products</Link></p>}
+      {done && <p role="status" className="mx-5 lg:mx-8 mt-6 border-beam bg-paper px-4 py-3 font-tech text-xs uppercase flex items-center gap-2"><Check className="w-4 h-4 text-signal" /> {done} <Link to="/app/products" className="underline ml-auto">See products</Link></p>}
 
-      <section className="p-5 lg:p-8 max-w-5xl grid gap-4">
+      <section className="p-5 lg:p-8 grid gap-4">
         <p className="label text-[11px]">1 · Bring your products</p>
         <div className="grid md:grid-cols-3 gap-0.5 bg-ink border-beam">
           {tools.map((t) => (
@@ -57,7 +57,7 @@ export default function Switch() {
 
       <TellBuyers merchant={current} />
 
-      <section className="p-5 lg:p-8 max-w-5xl grid gap-4">
+      <section className="p-5 lg:p-8 grid gap-4">
         <p className="label text-[11px]">3 · Make it yours</p>
         <div className="grid sm:grid-cols-3 gap-0.5 bg-ink border-beam">
           {[
@@ -295,7 +295,7 @@ function TellBuyers({ merchant }: { merchant: Merchant }) {
   const [text, setText] = useState(`Good news! You can now order from ${merchant.name} online: see what is in stock, pick your colours, pay by card or transfer and track your delivery.\n\nShop here: ${store}\nBuying to resell? Get wholesale prices: ${store}/wholesale`);
   async function copy() { try { await navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 1600); } catch { /* select and copy by hand */ } }
   return (
-    <section className="p-5 lg:p-8 max-w-5xl grid gap-4 border-y-2 border-ink">
+    <section className="p-5 lg:p-8 grid gap-4 border-y-2 border-ink">
       <p className="label text-[11px]">2 · Tell your buyers</p>
       <div className="grid lg:grid-cols-[1.3fr_1fr] gap-5">
         <textarea value={text} onChange={(e) => setText(e.target.value)} rows={7} aria-label="Message to your buyers" className="border-beam bg-paper px-4 py-3 text-sm w-full" />

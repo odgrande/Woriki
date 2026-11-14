@@ -13,11 +13,14 @@ import { useT } from '../../lib/i18n';
 import Couriers, { quoteFresh, type Quote } from './Couriers';
 import { useHumanCheck, WAIT_FOR_CHECK } from '../../lib/humanCheck';
 import { isTestMode, usePublicSettings } from '../../lib/settings';
-import { payExact } from '../../lib/payAlert';
 
 type Details = { name: string; phone: string; email: string; address: string; city: string; state: string };
 /** What this store offers at checkout: its own courier prices, bus parks, and a bus fee (0: paid at the park). */
-type Options = { courier_prices: boolean; park: boolean; park_fee_kobo: number };
+type Zone = { name: string; states: string[]; fee_kobo: number };
+type Options = { courier_prices: boolean; park: boolean; park_fee_kobo: number; park_zones?: Zone[] };
+/** The bus fee for a buyer in this state (the same rule the server charges). */
+export const parkFeeFor = (o: Options | null, state: string) =>
+  (o?.park_zones ?? []).find((z) => z.states.some((s) => s.toLowerCase() === state.trim().toLowerCase()))?.fee_kobo ?? o?.park_fee_kobo ?? 0;
 const SAVED = 'woriki-buyer-details';
 const blank: Details = { name: '', phone: '', email: '', address: '', city: '', state: 'Lagos' };
 function loadSaved(): Details {
@@ -71,7 +74,7 @@ export default function Checkout() {
   // Bumped to make the courier list ask for fresh prices (an expired quote).
   const [reprice, setReprice] = useState(0);
   const courier = quote?.couriers.find((c) => c.courier_id === courierId) ?? null;
-  const parkFee = method === 'park' && !digitalOnly ? opts?.park_fee_kobo ?? 0 : 0;
+  const parkFee = method === 'park' && !digitalOnly ? parkFeeFor(opts, d.state) : 0;
   const fee = (wd || sc) && courier ? courier.fee_kobo : parkFee;
   const grand = total + fee;
   const askReady = (wd || sc) && d.name.trim().length >= 2 && /^\+?\d{10,14}$/.test(d.phone.replace(/[\s().-]/g, '')) && d.address.trim().length >= 5 && d.city.trim().length >= 2;
@@ -109,8 +112,8 @@ export default function Checkout() {
         <h1 className="text-4xl sm:text-5xl font-extrabold uppercase tracking-tightest leading-[0.9]">{t('Now send it on WhatsApp')}</h1>
         <p className="opacity-80">{t('Your pieces are held for you until {time}. Send the order to {store}: they confirm the delivery and tell you how to pay them. You pay the store directly; Woriki does not take or hold this payment.', { time: placed.until, store: head?.name ?? '' })}</p>
         <div className="bg-black text-white p-4 grid gap-1">
-          <span className="text-2xl sm:text-3xl font-extrabold tabular-nums">{t('Pay exactly {amount}', { amount: naira(placed.exact) })}</span>
-          <span className="text-xs opacity-80">{t('Add any delivery fee {store} tells you. The last naira help {store} find your payment fast.', { store: head?.name ?? '' })}</span>
+          <span className="text-2xl sm:text-3xl font-extrabold tabular-nums">{t('Amount to pay: {amount}', { amount: naira(placed.exact) })}</span>
+          <span className="text-xs opacity-80">{t('Add any delivery fee {store} tells you.', { store: head?.name ?? '' })}</span>
         </div>
         <a href={placed.wa} target="_blank" rel="noreferrer" className="bg-[#25D366] text-black border-2 border-black h-14 font-bold uppercase text-base flex items-center justify-center gap-3 hover:bg-black hover:text-white"><MessageCircle className="w-5 h-5" /> {t('Send order on WhatsApp')}</a>
         <a href={placed.track} className="border-2 border-black h-12 font-bold uppercase text-sm grid place-items-center hover:bg-black hover:text-white">{t('Track your order')}</a>
@@ -178,8 +181,6 @@ export default function Checkout() {
         ...bundleLines.map(({ b, q }) => `• ${q} × ${b.name} (bundle): ${naira(b.price_kobo * q)}`),
         ...(paidFee > 0 ? [`Delivery${courier && sc ? ` (${courier.name})` : method === 'park' ? ' (bus fee)' : ''}: ${naira(paidFee)}`] : []),
         `Total: ${naira(Number(res.subtotal_kobo ?? total) + paidFee)}`,
-        // The total is final (no delivery fee to agree): the exact amount, tag included, so the store finds the payment at once.
-        ...(paidFee > 0 || method === 'park' || method === 'pickup' || digitalOnly ? [`I will pay exactly: ${naira(payExact(Number(res.subtotal_kobo ?? total) + paidFee, res.order_reference))}`] : []),
         '',
         `Name: ${d.name.trim()}`, `Phone: ${phone}`, ...(where ? [where] : []),
         ...(method === 'park' && paidFee === 0 ? ['I will pay the bus fee at the park.'] : []),
@@ -191,7 +192,7 @@ export default function Checkout() {
       const token = String(res.tracking_url ?? '').split('/t/')[1];
       if (token) rememberHeld(slug, token);
       clearCart();
-      setPlaced({ ref: res.order_reference, track: String(res.tracking_url ?? ''), until, wa: waLink(res.whatsapp_phone ?? head?.whatsapp_phone ?? '', text), exact: payExact(Number(res.subtotal_kobo ?? total) + paidFee, res.order_reference) });
+      setPlaced({ ref: res.order_reference, track: String(res.tracking_url ?? ''), until, wa: waLink(res.whatsapp_phone ?? head?.whatsapp_phone ?? '', text), exact: Number(res.subtotal_kobo ?? total) + paidFee });
       setState({ kind: 'idle' });
       window.scrollTo(0, 0);
       return;
@@ -284,7 +285,7 @@ export default function Checkout() {
           {!digitalOnly && (<Step n={2} title={t('How you get it')}>
             <div className={`grid gap-0.5 bg-black border-2 border-black ${ways === 3 ? 'sm:grid-cols-3' : ways === 2 ? 'sm:grid-cols-2' : ''}`} role="radiogroup" aria-label={t('How you get it')}>
               <Option on={method === 'delivery'} onClick={() => setMethod('delivery')} icon={<Truck className="w-5 h-5" />} title={t('Deliver to me')} body={head?.woriki_delivery || opts?.courier_prices ? t('Anywhere in Nigeria. Pick a courier and see the price before you pay.') : t('Anywhere in Nigeria. The store confirms the courier and fee with you.')} />
-              {opts?.park && <Option on={method === 'park'} onClick={() => setMethod('park')} icon={<Bus className="w-5 h-5" />} title={t('Send to a bus park')} body={opts.park_fee_kobo > 0 ? t('For buyers in other states. Bus fee {fee}, paid with your order.', { fee: naira(opts.park_fee_kobo) }) : t('For buyers in other states. You pay the bus fee when you collect.')} />}
+              {opts?.park && <Option on={method === 'park'} onClick={() => setMethod('park')} icon={<Bus className="w-5 h-5" />} title={t('Send to a bus park')} body={parkFeeFor(opts, d.state) > 0 ? t('For buyers in other states. Bus fee to {state}: {fee}, paid with your order.', { state: d.state, fee: naira(parkFeeFor(opts, d.state)) }) : t('For buyers in other states. You pay the bus fee when you collect.')} />}
               {pickups.length > 0 && <Option on={method === 'pickup'} onClick={() => setMethod('pickup')} icon={<StoreIcon className="w-5 h-5" />} title={t('Pick up')} body={t('Free. Collect from {place}.', { place: pickups.length === 1 ? pickups[0].name : t('one of our shops') })} />}
             </div>
             {method === 'delivery' ? (

@@ -50,11 +50,11 @@ export default function Pricing() {
               <p className="font-tech text-[10px] uppercase opacity-60 mt-1">{t('Free forever · everything to start and sell')}</p>
             </div>
             <ul className="grid gap-2 text-sm">
-              {li(t('Up to {n} products on sale, unlimited orders', { n: FREE_LIMITS.products }))}
+              {li(t('Every product on sale, no limit, and unlimited orders'))}
               {li(t('{b} bundle, {f} featured product, WhatsApp + {s} social account', { b: FREE_LIMITS.bundles, f: FREE_LIMITS.featured, s: FREE_LIMITS.socials }))}
               {li(t('You and {n} shop location', { n: FREE_LIMITS.locations }))}
               {li(t('Message buyers: {n} new conversations a month, replies always free', { n: FREE_LIMITS.conversations }))}
-              {li('Delivery tracked by courier name and waybill you type')}
+              {li('Snap the waybill: the buyer sees the photo and the driver’s number')}
               {li('"Store built with Woriki" line on your store')}
             </ul>
             <Link to="/login?next=/app" className="justify-self-start bg-signal text-white px-6 py-3.5 font-bold uppercase hover:bg-ink">{t('Open your store')}</Link>
@@ -73,8 +73,7 @@ export default function Pricing() {
             </div>
             <ul className="grid gap-2 text-sm">
               {li('Everything in Free')}
-              {li('Unlimited products and orders')}
-              {li('No product limit, unlimited bundles, every social account')}
+              {li('Unlimited bundles and every social account')}
               {li('Message as many buyers as you like')}
               {li(t('Up to {f} featured products, and you plus {s} staff with the permissions you choose', { f: PRO_LIMITS.featured, s: PRO_LIMITS.staff }))}
               {Object.entries(PRO_FEATURES).map(([k, t]) => li(t, k))}

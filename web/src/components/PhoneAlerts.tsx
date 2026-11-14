@@ -36,7 +36,7 @@ export function SellerPhoneAlerts({ client, pro, userId }: { client: SupabaseCli
     setBusy(false);
   };
   return (
-    <section className="p-5 lg:p-8 max-w-2xl grid gap-4 border-beam-t">
+    <section className="p-5 lg:p-8 grid gap-4 border-beam-t">
       <div>
         <h2 className="text-xl font-extrabold uppercase tracking-tight flex items-center gap-2"><BellRing className="w-5 h-5" /> Phone alerts</h2>
         <p className="text-sm opacity-70">A pop-up on this phone the moment something happens, like a WhatsApp message, even with Woriki closed. Free, and your emails keep coming too.</p>
@@ -50,7 +50,7 @@ export function SellerPhoneAlerts({ client, pro, userId }: { client: SupabaseCli
       {state === 'unsupported' && <p className="text-sm opacity-75">This browser cannot show alerts. Open Woriki in Chrome on Android, or from the home screen on iPhone.</p>}
       {state === 'blocked' && <p className="text-sm border-2 border-ink p-3">Alerts are blocked for Woriki on this phone. Allow notifications for woriki.app in your browser settings, then come back and tap the button.</p>}
       {!on && (state === 'off' || state === 'on') && (
-        <label className="flex items-start gap-3 border-2 border-ink p-3 cursor-pointer max-w-xl">
+        <label className="flex items-start gap-3 border-2 border-ink p-3 cursor-pointer">
           <input type="checkbox" checked={own} onChange={(e) => setOwn(e.target.checked)} className="mt-0.5 w-5 h-5 shrink-0 accent-[#FF3300]" />
           <span className="text-sm"><b>This is my own phone.</b> Buyers’ names and order amounts will show on its lock screen. Never use alerts on a borrowed or shared phone.</span>
         </label>

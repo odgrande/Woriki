@@ -1,9 +1,9 @@
 import { useMemo } from 'react';
+import { soon } from '../../lib/flags';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, Plus } from 'lucide-react';
 import { useMerchant } from '../../lib/merchant';
 import { naira } from '../../lib/money';
-import { FREE_LIMITS } from '../../lib/plan';
 import { channelSplit, dailySales, PAID, tierSplit, topProducts, weekOnWeek } from '../../lib/insights';
 import BuyerMap from './BuyerMap';
 import MoneyAndStock from './MoneyAndStock';
@@ -50,7 +50,7 @@ export default function Today() {
     return (
       <>
         <PageHead title={t('Today')} guide="home-buttons" />
-        <div className="p-5 lg:p-8 max-w-xl grid gap-4">
+        <div className="p-5 lg:p-8 grid gap-4">
           <p className="text-2xl font-extrabold uppercase tracking-tight">{t('Add your first product to start selling.')}</p>
           <Link to={'/app/products/new'} className="btn btn-accent justify-self-start"><Plus className="w-4 h-4" /> {t('Add a product')}</Link>
         </div>
@@ -63,9 +63,9 @@ export default function Today() {
     <>
       <PageHead title={t('Today')} guide="home-buttons" sub={t('{amount} paid today', { amount: naira(today) })}><AppLangPicker /></PageHead>
       <HomeButtons toSend={toSend} low={low} />
-      {awaitingDirect > 0 && (
+      {(
         <Link to="/app/alert" className="flex items-center justify-between gap-3 px-5 lg:px-8 py-4 bg-paper border-beam-b hover:bg-ink hover:text-concrete min-h-[56px]">
-          <span className="grid"><span className="font-extrabold uppercase">{t('Money don enter? Check bank alert')}</span><span className="font-tech text-[11px] uppercase opacity-70">{awaitingDirect === 1 ? t('1 order waiting for your payment') : t('{n} orders waiting for your payment', { n: awaitingDirect })}</span></span>
+          <span className="grid"><span className="font-extrabold uppercase">{t('Check bank alert')}</span><span className="font-tech text-[11px] uppercase opacity-70">{awaitingDirect === 0 ? t('Money came in? Find who paid') : awaitingDirect === 1 ? t('1 order waiting for your payment') : t('{n} orders waiting for your payment', { n: awaitingDirect })}</span></span>
           <ArrowUpRight className="w-5 h-5 shrink-0" aria-hidden />
         </Link>
       )}
@@ -92,6 +92,7 @@ export default function Today() {
         <Stat label="Wholesaler requests" value={requests} to="/app/wholesalers" hot={requests > 0} />
         <Stat label="Low or sold out" value={low} to="/app/stock?stock=low" />
       </div>
+      {soon('analytics') ? <p className="px-5 lg:px-8 py-4 text-sm opacity-70 border-beam-b">{t('Charts of your sales, buyers and top sellers are coming soon.')}</p> : <>
       <div className="grid xl:grid-cols-[1.6fr_1fr] gap-0.5 bg-ink border-beam-b">
         <Card title="Sales · last 14 days" note={change === null ? undefined : `${change >= 0 ? '+' : ''}${change}% on last week`}>
           <DayBars days={days} />
@@ -115,12 +116,13 @@ export default function Today() {
         </Card>
       </div>
       <div><BuyerMap orders={orders.data ?? []} home={[current?.market, current?.city]} /></div>
+      </>}
       </details>
       {current?.plan !== 'pro' && (
         <div className="border-beam-b">
           <Card title="Free plan" action={{ to: '/pricing', label: 'See plans', external: true }}>
-            <div className="grid sm:grid-cols-2 gap-6 max-w-3xl">
-              <Meter label="Products on sale" used={(products.data ?? []).filter((p) => p.is_active).length} max={FREE_LIMITS.products} />
+            <div className="grid sm:grid-cols-2 gap-6">
+              <Meter label="Products on sale · no limit" used={(products.data ?? []).filter((p) => p.is_active).length} max={Math.max((products.data ?? []).filter((p) => p.is_active).length, 1)} />
               <p className="muted">{thisMonth} paid orders this month · orders are never limited.</p>
             </div>
             <p className="muted">Free forever · 30 days' notice before any limit changes</p>

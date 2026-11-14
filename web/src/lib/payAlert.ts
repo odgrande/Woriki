@@ -1,34 +1,25 @@
 // Paid straight into the store's own bank account, matched without reading statements.
 //
-// 1. Every order paid to the store directly gets a small tag of ₦1 to ₦99, worked out
-//    from its WRK- number, so the amount to pay is (almost always) unique:
-//    ₦150,000 becomes ₦150,014. Nothing is stored; the same number gives the same tag
-//    everywhere (the seller's messages, the bank alert page).
-// 2. The seller shares or pastes their bank alert (SMS or app notification). Woriki
-//    reads the amount credited and who sent it.
-// 3. Woriki lists the open orders and credit invoices that amount fits, best first.
-//    The seller still confirms with one tap (and their authenticator): Woriki never
-//    marks money as received on its own.
-
-/** ₦1 to ₦99 (in kobo) for this order reference: the same reference always gives the same tag. */
-export function payTag(reference: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < reference.length; i++) { h ^= reference.charCodeAt(i); h = Math.imul(h, 16777619); }
-  return ((h >>> 0) % 99 + 1) * 100;
-}
-
-/** What the buyer pays: the amount due plus the order's tag. */
-export const payExact = (dueKobo: number, reference: string) => dueKobo + payTag(reference);
+// 1. The buyer pays the agreed price, exactly: nothing is added to it (buyers and sellers
+//    read an odd extra naira as a hidden charge).
+// 2. The seller shares or pastes their bank alert (SMS or app notification), or types the
+//    amount. Woriki reads the amount credited, who sent it, and any WRK- number or phone
+//    number in the narration.
+// 3. Woriki lists the open orders and credit invoices that amount fits: a WRK- number or a
+//    phone number in the alert first, then the same amount (the sender's name first), then
+//    the buyer's name with another amount. Two buyers owing the same amount both show, as big
+//    buttons: the seller taps the one who paid.
+// 4. The seller still confirms with one tap: Woriki never marks money as received on its own.
 
 // ---------------------------------------------------------------------------
 // Bank alerts, as Nigerian banks and apps write them:
-//   "Acct:012****789 Amt:NGN150,014.00 CR Desc:TRF FROM CHIDI OKAFOR Avail Bal:NGN..."
-//   "Credit Alert! Amt: NGN 150,014.00 ... Bal: NGN 1,200,000.00"
-//   "You have received ₦150,014.00 from CHIDI OKAFOR"
-//   "Txn: Credit, Amount: N150,014.00, From: Chidi Okafor"
+//   "Acct:012****789 Amt:NGN150,000.00 CR Desc:TRF FROM CHIDI OKAFOR Avail Bal:NGN..."
+//   "Credit Alert! Amt: NGN 150,000.00 ... Bal: NGN 1,200,000.00"
+//   "You have received ₦150,000.00 from CHIDI OKAFOR"
+//   "Txn: Credit, Amount: N150,000.00, From: Chidi Okafor"
 // ---------------------------------------------------------------------------
 
-export type Alert = { amountKobo: number | null; credit: boolean | null; from: string | null };
+export type Alert = { amountKobo: number | null; credit: boolean | null; from: string | null; ref: string | null; phone: string | null };
 
 const MONEY = /(?:ngn|n|₦)\s*:?\s*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)|((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)\s*(?:ngn|naira)\b/gi;
 // Amounts that are balances or fees, never the payment.
@@ -39,7 +30,7 @@ const toKobo = (s: string) => {
   return Number(n) * 100 + Number((d + '00').slice(0, 2));
 };
 
-/** The money credited and who sent it, from the alert's text. */
+/** The money credited, who sent it, and any order number or phone number in the narration. */
 export function readAlert(text: string): Alert {
   const t = text.replace(/\s+/g, ' ').trim();
   const low = t.toLowerCase();
@@ -56,27 +47,34 @@ export function readAlert(text: string): Alert {
     const score = /(amt|amount|received|credit(ed)?|deposit|cr)\s*[:.-]?\s*(of\s*)?$/i.test(before) ? 2 : 1;
     if (score > best) { best = score; amountKobo = value; }
   }
-  // Typed by the trader from an app notification they cannot copy: "150014", "150,014", "₦150,014.00".
+  // Typed by the trader from an app notification they cannot copy: "150000", "150,000", "₦150,000.00".
   if (amountKobo === null) {
     const bare = /^(?:ngn|n|₦)?\s*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)$/i.exec(t);
-    if (bare) return { amountKobo: toKobo(bare[1]) || null, credit: true, from: null };
+    if (bare) return { amountKobo: toKobo(bare[1]) || null, credit: true, from: null, ref: null, phone: null };
   }
-  const fromM = /\b(?:from|frm|sender|by)\s*[:.-]?\s*([A-Za-z][A-Za-z .'-]{2,60}?)(?=\s*(?:[,;|/]|\.(?:\s|$)|\bref\b|\bdesc\b|\bon\b|\bavail|\bbal\b|\bacct\b|\bdate\b|\bvia\b|\bto\b|\bnarration\b|\d|$))/i.exec(t);
-  const descM = /\b(?:desc|narration|remark)\s*[:.-]?\s*(?:trf|transfer|nip|frm|from)?\s*(?:from\s*)?[:/-]?\s*([A-Za-z][A-Za-z .'-]{2,60}?)(?=\s*(?:[,;|/]|\bref\b|\bavail|\bbal\b|\bto\b|\d|$))/i.exec(t);
+  const fromM = /\b(?:from|frm|sender|by)\s*[:.-]?\s*([A-Za-z][A-Za-z .'-]{2,60}?)(?=\s*(?:[,;|/]|\.(?:\s|$)|\bref\b|\bdesc\b|\bon\b|\bavail|\bbal\b|\bacct\b|\bdate\b|\bvia\b|\bto\b|\bnarration\b|\bwrk\b|\binv\b|\d|$))/i.exec(t);
+  const descM = /\b(?:desc|narration|remark)\s*[:.-]?\s*(?:trf|transfer|nip|frm|from)?\s*(?:from\s*)?[:/-]?\s*([A-Za-z][A-Za-z .'-]{2,60}?)(?=\s*(?:[,;|/]|\bref\b|\bavail|\bbal\b|\bto\b|\bwrk\b|\binv\b|\d|$))/i.exec(t);
   const raw = (fromM?.[1] ?? descM?.[1] ?? '').trim();
   const from = raw && !/^(your|the|acct|account|bank|wallet|ngn)\b/i.test(raw) ? raw.replace(/\s+/g, ' ') : null;
-  return { amountKobo, credit: debit && !/\b(credit|cr|credited|received)\b/.test(low) ? false : credit ? true : null, from };
+  // Buyers often type the order or invoice number, or their phone, in the transfer narration.
+  const refM = /\b(WRK|INV)[-\s]?([A-Z0-9]{4,})\b/i.exec(t);
+  const ref = refM ? `${refM[1].toUpperCase()}-${refM[2].toUpperCase()}` : null;
+  const phoneM = /(?<!\d)(?:\+?234|0)([789][01]\d{8})(?!\d)/.exec(t);
+  const phone = phoneM ? `0${phoneM[1]}` : null;
+  return { amountKobo, credit: debit && !/\b(credit|cr|credited|received)\b/.test(low) ? false : credit ? true : null, from, ref, phone };
 }
 
 // ---------------------------------------------------------------------------
-// What an amount fits.
+// What a payment fits.
 // ---------------------------------------------------------------------------
 
-export type OpenOrder = { id: string; reference: string; dueKobo: number; buyer: string | null };
-export type OpenInvoice = { id: string; number: string; dueKobo: number; buyer: string };
+export type OpenOrder = { id: string; reference: string; dueKobo: number; buyer: string | null; phone?: string | null };
+export type OpenInvoice = { id: string; number: string; dueKobo: number; buyer: string; phone?: string | null };
+/** How it fits: its number or the buyer's phone in the alert, the same amount, the buyer's name with a bit more, or part of an invoice. */
+export type How = 'ref' | 'phone' | 'exact' | 'name' | 'part';
 export type Match =
-  | { kind: 'order'; id: string; label: string; buyer: string | null; expectKobo: number; how: 'exact' | 'tag' | 'plain' }
-  | { kind: 'invoice'; id: string; label: string; buyer: string; expectKobo: number; how: 'exact' | 'part' };
+  | { kind: 'order'; id: string; label: string; buyer: string | null; expectKobo: number; how: How }
+  | { kind: 'invoice'; id: string; label: string; buyer: string; expectKobo: number; how: How };
 
 const sameName = (a: string | null, b: string | null) => {
   if (!a || !b) return false;
@@ -84,28 +82,36 @@ const sameName = (a: string | null, b: string | null) => {
   const y = new Set(b.toLowerCase().split(/[\s.,'-]+/).filter((w) => w.length >= 3));
   return x.some((w) => y.has(w));
 };
+/** The last 10 digits, so 0803…, 234803… and +234803… are the same number. */
+const tenDigits = (p: string | null | undefined) => (p ?? '').replace(/\D/g, '').slice(-10);
+const samePhone = (a: string | null | undefined, b: string | null | undefined) => tenDigits(a).length === 10 && tenDigits(a) === tenDigits(b);
 
 /**
- * The orders and invoices an amount fits, best first:
- * the exact tagged amount; the same tag after a delivery fee was agreed in the chat
- * (the last two naira digits); the plain amount without the tag; an invoice's exact
- * balance; then part of an invoice from a buyer with the same name.
+ * The orders and invoices a payment fits, best first. Nothing is added to the price, so:
+ * its WRK- or INV- number in the narration; the buyer's phone in the narration; the same
+ * amount (the sender's name first when two buyers owe the same); the buyer's name with a
+ * bit more (delivery agreed in the chat); then part of an invoice from that buyer.
  */
-export function matchPayment(amountKobo: number, orders: OpenOrder[], invoices: OpenInvoice[], from: string | null = null): Match[] {
+export function matchPayment(amountKobo: number, orders: OpenOrder[], invoices: OpenInvoice[], from: string | null = null, ref: string | null = null, phone: string | null = null): Match[] {
   const out: (Match & { rank: number })[] = [];
+  const fit = (label: string, buyer: string | null, due: number, own: string | null | undefined): { how: How; rank: number } | null => {
+    const same = amountKobo === due;
+    const named = sameName(from, buyer);
+    if (ref && ref === label.toUpperCase()) return { how: 'ref', rank: same ? 0 : 0.5 };
+    if (phone && samePhone(phone, own)) return { how: 'phone', rank: same ? 1 : 1.5 };
+    if (same) return { how: 'exact', rank: named ? 2 : 2.5 };
+    if (named && amountKobo > due && amountKobo - due <= 50_000_00) return { how: 'name', rank: 3 };
+    return null;
+  };
   for (const o of orders) {
-    const tag = payTag(o.reference);
-    const exact = o.dueKobo + tag;
-    const named = sameName(from, o.buyer) ? -0.5 : 0;
-    if (amountKobo === exact) out.push({ kind: 'order', id: o.id, label: o.reference, buyer: o.buyer, expectKobo: exact, how: 'exact', rank: 0 + named });
-    else if (amountKobo > exact && amountKobo % 10000 === tag && amountKobo - exact <= 50_000_00) out.push({ kind: 'order', id: o.id, label: o.reference, buyer: o.buyer, expectKobo: exact, how: 'tag', rank: 2 + named });
-    else if (amountKobo === o.dueKobo) out.push({ kind: 'order', id: o.id, label: o.reference, buyer: o.buyer, expectKobo: exact, how: 'plain', rank: 3 + named });
+    const f = fit(o.reference, o.buyer, o.dueKobo, o.phone);
+    if (f) out.push({ kind: 'order', id: o.id, label: o.reference, buyer: o.buyer, expectKobo: o.dueKobo, ...f });
   }
   for (const i of invoices) {
     if (i.dueKobo <= 0) continue;
-    const named = sameName(from, i.buyer);
-    if (amountKobo === i.dueKobo) out.push({ kind: 'invoice', id: i.id, label: i.number, buyer: i.buyer, expectKobo: i.dueKobo, how: 'exact', rank: named ? 0.5 : 1 });
-    else if (named && amountKobo < i.dueKobo) out.push({ kind: 'invoice', id: i.id, label: i.number, buyer: i.buyer, expectKobo: i.dueKobo, how: 'part', rank: 4 });
+    const f = fit(i.number, i.buyer, i.dueKobo, i.phone)
+      ?? (sameName(from, i.buyer) && amountKobo < i.dueKobo ? { how: 'part' as How, rank: 4 } : null);
+    if (f) out.push({ kind: 'invoice', id: i.id, label: i.number, buyer: i.buyer, expectKobo: i.dueKobo, ...f });
   }
   return out.sort((a, b) => a.rank - b.rank).map(({ rank: _rank, ...m }) => m as Match);
 }

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { learnWords, matchBuyer, matchItems, parseVoice, pickReading, readSale } from './voiceStock.ts';
+import { learnWords, matchBuyer, matchItems, parseVoice, pickReading, readDue, readSale, soundKey, toPieces } from './voiceStock.ts';
 
 test('what happened and how many', () => {
   assert.deepEqual(parseVoice('Sold three gold hoops'), { kind: 'sale', qty: 3, naira: null, words: ['gold', 'hoops'] });
@@ -90,7 +90,7 @@ test('a sale with a buyer who pays later', () => {
   assert.equal(a.buyer, 'Chidi');
   assert.equal(a.credit, true);
   assert.equal(a.due, '2026-11-13');
-  assert.deepEqual(parseVoice(a.rest), { kind: 'sale', qty: 5, naira: null, words: ['cartons', 'lace'] });
+  assert.deepEqual(parseVoice(a.rest), { kind: 'sale', qty: 5, naira: null, words: ['cartons', 'lace'], unit: 'carton' });
 
   const b = readSale('Aboki Chidi carry 5 cartons of gold chain, he go balance me Friday', thu);
   assert.equal(b.buyer, 'Chidi');
@@ -132,4 +132,67 @@ test('finds the buyer the store already knows', () => {
   assert.equal(matchBuyer('mama ngozi', buyers)?.phone, '08051234567');
   assert.equal(matchBuyer('Chidi Okafor', buyers)?.name, 'Chidi Okafor');
   assert.equal(matchBuyer('Emeka', buyers), null);
+});
+
+test('Nigerian accents: the same sound finds the item', () => {
+  const items = [
+    { id: 'a', product: 'Ankara', label: 'Blue' },
+    { id: 'l', product: 'Swiss lace', label: 'Wine' },
+    { id: 'c', product: 'Indomie carton', label: 'Chicken' },
+    { id: 'g', product: 'George wrapper', label: 'Gold' },
+  ];
+  assert.equal(soundKey('ankra'), soundKey('Ankara'));
+  assert.equal(soundKey('less'), soundKey('lace'));
+  assert.equal(soundKey('karton'), soundKey('carton'));
+  assert.equal(matchItems(['ankra'], items)[0].id, 'a');
+  assert.equal(matchItems(['less'], items)[0].id, 'l');
+  assert.equal(matchItems(['indomi', 'karton'], items)[0].id, 'c');
+  assert.equal(matchItems(['jorj', 'rapper'], items)[0].id, 'g');
+  assert.deepEqual(matchItems(['shoes'], items), []);
+});
+
+test('Nigerian numbers, packs and money', () => {
+  assert.equal(parseVoice('sold 5 cartons lace 90k').naira, 90000);
+  assert.equal(parseVoice('sold 5 cartons lace 90k').qty, 5);
+  assert.equal(parseVoice('Chidi buy 2 bales ninety thousand').naira, 90000);
+  assert.equal(parseVoice('sold 3 bags 1.5m').naira, 1_500_000);
+  assert.equal(parseVoice('sold two thousand pieces of beads').qty, 2000);
+  assert.deepEqual([parseVoice('sold half carton ankara').qty, parseVoice('sold half carton ankara').unit], [0.5, 'carton']);
+  assert.equal(parseVoice('sold a half carton').qty, 0.5);
+  assert.equal(parseVoice('two and a half cartons arrived').qty, 2.5);
+  assert.equal(parseVoice('sold 2 dozen').qty, 24);
+  assert.equal(parseVoice('sold half dozen').qty, 6);
+  assert.equal(parseVoice('one and half dozen arrived').qty, 18);
+  assert.equal(parseVoice('dozen and half arrived').qty, 18);
+  assert.equal(parseVoice('sold 3 cartons for ₦90,000').naira, 90000);
+});
+
+test('a pack the seller has told Woriki about becomes pieces', () => {
+  const packs = { lace: { carton: 24 } };
+  assert.deepEqual(toPieces(0.5, 'carton', 'lace', packs), { pieces: 12, per: 24 });
+  assert.deepEqual(toPieces(2, 'carton', 'lace', packs), { pieces: 48, per: 24 });
+  // Not told yet: a whole number stays as said; half a carton needs the pieces.
+  assert.deepEqual(toPieces(3, 'carton', 'other', packs), { pieces: 3, per: null });
+  assert.deepEqual(toPieces(0.5, 'carton', 'other', packs), { pieces: null, per: null });
+});
+
+test('more ways to say "pays later", and Nigerian pay days', () => {
+  const thu = '2026-11-12';
+  assert.equal(readSale('Chidi carry 3 cartons, pay later', thu).credit, true);
+  assert.equal(readSale('Bisi take 2 bales, balance me Friday', thu).credit, true);
+  assert.equal(readSale('Tunde collect 4 bags, she dey owe', thu).credit, true);
+  assert.equal(readSale('Emeka buy 5 cartons, him go bring the money tomorrow', thu).credit, true);
+  assert.equal(readSale('Ada carry 2 rolls, na debt', thu).credit, true);
+  assert.equal(readSale('Ada carry 2 rolls for 40k', thu).credit, false);
+  assert.equal(readDue('he go pay next tomorrow', thu), '2026-11-14');
+  assert.equal(readDue('pay tomorrow', thu), '2026-11-13');
+  assert.equal(readDue('weekend', thu), '2026-11-14');
+  const r = readSale('Emeka buy 5 cartons lace, him go bring the money next tomorrow', thu);
+  assert.equal(r.due, '2026-11-14');
+  assert.deepEqual(parseVoice(r.rest).words, ['cartons', 'lace']);
+});
+
+test('a buyer name said with an accent finds the buyer', () => {
+  const buyers = [{ name: 'Chukwuemeka Obi', phone: '0803' }];
+  assert.equal(matchBuyer('Chukwuemeka', buyers)?.phone, '0803');
 });

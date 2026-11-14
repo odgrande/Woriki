@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BookUser, Camera, Check, MapPin, MessageCircle, Truck } from 'lucide-react';
+import { BookUser, Camera, Check, MapPin, MessageCircle, Share2, ShieldAlert, Truck, Undo2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useMerchant } from '../../lib/merchant';
 import { naira } from '../../lib/money';
@@ -18,7 +18,9 @@ import { compress } from './ProductForm';
 // No courier account, no typing; the number is optional.
 
 // Who wholesalers send with, most used first. Anything else is typed.
-const CARRIERS = ['GIG Logistics', 'GIGM bus', 'GUO', 'ABC Transport', 'Peace Mass', 'Chisco', 'Kwik', 'Bus park driver', 'My rider'];
+const CARRIERS = ['GIG Logistics', 'GIGM bus', 'GUO', 'ABC Transport', 'Peace Mass', 'Chisco', 'Kwik', 'Bus park driver', 'Own rider'];
+// Only for these is there one driver to call: the buyer gets their number.
+const DRIVEN = ['Bus park driver', 'Own rider'];
 
 type Contacts = { select: (props: string[], opts: { multiple: boolean }) => Promise<{ tel?: string[] }[]> };
 const contactPicker = (): Contacts | null => (navigator as unknown as { contacts?: Contacts }).contacts ?? null;
@@ -69,13 +71,13 @@ export default function SendGoods() {
 
   return (
     <>
-      <PageHead title={t('Snap waybill')} guide="snap-waybill" sub={t('Goods don go? Snap the waybill. The buyer sees the photo and the driver’s number.')} />
+      <PageHead title={t('Snap waybill')} guide="snap-waybill" sub={t('Goods sent? Snap the waybill. The buyer sees the photo and the driver’s number.')} />
       {error && <p className="px-5 lg:px-8 text-signal text-sm">{error}</p>}
       {data && list.length === 0 && (
-        <div className="p-5 lg:p-8 grid gap-3 max-w-xl">
+        <div className="p-5 lg:p-8 grid gap-3">
           <p className="text-2xl font-extrabold uppercase tracking-tight">{t('Nothing waiting to be sent.')}</p>
           <p className="opacity-80">{t('Paid orders, and goods given on credit, show here until they leave your shop.')}{pickups > 0 ? ` ${t('{n} waiting for the buyer to collect, in Orders.', { n: pickups })}` : ''}</p>
-          <Link to="/app/orders" className="btn justify-self-start">{t('Open orders')}</Link>
+          <div className="flex flex-wrap gap-2"><Link to="/app/orders" className="btn">{t('Open orders')}</Link><Link to="/app/orders?tab=credit" className="btn">{t('Credit · unpaid')}</Link></div>
         </div>
       )}
       <ul className="grid gap-0.5 bg-ink border-beam-b">
@@ -108,6 +110,8 @@ export function Snap({ item: s, store, onDone, onClose }: { item: Shipment; stor
   const [carrier, setCarrier] = useState(s.carrier);
   const [driver, setDriver] = useState('');
   const [waybill, setWaybill] = useState('');
+  const [note, setNote] = useState('');
+  const driven = DRIVEN.includes(carrier);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
@@ -122,7 +126,7 @@ export function Snap({ item: s, store, onDone, onClose }: { item: Shipment; stor
   }
   async function send() {
     if (!photo || !current || !supabase) return;
-    if (driver.trim() && !phoneOk(driver)) { setErr(t('Check the driver’s number, or leave it empty.')); return; }
+    if (driven && driver.trim() && !phoneOk(driver)) { setErr(t('Check the driver’s number, or leave it empty.')); return; }
     if (!navigator.onLine) { setErr(t('Sending the photo needs internet. Try again when the network is back.')); return; }
     setBusy(true); setErr(null);
     try {
@@ -130,7 +134,7 @@ export function Snap({ item: s, store, onDone, onClose }: { item: Shipment; stor
       const path = `${current.id}/${crypto.randomUUID()}.webp`;
       const up = await supabase.storage.from('waybills').upload(path, blob, { contentType: 'image/webp', upsert: false });
       if (up.error) throw new Error('upload');
-      const args = { p_courier: carrier.trim() || null, p_waybill: waybill.trim() || null, p_photo_path: path, p_driver_phone: driver.trim() || null };
+      const args = { p_courier: carrier.trim() || null, p_waybill: waybill.trim() || null, p_photo_path: path, p_driver_phone: driven ? driver.trim() || null : null, p_note: note.trim() || null };
       const { error } = s.kind === 'order'
         ? await supabase.rpc('send_with_photo', { p_order_id: s.id, ...args })
         : await supabase.rpc('invoice_goods_sent', { p_id: s.id, ...args });
@@ -143,18 +147,37 @@ export function Snap({ item: s, store, onDone, onClose }: { item: Shipment; stor
     setBusy(false);
   }
 
+  // Sent by mistake: back to waiting, for 48 hours.
+  const [undone, setUndone] = useState(false);
+  async function undo() {
+    if (!supabase) return;
+    setBusy(true); setErr(null);
+    const { error } = s.kind === 'order' ? await supabase.rpc('undo_sent', { p_order_id: s.id }) : await supabase.rpc('invoice_goods_unsent', { p_id: s.id });
+    setBusy(false);
+    if (error) { setErr(t('Could not undo. Open it in Orders.')); return; }
+    setUndone(true); setSent(false); onDone();
+  }
+  // Android: the photo itself goes to WhatsApp with the message (pick the buyer's chat).
+  async function share() {
+    if (!photo) return;
+    try {
+      const file = new File([await compress(photo.file)], `waybill-${s.ref}.webp`, { type: 'image/webp' });
+      if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], text: message });
+      else await navigator.share({ text: message });
+    } catch { /* closed */ }
+  }
   const first = s.buyer.split(/\s+/)[0];
   const via = carrier.trim() ? ` with ${carrier.trim()}` : '';
   const message = lang === 'pcm'
-    ? `Hello ${first}, na ${store}. Your goods (${s.ref}) don commot${via}.${waybill.trim() ? ` Waybill: ${waybill.trim()}.` : ''}${driver.trim() ? ` Driver number: ${driver.trim()}.` : ''} See the waybill photo here: ${s.link}`
-    : `Hello ${first}, this is ${store}. Your goods (${s.ref}) are on their way${via}.${waybill.trim() ? ` Waybill: ${waybill.trim()}.` : ''}${driver.trim() ? ` Driver’s number: ${driver.trim()}.` : ''} See the waybill photo here: ${s.link}`;
+    ? `Hello ${first}, na ${store}. Your goods (${s.ref}) don commot${via}.${waybill.trim() ? ` Waybill: ${waybill.trim()}.` : ''}${driven && driver.trim() ? ` Driver number: ${driver.trim()}.` : ''}${note.trim() ? ` ${note.trim()}.` : ''} See the waybill photo here: ${s.link}`
+    : `Hello ${first}, this is ${store}. Your goods (${s.ref}) are on their way${via}.${waybill.trim() ? ` Waybill: ${waybill.trim()}.` : ''}${driven && driver.trim() ? ` Driver’s number: ${driver.trim()}.` : ''}${note.trim() ? ` ${note.trim()}.` : ''} See the waybill photo here: ${s.link}`;
 
   if (sent) {
     return (
-      <div className="p-4 sm:px-8 grid gap-3 max-w-xl" role="status">
+      <div className="p-4 sm:px-8 grid gap-3" role="status">
         <p className="label text-[11px] flex items-center gap-2"><Check className="w-4 h-4 text-signal" aria-hidden /> {t('Sent')} · {s.ref}</p>
         <p className="text-2xl font-extrabold uppercase tracking-tight leading-tight">{t('{name}’s goods are on the way', { name: first })}</p>
-        <p className="text-sm opacity-80">{s.kind === 'order' ? t('The tracking page now shows the waybill photo.') : t('The invoice page now shows the waybill photo.')}{driver.trim() ? ` ${t('The driver’s number is there too.')}` : ''}</p>
+        <p className="text-sm opacity-80">{s.kind === 'order' ? t('The tracking page now shows the waybill photo.') : t('The invoice page now shows the waybill photo.')}{driven && driver.trim() ? ` ${t('The driver’s number is there too.')}` : ''} {t('Send it to the buyer now:')}</p>
         {s.phone ? (
           <a href={waLink(s.phone, message)} target="_blank" rel="noreferrer" className="h-14 px-5 flex items-center justify-center gap-3 bg-signal text-white font-bold uppercase hover:bg-ink">
             <MessageCircle className="w-5 h-5" aria-hidden /> {t('Tell {name} on WhatsApp', { name: first })}
@@ -169,13 +192,19 @@ export function Snap({ item: s, store, onDone, onClose }: { item: Shipment; stor
               className={`px-3 h-9 border-2 border-ink label text-[10px] ${lang === l.v ? 'bg-ink text-concrete' : 'hover:bg-paper'}`}>{l.label}</button>
           ))}
         </div>
-        <button type="button" onClick={onClose} className="btn justify-self-start">{t('Next')}</button>
+        {typeof navigator.share === 'function' && <button type="button" onClick={share} className="btn h-12"><Share2 className="w-4 h-4" aria-hidden /> {t('Share the waybill photo')}</button>}
+        <div className="flex flex-wrap gap-2 mt-2">
+          <button type="button" onClick={onClose} className="btn">{t('Next')}</button>
+          <button type="button" disabled={busy} onClick={undo} className="btn ml-auto"><Undo2 className="w-4 h-4" aria-hidden /> {t('Sent by mistake? Undo')}</button>
+        </div>
+        {err && <p role="alert" className="text-sm text-signal font-bold">{err}</p>}
       </div>
     );
   }
 
   return (
-    <div className="p-4 sm:px-8 grid gap-4 max-w-xl min-w-0 [&>*]:min-w-0">
+    <div className="p-4 sm:px-8 grid gap-4 min-w-0 [&>*]:min-w-0">
+      {undone && <p role="status" className="text-sm font-bold border-l-4 border-ink pl-3">{t('Undone. It is back to waiting to be sent.')}</p>}
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-xl font-extrabold uppercase tracking-tight leading-tight truncate">{s.buyer}</p>
@@ -207,17 +236,21 @@ export function Snap({ item: s, store, onDone, onClose }: { item: Shipment; stor
         </div>
         <input value={CARRIERS.includes(carrier) ? '' : carrier} onChange={(e) => setCarrier(e.target.value)} maxLength={80} placeholder={t('Another company? Type it')} aria-label={t('Courier or bus company')} className="field h-12" />
       </div>
-      <div className="grid gap-1">
-        <span className="muted">{t('Driver’s number (optional)')}</span>
-        <div className="flex gap-2">
-          <input value={driver} onChange={(e) => setDriver(e.target.value)} type="tel" inputMode="tel" placeholder="0803 123 4567" aria-label={t('Driver’s number (optional)')} className="field h-12 min-w-0" />
-          {picker && <button type="button" onClick={async () => { try { const [c] = await picker.select(['tel'], { multiple: false }); if (c?.tel?.[0]) setDriver(c.tel[0].replace(/[^\d+]/g, '')); } catch { /* closed */ } }} className="btn h-12 shrink-0" aria-label={t('Pick from your contacts')}><BookUser className="w-5 h-5" aria-hidden /></button>}
+      {driven && (
+        <div className="grid gap-1">
+          <span className="muted">{t('Driver’s number (optional)')}</span>
+          <div className="flex gap-2">
+            <input value={driver} onChange={(e) => setDriver(e.target.value)} type="tel" inputMode="tel" placeholder="0803 123 4567" aria-label={t('Driver’s number (optional)')} className="field h-12 min-w-0" />
+            {picker && <button type="button" onClick={async () => { try { const [c] = await picker.select(['tel'], { multiple: false }); if (c?.tel?.[0]) setDriver(c.tel[0].replace(/[^\d+]/g, '')); } catch { /* closed */ } }} className="btn h-12 shrink-0" aria-label={t('Pick from your contacts')}><BookUser className="w-5 h-5" aria-hidden /></button>}
+          </div>
         </div>
-      </div>
+      )}
+      <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} placeholder={t('Vehicle or driver (optional): White Sienna bus, plate ABC-123, driver Musa')} aria-label={t('Vehicle or driver (optional)')} className="field h-12" />
       <input value={waybill} onChange={(e) => setWaybill(e.target.value)} maxLength={80} placeholder={t('Waybill number (optional)')} aria-label={t('Waybill number (optional)')} className="field h-12" />
+      {s.kind === 'order' && <p className="text-sm flex gap-2 items-start border-l-4 border-signal pl-3"><ShieldAlert className="w-4 h-4 shrink-0 mt-0.5 text-signal" aria-hidden />{t('Confirm money is in your bank app before marking as sent.')}</p>}
       {err && <p role="alert" className="text-sm text-signal font-bold">{err}</p>}
       <button type="button" disabled={!photo || busy} onClick={send} className="h-14 bg-ink text-concrete font-bold uppercase hover:bg-signal disabled:opacity-40">
-        {busy ? t('Sending…') : photo ? t('Goods don go · mark sent') : t('Snap the waybill first')}
+        {busy ? t('Sending…') : photo ? t('Mark as sent') : t('Snap the waybill first')}
       </button>
     </div>
   );

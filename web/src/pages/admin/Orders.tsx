@@ -129,6 +129,12 @@ function OrderDetail({ id, onClose }: { id: string; onClose: () => void }) {
         <div className="flex flex-wrap gap-2">
           {status === 'pending_payment' && <button className="btn btn-accent" onClick={() => setAsk({ title: 'Cancel this unpaid order', danger: true, confirm: 'Cancel order', body: 'The held pieces go back on sale. This cannot be undone.', run: async (r) => { await api.orderAction(id, 'cancel', r); say('Cancelled.'); d.reload(); } })}>Cancel order</button>}
           <button className="btn btn-accent" onClick={() => setAsk({ title: 'Delete this order', danger: true, confirm: 'Delete order', body: 'For test orders and mistakes. Pieces it sold go back into stock, and the delete is kept in the audit log. It cannot be undone.', run: async (r) => { await api.deleteOrder(id, r); onClose(); } })}>Delete order</button>
+          {['paid', 'packaged', 'dispatched', 'arrived', 'delivered'].includes(status) && (
+            <span className="flex flex-wrap items-center gap-1.5 w-full"><span className="label text-[10px]">Set step:</span>
+              {([['paid', 'Paid'], ['packaged', 'Packed'], ['dispatched', 'Sent'], ['arrived', 'At the park'], ['delivered', 'Delivered']] as const).filter(([k]) => k !== status).map(([k, l]) => (
+                <button key={k} className="btn py-1.5 px-2.5 text-[10px]" onClick={() => setAsk({ title: `Set this order to ${l}`, danger: true, confirm: `Set to ${l}`, body: 'Overrides the order step (for example a Sent tapped by mistake). The buyer may be told the new step. The reason goes in the audit log.', run: async (r) => { await api.setOrderStatus(id, k, r); say(`Set to ${l}.`); d.reload(); } })}>{l}</button>
+              ))}</span>
+          )}
           {status === 'refund_due' && <button className="btn btn-dark" onClick={() => setAsk({ title: 'Mark refunded', confirm: 'Mark refunded', body: 'Only after the money has gone back to the buyer.', run: async (r) => { await api.orderAction(id, 'refunded', r); say('Marked refunded.'); d.reload(); } })}>Mark refunded</button>}
         </div>
       </section>

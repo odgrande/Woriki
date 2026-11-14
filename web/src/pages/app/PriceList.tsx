@@ -121,7 +121,7 @@ export default function PriceList() {
     <>
       <PageHead title="Price list" sub="Today’s stock with your retail and wholesale prices: a picture for WhatsApp Status, or a PDF. On Pro it is ready every morning at 7:30, with an email." />
       {!pro ? (
-        <div className="p-5 lg:p-8 max-w-xl grid gap-3">
+        <div className="p-5 lg:p-8 grid gap-3">
           <p className="text-lg">A fresh price list every morning, made from your real stock, ready to post to your WhatsApp Status. It is part of Pro.</p>
           <Link to="/app/grow#upgrade" className="btn btn-accent justify-self-start">See Pro · free for 30 days</Link>
         </div>

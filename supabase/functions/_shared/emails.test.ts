@@ -271,3 +271,25 @@ test('account emails end with where to get help; buyers keep the store footer', 
   const buyer = render('order_update', { order, status: 'dispatched', store: { name: 'Mama Bisi', slug: 'mama-bisi' } } as never, site)!;
   assert.match(buyer.html, /Sell online too/);
 });
+
+test('a buyer saying "I have paid" asks the store to check its bank app, never marks anything paid', async () => {
+  const { pushMessage } = await import('./push.ts');
+  const e = render('buyer_says_paid', { reference: 'WRK-AB12', amount_kobo: 15_000_000, buyer_name: 'Chidi', store: { name: 'Ada Beads', slug: 'ada' } }, 'https://woriki.app')!;
+  assert.match(e.subject, /Chidi says they paid ₦150,000/);
+  assert.match(e.html, /bank app/);
+  const p = pushMessage('buyer_says_paid', { reference: 'WRK-AB12', amount_kobo: 15_000_000, buyer_name: 'Chidi' }, 'https://woriki.app')!;
+  assert.equal(p.url, 'https://woriki.app/app/alert');
+});
+
+test('goods sent on credit: the buyer email has the driver and the note', () => {
+  const e = render('goods_sent', { number: 'INV-0004', link: 'https://woriki.app/i/abc', store_name: 'Ada Beads', buyer: 'Bisi', courier: 'Bus park driver', driver_phone: '08031234567', note: 'White Sienna, plate ABC-123' }, 'https://woriki.app')!;
+  assert.match(e.html, /08031234567/); assert.match(e.html, /White Sienna/);
+  const d = render('order_update', { status: 'dispatched', courier: 'Own rider', note: 'Driver Musa', driver_phone: '0803', photo: true,
+    order: { reference: 'WRK-1', tracking_token: 't', subtotal_kobo: 1, channel: 'web', items: [] }, customer: { name: 'Bisi', business: null, phone: '1' }, store: { name: 'Ada', slug: 'ada' } }, 'https://woriki.app')!;
+  assert.match(d.html, /Driver Musa/); assert.match(d.html, /photo of the waybill/);
+});
+
+test('seller emails for WhatsApp orders carry the money check', () => {
+  const e = render('new_order', { direct: true, order: { reference: 'WRK-1', tracking_token: 't', subtotal_kobo: 100, channel: 'whatsapp', items: [] }, customer: { name: 'Bisi', business: null, phone: '1' }, store: { name: 'Ada', slug: 'ada' } }, 'https://woriki.app')!;
+  assert.match(e.html, /bank app before you mark it sent/);
+});

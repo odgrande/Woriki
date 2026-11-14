@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { soon } from '../lib/flags';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import PageShell from '../components/PageShell';
@@ -20,7 +21,7 @@ const F: [string, string, Plan, Record<string, number>?][] = [
   ['Running out', 'Days left for every item at your sales speed, and a reorder list to send your supplier.', 'free'],
   ['Reorder nudges', 'Regular buyers who are later than usual, and “Want the usual?” on WhatsApp in one tap.', 'pro'],
   ['Unpaid orders followed up', 'A buyer who held items and has not paid gets one reminder email; you get a one-tap WhatsApp reminder.', 'free'],
-  ['Reviews from real buyers', 'Only a buyer with a delivered order can review, once: stars on your store and on Woriki Market.', 'free'],
+  ['Reviews from real buyers', 'Only a buyer with a delivered order can review, once: stars show on your store.', 'free'],
   ['Morning price list', 'At 7:30 every morning, today’s stock and prices as a picture for WhatsApp Status, and a PDF.', 'pro'],
   ['Monthly records', 'On the 1st, every sale of the month in one spreadsheet by email, for your books and tax.', 'pro'],
   ['Checkout bar', 'After Add to cart, a big Checkout bar on every page, so any buyer finds the way; signed-in buyers who leave items get one reminder.', 'free'],
@@ -28,7 +29,11 @@ const F: [string, string, Plan, Record<string, number>?][] = [
   ['Ad posts and Stories', 'Ready-made images of your products for Instagram, Facebook and WhatsApp Status.', 'pro'],
   ['Automatic courier booking', 'The courier the buyer paid for, or the cheapest up to your limit, booked the moment an order is paid, with your own courier account or Woriki Delivery.', 'free'],
   ['Dashboard in Pidgin, Yorùbá, Hausa or Igbo', 'Run your stall in the language you think in: Today, Speak sale, Bank alert, Snap waybill, Who owes me and Stock, with English for the rest while we translate it.', 'free'],
-  ['Bank alert matching', 'Buyers pay an exact amount (₦150,014, not ₦150,000) into your own bank account. Share or paste the bank alert and Woriki shows the order it is for; you confirm in one tap.', 'free'],
+  ['Bank alert matching', 'Buyers pay the agreed price into your own bank account, nothing added. Share or paste the bank alert and Woriki shows every buyer it fits as a big button; tap the one who paid.', 'free'],
+  ['I have paid button', 'Invoices and tracking pages show your bank details with Copy account number, and an I have paid button that alerts you to check your bank app.', 'free'],
+  ['Bus fees by zone', 'A different bus fee for each zone of states, so buyers see what the bus to their state really costs.', 'free'],
+  ['Undo sent', 'Marked goods sent by mistake? Undo it within 48 hours; the photo leaves the buyer’s page.', 'free'],
+  ['Daily business report', 'Every evening at 7pm, by email and phone alert: sales, money in, credit given, who owes you and who sold what.', 'pro'],
   ['Bank withdrawals', 'Withdraw to an account in your store’s name, your CAC business name, or your own name as verified with your ID, with emailed codes.', 'free'],
   ['Bulk order tools', 'Pack, print, book couriers and export hundreds of orders at once.', 'pro'],
   ['Bundles and sets', 'Sell a set at one price from the stock you already have. {free} on Free, unlimited on Pro.', 'both', { free: FREE_LIMITS.bundles }],
@@ -59,7 +64,7 @@ const F: [string, string, Plan, Record<string, number>?][] = [
   ['Undo a fake payment', 'Confirm a WhatsApp payment only after checking your bank app; tricked anyway? Undo it, the stock comes back, and the courier waits 15 minutes before booking.', 'free'],
   ['Pieces held while buyers pay', 'Nobody can buy what another buyer is paying for; unpaid holds go back on sale by themselves.', 'free'],
   ['Pro trial', 'Try every Pro feature free for 30 days.', 'free'],
-  ['Products', 'Up to {free} on sale on Free; no limit on Pro.', 'both', { free: FREE_LIMITS.products }],
+  ['Products', 'No limit on any plan: your whole catalogue on sale.', 'both'],
   ['QR codes', 'Buyers scan a product and order on their phone; printable QR cards on Pro.', 'both'],
   ['Receipts and packing slips', 'A4, PDF or a POS thermal printer, in one tap.', 'free'],
   ['Report a buyer', 'Flag a buyer who sent fake payment proof or reversed a payment; Woriki looks into it.', 'free'],
@@ -83,6 +88,13 @@ const F: [string, string, Plan, Record<string, number>?][] = [
   ['Your money goes straight to you', 'Woriki never holds a store’s money. No fee from Woriki on your sales.', 'free'],
 ];
 
+// Built but held back for launch (lib/flags): not listed until they are switched on.
+const HELD = new Set([
+  ...(soon('couriers') ? ['Courier prices at checkout', 'Automatic courier booking', 'Courier tracking', 'Courier not updating?', 'Woriki Delivery'] : []),
+  ...(soon('cards') ? ['Card and transfer checkout'] : []), ...(soon('bundles') ? ['Bundles and sets'] : []), ...(soon('market') ? ['Woriki Market'] : []),
+]);
+const SHOWN = F.filter(([title]) => !HELD.has(title));
+
 const badge = (p: Plan, t: (s: string) => string) => p === 'pro'
   ? <span className="bg-black text-white font-tech text-[9px] px-1.5 py-0.5">{t('Pro')}</span>
   : p === 'both' ? <span className="border-2 border-black font-tech text-[9px] px-1 py-px">{t('Free · more on Pro')}</span>
@@ -92,7 +104,7 @@ export default function Features() {
   const { t, lang, v } = useSiteLang();
   const [show, setShow] = useState<'all' | 'free' | 'pro'>('all');
   const groups = useMemo(() => {
-    const list = F.filter(([, , p]) => show === 'all' || (show === 'free' ? p !== 'pro' : p !== 'free'))
+    const list = SHOWN.filter(([, , p]) => show === 'all' || (show === 'free' ? p !== 'pro' : p !== 'free'))
       .map(([title, d, p, v]) => [t(title), t(d, v), p] as [string, string, Plan])
       .sort((a, b) => a[0].localeCompare(b[0], lang === 'en' ? 'en' : lang));
     const by = new Map<string, typeof list>();
@@ -109,7 +121,7 @@ export default function Features() {
           {([['all', 'Everything'], ['free', 'On Free'], ['pro', 'On Pro']] as const).map(([k, l]) => (
             <button key={k} role="radio" aria-checked={show === k} onClick={() => setShow(k)} className={`px-4 py-2 border-2 border-ink label text-[11px] ${show === k ? 'bg-ink text-concrete' : 'hover:bg-paper'}`}>{t(l)}</button>
           ))}
-          <span className="font-tech text-[10px] uppercase opacity-60 ml-2">{t('{n} features', { n: F.length })}</span>
+          <span className="font-tech text-[10px] uppercase opacity-60 ml-2">{t('{n} features', { n: SHOWN.length })}</span>
         </div>
         <nav aria-label={t('Letters')} className="flex flex-wrap gap-1">
           {groups.map(([k]) => <a key={k} href={`#letter-${k}`} className="w-8 h-8 grid place-items-center border-2 border-ink font-extrabold hover:bg-ink hover:text-concrete">{k}</a>)}
