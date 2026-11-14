@@ -5,6 +5,7 @@ type Item = { name: string; label: string; quantity: number; unit_price_kobo: nu
 type SoldBundle = { bundle_id: string | null; name: string; price_kobo: number; quantity: number };
 export type EmailData = {
   status?: string; courier?: string | null; waybill?: string | null;
+  /** Bank details added or a change waiting for Woriki. */ pay_note?: string; pending?: boolean;
   /** Snap waybill: the driver's number (the note is note below). */ driver_phone?: string | null; photo?: boolean;
   /** "I have paid" from the buyer: an order or a credit invoice. */ invoice_id?: string;
   /** A WhatsApp order the buyer pays to the store directly, and how long its pieces are held. */ direct?: boolean; hold_until?: string;
@@ -41,7 +42,7 @@ export const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => ({
 const promises = (rows: [string, string][]) => `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 0">${rows.map(([h, b]) =>
   `<tr><td valign="top" style="padding:8px 14px 8px 0"><div style="width:26px;height:26px;border:2px solid #000;font:800 14px/26px Arial,sans-serif;text-align:center">✓</div></td>` +
   `<td style="padding:8px 0"><b style="display:block">${h}</b><span style="color:#5C5C5C">${b}</span></td></tr>`).join('')}</table>`;
-const MISSING: Record<string, string> = { products: 'Add 3 products (photos or a pasted price list make them in one go)', whatsapp: 'Add your WhatsApp number', town: 'Say which town you send orders from' };
+const MISSING: Record<string, string> = { products: 'Add 3 products (photos or a pasted price list make them in one go)', whatsapp: 'Add your WhatsApp number', town: 'Say which town you send orders from', bank: 'Add where buyers pay you: your bank, account number and account name' };
 
 export const naira = (kobo: number) => `₦${Math.round(kobo / 100).toLocaleString('en-NG')}`;
 /** Exact, for invoices: kobo shown when there are any. */
@@ -524,6 +525,16 @@ export function render(kind: string, d: EmailData, site: string, demoFor?: strin
       html = layout({ kicker: `${store} · ${d.order.reference}`, title: step.title, demoFor, lines,
         table: d.status === 'paid' ? itemsTable(d.order.items, d.order.subtotal_kobo, d.order.delivery_fee_kobo, d.order.courier, d.order.bundles) : undefined,
         cta: { label: 'Track my order', url: track } });
+      break;
+    }
+    case 'pay_details_added': {
+      const pending = Boolean(d.pending);
+      subject = pending ? `Bank details change for ${store}: waiting for Woriki to check` : `Bank details added to ${store}`;
+      html = layout({ kicker: `${store} · security`, title: pending ? 'A change is waiting' : 'Bank details added', demoFor, lines: [
+        pending ? `Someone signed in to your store asked to change where buyers pay you to <b>${esc(d.pay_note)}</b>. Buyers keep seeing your old details until Woriki checks the change.`
+          : `Buyers will now pay to <b>${esc(d.pay_note)}</b>.`,
+        '<b>Not you?</b> Email support@woriki.app now and change your password. Woriki never asks for your password or codes.',
+      ], cta: { label: 'Open settings', url: `${site}/app/settings#pay-to` } });
       break;
     }
     case 'buyer_says_paid': {

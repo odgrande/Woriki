@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import PayDetailsGate from '../../components/PayDetailsGate';
 import { BookUser, MessageCircle, Mic } from 'lucide-react';
 import { learnWords, matchBuyer, matchItems, parseVoice, pickReading, readSale, toPieces, type Learned, type Packs, type Unit, type VoiceMove } from '../../lib/voiceStock';
 import { supabase } from '../../lib/supabase';
@@ -331,9 +331,7 @@ function Confirm<T extends VoiceRow>({ line, rows, learned, buyers, store, onSav
         <div className="p-4 grid gap-3">
           <p className="text-2xl font-extrabold uppercase tracking-tight leading-tight">{t('{name} owes {amount}', { name: done.buyer, amount: naira(done.owed) })}</p>
           <p className="text-sm">{t('To pay by {day}. {qty} × {item} came off your stock ({left} left). {name} is on Who owes me until they pay.', { day: dayName(done.due), qty: done.qty, item: done.item, left: done.left, name })}</p>
-          {!store.payNote && (
-            <p className="text-sm border-l-4 border-signal pl-3">{t('Your bank details are not saved yet, so the invoice cannot say where to pay.')} <Link to="/app/settings#pay-to" className="underline font-bold">{t('Add your bank details')}</Link></p>
-          )}
+          <PayDetailsGate what={t('The sale is saved. To send the invoice, add where {name} pays you: it goes on the invoice.', { name })}>
           {done.phone ? (
             <a href={waLink(done.phone, text)} target="_blank" rel="noreferrer"
               className="h-14 px-5 flex items-center justify-center gap-3 bg-signal text-white font-bold uppercase hover:bg-ink">
@@ -342,6 +340,7 @@ function Confirm<T extends VoiceRow>({ line, rows, learned, buyers, store, onSav
           ) : (
             <AddNumber merchantId={store.id} name={done.buyer} link={(ph) => waLink(ph, text)} label={t('Send {name} the invoice on WhatsApp', { name })} />
           )}
+          </PayDetailsGate>
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <span className="muted">{t('Message in')}</span>
             {WA_LANGS.map((l) => (

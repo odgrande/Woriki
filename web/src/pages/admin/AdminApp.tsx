@@ -2,7 +2,7 @@ import IdleSignOut from '../../components/IdleSignOut';
 import { useEffect, useState } from 'react';
 import { Navigate, NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
-  Activity, BarChart3, ClipboardList, History, LogOut, Megaphone, Menu as MenuIcon, Moon, ShieldCheck, SlidersHorizontal, Store, Sun, Users, X, BadgeCheck, Flag, Banknote, FlaskConical, UserPlus, Handshake, BadgePercent } from 'lucide-react';
+  Activity, BarChart3, ClipboardList, History, LogOut, Megaphone, Menu as MenuIcon, Moon, ShieldCheck, SlidersHorizontal, Store, Sun, Users, X, BadgeCheck, Flag, Banknote, FlaskConical, UserPlus, Handshake, BadgePercent , Landmark } from 'lucide-react';
 import { LogoA } from '../../components/Logo';
 import { signOut, useSession } from '../../lib/auth';
 import { api } from '../../lib/admin';
@@ -18,6 +18,7 @@ const NAV = [
   { to: '/admin/users', label: 'Accounts', icon: Users },
   { to: '/admin/reports', label: 'Reports', icon: Flag },
   { to: '/admin/payouts', label: 'Payouts', icon: Banknote },
+  { to: '/admin/bank-details', label: 'Bank details', icon: Landmark },
   { to: '/admin/orders', label: 'Orders', icon: ClipboardList },
   { to: '/admin/broadcast', label: 'Broadcast', icon: Megaphone },
   { to: '/admin/invites', label: 'Invite sellers', icon: UserPlus },

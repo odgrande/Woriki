@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import BankDetails from '../../components/BankDetails';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { Check, Copy, MessageCircle, PartyPopper } from 'lucide-react';
 import { LogoC } from '../../components/Logo';
@@ -80,6 +81,8 @@ export function StoreStep({ onDone }: { onDone: (merchantId: string) => void }) 
   const market = pre.market ?? '';
   const [whatsapp, setWhatsapp] = useState(pre.phone ?? '');
   const [city, setCity] = useState(pre.city ?? '');
+  // Where buyers pay: buyers pay stores by bank transfer, so the store opens with it.
+  const [pay, setPay] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const timer = useRef<number>();
@@ -101,6 +104,7 @@ export function StoreStep({ onDone }: { onDone: (merchantId: string) => void }) 
     if (name.trim().length < 2) { setError('Enter your business name.'); return; }
     if (!/^\+?\d{10,15}$/.test(wa)) { setError('Enter your WhatsApp number, like 0803 123 4567. Buyers and couriers use it.'); return; }
     if (city.trim().length < 2) { setError('Enter the town or city you send orders from.'); return; }
+    if (!/ · \d{10} · /.test(pay)) { setError('Add where buyers pay you: pick your bank, the 10-digit account number and the name on the account.'); return; }
     setBusy(true); setError(null);
     // The store link is made from the name in the background.
     let link = slug;
@@ -111,7 +115,7 @@ export function StoreStep({ onDone }: { onDone: (merchantId: string) => void }) 
     if (!link) { setBusy(false); setError('Check your business name: use letters or numbers.'); return; }
     // Already made on an earlier tap whose answer was lost (a dropped network): carry on with it.
     const made = merchants?.find((m) => m.slug === link);
-    if (made) { setBusy(false); onDone(made.id); return; }
+    if (made) { await supabase.from('merchants').update({ pay_note: pay }).eq('id', made.id); setBusy(false); onDone(made.id); return; }
     const { data, error } = await supabase.rpc('create_merchant', { p_name: name, p_slug: link, p_whatsapp: wa, p_market: market || null, p_referral: readInvite() });
     if (error) {
       // The store may have been made even though the answer did not arrive: look before saying no.
@@ -127,7 +131,7 @@ export function StoreStep({ onDone }: { onDone: (merchantId: string) => void }) 
     if (aff) { await supabase.rpc('attach_affiliate', { p_merchant: (data as { id: string }).id, p_code: aff }); clearAffiliate(); }
     const id = (data as { id: string }).id;
     // Wholesale and retail until the owner says otherwise (Settings); what they sell is picked in Market & Pro.
-    await supabase.from('merchants').update({ city: city.trim(), kind: 'both' }).eq('id', id);
+    await supabase.from('merchants').update({ city: city.trim(), kind: 'both', pay_note: pay }).eq('id', id);
     if (invite) {
       await supabase.rpc('accept_seller_invite', { p_code: invite, p_merchant: id });
       try { sessionStorage.removeItem('woriki-seller-invite'); } catch { /* fine */ }
@@ -157,6 +161,11 @@ export function StoreStep({ onDone }: { onDone: (merchantId: string) => void }) 
           <datalist id="s-cities">{['Lagos Island', 'Ikeja', 'Lekki', 'Yaba', 'Surulere', 'Abuja', 'Ibadan', 'Port Harcourt', 'Kano', 'Onitsha', 'Aba', 'Enugu', 'Benin City', 'Abeokuta'].map((c) => <option key={c} value={c} />)}</datalist>
         </label>
       </div>
+      <fieldset className="grid gap-3 border-2 border-ink p-4">
+        <legend className="label text-[10px] px-1">Where buyers pay you</legend>
+        <p className="text-sm opacity-80">Buyers pay you directly by bank transfer. Your bank details go on every invoice and order message. Woriki never holds your money.</p>
+        <BankDetails value={pay} onChange={setPay} input={input} />
+      </fieldset>
       <p className="text-sm opacity-80">Woriki makes your store link from your business name. Who you sell to, your market and the rest are in Settings, for when you have a minute.</p>
       {error && <p role="alert" className="font-tech text-xs text-signal">{error}</p>}
       <p className="text-xs opacity-75 -mb-3">By tapping below you agree to Woriki’s <a href="/terms" target="_blank" className="underline">terms of use</a>, <a href="/privacy" target="_blank" className="underline">privacy policy</a> and <a href="/refunds" target="_blank" className="underline">refunds & returns</a> rules, and to describe your goods honestly and deliver what buyers pay for.</p>

@@ -400,7 +400,9 @@ function OrderRow({ o, onChange, picked, onPick, shipping, flag, check, onFlagge
             <button onClick={async () => { try { await navigator.clipboard.writeText(trackUrl); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { /* manual */ } }}>
               <Copy className="w-4 h-4" /> {copied ? 'Copied' : 'Copy tracking link'}
             </button>
-            {direct && o.customers?.phone && <a href={waLink(o.customers.phone, payMsg)} target="_blank" rel="noreferrer"><MessageCircle className="w-4 h-4" /> Send payment details on WhatsApp</a>}
+            {direct && o.customers?.phone && (current?.pay_note
+              ? <a href={waLink(o.customers.phone, payMsg)} target="_blank" rel="noreferrer"><MessageCircle className="w-4 h-4" /> Send payment details on WhatsApp</a>
+              : <Link to="/app/settings#pay-to"><MessageCircle className="w-4 h-4" /> Add your bank details first</Link>)}
             {direct && <button onClick={() => { setErr(null); setDeclining(true); }} className="text-signal"><X className="w-4 h-4" /> Decline order</button>}
             {paidDirect && <button onClick={() => { setErr(null); setUndoing(true); }} className="text-signal"><X className="w-4 h-4" /> Undo payment received (I was tricked)</button>}
             {o.status === 'packaged' && !o.courier_order_id && <button onClick={undoPacked}><X className="w-4 h-4" /> Undo packed</button>}

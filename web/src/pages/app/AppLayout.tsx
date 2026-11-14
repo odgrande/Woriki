@@ -360,6 +360,7 @@ function FinishStore() {
     n < 3 && { label: `Add ${3 - n} more product${3 - n === 1 ? '' : 's'} (${n} of 3)`, to: '/app/switch', cta: 'Add products fast' },
     !current.whatsapp_phone && { label: 'Add your WhatsApp number', to: '/app/settings', cta: 'Add number' },
     !current.city?.trim() && { label: 'Say which town you send from', to: '/app/settings', cta: 'Add town' },
+    !current.pay_note && { label: current.pay_note_pending ? 'Bank details: Woriki is checking them' : 'Add where buyers pay you', to: '/app/settings#pay-to', cta: current.pay_note_pending ? 'See' : 'Add bank details' },
   ].filter(Boolean) as { label: string; to: string; cta: string }[];
   if (!left.length) return null;
   return (

@@ -96,6 +96,7 @@ const AdminOverview = lazyPage(() => import('./pages/admin/Overview'));
 const AdminTraffic = lazyPage(() => import('./pages/admin/Traffic'));
 const AdminStores = lazyPage(() => import('./pages/admin/Stores'));
 const AdminApprovals = lazyPage(() => import('./pages/admin/Approvals'));
+const AdminBankChecks = lazyPage(() => import('./pages/admin/BankChecks'));
 const AdminReports = lazyPage(() => import('./pages/admin/Reports'));
 const AdminPayouts = lazyPage(() => import('./pages/admin/Payouts'));
 const Report = lazyPage(() => import('./pages/Report'));
@@ -206,6 +207,7 @@ siteLangReady().finally(() => createRoot(document.getElementById('root')!).rende
             <Route index element={<AdminOverview />} />
             <Route path="traffic" element={<AdminTraffic />} />
             <Route path="approvals" element={<AdminApprovals />} />
+            <Route path="bank-details" element={<AdminBankChecks />} />
             <Route path="stores" element={<AdminStores />} />
             <Route path="users" element={<AdminUsers />} />
             <Route path="reports" element={<AdminReports />} />

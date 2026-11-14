@@ -104,6 +104,7 @@ Deno.serve(async (req) => {
     return json(req, 503, { error: 'Could not start your order just now. Nothing was charged. Try again in a moment.' });
   }
   if (gate === 'store_not_open') return json(req, 403, { error: 'This store is not open for orders yet.' });
+  if (gate === 'pay_details_needed') return json(req, 409, { error: channel === 'whatsapp' ? 'Add where buyers pay you first (Settings, Where buyers pay you): every WhatsApp order message carries your bank details.' : 'This store cannot take orders yet. Message the store on WhatsApp.', code: 'pay_details_needed' });
   if (gate === 'checkout_paused') return json(req, 503, { error: 'Online payments are paused for a short while. Please try again soon, or order on WhatsApp.' });
   if (gate === 'pay_on_whatsapp') {
     return json(req, 409, channel === 'whatsapp'

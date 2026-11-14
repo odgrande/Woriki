@@ -16,6 +16,7 @@ export type Merchant = {
   approval?: 'pending' | 'approved' | 'declined'; approval_note?: string | null;
   /** WhatsApp orders paid to the store directly: how buyers pay, and how long their pieces are held. */
   pay_note?: string | null; direct_hold_hours?: number;
+  /** New bank details waiting for Woriki to check (migration 99). */ pay_note_pending?: string | null;
   /** A Woriki admin working in this store from Woriki Control (not a member). */
   adminView?: boolean;
   /** What the owner lets this staff member do (owners can do everything). */
@@ -52,7 +53,7 @@ export function MerchantProvider({ userId, children }: { userId: string; childre
   const reload = useCallback(async () => {
     if (!supabase) { setMerchants([]); return; }
     await supabase.rpc('accept_my_invites'); // joins any store this email was invited to
-    const FIELDS = 'id, slug, name, whatsapp_phone, market, qty_unlocks_wholesale, hold_minutes, plan, listed, kind, category, city, tagline, custom_domain, domain_status, alerts, logo_path, pro_until, enterprise, created_at, pro_trial_used_at, store_mode, mode_note, mode_until, approval, approval_note, delete_after, delete_reason, pay_note, direct_hold_hours';
+    const FIELDS = 'id, slug, name, whatsapp_phone, market, qty_unlocks_wholesale, hold_minutes, plan, listed, kind, category, city, tagline, custom_domain, domain_status, alerts, logo_path, pro_until, enterprise, created_at, pro_trial_used_at, store_mode, mode_note, mode_until, approval, approval_note, delete_after, delete_reason, pay_note, pay_note_pending, direct_hold_hours';
     const { data, error } = await supabase
       .from('merchant_members')
       .select(`role, merchants(${FIELDS})`)

@@ -54,8 +54,8 @@ const nextPhone = () => `0803${String(phoneSeq++).padStart(7, '0')}`;
 
 async function makeMerchant(slug, opts = {}) {
   const { rows: [m] } = await admin.query(
-    `insert into merchants (slug, name, qty_unlocks_wholesale, max_open_holds, whatsapp_phone, city, approval, verified_at)
-     values ($1, $2, $3, $4, '08030000000', 'Lagos', 'approved', now()) returning *`,
+    `insert into merchants (slug, name, qty_unlocks_wholesale, max_open_holds, whatsapp_phone, city, approval, verified_at, pay_note)
+     values ($1, $2, $3, $4, '08030000000', 'Lagos', 'approved', now(), 'GTBank · 0123456789 · Test Shop') returning *`,
     [slug, `Shop ${slug}`, opts.qtyUnlocks ?? true, opts.maxOpenHolds ?? 3]);
   return m;
 }
@@ -660,7 +660,7 @@ test('notifications: events queue once, recipients resolve at send time, failure
 test('market, branches and Pro tools: listing, honest ranking, location limit, domain gate, alerts', async () => {
   const { rows: [owner] } = await admin.query(`insert into auth.users (email) values ('market-owner@example.com') returning id`);
   const m = await user(owner.id, (c) => c.query(`select * from public.create_merchant('Balogun Beads', 'balogun-beads', null, 'Balogun')`)).then((r) => r.rows[0]);
-  await admin.query(`update merchants set whatsapp_phone = '08030000000', city = coalesce(city, 'Lagos'), approval = 'approved', verified_at = now() where id = $1`, [m.id]); // a finished store
+  await admin.query(`update merchants set whatsapp_phone = '08030000000', city = coalesce(city, 'Lagos'), pay_note = coalesce(pay_note, 'GTBank · 0123456789 · Test Shop'), approval = 'approved', verified_at = now() where id = $1`, [m.id]); // a finished store
   const { variants: [v] } = await makeProduct(m.id, { variants: [{ sku: 'BEAD-RED', stock: 10 }] });
   await fillStore(m.id);
 
@@ -729,7 +729,7 @@ test('payouts: the store gets paid into its own Bachs account only once it is re
 test('deleting a product archives it and hides it from the store; removed colours leave the store too', async () => {
   const { rows: [owner] } = await admin.query(`insert into auth.users (email) values ('archive-owner@example.com') returning id`);
   const m = await user(owner.id, (c) => c.query(`select * from public.create_merchant('Archive Shop', 'archive-shop')`)).then((r) => r.rows[0]);
-  await admin.query(`update merchants set whatsapp_phone = '08030000000', city = coalesce(city, 'Lagos'), approval = 'approved', verified_at = now() where id = $1`, [m.id]); // a finished store
+  await admin.query(`update merchants set whatsapp_phone = '08030000000', city = coalesce(city, 'Lagos'), pay_note = coalesce(pay_note, 'GTBank · 0123456789 · Test Shop'), approval = 'approved', verified_at = now() where id = $1`, [m.id]); // a finished store
   const { product: p, variants: [a, b] } = await makeProduct(m.id, { variants: [{ sku: 'ARC-A', stock: 5 }, { sku: 'ARC-B', stock: 5 }] });
   await fillStore(m.id, 3);
   await user(owner.id, (c) => c.query('update product_variants set is_active = false where id = $1', [b.id]));
@@ -978,6 +978,8 @@ test('a store stays hidden from buyers and Market until it is finished: 3 produc
   await user(owner, (c) => c.query(`update merchants set city = '  ' where id = $1`, [m.id]));
   assert.equal((await head()).ready, false, 'a blank city does not count');
   await user(owner, (c) => c.query(`update merchants set city = 'Lagos' where id = $1`, [m.id]));
+  assert.equal((await head()).ready, false, 'no bank details: buyers could not pay');
+  await user(owner, (c) => c.query(`update merchants set pay_note = 'GTBank · 0123456789 · Ready Shop' where id = $1`, [m.id]));
   // Finished: a new store opens at once (since 13 Nov) and waits in Woriki's Approvals list for review.
   assert.deepEqual([(await head()).ready, await anon((c) => c.query(`select closed from public.storefront_merchant('ready-shop')`)).then((r) => r.rows[0].closed)], [true, null]);
   await admin.query(`update merchants set approval = 'approved', verified_at = now() where id = $1`, [m.id]);
@@ -1008,7 +1010,7 @@ test('Woriki Market on Free: one listed store per owner; Pro stores are not limi
 test('digital products: link only after payment, digital-only orders deliver themselves, links stay private', async () => {
   const owner = await newUser('digital-owner@example.com');
   const m = await user(owner, (c) => c.query(`select * from public.create_merchant('Ebook Shop', 'ebook-shop')`)).then((r) => r.rows[0]);
-  await admin.query(`update merchants set whatsapp_phone = '08030000000', city = coalesce(city, 'Lagos'), approval = 'approved', verified_at = now() where id = $1`, [m.id]); // a finished store
+  await admin.query(`update merchants set whatsapp_phone = '08030000000', city = coalesce(city, 'Lagos'), pay_note = coalesce(pay_note, 'GTBank · 0123456789 · Test Shop'), approval = 'approved', verified_at = now() where id = $1`, [m.id]); // a finished store
   const { product: book, variants: [bv] } = await makeProduct(m.id, { variants: [{ sku: 'EBOOK-1', stock: 100000 }] });
   const { variants: [hv] } = await makeProduct(m.id, { variants: [{ sku: 'HOOP-1', stock: 5 }] });
   await fillStore(m.id, 1);
@@ -1244,7 +1246,7 @@ async function ownedStore(slug) {
   const owner = await newUser(`${slug}-owner@example.com`);
   const m = await user(owner, (c) => c.query(`select * from public.create_merchant($1, $2)`, [`Shop ${slug}`, slug])).then((r) => r.rows[0]);
   // A finished store: buyers and couriers can reach it, and it says where it sends from.
-  await admin.query(`update merchants set whatsapp_phone = '08030000000', city = 'Lagos', approval = 'approved', verified_at = now() where id = $1`, [m.id]);
+  await admin.query(`update merchants set whatsapp_phone = '08030000000', city = 'Lagos', pay_note = 'GTBank · 0123456789 · Test Shop', approval = 'approved', verified_at = now() where id = $1`, [m.id]);
   return { owner, m };
 }
 const q1 = (c, sql, args = []) => c.query(sql, args).then((r) => r.rows[0]);
@@ -1856,7 +1858,7 @@ test('going live: a new store waits for approval, the Live switch closes it as m
   const boss = await makeAdmin('boss-approve@example.com');
   const owner = await newUser('live-owner@example.com');
   const m = await user(owner, (c) => c.query(`select * from public.create_merchant('Live Shop', 'live-shop')`)).then((r) => r.rows[0]);
-  await user(owner, (c) => c.query(`update merchants set whatsapp_phone = '08031110000', city = 'Ikeja' where id = $1`, [m.id]));
+  await user(owner, (c) => c.query(`update merchants set whatsapp_phone = '08031110000', city = 'Ikeja', pay_note = 'GTBank · 0123456789 · Live Shop' where id = $1`, [m.id]));
   const { variants: [v] } = await makeProduct(m.id, { variants: [{ sku: 'LV-1', stock: 9 }] });
   await fillStore(m.id);
   const head = () => anon((c) => q1(c, `select ready, closed, mode_note, approval from public.storefront_merchant('live-shop')`));
@@ -2698,7 +2700,7 @@ test('the live line: anyone can read Woriki’s totals (open stores, orders paid
   assert.deepEqual(Object.keys(before).sort(), ['orders_today', 'stores_open']);
   const m = await makeMerchant('pulse-shop');
   await fillStore(m.id, 3);
-  await admin.query(`update merchants set whatsapp_phone = '08030000000', city = 'Lagos', approval = 'approved' where id = $1`, [m.id]);
+  await admin.query(`update merchants set whatsapp_phone = '08030000000', city = 'Lagos', pay_note = 'GTBank · 0123456789 · Test Shop', approval = 'approved' where id = $1`, [m.id]);
   const { rows: [cu] } = await admin.query(`insert into customers (merchant_id, name, phone) values ($1, 'B', $2) returning id`, [m.id, nextPhone()]);
   await admin.query(`insert into orders (merchant_id, customer_id, channel, status, subtotal_kobo, paid_at) values ($1, $2, 'web', 'paid', 100000, now()), ($1, $2, 'web', 'pending_payment', 100000, null)`, [m.id, cu.id]);
   const after = await anon((c) => q1(c, 'select public.woriki_pulse() p')).then((r) => r.p);
@@ -3410,17 +3412,62 @@ test('tricked by a fake payment: the store undoes Payment received, the stock co
   await assert.rejects(user(s.owner, (c) => c.query('select * from public.claim_due_auto_bookings()')), /permission denied|forbidden/);
 });
 
-test('payment details: changing where buyers pay or the WhatsApp number needs the authenticator; first set-up does not', async () => {
+test('bank details: set up on the first day at once; later, the authenticator to change them and Woriki checks every new or changed account before buyers see it', async () => {
+  const boss = await makeAdmin('boss-paycheck@example.com');
   const s = await ownedStore('paydetails-shop');
-  // First time (set-up): fine with an email code.
-  await user(s.owner, (c) => c.query(`update merchants set pay_note = 'GTBank 0123456789, Ada Beads' where id = $1`, [s.m.id]));
-  // Changing them later with only an email code: refused.
-  await assert.rejects(user(s.owner, (c) => c.query(`update merchants set pay_note = 'Opay 9999999999, Thief' where id = $1`, [s.m.id])), /needs_authenticator/);
+  const live = () => admin.query('select pay_note, pay_note_pending from merchants where id = $1', [s.m.id]).then((r) => r.rows[0]);
+  // First day (new store, no authenticator): fixing a typo applies at once.
+  await user(s.owner, (c) => c.query(`update merchants set pay_note = 'GTBank · 0123456780 · Ada Beads' where id = $1`, [s.m.id]));
+  assert.deepEqual(await live(), { pay_note: 'GTBank · 0123456780 · Ada Beads', pay_note_pending: null });
+
+  // Later: an email code alone cannot change them, or the WhatsApp number.
+  await admin.query(`update merchants set created_at = now() - interval '3 days' where id = $1`, [s.m.id]);
+  await admin.query(`update auth.users set created_at = now() - interval '3 days' where id = $1`, [s.owner]);
+  await assert.rejects(user(s.owner, (c) => c.query(`update merchants set pay_note = 'Opay · 9999999999 · Thief' where id = $1`, [s.m.id])), /needs_authenticator/);
   await assert.rejects(user(s.owner, (c) => c.query(`update merchants set whatsapp_phone = '08099999999' where id = $1`, [s.m.id])), /needs_authenticator/);
-  // With the authenticator code: fine. Other settings never need it.
-  await strong(s.owner, (c) => c.query(`update merchants set pay_note = 'GTBank 0123456789, Ada Beads Ltd' where id = $1`, [s.m.id]));
+  // With the authenticator code: the change waits for Woriki; buyers still see the old account; the owner is emailed.
+  await strong(s.owner, (c) => c.query(`update merchants set pay_note = 'Zenith · 1111111111 · Ada Beads Ltd' where id = $1`, [s.m.id]));
+  assert.deepEqual(await live(), { pay_note: 'GTBank · 0123456780 · Ada Beads', pay_note_pending: 'Zenith · 1111111111 · Ada Beads Ltd' });
+  assert.equal(await admin.query(`select count(*)::int n from notifications where kind = 'pay_details_added' and merchant_id = $1 and (data ->> 'pending')::boolean`, [s.m.id]).then((r) => r.rows[0].n), 1);
+  // The owner cannot approve it themselves, or write the waiting column.
+  await assert.rejects(strong(s.owner, (c) => c.query('select public.admin_review_pay_change($1, true, null)', [s.m.id])));
+  await assert.rejects(strong(s.owner, (c) => c.query(`update merchants set pay_note_pending = null where id = $1`, [s.m.id])), /permission denied/);
+  // Woriki approves: live. Other settings never need any of this.
+  assert.equal(await strong(boss, (c) => q1(c, 'select count(*)::int n from public.admin_pay_changes()')).then((r) => r.n) >= 1, true);
+  await strong(boss, (c) => c.query('select public.admin_review_pay_change($1, true, null)', [s.m.id]));
+  assert.deepEqual(await live(), { pay_note: 'Zenith · 1111111111 · Ada Beads Ltd', pay_note_pending: null });
   await user(s.owner, (c) => c.query(`update merchants set direct_hold_hours = 12 where id = $1`, [s.m.id]));
-  assert.equal((await admin.query('select pay_note from merchants where id = $1', [s.m.id])).rows[0].pay_note, 'GTBank 0123456789, Ada Beads Ltd');
+  // A declined change needs a reason and leaves the live account alone.
+  await strong(s.owner, (c) => c.query(`update merchants set pay_note = 'Opay · 2222222222 · Someone' where id = $1`, [s.m.id]));
+  await assert.rejects(strong(boss, (c) => c.query('select public.admin_review_pay_change($1, false, null)', [s.m.id])), /reason_required/);
+  await strong(boss, (c) => c.query(`select public.admin_review_pay_change($1, false, 'Name does not match the store')`, [s.m.id]));
+  assert.deepEqual(await live(), { pay_note: 'Zenith · 1111111111 · Ada Beads Ltd', pay_note_pending: null });
+
+  // A store with no bank details after its first day: the first ones need no authenticator, but wait for Woriki.
+  const t = await ownedStore('nobank-shop');
+  await admin.query(`update merchants set pay_note = null, created_at = now() - interval '3 days' where id = $1`, [t.m.id]);
+  await admin.query(`update auth.users set created_at = now() - interval '3 days' where id = $1`, [t.owner]);
+  await user(t.owner, (c) => c.query(`update merchants set pay_note = 'GTBank · 0123456789 · No Bank' where id = $1`, [t.m.id]));
+  assert.deepEqual(await admin.query('select pay_note, pay_note_pending from merchants where id = $1', [t.m.id]).then((r) => r.rows[0]),
+    { pay_note: null, pay_note_pending: 'GTBank · 0123456789 · No Bank' });
+  // Until then it cannot ask anyone for money, or open to buyers; a credit sale is still recorded.
+  const { variants: [v] } = await makeProduct(t.m.id, { variants: [{ sku: 'NB-1', stock: 5 }] });
+  await fillStore(t.m.id);
+  assert.equal(await service((c) => q1(c, `select public.allow_checkout('nobank-shop', null, 'whatsapp') g`)).then((r) => r.g), 'pay_details_needed');
+  assert.deepEqual(await service((c) => q1(c, 'select public.store_missing($1) m', [t.m.id])).then((r) => r.m), ['bank']);
+  const inv = await user(t.owner, (c) => q1(c, 'select * from public.save_invoice($1, null, $2::jsonb)', [t.m.id, JSON.stringify({ buyer_name: 'Bisi', lines: [{ description: 'Lace', quantity: 1, unit_price_kobo: 100000 }] })]));
+  await assert.rejects(user(t.owner, (c) => c.query('select public.send_invoice($1)', [inv.id])), /pay_details_needed/);
+  const cr = await user(t.owner, (c) => q1(c, 'select * from public.save_invoice($1, null, $2::jsonb)', [t.m.id, JSON.stringify({ credit: true, buyer_name: 'Bisi', lines: [{ variant_id: v.id, description: 'Lace', quantity: 1, unit_price_kobo: 100000 }] })]));
+  await user(t.owner, (c) => c.query('select public.send_invoice($1)', [cr.id]));
+
+  // An invoice never carries bank details of its own: buyers see the store's approved ones only.
+  await strong(boss, (c) => c.query('select public.admin_review_pay_change($1, true, null)', [t.m.id]));
+  await user(t.owner, (c) => c.query('select public.update_invoice_details($1, $2::jsonb)', [cr.id, JSON.stringify({ pay_note: 'Opay · 9999999999 · Thief' })]));
+  const pub = await anon((c) => q1(c, 'select public.invoice_public(token) p from invoices where id = $1', [cr.id]).catch(() => null));
+  const tok = await admin.query('select token, pay_note from invoices where id = $1', [cr.id]).then((r) => r.rows[0]);
+  assert.equal(tok.pay_note, null);
+  assert.equal(await anon((c) => q1(c, 'select public.invoice_public($1) p', [tok.token])).then((r) => r.p.pay_note), 'GTBank · 0123456789 · No Bank');
+  void pub;
 });
 
 test('one courier booking per order: a second booking at the same moment is refused', async () => {

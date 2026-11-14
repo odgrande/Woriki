@@ -14,7 +14,7 @@
 -- 8. Add-ons coming later: sellers can say which they want.
 
 -- Patches a live function in place, so checks added by earlier migrations stay.
-create function pg_temp.patch(p_fn text, p_from text, p_to text) returns void
+create or replace function pg_temp.patch(p_fn text, p_from text, p_to text) returns void
 language plpgsql as $$
 declare def text; fixed text;
 begin

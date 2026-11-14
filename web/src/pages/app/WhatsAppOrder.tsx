@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import PayDetailsGate from '../../components/PayDetailsGate';
 import { Link } from 'react-router-dom';
 import { Copy, MessageCircle, Search, Trash2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
@@ -155,9 +156,11 @@ Track your order: ${result.track}`
         </div>
         <p className="font-tech text-xs uppercase opacity-70">About {naira(preview)} at normal prices. The exact total (with any wholesale price) is set when you create the order.</p>
         {error && <p role="alert" className="font-tech text-xs text-signal">{error}</p>}
+        <PayDetailsGate what="Buyers pay you by bank transfer: the WhatsApp message carries your bank details. Add them once, then hold the stock.">
         <button disabled={busy || variants.length === 0} className="justify-self-start bg-signal text-white px-8 py-3.5 font-bold uppercase hover:bg-ink hover:text-concrete disabled:opacity-60">
           {busy ? 'Holding stock…' : online === false ? 'Hold stock and write the message' : 'Hold stock and make payment link'}
         </button>
+        </PayDetailsGate>
       </form>
     </>
   );

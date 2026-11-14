@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import PayDetailsGate from '../../components/PayDetailsGate';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Copy, ExternalLink, MessageCircle, Plus, Trash2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
@@ -49,7 +50,7 @@ function errorText(m: string) {
   const map: Record<string, string> = {
     invoice_limit: 'Free stores make 10 invoices a month. Pro has no limit, and reminds late payers by itself.',
     lines_required: 'Add at least one line.', buyer_required: 'Type who the invoice is for.', bad_phone: 'Check the phone number.',
-    bad_email: 'Check the email address.', discount_too_big: 'The discount is more than the items.', invoice_locked: 'This invoice is cancelled, so it cannot be changed.', bad_date: 'The pay day cannot be before the invoice date.',
+    bad_email: 'Check the email address.', discount_too_big: 'The discount is more than the items.', invoice_locked: 'This invoice is cancelled, so it cannot be changed.', pay_details_needed: 'Add where buyers pay you first (Settings → Where buyers pay you).', bad_date: 'The pay day cannot be before the invoice date.',
     phone_required: 'Add the buyer’s WhatsApp number.',
     nothing_to_pay: 'The invoice total is ₦0.', bad_amount: 'That is more than is still due.', line_description_required: 'Every line needs a description.',
   };
@@ -193,7 +194,7 @@ export function InvoiceEdit() {
       setBusy(true); setErr(null);
       const { error } = await supabase.rpc('update_invoice_details', { p_id: id, p: {
         buyer_name: f.buyer_name, buyer_business: f.buyer_business, buyer_phone: f.buyer_phone, buyer_email: f.buyer_email, buyer_address: f.buyer_address,
-        due_date: f.due_date, notes: f.notes, pay_note: f.pay_note } });
+        due_date: f.due_date, notes: f.notes } });
       setBusy(false);
       if (error) { setErr(errorText(error.message)); return; }
       navigate(`/app/invoices/${id}`, { replace: true });
@@ -204,7 +205,7 @@ export function InvoiceEdit() {
     const { data, error } = await supabase.rpc('save_invoice', { p_merchant: current.id, p_id: id ?? null, p: {
       buyer_name: f.buyer_name, buyer_business: f.buyer_business, buyer_phone: f.buyer_phone, buyer_email: f.buyer_email, buyer_address: f.buyer_address,
       issue_date: f.issue_date, due_date: f.due_date, discount_kobo: disc, delivery_kobo: k(f.delivery) || 0, vat_percent: vatPct,
-      notes: f.notes, pay_note: f.pay_note, take_stock: f.credit || f.take_stock, credit: f.credit,
+      notes: f.notes, take_stock: f.credit || f.take_stock, credit: f.credit,
       lines: lines.map((l) => ({ variant_id: l.variant_id || null, description: l.description, quantity: Number(l.quantity), unit_price_kobo: k(l.price) })),
     } });
     setBusy(false);
@@ -293,10 +294,9 @@ export function InvoiceEdit() {
         </>}
 
         <section className="grid gap-3">
-          <label className="grid gap-1"><span className="label text-[10px]">How to pay you · shown on the invoice</span>
-            <textarea value={f.pay_note} onChange={set('pay_note')} maxLength={300} rows={2} placeholder="e.g. GTBank · 0123456789 · Ada Beads Ltd" className={input} /></label>
-          {current.pay_note && f.pay_note !== current.pay_note && <button type="button" onClick={() => setF({ ...f, pay_note: current.pay_note ?? '' })} className="btn justify-self-start">Use my saved bank details</button>}
-          {!current.pay_note && <Link to="/app/settings#pay-to" className="text-sm underline">Save your bank details once in Settings, and every invoice shows them</Link>}
+          <div className="grid gap-1"><span className="label text-[10px]">How to pay you · shown on the invoice</span>
+            <p className="border-beam bg-paper px-4 py-3 text-sm">{current.pay_note ?? 'No bank details yet.'} <Link to="/app/settings#pay-to" className="underline">{current.pay_note ? 'Change in Settings' : 'Add them in Settings'}</Link></p>
+            <span className="text-xs opacity-70">Every invoice shows your store’s bank details, checked by Woriki, so nobody can put other details on one invoice.</span></div>
           <label className="grid gap-1"><span className="label text-[10px]">Note for the buyer (optional)</span>
             <textarea value={f.notes} onChange={set('notes')} maxLength={1000} rows={2} placeholder="e.g. Thank you for your business. Goods leave our shop once paid." className={input} /></label>
         </section>
@@ -385,16 +385,16 @@ export function InvoiceView() {
             <div className="border-beam bg-paper p-4 grid gap-2">
               <p className="font-bold uppercase">Send it</p>
               <p className="text-sm opacity-80">The buyer gets a page with the items and how to pay you, which they can print or save as a PDF.{i.buyer_email ? ' We email it too.' : ''}</p>
-              <button disabled={busy} onClick={send} className="btn btn-accent justify-self-start">{busy ? 'Getting it ready…' : 'Make it ready to send'}</button>
+              <PayDetailsGate><button disabled={busy} onClick={send} className="btn btn-accent justify-self-start">{busy ? 'Getting it ready…' : 'Make it ready to send'}</button></PayDetailsGate>
             </div>
           )}
           {i.status === 'sent' && (
             <div className="border-beam bg-paper p-4 grid gap-2">
               <p className="font-bold uppercase">{s === 'overdue' ? 'Remind them' : 'Send it'}</p>
-              <div className="flex flex-wrap gap-2">
+              <PayDetailsGate><div className="flex flex-wrap gap-2">
                 {i.buyer_phone && <a href={waLink(i.buyer_phone, s === 'overdue' ? remind : text)} target="_blank" rel="noreferrer" className="bg-[#25D366] text-black border-2 border-ink px-4 py-2 label text-[10px] flex items-center gap-2"><MessageCircle className="w-3.5 h-3.5" /> {s === 'overdue' ? 'Remind on WhatsApp' : 'Send on WhatsApp'}</a>}
                 <button onClick={async () => { try { await navigator.clipboard.writeText(link(i)); setMsg('Link copied.'); } catch { /* manual */ } }} className="btn py-2 px-3 text-[10px]"><Copy className="w-3.5 h-3.5" /> Copy link</button>
-              </div>
+              </div></PayDetailsGate>
               {!(has(current.plan, 'invoice_reminders') || current.enterprise) && i.buyer_email && <p className="text-xs opacity-70">On Pro, Woriki emails late payers a reminder by itself.</p>}
             </div>
           )}

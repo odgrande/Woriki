@@ -1744,6 +1744,9 @@ const ROWS: [string, string, string, string][] = [
   ['Only a buyer with a delivered order can review, once: stars show on your store.', 'Olùrà tí ọjà rẹ̀ ti dé nìkan ló lè sọ èrò rẹ̀, lẹ́ẹ̀kan: ìràwọ̀ á hàn lórí ṣọ́ọ̀bù rẹ.', 'Mai saye da aka kai masa oda kawai zai iya yin sharhi, sau ɗaya: taurari suna bayyana a shagonka.', 'Naanị onye zụrụ ahịa e bugara ọda ya nwere ike ikwu uche ya, otu ugboro: kpakpando na-egosi n’ụlọ ahịa gị.'],
   // 14 Nov 2026: shorter banner heading.
   ['Run your stall by voice.', 'Ṣe ṣọ́ọ̀bù rẹ pẹ̀lú ohùn.', 'Gudanar da rumfarka da murya.', 'Jiri olu na-elekọta ụlọ ahịa gị.'],
+  // 14 Nov 2026: bank details checked.
+  ['Bank details checked by Woriki', 'Àlàyé báńkì tí Woriki ti ṣàyẹ̀wò', 'Bayanan banki da Woriki ya duba', 'Nkọwa ụlọ akụ Woriki lelere'],
+  ['Buyers only ever see bank details Woriki has checked. Changing them needs your authenticator code, and buyers keep seeing the old ones until Woriki approves.', 'Àwọn olùrà máa ń rí àlàyé báńkì tí Woriki ti ṣàyẹ̀wò nìkan. Yíyí wọn padà nílò kóòdù authenticator rẹ, àwọn olùrà á sì máa rí ti àtijọ́ títí Woriki yóò fi fọwọ́ sí i.', 'Masu saye suna ganin bayanan banki da Woriki ya duba kawai. Canza su yana buƙatar lambar authenticator ɗinka, kuma masu saye za su ci gaba da ganin na da har sai Woriki ya amince.', 'Ndị na-azụ na-ahụ naanị nkọwa ụlọ akụ Woriki lelere. Ịgbanwe ha chọrọ koodu authenticator gị, ndị na-azụ ga-anọgide na-ahụ nke ochie ruo mgbe Woriki kwadoro.'],
 ];
 
 const build = (i: 1 | 2 | 3) => Object.fromEntries(ROWS.map((r) => [r[0], r[i]]));

@@ -41,6 +41,7 @@ export function useSetup(current: Merchant | null) {
     { label: 'Store name and link', done: true, to: '/app/settings' },
     { label: 'WhatsApp number', done: Boolean(current.whatsapp_phone), to: '/app/settings', need: true },
     { label: 'Town you send from', done: Boolean(current.city?.trim()), to: '/app/settings', need: true },
+    { label: 'Where buyers pay you (bank details)', done: Boolean(current.pay_note), to: '/app/settings#pay-to', need: true },
     { label: `3 products on sale${s.products < 3 ? ` (${s.products} of 3)` : ''}`, done: s.products >= 3, to: '/app/switch', need: true },
     { label: 'Logo', done: s.logo, to: '/app/settings' },
     { label: 'A line about your store', done: s.tagline, to: '/app/grow' },
@@ -74,7 +75,7 @@ export function Completion({ compact = false }: { compact?: boolean }) {
     <section className="border-beam bg-paper p-5 grid gap-4" aria-label="Store completion">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <h2 className="font-extrabold uppercase tracking-tight text-lg">Your store is {setup.percent}% complete</h2>
-        <span className="font-tech text-[10px] uppercase opacity-60">The first four are needed to sell</span>
+        <span className="font-tech text-[10px] uppercase opacity-60">The first five are needed to sell</span>
       </div>
       <Bar percent={setup.percent} />
       <ul className="grid sm:grid-cols-2 gap-x-6 gap-y-2">

@@ -158,7 +158,11 @@ export default function Settings() {
           <legend className="label text-[10px] px-1">Where buyers pay you</legend>
           <p className="text-sm opacity-75">Until your own payment account is active, buyers send their order to your WhatsApp and pay you directly. Woriki never takes or holds that money; it saves the order, holds the pieces and tracks it.</p>
           <div className="grid gap-1"><span className="label text-[10px]">Where buyers pay you · added to your WhatsApp messages and invoices</span>
-            <BankDetails disabled={!owner} value={payNote} onChange={setPayNote} input={input} /></div>
+            <BankDetails disabled={!owner} value={payNote} onChange={setPayNote} input={input} />
+            {current.pay_note_pending
+              ? <p className="text-sm border-l-4 border-signal pl-3 mt-2"><b>Waiting for Woriki to check your new details:</b> {current.pay_note_pending}. Buyers keep seeing the old ones until then (usually within a working day).</p>
+              : current.pay_note && <p className="text-xs opacity-70 mt-2">Changing them needs your authenticator code, and Woriki checks the change before buyers see it. This keeps buyers’ money safe if someone gets into your account.</p>}
+          </div>
           <label className="grid gap-1 max-w-xs"><span className="label text-[10px]">Hold their pieces for</span>
             <select disabled={!owner} value={directHold} onChange={(e) => setDirectHold(e.target.value)} className={input}>
               {[6, 12, 24, 48, 72].map((h) => <option key={h} value={h}>{h} hours</option>)}

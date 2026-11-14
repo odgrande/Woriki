@@ -30,6 +30,7 @@ const F: [string, string, Plan, Record<string, number>?][] = [
   ['Automatic courier booking', 'The courier the buyer paid for, or the cheapest up to your limit, booked the moment an order is paid, with your own courier account or Woriki Delivery.', 'free'],
   ['Dashboard in Pidgin, Yorùbá, Hausa or Igbo', 'Run your stall in the language you think in: Today, Speak sale, Bank alert, Snap waybill, Who owes me and Stock, with English for the rest while we translate it.', 'free'],
   ['Bank alert matching', 'Buyers pay the agreed price into your own bank account, nothing added. Share or paste the bank alert and Woriki shows every buyer it fits as a big button; tap the one who paid.', 'free'],
+  ['Bank details checked by Woriki', 'Buyers only ever see bank details Woriki has checked. Changing them needs your authenticator code, and buyers keep seeing the old ones until Woriki approves.', 'free'],
   ['I have paid button', 'Invoices and tracking pages show your bank details with Copy account number, and an I have paid button that alerts you to check your bank app.', 'free'],
   ['Bus fees by zone', 'A different bus fee for each zone of states, so buyers see what the bus to their state really costs.', 'free'],
   ['Undo sent', 'Marked goods sent by mistake? Undo it within 48 hours; the photo leaves the buyer’s page.', 'free'],

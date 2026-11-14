@@ -150,7 +150,8 @@ export const DOCS: Section[] = [
         id: 'i-have-paid', title: 'When a buyer says “I have paid”', intro: 'Buyers see your bank details on their invoice or tracking page, with Copy account number and an I have paid button.',
         where: 'Orders (Buyer says paid) and Credit · unpaid',
         steps: [
-          'Save your bank details once in Settings → Where buyers pay you. Every invoice and every WhatsApp order shows them, even ones made by voice.',
+          'Your bank details are asked for when you open your store (Settings → Where buyers pay you). Every invoice and WhatsApp order shows them, even ones made by voice. Invoices and WhatsApp orders cannot be sent without them.',
+          'After your store’s first day, new or changed bank details need your authenticator code and are checked by Woriki before buyers see them (usually within a working day). You are emailed each time, so nobody can change them quietly.',
           'When the buyer taps I have paid, you get an alert and an email, and the order or credit sale is marked “Buyer says paid”. Their WhatsApp opens with a message to you too.',
           'Open your own bank app. Only when you see the money, tap Payment received (order) or Money received (credit sale).',
         ],
