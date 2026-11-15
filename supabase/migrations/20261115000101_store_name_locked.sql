@@ -2,12 +2,18 @@
 -- Buyers, invoices and bank checks go by it, so a seller cannot change it from Settings:
 -- they email Woriki, and Woriki renames it in Woriki Control (logged, with a reason, undoable).
 
+-- Patches a live function in place. Line breaks and spaces are matched loosely (the live database
+-- may hold \r\n where this file has \n), and a patch already applied is skipped, so this file can
+-- be run again safely.
 create or replace function pg_temp.patch(p_fn text, p_from text, p_to text) returns void
 language plpgsql as $$
 declare def text; fixed text;
+  rx_from text := regexp_replace(regexp_replace(p_from, '([.^$*+?()\[\]{}|\\])', '\\\1', 'g'), '\s+', '\\s+', 'g');
+  rx_to text := regexp_replace(regexp_replace(p_to, '([.^$*+?()\[\]{}|\\])', '\\\1', 'g'), '\s+', '\\s+', 'g');
 begin
   def := pg_get_functiondef(p_fn::regprocedure);
-  fixed := replace(def, p_from, p_to);
+  if def ~ rx_to then return; end if;
+  fixed := regexp_replace(def, rx_from, replace(p_to, '\', '\\'));
   if fixed = def then raise exception 'patch did not apply to %: %', p_fn, left(p_from, 80); end if;
   execute fixed;
 end $$;
